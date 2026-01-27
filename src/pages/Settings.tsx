@@ -1,0 +1,130 @@
+import React, { useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { Switch } from '@/components/ui/switch';
+import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
+const Settings: React.FC = () => {
+  const { isAuthenticated, isLoading, user, profile, logout } = useAuth();
+  const navigate = useNavigate();
+  const [notifications, setNotifications] = useState(true);
+  const [darkMode, setDarkMode] = useState(true);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" />;
+  }
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
+
+  const settingsSections = [
+    {
+      title: 'Account',
+      items: [
+        { icon: User, label: 'Profile', action: () => navigate('/dashboard') },
+        { icon: Bell, label: 'Notifications', toggle: true, value: notifications, onChange: setNotifications },
+        { icon: Shield, label: 'Security', action: () => {} },
+      ],
+    },
+    {
+      title: 'Preferences',
+      items: [
+        { icon: Moon, label: 'Dark Mode', toggle: true, value: darkMode, onChange: setDarkMode },
+        { icon: Globe, label: 'Language', subtitle: 'English', action: () => {} },
+      ],
+    },
+    {
+      title: 'Support',
+      items: [
+        { icon: HelpCircle, label: 'Help Center', action: () => {} },
+        { icon: FileText, label: 'Terms of Service', action: () => {} },
+        { icon: FileText, label: 'Privacy Policy', action: () => {} },
+      ],
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-card border-b border-border/50">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
+            <ArrowLeft className="w-5 h-5 text-foreground" />
+          </button>
+          <h1 className="text-lg font-bold text-foreground">Settings</h1>
+        </div>
+      </header>
+
+      {/* Profile Section */}
+      <div className="p-4">
+        <div className="p-4 rounded-xl bg-card border border-border/50 mb-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center">
+              <span className="text-xl font-bold text-primary">
+                {profile?.full_name?.charAt(0) || user?.email?.charAt(0) || '?'}
+              </span>
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">{profile?.full_name || 'User'}</p>
+              <p className="text-sm text-muted-foreground">{user?.email}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Settings Sections */}
+        {settingsSections.map((section, index) => (
+          <div key={index} className="mb-4">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 mb-2">
+              {section.title}
+            </h3>
+            <div className="rounded-xl bg-card border border-border/50 overflow-hidden">
+              {section.items.map((item, itemIndex) => (
+                <button
+                  key={itemIndex}
+                  onClick={item.toggle ? undefined : item.action}
+                  className={`w-full flex items-center justify-between px-4 py-3 hover:bg-secondary/30 transition-colors ${
+                    itemIndex < section.items.length - 1 ? 'border-b border-border/30' : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <item.icon className="w-5 h-5 text-muted-foreground" />
+                    <span className="text-foreground">{item.label}</span>
+                  </div>
+                  {item.toggle ? (
+                    <Switch checked={item.value} onCheckedChange={item.onChange} />
+                  ) : item.subtitle ? (
+                    <span className="text-sm text-muted-foreground">{item.subtitle}</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {/* Logout Button */}
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center justify-center gap-2 p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive font-medium hover:bg-destructive/20 transition-colors"
+        >
+          <LogOut className="w-5 h-5" />
+          Logout
+        </button>
+      </div>
+
+      <TradingBottomNav />
+    </div>
+  );
+};
+
+export default Settings;

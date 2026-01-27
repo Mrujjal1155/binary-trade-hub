@@ -25,17 +25,17 @@ const MoreMenuDrawer: React.FC<MoreMenuDrawerProps> = ({ open, onClose }) => {
   };
 
   const menuItems = [
-    { icon: <TrendingUp className="w-5 h-5" />, label: 'Market', path: '/trading' },
-    { icon: <BarChart2 className="w-5 h-5" />, label: 'Analytics', path: '/dashboard' },
-    { icon: <Crown className="w-5 h-5" />, label: 'TOP', path: '/leaderboard', badge: 'PRO' },
+    { icon: <TrendingUp className="w-5 h-5" />, label: 'Market', path: '/market' },
+    { icon: <BarChart2 className="w-5 h-5" />, label: 'Analytics', path: '/analytics' },
+    { icon: <Crown className="w-5 h-5" />, label: 'TOP', path: '/top', badge: 'PRO' },
     { icon: <Zap className="w-5 h-5" />, label: 'Signals', path: '/signals', badge: 'NEW' },
   ];
 
   const accountItems = [
     { icon: <ArrowDownCircle className="w-5 h-5 text-success" />, label: 'Deposit', path: '/wallet' },
     { icon: <ArrowUpCircle className="w-5 h-5 text-warning" />, label: 'Withdrawal', path: '/wallet' },
-    { icon: <History className="w-5 h-5" />, label: 'Transactions', path: '/wallet' },
-    { icon: <Wallet className="w-5 h-5" />, label: 'Trades', path: '/dashboard' },
+    { icon: <History className="w-5 h-5" />, label: 'Transactions', path: '/transactions' },
+    { icon: <Wallet className="w-5 h-5" />, label: 'Trades', path: '/trades' },
   ];
 
   return (

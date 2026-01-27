@@ -110,6 +110,45 @@ export type Database = {
         }
         Relationships: []
       }
+      signals: {
+        Row: {
+          asset_symbol: string
+          confidence: number
+          created_at: string | null
+          created_by: string | null
+          direction: string
+          expires_at: string
+          expiry_minutes: number
+          id: string
+          is_active: boolean | null
+          is_pro_only: boolean | null
+        }
+        Insert: {
+          asset_symbol: string
+          confidence?: number
+          created_at?: string | null
+          created_by?: string | null
+          direction: string
+          expires_at: string
+          expiry_minutes?: number
+          id?: string
+          is_active?: boolean | null
+          is_pro_only?: boolean | null
+        }
+        Update: {
+          asset_symbol?: string
+          confidence?: number
+          created_at?: string | null
+          created_by?: string | null
+          direction?: string
+          expires_at?: string
+          expiry_minutes?: number
+          id?: string
+          is_active?: boolean | null
+          is_pro_only?: boolean | null
+        }
+        Relationships: []
+      }
       trades: {
         Row: {
           amount: number
