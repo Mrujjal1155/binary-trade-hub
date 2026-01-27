@@ -2,38 +2,51 @@ import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Menu, Search, Filter, MoreVertical, UserCheck, UserX, Eye } from 'lucide-react';
+import { Menu, Search, Filter, UserCheck, UserX, Eye, Ban, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { mockUsers } from '@/data/mockData';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
+import { useAdminUsers, AdminUser } from '@/hooks/useAdminData';
+import UserDetailsDialog from '@/components/admin/UserDetailsDialog';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const AdminUsers: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [search, setSearch] = useState('');
-  const [users, setUsers] = useState(mockUsers);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'blocked'>('all');
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+
+  const { data: users, isLoading } = useAdminUsers();
 
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
   }
 
-  const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(search.toLowerCase()) ||
-    user.email.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredUsers = users?.filter(user => {
+    const matchesSearch = 
+      user.full_name?.toLowerCase().includes(search.toLowerCase()) ||
+      user.email?.toLowerCase().includes(search.toLowerCase());
+    
+    const matchesStatus = 
+      statusFilter === 'all' ||
+      (statusFilter === 'active' && !user.is_blocked) ||
+      (statusFilter === 'blocked' && user.is_blocked);
 
-  const toggleUserStatus = (userId: string) => {
-    setUsers(prev => prev.map(user => 
-      user.id === userId ? { ...user, isActive: !user.isActive } : user
-    ));
-    toast.success('User status updated');
+    return matchesSearch && matchesStatus;
+  }) || [];
+
+  const getKycBadge = (status: string | null) => {
+    switch (status) {
+      case 'verified':
+        return <Badge className="bg-success/10 text-success border-success/20">Verified</Badge>;
+      case 'pending':
+        return <Badge className="bg-warning/10 text-warning border-warning/20">Pending</Badge>;
+      case 'rejected':
+        return <Badge className="bg-destructive/10 text-destructive border-destructive/20">Rejected</Badge>;
+      default:
+        return <Badge variant="secondary">None</Badge>;
+    }
   };
 
   return (
@@ -43,14 +56,16 @@ const AdminUsers: React.FC = () => {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
-      <div className={`transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        {/* Header */}
-        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 lg:px-6">
+      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} className="lg:hidden">
               <Menu className="w-5 h-5" />
             </Button>
             <h1 className="text-xl font-bold text-foreground">User Management</h1>
+          </div>
+          <div className="text-sm text-muted-foreground">
+            {users?.length || 0} total users
           </div>
         </header>
         
@@ -66,10 +81,18 @@ const AdminUsers: React.FC = () => {
                 className="pl-9 bg-secondary/50 border-border/50"
               />
             </div>
-            <Button variant="outline" className="gap-2">
-              <Filter className="w-4 h-4" />
-              Filters
-            </Button>
+            <div className="flex gap-2">
+              {(['all', 'active', 'blocked'] as const).map((status) => (
+                <Button
+                  key={status}
+                  variant={statusFilter === status ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                </Button>
+              ))}
+            </div>
           </div>
 
           {/* Users Table */}
@@ -81,83 +104,101 @@ const AdminUsers: React.FC = () => {
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">User</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Demo Balance</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Real Balance</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">KYC</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Status</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Joined</th>
                     <th className="text-right p-4 text-sm font-medium text-muted-foreground">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr key={user.id} className="border-b border-border/50 hover:bg-secondary/30">
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                            <span className="text-sm font-medium text-primary">{user.name.charAt(0)}</span>
-                          </div>
-                          <div>
-                            <p className="font-medium text-foreground">{user.name}</p>
-                            <p className="text-sm text-muted-foreground">{user.email}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <span className="font-mono text-foreground">${user.demoBalance.toLocaleString()}</span>
-                      </td>
-                      <td className="p-4">
-                        <span className="font-mono text-foreground">${user.realBalance.toLocaleString()}</span>
-                      </td>
-                      <td className="p-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                          user.isActive 
-                            ? 'bg-success/10 text-success' 
-                            : 'bg-destructive/10 text-destructive'
-                        }`}>
-                          {user.isActive ? <UserCheck className="w-3 h-3" /> : <UserX className="w-3 h-3" />}
-                          {user.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm text-muted-foreground">
-                        {new Date(user.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="p-4 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="gap-2">
-                              <Eye className="w-4 h-4" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              className="gap-2"
-                              onClick={() => toggleUserStatus(user.id)}
-                            >
-                              {user.isActive ? (
-                                <>
-                                  <UserX className="w-4 h-4" />
-                                  Deactivate
-                                </>
-                              ) : (
-                                <>
-                                  <UserCheck className="w-4 h-4" />
-                                  Activate
-                                </>
-                              )}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                  {isLoading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                      <tr key={i} className="border-b border-border/50">
+                        <td className="p-4"><Skeleton className="h-10 w-40" /></td>
+                        <td className="p-4"><Skeleton className="h-6 w-20" /></td>
+                        <td className="p-4"><Skeleton className="h-6 w-20" /></td>
+                        <td className="p-4"><Skeleton className="h-6 w-16" /></td>
+                        <td className="p-4"><Skeleton className="h-6 w-16" /></td>
+                        <td className="p-4"><Skeleton className="h-6 w-24" /></td>
+                        <td className="p-4"><Skeleton className="h-8 w-16" /></td>
+                      </tr>
+                    ))
+                  ) : filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                        No users found
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    filteredUsers.map((user) => (
+                      <tr key={user.id} className="border-b border-border/50 hover:bg-secondary/30">
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                              <span className="text-sm font-medium text-primary">
+                                {user.full_name?.charAt(0) || user.email?.charAt(0) || '?'}
+                              </span>
+                            </div>
+                            <div>
+                              <p className="font-medium text-foreground">{user.full_name || 'Unknown'}</p>
+                              <p className="text-sm text-muted-foreground">{user.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <span className="font-mono text-foreground">
+                            ${(user.wallet?.demo_balance || 0).toLocaleString()}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          <span className="font-mono text-success">
+                            ${(user.wallet?.real_balance || 0).toLocaleString()}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          {getKycBadge(user.kyc_status)}
+                        </td>
+                        <td className="p-4">
+                          {user.is_blocked ? (
+                            <Badge variant="destructive" className="gap-1">
+                              <Ban className="w-3 h-3" />
+                              Blocked
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-success/10 text-success border-success/20 gap-1">
+                              <UserCheck className="w-3 h-3" />
+                              Active
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="p-4 text-sm text-muted-foreground">
+                          {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
+                        </td>
+                        <td className="p-4 text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedUser(user)}
+                            className="gap-2"
+                          >
+                            <Eye className="w-4 h-4" />
+                            View
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
           </div>
         </main>
       </div>
+
+      <UserDetailsDialog 
+        user={selectedUser} 
+        onClose={() => setSelectedUser(null)} 
+      />
     </div>
   );
 };

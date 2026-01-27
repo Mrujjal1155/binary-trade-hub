@@ -1,22 +1,93 @@
 import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
-import AdminStatsCards from '@/components/admin/AdminStatsCards';
 import { useAuth } from '@/contexts/AuthContext';
-import { Bell } from 'lucide-react';
+import { 
+  Bell, Users, TrendingUp, BarChart3, DollarSign, 
+  Activity, Clock, ArrowUpRight, ArrowDownLeft,
+  AlertCircle
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { mockUsers, mockTrades } from '@/data/mockData';
+import { Badge } from '@/components/ui/badge';
+import { useAdminStats, useAdminUsers, useAdminTransactions, useAdminTrades } from '@/hooks/useAdminData';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const AdminDashboard: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
+  const { data: stats, isLoading: statsLoading } = useAdminStats();
+  const { data: users, isLoading: usersLoading } = useAdminUsers();
+  const { data: pendingDeposits } = useAdminTransactions('deposit');
+  const { data: pendingWithdrawals } = useAdminTransactions('withdrawal');
+  const { data: trades } = useAdminTrades();
+
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
   }
 
-  const recentUsers = mockUsers.slice(0, 5);
-  const recentTrades = mockTrades.slice(0, 5);
+  const recentUsers = users?.slice(0, 5) || [];
+  const recentTrades = trades?.slice(0, 5) || [];
+  const pendingDepositCount = pendingDeposits?.filter(d => d.status === 'pending').length || 0;
+  const pendingWithdrawalCount = pendingWithdrawals?.filter(w => w.status === 'pending').length || 0;
+
+  const statCards = [
+    {
+      icon: Users,
+      label: 'Total Users',
+      value: stats?.totalUsers?.toLocaleString() || '0',
+      change: `${stats?.blockedUsers || 0} blocked`,
+      changeType: 'neutral' as const,
+      color: 'text-primary',
+      bg: 'bg-primary/10',
+    },
+    {
+      icon: Activity,
+      label: 'Active Users',
+      value: stats?.activeUsers?.toLocaleString() || '0',
+      change: stats?.totalUsers ? `${((stats.activeUsers / stats.totalUsers) * 100).toFixed(1)}% of total` : '0%',
+      changeType: 'positive' as const,
+      color: 'text-success',
+      bg: 'bg-success/10',
+    },
+    {
+      icon: BarChart3,
+      label: 'Total Trades',
+      value: stats?.totalTrades?.toLocaleString() || '0',
+      change: `${stats?.openTrades || 0} open`,
+      changeType: 'positive' as const,
+      color: 'text-warning',
+      bg: 'bg-warning/10',
+    },
+    {
+      icon: Clock,
+      label: 'Pending Deposits',
+      value: pendingDepositCount.toString(),
+      change: 'Requires attention',
+      changeType: pendingDepositCount > 0 ? 'warning' as const : 'neutral' as const,
+      color: 'text-primary',
+      bg: 'bg-primary/10',
+      link: '/admin/deposits',
+    },
+    {
+      icon: DollarSign,
+      label: 'Total Deposits',
+      value: `$${(stats?.totalDeposits || 0).toLocaleString()}`,
+      change: 'Approved',
+      changeType: 'positive' as const,
+      color: 'text-success',
+      bg: 'bg-success/10',
+    },
+    {
+      icon: TrendingUp,
+      label: 'Today Volume',
+      value: `$${(stats?.todayVolume || 0).toLocaleString()}`,
+      change: `$${(stats?.totalVolume || 0).toLocaleString()} total`,
+      changeType: 'positive' as const,
+      color: 'text-primary',
+      bg: 'bg-primary/10',
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -26,76 +97,198 @@ const AdminDashboard: React.FC = () => {
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        {/* Desktop Header */}
         <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
           <h1 className="text-xl font-bold text-foreground">Admin Dashboard</h1>
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="w-5 h-5" />
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center">
-              5
-            </span>
-          </Button>
+          <div className="flex items-center gap-4">
+            {(pendingDepositCount > 0 || pendingWithdrawalCount > 0) && (
+              <div className="flex items-center gap-2 text-warning">
+                <AlertCircle className="w-4 h-4" />
+                <span className="text-sm">
+                  {pendingDepositCount + pendingWithdrawalCount} pending transactions
+                </span>
+              </div>
+            )}
+            <Button variant="ghost" size="icon" className="relative">
+              <Bell className="w-5 h-5" />
+              {(pendingDepositCount + pendingWithdrawalCount) > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center">
+                  {pendingDepositCount + pendingWithdrawalCount}
+                </span>
+              )}
+            </Button>
+          </div>
         </header>
         
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
-          <AdminStatsCards />
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
+            {statsLoading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="stat-card">
+                  <Skeleton className="w-10 h-10 rounded-xl mb-4" />
+                  <Skeleton className="h-7 w-20 mb-2" />
+                  <Skeleton className="h-4 w-24 mb-2" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              ))
+            ) : (
+              statCards.map((stat, index) => (
+                <div key={index} className="stat-card relative">
+                  {stat.link && (
+                    <Link to={stat.link} className="absolute inset-0 z-10" />
+                  )}
+                  <div className="flex items-center justify-between mb-3 lg:mb-4">
+                    <div className={`w-8 h-8 lg:w-10 lg:h-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
+                      <stat.icon className={`w-4 h-4 lg:w-5 lg:h-5 ${stat.color}`} />
+                    </div>
+                  </div>
+                  <p className="text-lg lg:text-2xl font-bold text-foreground mb-0.5 lg:mb-1">{stat.value}</p>
+                  <p className="text-xs lg:text-sm text-muted-foreground">{stat.label}</p>
+                  <p className={`text-[10px] lg:text-xs mt-1 lg:mt-2 ${
+                    stat.changeType === 'positive' ? 'text-success' : 
+                    stat.changeType === 'warning' ? 'text-warning' :
+                    'text-muted-foreground'
+                  }`}>
+                    {stat.change}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Pending Transactions Alert */}
+          {(pendingDepositCount > 0 || pendingWithdrawalCount > 0) && (
+            <div className="glass-card p-4 border-warning/20 bg-warning/5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <AlertCircle className="w-5 h-5 text-warning" />
+                  <div>
+                    <p className="font-medium text-foreground">Pending Transactions</p>
+                    <p className="text-sm text-muted-foreground">
+                      {pendingDepositCount} deposits and {pendingWithdrawalCount} withdrawals require review
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {pendingDepositCount > 0 && (
+                    <Link to="/admin/deposits">
+                      <Button size="sm" variant="outline" className="gap-1">
+                        <ArrowUpRight className="w-4 h-4" />
+                        Deposits
+                      </Button>
+                    </Link>
+                  )}
+                  {pendingWithdrawalCount > 0 && (
+                    <Link to="/admin/withdrawals">
+                      <Button size="sm" variant="outline" className="gap-1">
+                        <ArrowDownLeft className="w-4 h-4" />
+                        Withdrawals
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             {/* Recent Users */}
             <div className="glass-card p-4 lg:p-6">
-              <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Recent Users</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base lg:text-lg font-semibold text-foreground">Recent Users</h3>
+                <Link to="/admin/users">
+                  <Button variant="ghost" size="sm">View All</Button>
+                </Link>
+              </div>
               <div className="space-y-2 lg:space-y-3">
-                {recentUsers.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        <span className="text-sm font-medium text-primary">{user.name.charAt(0)}</span>
+                {usersLoading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="w-8 h-8 rounded-full" />
+                        <div>
+                          <Skeleton className="h-4 w-24 mb-1" />
+                          <Skeleton className="h-3 w-32" />
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">{user.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                      </div>
+                      <Skeleton className="h-5 w-16 rounded-full" />
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full flex-shrink-0 ${
-                      user.isActive ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'
-                    }`}>
-                      {user.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                ))}
+                  ))
+                ) : recentUsers.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-4">No users yet</p>
+                ) : (
+                  recentUsers.map((user) => (
+                    <div key={user.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                          <span className="text-sm font-medium text-primary">
+                            {user.full_name?.charAt(0) || user.email?.charAt(0) || '?'}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{user.full_name || 'Unknown'}</p>
+                          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                        </div>
+                      </div>
+                      <Badge 
+                        variant="outline"
+                        className={user.is_blocked 
+                          ? 'bg-destructive/10 text-destructive border-destructive/20' 
+                          : 'bg-success/10 text-success border-success/20'
+                        }
+                      >
+                        {user.is_blocked ? 'Blocked' : 'Active'}
+                      </Badge>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
             {/* Recent Trades */}
             <div className="glass-card p-4 lg:p-6">
-              <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Recent Trades</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base lg:text-lg font-semibold text-foreground">Recent Trades</h3>
+                <Link to="/admin/trades">
+                  <Button variant="ghost" size="sm">View All</Button>
+                </Link>
+              </div>
               <div className="space-y-2 lg:space-y-3">
-                {recentTrades.map((trade) => (
-                  <div key={trade.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        trade.direction === 'call' ? 'bg-success/10' : 'bg-destructive/10'
-                      }`}>
-                        <span className={`text-xs font-bold ${
-                          trade.direction === 'call' ? 'text-success' : 'text-destructive'
+                {recentTrades.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-4">No trades yet</p>
+                ) : (
+                  recentTrades.map((trade) => (
+                    <div key={trade.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                          trade.direction === 'call' ? 'bg-success/10' : 'bg-destructive/10'
                         }`}>
-                          {trade.direction === 'call' ? '↑' : '↓'}
-                        </span>
+                          <span className={`text-xs font-bold ${
+                            trade.direction === 'call' ? 'text-success' : 'text-destructive'
+                          }`}>
+                            {trade.direction === 'call' ? '↑' : '↓'}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{trade.market_symbol}</p>
+                          <p className="text-xs text-muted-foreground">
+                            ${trade.amount} • {trade.is_demo ? 'Demo' : 'Real'}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-foreground">{trade.marketSymbol}</p>
-                        <p className="text-xs text-muted-foreground">${trade.amount}</p>
-                      </div>
+                      <Badge 
+                        variant="outline"
+                        className={
+                          trade.status === 'won' ? 'bg-success/10 text-success border-success/20' :
+                          trade.status === 'lost' ? 'bg-destructive/10 text-destructive border-destructive/20' :
+                          'bg-primary/10 text-primary border-primary/20'
+                        }
+                      >
+                        {trade.status?.charAt(0).toUpperCase() + (trade.status?.slice(1) || '')}
+                      </Badge>
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full ${
-                      trade.status === 'won' ? 'bg-success/10 text-success' :
-                      trade.status === 'lost' ? 'bg-destructive/10 text-destructive' :
-                      'bg-primary/10 text-primary'
-                    }`}>
-                      {trade.status.charAt(0).toUpperCase() + trade.status.slice(1)}
-                    </span>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </div>

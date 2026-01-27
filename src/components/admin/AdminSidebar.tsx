@@ -6,13 +6,13 @@ import {
   TrendingUp, 
   BarChart3,
   Settings,
-  FileText,
   Shield,
-  Wallet,
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Menu
+  Menu,
+  ArrowUpRight,
+  ArrowDownLeft
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -32,11 +32,10 @@ interface AdminSidebarProps {
 const menuItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
   { icon: Users, label: 'Users', path: '/admin/users' },
+  { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits' },
+  { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals' },
   { icon: TrendingUp, label: 'Markets', path: '/admin/markets' },
   { icon: BarChart3, label: 'Trades', path: '/admin/trades' },
-  { icon: Wallet, label: 'Demo Balance', path: '/admin/demo-balance' },
-  { icon: FileText, label: 'Content', path: '/admin/content' },
-  { icon: Shield, label: 'Security', path: '/admin/security' },
   { icon: Settings, label: 'Settings', path: '/admin/settings' },
 ];
 
