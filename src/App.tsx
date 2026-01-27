@@ -15,6 +15,7 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import AdminLogin from "./pages/auth/AdminLogin";
 import Dashboard from "./pages/Dashboard";
 import Trading from "./pages/Trading";
+import WalletPage from "./pages/Wallet";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminMarkets from "./pages/admin/AdminMarkets";
@@ -44,6 +45,10 @@ function App() {
                 {/* User Routes */}
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/trading" element={<Trading />} />
+                <Route path="/wallet" element={<WalletPage />} />
+                <Route path="/history" element={<Dashboard />} />
+                <Route path="/profile" element={<Dashboard />} />
+                <Route path="/settings" element={<Dashboard />} />
                 
                 {/* Admin Routes */}
                 <Route path="/admin/login" element={<AdminLogin />} />

@@ -5,8 +5,7 @@ import {
   TrendingUp, 
   History, 
   User, 
-  Wallet,
-  Settings
+  Wallet
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
@@ -20,16 +19,17 @@ interface NavItem {
 const navItems: NavItem[] = [
   { icon: LayoutDashboard, label: 'Home', path: '/dashboard' },
   { icon: TrendingUp, label: 'Trade', path: '/trading' },
-  { icon: History, label: 'History', path: '/dashboard/history' },
-  { icon: User, label: 'Profile', path: '/dashboard/profile' },
+  { icon: Wallet, label: 'Wallet', path: '/wallet' },
+  { icon: History, label: 'History', path: '/history' },
+  { icon: User, label: 'Profile', path: '/profile' },
 ];
 
 const MobileBottomNav: React.FC = () => {
   const location = useLocation();
-  const { user } = useAuth();
+  const { wallet } = useAuth();
   const { isDemo } = useTrading();
   
-  const balance = isDemo ? user?.demoBalance || 0 : user?.realBalance || 0;
+  const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
@@ -60,7 +60,7 @@ const MobileBottomNav: React.FC = () => {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex flex-col items-center gap-1 py-2.5 px-4 transition-all duration-200 touch-target ${
+                className={`flex flex-col items-center gap-1 py-2.5 px-3 transition-all duration-200 touch-target ${
                   isActive 
                     ? 'text-primary' 
                     : 'text-muted-foreground active:text-foreground'

@@ -9,7 +9,9 @@ interface DashboardHeaderProps {
 }
 
 const DashboardHeader: React.FC<DashboardHeaderProps> = ({ onMenuClick }) => {
-  const { user } = useAuth();
+  const { profile, user } = useAuth();
+
+  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
 
   return (
     <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 lg:px-6">
@@ -39,10 +41,10 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ onMenuClick }) => {
 
         <div className="hidden sm:flex items-center gap-3 pl-3 border-l border-border">
           <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-            <span className="text-sm font-semibold text-primary">{user?.name?.charAt(0) || 'U'}</span>
+            <span className="text-sm font-semibold text-primary">{displayName.charAt(0).toUpperCase()}</span>
           </div>
           <div className="hidden md:block">
-            <p className="text-sm font-medium text-foreground">{user?.name}</p>
+            <p className="text-sm font-medium text-foreground">{displayName}</p>
             <p className="text-xs text-muted-foreground">Trader</p>
           </div>
         </div>

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,12 +10,12 @@ interface MobileTradingButtonsProps {
 
 const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) => {
   const { selectedMarket, isDemo, selectedExpiry, placeTrade } = useTrading();
-  const { user } = useAuth();
+  const { wallet } = useAuth();
 
-  const balance = isDemo ? user?.demoBalance || 0 : user?.realBalance || 0;
-  const profitAmount = selectedMarket ? (parseFloat(amount) * selectedMarket.profitPercentage / 100) : 0;
+  const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
+  const profitAmount = selectedMarket ? (parseFloat(amount) * selectedMarket.profit_percentage / 100) : 0;
 
-  const handleTrade = (direction: 'call' | 'put') => {
+  const handleTrade = async (direction: 'call' | 'put') => {
     const tradeAmount = parseFloat(amount);
     
     if (isNaN(tradeAmount) || tradeAmount <= 0) {
@@ -34,8 +33,12 @@ const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) =
       return;
     }
 
-    placeTrade(tradeAmount, direction);
-    toast.success(`${direction.toUpperCase()} trade placed for $${tradeAmount}`);
+    try {
+      await placeTrade(tradeAmount, direction);
+      toast.success(`${direction.toUpperCase()} trade placed for $${tradeAmount}`);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to place trade');
+    }
   };
 
   return (

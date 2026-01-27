@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TrendingUp, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { TrendingUp, Mail, Lock, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
@@ -20,12 +20,12 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      const success = await login(email, password);
+      const { success, error } = await login(email, password);
       if (success) {
         toast.success('Welcome back!');
         navigate('/dashboard');
       } else {
-        toast.error('Invalid credentials');
+        toast.error(error || 'Invalid credentials');
       }
     } catch (error) {
       toast.error('Login failed');
@@ -47,6 +47,14 @@ const Login: React.FC = () => {
           </div>
           <span className="text-2xl font-bold text-foreground">BinaryTrader</span>
         </Link>
+
+        {/* Risk Warning */}
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 mb-6">
+          <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-destructive/90">
+            <strong>Risk Warning:</strong> Trading binary options involves substantial risk of loss. Never trade with money you cannot afford to lose.
+          </p>
+        </div>
 
         {/* Form Card */}
         <div className="glass-card p-8">
@@ -126,6 +134,11 @@ const Login: React.FC = () => {
             </Link>
           </div>
         </div>
+
+        {/* Age Notice */}
+        <p className="text-center text-xs text-muted-foreground mt-4">
+          You must be 18 years or older to use this platform.
+        </p>
       </div>
     </div>
   );

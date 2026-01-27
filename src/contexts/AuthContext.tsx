@@ -1,15 +1,39 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { User } from '@/types/trading';
-import { mockUser } from '@/data/mockData';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { User, Session } from '@supabase/supabase-js';
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  kyc_status: 'none' | 'pending' | 'verified' | 'rejected';
+  is_blocked: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Wallet {
+  id: string;
+  user_id: string;
+  real_balance: number;
+  demo_balance: number;
+  created_at: string;
+  updated_at: string;
+}
 
 interface AuthContextType {
   user: User | null;
+  session: Session | null;
+  profile: Profile | null;
+  wallet: Wallet | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
-  adminLogin: (email: string, password: string) => Promise<boolean>;
-  signup: (email: string, password: string, name: string) => Promise<boolean>;
-  logout: () => void;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
+  refreshWallet: () => Promise<void>;
   updateBalance: (amount: number, isDemo: boolean) => void;
 }
 
@@ -17,67 +41,188 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    // Demo login - accept any credentials
-    await new Promise(resolve => setTimeout(resolve, 500));
-    setUser({ ...mockUser, email });
-    setIsAdmin(false);
-    return true;
-  };
+  // Fetch user profile
+  const fetchProfile = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
 
-  const adminLogin = async (email: string, password: string): Promise<boolean> => {
-    // Demo admin login
-    await new Promise(resolve => setTimeout(resolve, 500));
-    if (email === 'admin@binarytrader.com' && password === 'admin123') {
-      setUser({ ...mockUser, email, name: 'Admin User' });
-      setIsAdmin(true);
-      return true;
+      if (error) throw error;
+      setProfile(data);
+    } catch (error) {
+      console.error('Error fetching profile:', error);
     }
-    return false;
   };
 
-  const signup = async (email: string, password: string, name: string): Promise<boolean> => {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    setUser({
-      ...mockUser,
-      id: Date.now().toString(),
-      email,
-      name,
-      demoBalance: 10000,
-      realBalance: 0,
-      createdAt: new Date(),
+  // Fetch user wallet
+  const fetchWallet = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('wallets')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data) {
+        setWallet({
+          ...data,
+          real_balance: Number(data.real_balance),
+          demo_balance: Number(data.demo_balance),
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching wallet:', error);
+    }
+  };
+
+  // Check if user is admin
+  const checkAdminRole = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (error) throw error;
+      setIsAdmin(!!data);
+    } catch (error) {
+      console.error('Error checking admin role:', error);
+      setIsAdmin(false);
+    }
+  };
+
+  // Set up auth state listener
+  useEffect(() => {
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        setSession(session);
+        setUser(session?.user ?? null);
+
+        if (session?.user) {
+          // Use setTimeout to avoid blocking the auth state change
+          setTimeout(async () => {
+            await Promise.all([
+              fetchProfile(session.user.id),
+              fetchWallet(session.user.id),
+              checkAdminRole(session.user.id),
+            ]);
+          }, 0);
+        } else {
+          setProfile(null);
+          setWallet(null);
+          setIsAdmin(false);
+        }
+        
+        setIsLoading(false);
+      }
+    );
+
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      
+      if (session?.user) {
+        Promise.all([
+          fetchProfile(session.user.id),
+          fetchWallet(session.user.id),
+          checkAdminRole(session.user.id),
+        ]).finally(() => setIsLoading(false));
+      } else {
+        setIsLoading(false);
+      }
     });
-    setIsAdmin(false);
-    return true;
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
   };
 
-  const logout = () => {
+  const signup = async (email: string, password: string, name: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name,
+          },
+          emailRedirectTo: window.location.origin,
+        },
+      });
+
+      if (error) throw error;
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
     setUser(null);
+    setSession(null);
+    setProfile(null);
+    setWallet(null);
     setIsAdmin(false);
   };
 
-  const updateBalance = (amount: number, isDemo: boolean) => {
+  const refreshWallet = async () => {
     if (user) {
-      setUser({
-        ...user,
-        demoBalance: isDemo ? user.demoBalance + amount : user.demoBalance,
-        realBalance: !isDemo ? user.realBalance + amount : user.realBalance,
+      await fetchWallet(user.id);
+    }
+  };
+
+  // Local balance update for trading (optimistic update)
+  const updateBalance = (amount: number, isDemo: boolean) => {
+    if (wallet) {
+      setWallet({
+        ...wallet,
+        demo_balance: isDemo ? wallet.demo_balance + amount : wallet.demo_balance,
+        real_balance: !isDemo ? wallet.real_balance + amount : wallet.real_balance,
       });
     }
   };
 
   return (
-    <AuthContext.Provider value={{ 
-      user, 
-      isAuthenticated: !!user, 
+    <AuthContext.Provider value={{
+      user,
+      session,
+      profile,
+      wallet,
+      isAuthenticated: !!user,
       isAdmin,
-      login, 
-      adminLogin,
-      signup, 
+      isLoading,
+      login,
+      signup,
       logout,
-      updateBalance 
+      refreshWallet,
+      updateBalance,
     }}>
       {children}
     </AuthContext.Provider>

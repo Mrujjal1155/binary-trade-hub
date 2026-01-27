@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
 
 const StatsCards: React.FC = () => {
-  const { user } = useAuth();
+  const { wallet } = useAuth();
   const { trades, getOpenTrades, getClosedTrades } = useTrading();
 
   const closedTrades = getClosedTrades();
@@ -16,7 +16,7 @@ const StatsCards: React.FC = () => {
     {
       icon: Wallet,
       label: 'Demo Balance',
-      value: `$${user?.demoBalance?.toLocaleString() || '0'}`,
+      value: `$${wallet?.demo_balance?.toLocaleString() || '0'}`,
       change: '+$500 today',
       changeType: 'positive' as const,
       color: 'text-primary',
