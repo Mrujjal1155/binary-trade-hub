@@ -16,6 +16,13 @@ import AdminLogin from "./pages/auth/AdminLogin";
 import Dashboard from "./pages/Dashboard";
 import Trading from "./pages/Trading";
 import WalletPage from "./pages/Wallet";
+import Market from "./pages/Market";
+import Analytics from "./pages/Analytics";
+import Top from "./pages/Top";
+import Signals from "./pages/Signals";
+import Transactions from "./pages/Transactions";
+import Trades from "./pages/Trades";
+import Settings from "./pages/Settings";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminMarkets from "./pages/admin/AdminMarkets";
@@ -23,6 +30,9 @@ import AdminTrades from "./pages/admin/AdminTrades";
 import AdminDeposits from "./pages/admin/AdminDeposits";
 import AdminWithdrawals from "./pages/admin/AdminWithdrawals";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminFeatures from "./pages/admin/AdminFeatures";
+import AdminSignals from "./pages/admin/AdminSignals";
+import AdminLeaderboard from "./pages/admin/AdminLeaderboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,9 +58,19 @@ function App() {
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/trading" element={<Trading />} />
                 <Route path="/wallet" element={<WalletPage />} />
-                <Route path="/history" element={<Dashboard />} />
+                <Route path="/market" element={<Market />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/top" element={<Top />} />
+                <Route path="/leaderboard" element={<Top />} />
+                <Route path="/signals" element={<Signals />} />
+                <Route path="/transactions" element={<Transactions />} />
+                <Route path="/trades" element={<Trades />} />
+                <Route path="/history" element={<Trades />} />
                 <Route path="/profile" element={<Dashboard />} />
-                <Route path="/settings" element={<Dashboard />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/help" element={<Settings />} />
+                <Route path="/tournaments" element={<Top />} />
+                <Route path="/more" element={<Settings />} />
                 
                 {/* Admin Routes */}
                 <Route path="/admin/login" element={<AdminLogin />} />
@@ -60,6 +80,9 @@ function App() {
                 <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
                 <Route path="/admin/markets" element={<AdminMarkets />} />
                 <Route path="/admin/trades" element={<AdminTrades />} />
+                <Route path="/admin/features" element={<AdminFeatures />} />
+                <Route path="/admin/signals" element={<AdminSignals />} />
+                <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
                 <Route path="/admin/settings" element={<AdminSettings />} />
                 
                 {/* Catch-all */}

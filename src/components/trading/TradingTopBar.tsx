@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Bell, ChevronDown, Wallet } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
+import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 
 const TradingTopBar: React.FC = () => {
   const { wallet } = useAuth();
   const { isDemo, setIsDemo } = useTrading();
+  const { data: featureToggles } = useFeatureToggles();
   const [showBalanceDropdown, setShowBalanceDropdown] = useState(false);
   const navigate = useNavigate();
 
@@ -95,13 +97,17 @@ const TradingTopBar: React.FC = () => {
         </div>
       </div>
 
-      {/* Promo Banner */}
-      <div className="px-3 pb-2">
-        <div className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-success/20 via-success/10 to-success/20 border border-success/30">
-          <span className="px-2 py-0.5 rounded-full bg-success text-white text-xs font-bold">70%</span>
-          <span className="text-xs text-success font-medium">Get a 70% bonus on your first deposit!</span>
+      {/* Promo Banner - Controlled by Admin */}
+      {featureToggles?.bonus_enabled && (
+        <div className="px-3 pb-2">
+          <div className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-success/20 via-success/10 to-success/20 border border-success/30">
+            <span className="px-2 py-0.5 rounded-full bg-success text-white text-xs font-bold">
+              {featureToggles.bonus_percentage}%
+            </span>
+            <span className="text-xs text-success font-medium">{featureToggles.bonus_text}</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

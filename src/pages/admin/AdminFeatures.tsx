@@ -1,0 +1,272 @@
+import React, { useState, useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
+import AdminSidebar from '@/components/admin/AdminSidebar';
+import { useAuth } from '@/contexts/AuthContext';
+import { Save, Loader2, ToggleLeft, ToggleRight, Gift, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+interface FeatureToggles {
+  market: boolean;
+  analytics: boolean;
+  top: boolean;
+  signals: boolean;
+  deposit: boolean;
+  withdrawal: boolean;
+  transactions: boolean;
+  trades: boolean;
+  bonus_enabled: boolean;
+  bonus_text: string;
+  bonus_percentage: number;
+}
+
+const defaultToggles: FeatureToggles = {
+  market: true,
+  analytics: true,
+  top: true,
+  signals: true,
+  deposit: true,
+  withdrawal: true,
+  transactions: true,
+  trades: true,
+  bonus_enabled: true,
+  bonus_text: "Get a 70% bonus on your first deposit!",
+  bonus_percentage: 70,
+};
+
+const AdminFeatures: React.FC = () => {
+  const { isAuthenticated, isAdmin } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [toggles, setToggles] = useState<FeatureToggles>(defaultToggles);
+  const queryClient = useQueryClient();
+
+  const { data: dbToggles, isLoading } = useQuery({
+    queryKey: ['admin-feature-toggles'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'feature_toggles')
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data?.value) return defaultToggles;
+      return { ...defaultToggles, ...(data.value as Record<string, unknown>) } as FeatureToggles;
+    },
+  });
+
+  useEffect(() => {
+    if (dbToggles) {
+      setToggles({ ...defaultToggles, ...dbToggles });
+    }
+  }, [dbToggles]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (newToggles: FeatureToggles) => {
+      // First check if record exists
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'feature_toggles')
+        .maybeSingle();
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({
+            value: newToggles as any,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('key', 'feature_toggles');
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{
+            key: 'feature_toggles',
+            value: newToggles as any,
+          }]);
+
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-feature-toggles'] });
+      queryClient.invalidateQueries({ queryKey: ['feature-toggles'] });
+      toast.success('Feature settings saved successfully');
+    },
+    onError: (error) => {
+      console.error('Error saving features:', error);
+      toast.error('Failed to save feature settings');
+    },
+  });
+
+  if (!isAuthenticated || !isAdmin) {
+    return <Navigate to="/admin/login" />;
+  }
+
+  const handleSave = () => {
+    saveMutation.mutate(toggles);
+  };
+
+  const featureItems = [
+    { key: 'market' as const, label: 'Market', description: 'Asset list with Forex & Crypto pairs' },
+    { key: 'analytics' as const, label: 'Analytics', description: 'User trading statistics and charts' },
+    { key: 'top' as const, label: 'TOP / Leaderboard', description: 'Trading leaderboard and rankings' },
+    { key: 'signals' as const, label: 'Signals', description: 'AI-powered trading signals' },
+    { key: 'deposit' as const, label: 'Deposit', description: 'User deposit functionality' },
+    { key: 'withdrawal' as const, label: 'Withdrawal', description: 'User withdrawal requests' },
+    { key: 'transactions' as const, label: 'Transactions', description: 'Transaction history view' },
+    { key: 'trades' as const, label: 'Trades', description: 'Trade history and open positions' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <AdminSidebar 
+        collapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
+      
+      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
+          <h1 className="text-xl font-bold text-foreground">Feature Management</h1>
+          <Button 
+            onClick={handleSave}
+            disabled={saveMutation.isPending}
+            className="gap-2"
+          >
+            {saveMutation.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            Save Changes
+          </Button>
+        </header>
+        
+        <main className="p-4 lg:p-6 space-y-6 max-w-4xl">
+          {/* Feature Toggles */}
+          <div className="glass-card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <ToggleLeft className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">User Features</h2>
+                <p className="text-sm text-muted-foreground">Enable or disable features for all users</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {featureItems.map((item) => (
+                <div 
+                  key={item.key}
+                  className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50"
+                >
+                  <div>
+                    <p className="font-medium text-foreground">{item.label}</p>
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className={`text-sm font-medium ${toggles[item.key] ? 'text-success' : 'text-muted-foreground'}`}>
+                      {toggles[item.key] ? 'Enabled' : 'Disabled'}
+                    </span>
+                    <Switch
+                      checked={toggles[item.key]}
+                      onCheckedChange={(checked) => setToggles({ ...toggles, [item.key]: checked })}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Bonus Settings */}
+          <div className="glass-card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
+                <Gift className="w-5 h-5 text-success" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">Bonus Banner</h2>
+                <p className="text-sm text-muted-foreground">Configure the promotional bonus banner</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50">
+                <div>
+                  <p className="font-medium text-foreground">Enable Bonus Banner</p>
+                  <p className="text-sm text-muted-foreground">Show promotional banner in trading screen</p>
+                </div>
+                <Switch
+                  checked={toggles.bonus_enabled}
+                  onCheckedChange={(checked) => setToggles({ ...toggles, bonus_enabled: checked })}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Bonus Text</Label>
+                <Input
+                  value={toggles.bonus_text}
+                  onChange={(e) => setToggles({ ...toggles, bonus_text: e.target.value })}
+                  className="bg-secondary/50 border-border/50"
+                  placeholder="Enter bonus banner text..."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Bonus Percentage (%)</Label>
+                <Input
+                  type="number"
+                  value={toggles.bonus_percentage}
+                  onChange={(e) => setToggles({ ...toggles, bonus_percentage: parseInt(e.target.value) || 0 })}
+                  className="bg-secondary/50 border-border/50"
+                  min="0"
+                  max="100"
+                />
+              </div>
+
+              {/* Preview */}
+              {toggles.bonus_enabled && (
+                <div className="mt-4">
+                  <Label className="mb-2 block">Preview</Label>
+                  <div className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-success/20 via-success/10 to-success/20 border border-success/30">
+                    <span className="px-2 py-0.5 rounded-full bg-success text-white text-xs font-bold">
+                      {toggles.bonus_percentage}%
+                    </span>
+                    <span className="text-xs text-success font-medium">{toggles.bonus_text}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Save Button */}
+          <div className="lg:hidden">
+            <Button 
+              className="w-full gap-2" 
+              onClick={handleSave}
+              disabled={saveMutation.isPending}
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              Save Changes
+            </Button>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default AdminFeatures;
