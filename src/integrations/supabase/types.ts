@@ -14,16 +14,273 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      markets: {
+        Row: {
+          change_24h: number | null
+          created_at: string | null
+          current_price: number | null
+          icon: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          profit_percentage: number | null
+          symbol: string
+          type: Database["public"]["Enums"]["market_type"]
+          updated_at: string | null
+        }
+        Insert: {
+          change_24h?: number | null
+          created_at?: string | null
+          current_price?: number | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          profit_percentage?: number | null
+          symbol: string
+          type: Database["public"]["Enums"]["market_type"]
+          updated_at?: string | null
+        }
+        Update: {
+          change_24h?: number | null
+          created_at?: string | null
+          current_price?: number | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          profit_percentage?: number | null
+          symbol?: string
+          type?: Database["public"]["Enums"]["market_type"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          id: string
+          key: string
+          updated_at: string | null
+          value: Json
+        }
+        Insert: {
+          id?: string
+          key: string
+          updated_at?: string | null
+          value?: Json
+        }
+        Update: {
+          id?: string
+          key?: string
+          updated_at?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          email: string | null
+          full_name: string | null
+          id: string
+          is_blocked: boolean | null
+          kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id: string
+          is_blocked?: boolean | null
+          kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          is_blocked?: boolean | null
+          kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      trades: {
+        Row: {
+          amount: number
+          closed_at: string | null
+          created_at: string | null
+          direction: Database["public"]["Enums"]["trade_direction"]
+          entry_price: number
+          exit_price: number | null
+          expiry_time: number
+          id: string
+          is_demo: boolean | null
+          market_id: string
+          market_symbol: string
+          profit: number | null
+          status: Database["public"]["Enums"]["trade_status"] | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          closed_at?: string | null
+          created_at?: string | null
+          direction: Database["public"]["Enums"]["trade_direction"]
+          entry_price: number
+          exit_price?: number | null
+          expiry_time: number
+          id?: string
+          is_demo?: boolean | null
+          market_id: string
+          market_symbol: string
+          profit?: number | null
+          status?: Database["public"]["Enums"]["trade_status"] | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          closed_at?: string | null
+          created_at?: string | null
+          direction?: Database["public"]["Enums"]["trade_direction"]
+          entry_price?: number
+          exit_price?: number | null
+          expiry_time?: number
+          id?: string
+          is_demo?: boolean | null
+          market_id?: string
+          market_symbol?: string
+          profit?: number | null
+          status?: Database["public"]["Enums"]["trade_status"] | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trades_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "markets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          created_at: string | null
+          id: string
+          network: string | null
+          processed_at: string | null
+          processed_by: string | null
+          status: Database["public"]["Enums"]["transaction_status"] | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+          wallet_address: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          amount: number
+          created_at?: string | null
+          id?: string
+          network?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"] | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+          wallet_address?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          created_at?: string | null
+          id?: string
+          network?: string | null
+          processed_at?: string | null
+          processed_by?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"] | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          user_id?: string
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallets: {
+        Row: {
+          created_at: string | null
+          demo_balance: number | null
+          id: string
+          real_balance: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          demo_balance?: number | null
+          id?: string
+          real_balance?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          demo_balance?: number | null
+          id?: string
+          real_balance?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
+      kyc_status: "none" | "pending" | "verified" | "rejected"
+      market_type: "forex" | "crypto"
+      trade_direction: "call" | "put"
+      trade_status: "open" | "won" | "lost"
+      transaction_status: "pending" | "approved" | "rejected"
+      transaction_type: "deposit" | "withdrawal"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +407,14 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+      kyc_status: ["none", "pending", "verified", "rejected"],
+      market_type: ["forex", "crypto"],
+      trade_direction: ["call", "put"],
+      trade_status: ["open", "won", "lost"],
+      transaction_status: ["pending", "approved", "rejected"],
+      transaction_type: ["deposit", "withdrawal"],
+    },
   },
 } as const

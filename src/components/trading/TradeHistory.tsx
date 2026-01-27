@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { TrendingUp, TrendingDown, Clock, CheckCircle, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import { useTrading } from '@/contexts/TradingContext';
-import { Trade } from '@/types/trading';
+import { useTrading, Trade } from '@/contexts/TradingContext';
 
 const TradeHistory: React.FC = () => {
   const { trades, getOpenTrades, getClosedTrades } = useTrading();
@@ -79,8 +78,8 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
     if (trade.status !== 'open') return;
 
     const interval = setInterval(() => {
-      const elapsed = (Date.now() - new Date(trade.createdAt).getTime()) / 1000;
-      const remaining = Math.max(0, trade.expiryTime - elapsed);
+      const elapsed = (Date.now() - new Date(trade.created_at).getTime()) / 1000;
+      const remaining = Math.max(0, trade.expiry_time - elapsed);
       setCountdown(Math.ceil(remaining));
     }, 100);
 
@@ -93,7 +92,7 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const progress = trade.status === 'open' ? ((trade.expiryTime - countdown) / trade.expiryTime) * 100 : 100;
+  const progress = trade.status === 'open' ? ((trade.expiry_time - countdown) / trade.expiry_time) * 100 : 100;
 
   return (
     <div className={`p-3 rounded-xl border transition-all relative overflow-hidden ${
@@ -122,7 +121,7 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
             }
           </div>
           <div>
-            <p className="font-medium text-sm text-foreground">{trade.marketSymbol}</p>
+            <p className="font-medium text-sm text-foreground">{trade.market_symbol}</p>
             <p className="text-xs text-muted-foreground">
               ${trade.amount} • {trade.direction.toUpperCase()}
             </p>

@@ -12,7 +12,7 @@ const AdminLogin: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { adminLogin } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -20,12 +20,13 @@ const AdminLogin: React.FC = () => {
     setLoading(true);
 
     try {
-      const success = await adminLogin(email, password);
+      const { success, error } = await login(email, password);
       if (success) {
+        // The auth context will check if user is admin and set isAdmin accordingly
         toast.success('Welcome, Admin!');
         navigate('/admin');
       } else {
-        toast.error('Invalid admin credentials');
+        toast.error(error || 'Invalid admin credentials');
       }
     } catch (error) {
       toast.error('Login failed');
@@ -108,13 +109,6 @@ const AdminLogin: React.FC = () => {
               {loading ? 'Authenticating...' : 'Access Admin Panel'}
             </Button>
           </form>
-
-          {/* Demo Credentials */}
-          <div className="mt-6 p-4 rounded-lg bg-secondary/50 border border-border">
-            <p className="text-xs text-muted-foreground text-center mb-2">Demo Credentials:</p>
-            <p className="text-xs text-center font-mono text-foreground">admin@binarytrader.com</p>
-            <p className="text-xs text-center font-mono text-foreground">admin123</p>
-          </div>
 
           <div className="mt-6 text-center">
             <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground">

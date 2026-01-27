@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TrendingUp, TrendingDown, Clock, Percent, DollarSign, Minus, Plus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, Percent, DollarSign, Minus, Plus, AlertTriangle } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -12,11 +12,11 @@ interface TradingPanelProps {
 
 const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
   const { selectedMarket, isDemo, setIsDemo, expiryOptions, selectedExpiry, setSelectedExpiry, placeTrade } = useTrading();
-  const { user } = useAuth();
+  const { wallet } = useAuth();
   const [amount, setAmount] = useState('100');
 
-  const balance = isDemo ? user?.demoBalance || 0 : user?.realBalance || 0;
-  const profitAmount = selectedMarket ? (parseFloat(amount) * selectedMarket.profitPercentage / 100) : 0;
+  const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
+  const profitAmount = selectedMarket ? (parseFloat(amount) * selectedMarket.profit_percentage / 100) : 0;
 
   const handleAmountChange = (value: string) => {
     setAmount(value);
@@ -29,7 +29,7 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
     handleAmountChange(newAmount.toString());
   };
 
-  const handleTrade = (direction: 'call' | 'put') => {
+  const handleTrade = async (direction: 'call' | 'put') => {
     const tradeAmount = parseFloat(amount);
     
     if (isNaN(tradeAmount) || tradeAmount <= 0) {
@@ -47,8 +47,12 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
       return;
     }
 
-    placeTrade(tradeAmount, direction);
-    toast.success(`${direction.toUpperCase()} trade placed for $${tradeAmount}`);
+    try {
+      await placeTrade(tradeAmount, direction);
+      toast.success(`${direction.toUpperCase()} trade placed for $${tradeAmount}`);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to place trade');
+    }
   };
 
   const quickAmounts = [10, 25, 50, 100, 250, 500];
@@ -80,6 +84,16 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
         </div>
       </div>
 
+      {/* Real Money Warning */}
+      {!isDemo && (
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 mb-4">
+          <AlertTriangle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-destructive/90">
+            Real money trading. Trade responsibly.
+          </p>
+        </div>
+      )}
+
       {/* Balance */}
       <div className="p-3 lg:p-4 rounded-xl bg-secondary/50 mb-4 lg:mb-6">
         <p className="text-xs lg:text-sm text-muted-foreground mb-1">Available Balance</p>
@@ -108,13 +122,13 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
             </div>
             <div className="text-right">
               <p className="font-mono font-semibold text-base lg:text-lg text-foreground">
-                {selectedMarket.currentPrice >= 1000 
-                  ? `$${selectedMarket.currentPrice.toFixed(2)}` 
-                  : selectedMarket.currentPrice.toFixed(5)}
+                {selectedMarket.current_price >= 1000 
+                  ? `$${selectedMarket.current_price.toFixed(2)}` 
+                  : selectedMarket.current_price.toFixed(5)}
               </p>
               <p className="text-xs text-success flex items-center justify-end gap-1">
                 <Percent className="w-3 h-3" />
-                {selectedMarket.profitPercentage}% profit
+                {selectedMarket.profit_percentage}% profit
               </p>
             </div>
           </div>
@@ -204,10 +218,10 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
       {/* Trading Buttons - Hidden on mobile (shown as sticky) */}
       <div className="hidden lg:grid grid-cols-2 gap-4">
         <Button
-          variant="tradingUp"
+          variant="default"
           size="lg"
           onClick={() => handleTrade('call')}
-          className="h-16 flex flex-col gap-1"
+          className="h-16 flex flex-col gap-1 bg-success hover:bg-success/90 text-white"
           disabled={!selectedMarket}
         >
           <TrendingUp className="w-5 h-5" />
@@ -215,10 +229,10 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
           <span className="text-xs opacity-80">Higher</span>
         </Button>
         <Button
-          variant="tradingDown"
+          variant="default"
           size="lg"
           onClick={() => handleTrade('put')}
-          className="h-16 flex flex-col gap-1"
+          className="h-16 flex flex-col gap-1 bg-destructive hover:bg-destructive/90 text-white"
           disabled={!selectedMarket}
         >
           <TrendingDown className="w-5 h-5" />

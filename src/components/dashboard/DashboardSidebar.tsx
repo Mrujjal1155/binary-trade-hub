@@ -8,7 +8,8 @@ import {
   Settings, 
   LogOut,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Wallet
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -21,14 +22,17 @@ interface DashboardSidebarProps {
 const menuItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
   { icon: TrendingUp, label: 'Trading', path: '/trading' },
-  { icon: History, label: 'History', path: '/dashboard/history' },
-  { icon: User, label: 'Profile', path: '/dashboard/profile' },
-  { icon: Settings, label: 'Settings', path: '/dashboard/settings' },
+  { icon: Wallet, label: 'Wallet', path: '/wallet' },
+  { icon: History, label: 'History', path: '/history' },
+  { icon: User, label: 'Profile', path: '/profile' },
+  { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 
 const DashboardSidebar: React.FC<DashboardSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { profile, user, logout } = useAuth();
+
+  const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
 
   return (
     <aside className={`fixed left-0 top-0 h-full bg-sidebar border-r border-sidebar-border transition-all duration-300 z-40 ${
@@ -60,7 +64,7 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({ collapsed, onToggle
               <User className="w-5 h-5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm text-sidebar-foreground truncate">{user.name}</p>
+              <p className="font-medium text-sm text-sidebar-foreground truncate">{displayName}</p>
               <p className="text-xs text-muted-foreground truncate">{user.email}</p>
             </div>
           </div>

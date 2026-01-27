@@ -1,7 +1,49 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Market, Trade, ExpiryOption } from '@/types/trading';
-import { allMarkets, expiryOptions, mockTrades } from '@/data/mockData';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthContext';
+
+export interface Market {
+  id: string;
+  symbol: string;
+  name: string;
+  type: 'forex' | 'crypto';
+  current_price: number;
+  change_24h: number;
+  profit_percentage: number;
+  is_active: boolean;
+  icon?: string;
+}
+
+export interface Trade {
+  id: string;
+  user_id: string;
+  market_id: string;
+  market_symbol: string;
+  amount: number;
+  direction: 'call' | 'put';
+  entry_price: number;
+  exit_price?: number;
+  expiry_time: number;
+  status: 'open' | 'won' | 'lost';
+  profit?: number;
+  is_demo: boolean;
+  created_at: string;
+  closed_at?: string;
+}
+
+export interface ExpiryOption {
+  label: string;
+  value: number;
+}
+
+const expiryOptions: ExpiryOption[] = [
+  { label: '5 sec', value: 5 },
+  { label: '30 sec', value: 30 },
+  { label: '1 min', value: 60 },
+  { label: '5 min', value: 300 },
+  { label: '15 min', value: 900 },
+  { label: '1 hour', value: 3600 },
+];
 
 interface TradingContextType {
   markets: Market[];
@@ -10,38 +52,125 @@ interface TradingContextType {
   isDemo: boolean;
   expiryOptions: ExpiryOption[];
   selectedExpiry: ExpiryOption;
+  isLoading: boolean;
   setSelectedMarket: (market: Market) => void;
   setIsDemo: (isDemo: boolean) => void;
   setSelectedExpiry: (expiry: ExpiryOption) => void;
-  placeTrade: (amount: number, direction: 'call' | 'put') => void;
+  placeTrade: (amount: number, direction: 'call' | 'put') => Promise<void>;
   getOpenTrades: () => Trade[];
   getClosedTrades: () => Trade[];
+  refreshTrades: () => Promise<void>;
 }
 
 const TradingContext = createContext<TradingContextType | undefined>(undefined);
 
 export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { user, updateBalance } = useAuth();
-  const [markets, setMarkets] = useState<Market[]>(allMarkets);
-  const [selectedMarket, setSelectedMarket] = useState<Market | null>(allMarkets[5]); // BTC/USDT default
-  const [trades, setTrades] = useState<Trade[]>(mockTrades);
+  const { user, wallet, updateBalance, refreshWallet } = useAuth();
+  const [markets, setMarkets] = useState<Market[]>([]);
+  const [selectedMarket, setSelectedMarket] = useState<Market | null>(null);
+  const [trades, setTrades] = useState<Trade[]>([]);
   const [isDemo, setIsDemo] = useState(true);
-  const [selectedExpiry, setSelectedExpiry] = useState<ExpiryOption>(expiryOptions[2]); // 1 min default
+  const [selectedExpiry, setSelectedExpiry] = useState<ExpiryOption>(expiryOptions[2]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch markets from database
+  useEffect(() => {
+    const fetchMarkets = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('markets')
+          .select('*')
+          .eq('is_active', true)
+          .order('symbol');
+
+        if (error) throw error;
+        
+        const formattedMarkets: Market[] = (data || []).map(m => ({
+          id: m.id,
+          symbol: m.symbol,
+          name: m.name,
+          type: m.type as 'forex' | 'crypto',
+          current_price: Number(m.current_price),
+          change_24h: Number(m.change_24h),
+          profit_percentage: Number(m.profit_percentage),
+          is_active: m.is_active,
+          icon: m.icon,
+        }));
+        
+        setMarkets(formattedMarkets);
+        if (formattedMarkets.length > 0 && !selectedMarket) {
+          const btc = formattedMarkets.find(m => m.symbol === 'BTC/USDT');
+          setSelectedMarket(btc || formattedMarkets[0]);
+        }
+      } catch (error) {
+        console.error('Error fetching markets:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchMarkets();
+  }, []);
+
+  // Fetch user trades
+  const fetchTrades = async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('trades')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+      
+      const formattedTrades: Trade[] = (data || []).map(t => ({
+        id: t.id,
+        user_id: t.user_id,
+        market_id: t.market_id,
+        market_symbol: t.market_symbol,
+        amount: Number(t.amount),
+        direction: t.direction as 'call' | 'put',
+        entry_price: Number(t.entry_price),
+        exit_price: t.exit_price ? Number(t.exit_price) : undefined,
+        expiry_time: t.expiry_time,
+        status: t.status as 'open' | 'won' | 'lost',
+        profit: t.profit ? Number(t.profit) : undefined,
+        is_demo: t.is_demo,
+        created_at: t.created_at,
+        closed_at: t.closed_at || undefined,
+      }));
+      
+      setTrades(formattedTrades);
+    } catch (error) {
+      console.error('Error fetching trades:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      fetchTrades();
+    }
+  }, [user]);
 
   // Simulate price updates
   useEffect(() => {
+    if (markets.length === 0) return;
+    
     const interval = setInterval(() => {
       setMarkets(prevMarkets => 
         prevMarkets.map(market => ({
           ...market,
-          currentPrice: market.currentPrice * (1 + (Math.random() - 0.5) * 0.0002),
-          change24h: market.change24h + (Math.random() - 0.5) * 0.01,
+          current_price: market.current_price * (1 + (Math.random() - 0.5) * 0.0002),
+          change_24h: market.change_24h + (Math.random() - 0.5) * 0.01,
         }))
       );
     }, 1000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [markets.length]);
 
   // Update selected market price
   useEffect(() => {
@@ -51,54 +180,109 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         setSelectedMarket(updated);
       }
     }
-  }, [markets, selectedMarket]);
+  }, [markets]);
 
-  const placeTrade = (amount: number, direction: 'call' | 'put') => {
-    if (!selectedMarket || !user) return;
+  const placeTrade = async (amount: number, direction: 'call' | 'put') => {
+    if (!selectedMarket || !user || !wallet) return;
 
-    const newTrade: Trade = {
-      id: Date.now().toString(),
-      userId: user.id,
-      marketId: selectedMarket.id,
-      marketSymbol: selectedMarket.symbol,
+    // Check balance
+    const balance = isDemo ? wallet.demo_balance : wallet.real_balance;
+    if (amount > balance) {
+      throw new Error('Insufficient balance');
+    }
+
+    const newTrade = {
+      user_id: user.id,
+      market_id: selectedMarket.id,
+      market_symbol: selectedMarket.symbol,
       amount,
       direction,
-      entryPrice: selectedMarket.currentPrice,
-      expiryTime: selectedExpiry.value,
-      status: 'open',
-      createdAt: new Date(),
-      isDemo,
+      entry_price: selectedMarket.current_price,
+      expiry_time: selectedExpiry.value,
+      status: 'open' as const,
+      is_demo: isDemo,
     };
 
-    setTrades(prev => [newTrade, ...prev]);
-    updateBalance(-amount, isDemo);
+    try {
+      const { data, error } = await supabase
+        .from('trades')
+        .insert(newTrade)
+        .select()
+        .single();
 
-    // Simulate trade resolution
-    setTimeout(() => {
-      const won = Math.random() > 0.45; // Slight house edge
-      
-      setTrades(prev => 
-        prev.map(t => 
-          t.id === newTrade.id 
-            ? { 
-                ...t, 
-                status: won ? 'won' as const : 'lost' as const, 
-                exitPrice: selectedMarket.currentPrice,
-                profit: won ? amount * (selectedMarket.profitPercentage / 100) : 0,
-                closedAt: new Date() 
-              }
-            : t
-        )
-      );
+      if (error) throw error;
 
-      if (won) {
-        updateBalance(amount + (amount * selectedMarket.profitPercentage / 100), isDemo);
-      }
-    }, selectedExpiry.value * 1000);
+      // Format the trade
+      const formattedTrade: Trade = {
+        id: data.id,
+        user_id: data.user_id,
+        market_id: data.market_id,
+        market_symbol: data.market_symbol,
+        amount: Number(data.amount),
+        direction: data.direction as 'call' | 'put',
+        entry_price: Number(data.entry_price),
+        expiry_time: data.expiry_time,
+        status: data.status as 'open' | 'won' | 'lost',
+        is_demo: data.is_demo,
+        created_at: data.created_at,
+      };
+
+      setTrades(prev => [formattedTrade, ...prev]);
+      updateBalance(-amount, isDemo);
+
+      // Simulate trade resolution
+      setTimeout(async () => {
+        const won = Math.random() > 0.45;
+        const currentPrice = selectedMarket.current_price;
+        const profit = won ? amount * (selectedMarket.profit_percentage / 100) : 0;
+
+        // Update trade in database
+        const { error: updateError } = await supabase
+          .from('trades')
+          .update({
+            status: won ? 'won' : 'lost',
+            exit_price: currentPrice,
+            profit,
+            closed_at: new Date().toISOString(),
+          })
+          .eq('id', data.id);
+
+        if (updateError) {
+          console.error('Error updating trade:', updateError);
+        }
+
+        // Update local state
+        setTrades(prev => 
+          prev.map(t => 
+            t.id === data.id 
+              ? { 
+                  ...t, 
+                  status: won ? 'won' as const : 'lost' as const, 
+                  exit_price: currentPrice,
+                  profit,
+                  closed_at: new Date().toISOString(),
+                }
+              : t
+          )
+        );
+
+        if (won) {
+          updateBalance(amount + profit, isDemo);
+        }
+
+        // Refresh wallet from server
+        await refreshWallet();
+      }, selectedExpiry.value * 1000);
+
+    } catch (error) {
+      console.error('Error placing trade:', error);
+      throw error;
+    }
   };
 
   const getOpenTrades = () => trades.filter(t => t.status === 'open');
   const getClosedTrades = () => trades.filter(t => t.status !== 'open');
+  const refreshTrades = fetchTrades;
 
   return (
     <TradingContext.Provider value={{
@@ -108,12 +292,14 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       isDemo,
       expiryOptions,
       selectedExpiry,
+      isLoading,
       setSelectedMarket,
       setIsDemo,
       setSelectedExpiry,
       placeTrade,
       getOpenTrades,
       getClosedTrades,
+      refreshTrades,
     }}>
       {children}
     </TradingContext.Provider>

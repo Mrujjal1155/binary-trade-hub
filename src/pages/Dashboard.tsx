@@ -7,11 +7,19 @@ import TradeHistory from '@/components/trading/TradeHistory';
 import MobileBottomNav from '@/components/mobile/MobileBottomNav';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, ArrowRight, Wallet, BarChart3 } from 'lucide-react';
+import { TrendingUp, ArrowRight, Wallet, BarChart3, DollarSign } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
-  const { isAuthenticated, isAdmin, user } = useAuth();
+  const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
@@ -20,6 +28,8 @@ const Dashboard: React.FC = () => {
   if (isAdmin) {
     return <Navigate to="/admin" />;
   }
+
+  const displayName = profile?.full_name?.split(' ')[0] || 'Trader';
 
   return (
     <div className="min-h-screen bg-background pb-32 lg:pb-0">
@@ -42,12 +52,12 @@ const Dashboard: React.FC = () => {
           <div className="flex items-center justify-between px-4 py-3">
             <div>
               <h1 className="text-lg font-bold text-foreground">Dashboard</h1>
-              <p className="text-xs text-muted-foreground">Welcome back, {user?.name?.split(' ')[0]}!</p>
+              <p className="text-xs text-muted-foreground">Welcome back, {displayName}!</p>
             </div>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10">
               <Wallet className="w-4 h-4 text-primary" />
               <span className="text-sm font-bold font-mono text-foreground">
-                ${user?.demoBalance?.toLocaleString() || '0'}
+                ${wallet?.demo_balance?.toLocaleString() || '0'}
               </span>
             </div>
           </div>
@@ -61,7 +71,7 @@ const Dashboard: React.FC = () => {
               <p className="text-muted-foreground">Welcome back! Here's your trading overview.</p>
             </div>
             <Link to="/trading">
-              <Button variant="hero">
+              <Button className="bg-gradient-to-r from-primary to-primary/80">
                 <TrendingUp className="w-4 h-4 mr-2" />
                 Start Trading
                 <ArrowRight className="w-4 h-4 ml-2" />
@@ -73,7 +83,7 @@ const Dashboard: React.FC = () => {
 
           {/* Quick Trade Button - Mobile */}
           <Link to="/trading" className="lg:hidden block">
-            <Button variant="hero" className="w-full h-14 text-base">
+            <Button className="w-full h-14 text-base bg-gradient-to-r from-primary to-primary/80">
               <TrendingUp className="w-5 h-5 mr-2" />
               Start Trading
               <ArrowRight className="w-5 h-5 ml-2" />
@@ -92,10 +102,10 @@ const Dashboard: React.FC = () => {
                   <p className="font-medium text-sm lg:text-base text-foreground">Trade Now</p>
                   <p className="text-[10px] lg:text-xs text-muted-foreground">Open terminal</p>
                 </Link>
-                <Link to="/dashboard/history" className="p-4 rounded-xl bg-secondary/50 border border-border hover:bg-secondary active:scale-[0.98] transition-all text-center touch-target">
-                  <BarChart3 className="w-6 h-6 lg:w-8 lg:h-8 text-muted-foreground mx-auto mb-2" />
-                  <p className="font-medium text-sm lg:text-base text-foreground">History</p>
-                  <p className="text-[10px] lg:text-xs text-muted-foreground">All trades</p>
+                <Link to="/wallet" className="p-4 rounded-xl bg-success/10 border border-success/20 hover:bg-success/20 active:scale-[0.98] transition-all text-center touch-target">
+                  <DollarSign className="w-6 h-6 lg:w-8 lg:h-8 text-success mx-auto mb-2" />
+                  <p className="font-medium text-sm lg:text-base text-foreground">Deposit</p>
+                  <p className="text-[10px] lg:text-xs text-muted-foreground">Add funds</p>
                 </Link>
               </div>
             </div>

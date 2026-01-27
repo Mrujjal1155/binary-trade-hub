@@ -20,12 +20,20 @@ import {
 } from '@/components/ui/sheet';
 
 const Trading: React.FC = () => {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading } = useAuth();
   const { selectedMarket } = useTrading();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [tradeAmount, setTradeAmount] = useState('100');
   const [showMarkets, setShowMarkets] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
@@ -67,7 +75,7 @@ const Trading: React.FC = () => {
                       </div>
                       <div className="text-left">
                         <p className="font-semibold text-sm text-foreground">{selectedMarket.symbol}</p>
-                        <p className="text-[10px] text-muted-foreground">{selectedMarket.profitPercentage}% profit</p>
+                        <p className="text-[10px] text-muted-foreground">{selectedMarket.profit_percentage}% profit</p>
                       </div>
                       <ChevronDown className="w-4 h-4 text-muted-foreground" />
                     </>
@@ -86,12 +94,12 @@ const Trading: React.FC = () => {
             {selectedMarket && (
               <div className="text-right">
                 <p className="text-lg font-mono font-bold text-foreground">
-                  {selectedMarket.currentPrice >= 1000 
-                    ? `$${selectedMarket.currentPrice.toFixed(2)}` 
-                    : selectedMarket.currentPrice.toFixed(5)}
+                  {selectedMarket.current_price >= 1000 
+                    ? `$${selectedMarket.current_price.toFixed(2)}` 
+                    : selectedMarket.current_price.toFixed(5)}
                 </p>
-                <p className={`text-xs ${selectedMarket.change24h >= 0 ? 'text-success' : 'text-destructive'}`}>
-                  {selectedMarket.change24h >= 0 ? '+' : ''}{selectedMarket.change24h.toFixed(2)}%
+                <p className={`text-xs ${selectedMarket.change_24h >= 0 ? 'text-success' : 'text-destructive'}`}>
+                  {selectedMarket.change_24h >= 0 ? '+' : ''}{selectedMarket.change_24h.toFixed(2)}%
                 </p>
               </div>
             )}
@@ -104,7 +112,7 @@ const Trading: React.FC = () => {
             {/* Chart */}
             <div className="glass-card p-2 rounded-xl">
               <div className="h-[220px] sm:h-[280px]">
-                {selectedMarket && <CandlestickChart currentPrice={selectedMarket.currentPrice} />}
+                {selectedMarket && <CandlestickChart currentPrice={selectedMarket.current_price} />}
               </div>
             </div>
 
@@ -160,12 +168,12 @@ const Trading: React.FC = () => {
                   {selectedMarket && (
                     <div className="text-right">
                       <p className="text-2xl font-mono font-bold text-foreground">
-                        {selectedMarket.currentPrice >= 1000 
-                          ? `$${selectedMarket.currentPrice.toFixed(2)}` 
-                          : selectedMarket.currentPrice.toFixed(5)}
+                        {selectedMarket.current_price >= 1000 
+                          ? `$${selectedMarket.current_price.toFixed(2)}` 
+                          : selectedMarket.current_price.toFixed(5)}
                       </p>
-                      <p className={`text-sm ${selectedMarket.change24h >= 0 ? 'text-success' : 'text-destructive'}`}>
-                        {selectedMarket.change24h >= 0 ? '+' : ''}{selectedMarket.change24h.toFixed(2)}%
+                      <p className={`text-sm ${selectedMarket.change_24h >= 0 ? 'text-success' : 'text-destructive'}`}>
+                        {selectedMarket.change_24h >= 0 ? '+' : ''}{selectedMarket.change_24h.toFixed(2)}%
                       </p>
                     </div>
                   )}
@@ -173,7 +181,7 @@ const Trading: React.FC = () => {
 
                 {/* Chart */}
                 <div className="h-[400px]">
-                  {selectedMarket && <CandlestickChart currentPrice={selectedMarket.currentPrice} />}
+                  {selectedMarket && <CandlestickChart currentPrice={selectedMarket.current_price} />}
                 </div>
               </div>
 
