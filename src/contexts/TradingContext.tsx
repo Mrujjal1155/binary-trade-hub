@@ -51,7 +51,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         setSelectedMarket(updated);
       }
     }
-  }, [markets]);
+  }, [markets, selectedMarket]);
 
   const placeTrade = (amount: number, direction: 'call' | 'put') => {
     if (!selectedMarket || !user) return;
@@ -76,14 +76,13 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     // Simulate trade resolution
     setTimeout(() => {
       const won = Math.random() > 0.45; // Slight house edge
-      const profit = won ? amount * (selectedMarket.profitPercentage / 100) : -amount;
       
       setTrades(prev => 
         prev.map(t => 
           t.id === newTrade.id 
             ? { 
                 ...t, 
-                status: won ? 'won' : 'lost', 
+                status: won ? 'won' as const : 'lost' as const, 
                 exitPrice: selectedMarket.currentPrice,
                 profit: won ? amount * (selectedMarket.profitPercentage / 100) : 0,
                 closedAt: new Date() 
