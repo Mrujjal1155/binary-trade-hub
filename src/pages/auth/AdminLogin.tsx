@@ -1,0 +1,130 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Shield, Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+
+const AdminLogin: React.FC = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { adminLogin } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const success = await adminLogin(email, password);
+      if (success) {
+        toast.success('Welcome, Admin!');
+        navigate('/admin');
+      } else {
+        toast.error('Invalid admin credentials');
+      }
+    } catch (error) {
+      toast.error('Login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      {/* Background Effects */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-destructive/5 via-transparent to-transparent" />
+
+      <div className="w-full max-w-md relative z-10">
+        {/* Logo */}
+        <div className="flex items-center justify-center gap-2 mb-8">
+          <div className="w-12 h-12 rounded-xl bg-destructive/20 flex items-center justify-center">
+            <Shield className="w-7 h-7 text-destructive" />
+          </div>
+          <div>
+            <span className="text-2xl font-bold text-foreground block">Admin Panel</span>
+            <span className="text-sm text-muted-foreground">BinaryTrader</span>
+          </div>
+        </div>
+
+        {/* Form Card */}
+        <div className="glass-card p-8 border-destructive/20">
+          {/* Warning */}
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 mb-6">
+            <AlertCircle className="w-5 h-5 text-destructive" />
+            <span className="text-sm text-muted-foreground">Authorized personnel only</span>
+          </div>
+
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-bold text-foreground mb-2">Admin Login</h1>
+            <p className="text-muted-foreground">Access the control panel</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="email">Admin Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="admin@binarytrader.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-9 bg-secondary/50 border-border/50"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-9 pr-10 bg-secondary/50 border-border/50"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <Button type="submit" className="w-full bg-destructive hover:bg-destructive/90" size="lg" disabled={loading}>
+              {loading ? 'Authenticating...' : 'Access Admin Panel'}
+            </Button>
+          </form>
+
+          {/* Demo Credentials */}
+          <div className="mt-6 p-4 rounded-lg bg-secondary/50 border border-border">
+            <p className="text-xs text-muted-foreground text-center mb-2">Demo Credentials:</p>
+            <p className="text-xs text-center font-mono text-foreground">admin@binarytrader.com</p>
+            <p className="text-xs text-center font-mono text-foreground">admin123</p>
+          </div>
+
+          <div className="mt-6 text-center">
+            <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground">
+              ← Back to User Login
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminLogin;
