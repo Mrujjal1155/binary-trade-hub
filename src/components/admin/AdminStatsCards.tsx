@@ -61,17 +61,17 @@ const AdminStatsCards: React.FC = () => {
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
       {stats.map((stat, index) => (
         <div key={index} className="stat-card">
-          <div className="flex items-center justify-between mb-4">
-            <div className={`w-10 h-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
-              <stat.icon className={`w-5 h-5 ${stat.color}`} />
+          <div className="flex items-center justify-between mb-3 lg:mb-4">
+            <div className={`w-8 h-8 lg:w-10 lg:h-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
+              <stat.icon className={`w-4 h-4 lg:w-5 lg:h-5 ${stat.color}`} />
             </div>
           </div>
-          <p className="text-2xl font-bold text-foreground mb-1">{stat.value}</p>
-          <p className="text-sm text-muted-foreground">{stat.label}</p>
-          <p className={`text-xs mt-2 ${
+          <p className="text-lg lg:text-2xl font-bold text-foreground mb-0.5 lg:mb-1">{stat.value}</p>
+          <p className="text-xs lg:text-sm text-muted-foreground">{stat.label}</p>
+          <p className={`text-[10px] lg:text-xs mt-1 lg:mt-2 ${
             stat.changeType === 'positive' ? 'text-success' : 'text-muted-foreground'
           }`}>
             {stat.change}

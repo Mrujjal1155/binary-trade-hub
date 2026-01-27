@@ -6,68 +6,61 @@
 
 @layer base {
   :root {
-    --background: 222 47% 6%;
+    --background: 220 25% 6%;
     --foreground: 210 40% 98%;
 
-    --card: 222 47% 8%;
+    --card: 220 25% 8%;
     --card-foreground: 210 40% 98%;
 
-    --popover: 222 47% 8%;
+    --popover: 220 25% 8%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 174 72% 50%;
-    --primary-foreground: 222 47% 6%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 220 25% 6%;
 
-    --secondary: 222 30% 14%;
+    --secondary: 220 20% 14%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 222 30% 18%;
+    --muted: 220 20% 18%;
     --muted-foreground: 215 20% 55%;
 
-    --accent: 174 72% 50%;
-    --accent-foreground: 222 47% 6%;
+    --accent: 199 89% 48%;
+    --accent-foreground: 220 25% 6%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
 
-    --success: 142 76% 45%;
+    --success: 142 71% 45%;
     --success-foreground: 210 40% 98%;
 
     --warning: 38 92% 50%;
-    --warning-foreground: 222 47% 6%;
+    --warning-foreground: 220 25% 6%;
 
-    --border: 222 30% 18%;
-    --input: 222 30% 14%;
-    --ring: 174 72% 50%;
+    --border: 220 20% 18%;
+    --input: 220 20% 14%;
+    --ring: 199 89% 48%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 222 47% 7%;
+    --sidebar-background: 220 25% 7%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 174 72% 50%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 222 30% 12%;
+    --sidebar-primary: 199 89% 48%;
+    --sidebar-primary-foreground: 220 25% 6%;
+    --sidebar-accent: 220 20% 12%;
     --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222 30% 15%;
-    --sidebar-ring: 174 72% 50%;
+    --sidebar-border: 220 20% 15%;
+    --sidebar-ring: 199 89% 48%;
 
     /* Trading specific */
-    --chart-up: 142 76% 45%;
-    --chart-down: 0 84% 60%;
-    --glow-primary: 174 72% 50%;
-    --glow-success: 142 76% 45%;
-    --glow-danger: 0 84% 60%;
-
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(174 72% 50%) 0%, hsl(199 89% 48%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(222 47% 10%) 0%, hsl(222 47% 7%) 100%);
-    --gradient-hero: linear-gradient(180deg, hsl(222 47% 8%) 0%, hsl(222 47% 4%) 100%);
-    --gradient-success: linear-gradient(135deg, hsl(142 76% 45%) 0%, hsl(142 76% 35%) 100%);
-    --gradient-danger: linear-gradient(135deg, hsl(0 84% 60%) 0%, hsl(0 84% 45%) 100%);
+    --chart-up: 142 71% 45%;
+    --chart-down: 0 72% 51%;
+    --glow-primary: 199 89% 48%;
+    --glow-success: 142 71% 45%;
+    --glow-danger: 0 72% 51%;
   }
 
   .dark {
-    --background: 222 47% 6%;
+    --background: 220 25% 6%;
     --foreground: 210 40% 98%;
   }
 }
@@ -80,6 +73,7 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-family: 'Inter', sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .font-mono {
@@ -90,6 +84,10 @@
 @layer components {
   .glass-card {
     @apply bg-card/80 backdrop-blur-xl border border-border/50 rounded-xl;
+  }
+
+  .glass-card-solid {
+    @apply bg-card border border-border/50 rounded-xl;
   }
 
   .glow-primary {
@@ -106,25 +104,34 @@
 
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: var(--gradient-primary);
+    background-image: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--success)) 100%);
+  }
+
+  .text-gradient-blue {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(199 89% 48%) 0%, hsl(217 91% 60%) 100%);
   }
 
   .btn-trading-up {
-    @apply relative overflow-hidden bg-success text-success-foreground font-semibold;
-    background: var(--gradient-success);
+    @apply relative overflow-hidden font-bold text-white;
+    background: linear-gradient(135deg, hsl(142 71% 45%) 0%, hsl(142 71% 35%) 100%);
+    min-height: 56px;
   }
 
-  .btn-trading-up:hover {
+  .btn-trading-up:hover, .btn-trading-up:active {
     @apply glow-success;
+    transform: scale(1.02);
   }
 
   .btn-trading-down {
-    @apply relative overflow-hidden bg-destructive text-destructive-foreground font-semibold;
-    background: var(--gradient-danger);
+    @apply relative overflow-hidden font-bold text-white;
+    background: linear-gradient(135deg, hsl(0 72% 51%) 0%, hsl(0 72% 40%) 100%);
+    min-height: 56px;
   }
 
-  .btn-trading-down:hover {
+  .btn-trading-down:hover, .btn-trading-down:active {
     @apply glow-danger;
+    transform: scale(1.02);
   }
 
   .chart-candle-up {
@@ -135,12 +142,8 @@
     @apply bg-destructive;
   }
 
-  .trading-terminal {
-    @apply glass-card p-4;
-  }
-
   .stat-card {
-    @apply glass-card p-6 hover:border-primary/30 transition-all duration-300;
+    @apply glass-card p-4 sm:p-6 hover:border-primary/30 transition-all duration-300;
   }
 
   .sidebar-item {
@@ -151,8 +154,12 @@
     @apply bg-primary/10 text-primary border-l-2 border-primary;
   }
 
-  .input-trading {
-    @apply bg-secondary/50 border-border/50 focus:border-primary focus:ring-1 focus:ring-primary/50;
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  .mobile-card {
+    @apply glass-card p-4 active:scale-[0.98] transition-transform duration-150;
   }
 
   .pulse-dot {
@@ -218,6 +225,19 @@
       transform: translateY(-10px);
     }
   }
+
+  .countdown-animation {
+    animation: countdownPulse 1s ease-in-out infinite;
+  }
+
+  @keyframes countdownPulse {
+    0%, 100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+  }
 }
 
 /* Safe area for mobile devices */
@@ -225,10 +245,34 @@
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+/* Hide scrollbar but allow scrolling */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Horizontal scroll snap */
+.scroll-snap-x {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-snap-item {
+  scroll-snap-align: start;
+}
+
 /* Scrollbar styling */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -242,4 +286,17 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground));
+}
+
+/* Prevent horizontal scroll */
+html, body {
+  overflow-x: hidden;
+}
+
+/* Active states for touch */
+@media (hover: none) and (pointer: coarse) {
+  .btn-trading-up:active,
+  .btn-trading-down:active {
+    transform: scale(0.98);
+  }
 }

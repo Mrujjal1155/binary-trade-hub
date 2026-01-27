@@ -7,13 +7,25 @@ import MarketSelector from '@/components/trading/MarketSelector';
 import TradingPanel from '@/components/trading/TradingPanel';
 import TradeHistory from '@/components/trading/TradeHistory';
 import MobileBottomNav from '@/components/mobile/MobileBottomNav';
+import MobileTradingButtons from '@/components/mobile/MobileTradingButtons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 
 const Trading: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const { selectedMarket } = useTrading();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [tradeAmount, setTradeAmount] = useState('100');
+  const [showMarkets, setShowMarkets] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
@@ -24,77 +36,105 @@ const Trading: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-28 lg:pb-0">
-      <DashboardSidebar 
-        collapsed={sidebarCollapsed} 
-        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-      />
+    <div className="min-h-screen bg-background pb-[200px] lg:pb-0">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:block">
+        <DashboardSidebar 
+          collapsed={sidebarCollapsed} 
+          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+        />
+      </div>
       
-      <div className={`transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <DashboardHeader onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
-        
-        <main className="p-4 lg:p-6">
-          {/* Mobile: Stacked layout */}
-          <div className="lg:hidden space-y-4">
-            {/* Market Header - Mobile */}
+      <div className={`transition-all duration-300 lg:${sidebarCollapsed ? 'ml-16' : 'ml-64'}`}>
+        {/* Desktop Header */}
+        <div className="hidden lg:block">
+          <DashboardHeader onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
+        </div>
+
+        {/* Mobile Header */}
+        <header className="lg:hidden sticky top-0 z-30 bg-card/95 backdrop-blur-xl border-b border-border/50">
+          <div className="flex items-center justify-between px-4 py-3">
+            {/* Market Selector Button */}
+            <Sheet open={showMarkets} onOpenChange={setShowMarkets}>
+              <SheetTrigger asChild>
+                <button className="flex items-center gap-2 touch-target">
+                  {selectedMarket && (
+                    <>
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                        selectedMarket.type === 'crypto' ? 'bg-warning/10 text-warning' : 'bg-primary/10 text-primary'
+                      }`}>
+                        <span className="font-bold text-xs">{selectedMarket.symbol.split('/')[0].slice(0, 3)}</span>
+                      </div>
+                      <div className="text-left">
+                        <p className="font-semibold text-sm text-foreground">{selectedMarket.symbol}</p>
+                        <p className="text-[10px] text-muted-foreground">{selectedMarket.profitPercentage}% profit</p>
+                      </div>
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                    </>
+                  )}
+                </button>
+              </SheetTrigger>
+              <SheetContent side="bottom" className="h-[80vh] rounded-t-3xl">
+                <SheetHeader className="pb-4">
+                  <SheetTitle>Select Market</SheetTitle>
+                </SheetHeader>
+                <MarketSelector onSelect={() => setShowMarkets(false)} />
+              </SheetContent>
+            </Sheet>
+
+            {/* Price Display */}
             {selectedMarket && (
-              <div className="glass-card p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      selectedMarket.type === 'crypto' ? 'bg-warning/10 text-warning' : 'bg-primary/10 text-primary'
-                    }`}>
-                      <span className="font-bold text-sm">{selectedMarket.symbol.split('/')[0].slice(0, 3)}</span>
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-bold text-foreground">{selectedMarket.symbol}</h2>
-                      <p className="text-xs text-muted-foreground">{selectedMarket.name}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xl font-mono font-bold text-foreground">
-                      {selectedMarket.currentPrice >= 1000 
-                        ? `$${selectedMarket.currentPrice.toFixed(2)}` 
-                        : selectedMarket.currentPrice.toFixed(5)}
-                    </p>
-                    <p className={`text-sm ${selectedMarket.change24h >= 0 ? 'text-success' : 'text-destructive'}`}>
-                      {selectedMarket.change24h >= 0 ? '+' : ''}{selectedMarket.change24h.toFixed(2)}%
-                    </p>
-                  </div>
-                </div>
+              <div className="text-right">
+                <p className="text-lg font-mono font-bold text-foreground">
+                  {selectedMarket.currentPrice >= 1000 
+                    ? `$${selectedMarket.currentPrice.toFixed(2)}` 
+                    : selectedMarket.currentPrice.toFixed(5)}
+                </p>
+                <p className={`text-xs ${selectedMarket.change24h >= 0 ? 'text-success' : 'text-destructive'}`}>
+                  {selectedMarket.change24h >= 0 ? '+' : ''}{selectedMarket.change24h.toFixed(2)}%
+                </p>
               </div>
             )}
-
-            {/* Chart - Mobile */}
-            <div className="glass-card p-3">
-              <div className="h-[250px]">
+          </div>
+        </header>
+        
+        <main className="p-2 lg:p-6">
+          {/* Mobile Layout */}
+          <div className="lg:hidden space-y-3">
+            {/* Chart */}
+            <div className="glass-card p-2 rounded-xl">
+              <div className="h-[220px] sm:h-[280px]">
                 {selectedMarket && <CandlestickChart currentPrice={selectedMarket.currentPrice} />}
               </div>
             </div>
 
-            {/* Trading Panel - Mobile */}
-            <TradingPanel />
-
-            {/* Market Selector - Mobile (collapsible) */}
-            <details className="glass-card">
-              <summary className="p-4 cursor-pointer font-semibold text-foreground flex items-center justify-between">
-                <span>Select Market</span>
-                <span className="text-sm text-muted-foreground">{selectedMarket?.symbol}</span>
-              </summary>
-              <div className="p-4 pt-0">
-                <MarketSelector />
+            {/* Trading Settings - Collapsible */}
+            <div className="glass-card rounded-xl overflow-hidden">
+              <button 
+                onClick={() => setShowSettings(!showSettings)}
+                className="w-full flex items-center justify-between p-4 touch-target"
+              >
+                <span className="font-semibold text-foreground">Trade Settings</span>
+                {showSettings ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+              </button>
+              <div className={`transition-all duration-300 overflow-hidden ${showSettings ? 'max-h-[600px]' : 'max-h-0'}`}>
+                <div className="px-4 pb-4">
+                  <TradingPanel onAmountChange={setTradeAmount} />
+                </div>
               </div>
-            </details>
+            </div>
 
-            {/* Trade History - Mobile */}
+            {/* Trade History */}
             <TradeHistory />
           </div>
 
-          {/* Desktop: Grid layout */}
+          {/* Desktop Layout */}
           <div className="hidden lg:grid lg:grid-cols-12 gap-4">
             {/* Market Selector */}
             <div className="lg:col-span-3 xl:col-span-2">
-              <MarketSelector />
+              <div className="glass-card p-4 h-full">
+                <MarketSelector />
+              </div>
             </div>
 
             {/* Chart */}
@@ -148,6 +188,9 @@ const Trading: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Mobile Sticky Trading Buttons */}
+      <MobileTradingButtons amount={tradeAmount} />
 
       {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
