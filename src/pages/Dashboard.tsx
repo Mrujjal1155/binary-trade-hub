@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
-import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
+import AppSidebar from '@/components/dashboard/AppSidebar';
 import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
-import MobileBottomNav from '@/components/mobile/MobileBottomNav';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, ArrowRight, Wallet, BarChart3, DollarSign } from 'lucide-react';
+import { TrendingUp, ArrowRight, DollarSign } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
@@ -32,43 +30,21 @@ const Dashboard: React.FC = () => {
   const displayName = profile?.full_name?.split(' ')[0] || 'Trader';
 
   return (
-    <div className="min-h-screen bg-background pb-32 lg:pb-0">
-      {/* Desktop Sidebar */}
-      <div className="hidden lg:block">
-        <DashboardSidebar 
-          collapsed={sidebarCollapsed} 
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-        />
-      </div>
+    <div className="min-h-screen bg-background">
+      {/* Sidebar */}
+      <AppSidebar 
+        collapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
       
-      <div className={`transition-all duration-300 lg:${sidebarCollapsed ? 'ml-16' : 'ml-64'}`}>
-        {/* Desktop Header */}
-        <div className="hidden lg:block">
-          <DashboardHeader onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
-        </div>
-
-        {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 bg-card/95 backdrop-blur-xl border-b border-border/50">
-          <div className="flex items-center justify-between px-4 py-3">
-            <div>
-              <h1 className="text-lg font-bold text-foreground">Dashboard</h1>
-              <p className="text-xs text-muted-foreground">Welcome back, {displayName}!</p>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10">
-              <Wallet className="w-4 h-4 text-primary" />
-              <span className="text-sm font-bold font-mono text-foreground">
-                ${wallet?.demo_balance?.toLocaleString() || '0'}
-              </span>
-            </div>
-          </div>
-        </header>
-        
+      {/* Main Content */}
+      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
           {/* Desktop Welcome Header */}
           <div className="hidden lg:flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-              <p className="text-muted-foreground">Welcome back! Here's your trading overview.</p>
+              <p className="text-muted-foreground">Welcome back, {displayName}! Here's your trading overview.</p>
             </div>
             <Link to="/trading">
               <Button className="bg-gradient-to-r from-primary to-primary/80">
@@ -77,6 +53,12 @@ const Dashboard: React.FC = () => {
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
+          </div>
+
+          {/* Mobile Welcome */}
+          <div className="lg:hidden">
+            <h1 className="text-xl font-bold text-foreground">Dashboard</h1>
+            <p className="text-sm text-muted-foreground">Welcome back, {displayName}!</p>
           </div>
 
           <StatsCards />
@@ -112,9 +94,6 @@ const Dashboard: React.FC = () => {
           </div>
         </main>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav />
     </div>
   );
 };

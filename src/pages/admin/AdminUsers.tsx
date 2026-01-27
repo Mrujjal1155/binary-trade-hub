@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useAdminUsers, AdminUser } from '@/hooks/useAdminData';
-import UserDetailsDialog from '@/components/admin/UserDetailsDialog';
+import EnhancedUserDetailsDialog from '@/components/admin/EnhancedUserDetailsDialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const AdminUsers: React.FC = () => {
@@ -195,7 +195,7 @@ const AdminUsers: React.FC = () => {
         </main>
       </div>
 
-      <UserDetailsDialog 
+      <EnhancedUserDetailsDialog 
         user={selectedUser} 
         onClose={() => setSelectedUser(null)} 
       />
