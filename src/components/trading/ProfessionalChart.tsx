@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTrading } from '@/contexts/TradingContext';
 
 interface Candle {
@@ -17,6 +17,7 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
   const { selectedMarket, getOpenTrades, selectedExpiry } = useTrading();
   const [candles, setCandles] = useState<Candle[]>([]);
   const [currentCandle, setCurrentCandle] = useState<Candle | null>(null);
+  const [timeRemaining, setTimeRemaining] = useState<string>('00:00');
   
   const currentPrice = selectedMarket?.current_price || 0;
   const openTrades = getOpenTrades();
@@ -88,6 +89,22 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
 
     return () => clearInterval(interval);
   }, [currentCandle, currentPrice]);
+
+  // Timer countdown for current candle
+  useEffect(() => {
+    const updateTimer = () => {
+      const now = Date.now();
+      const candleEnd = currentCandle ? currentCandle.time + 60000 : now;
+      const remaining = Math.max(0, Math.floor((candleEnd - now) / 1000));
+      const mins = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      setTimeRemaining(`${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [currentCandle]);
 
   const allCandles = useMemo(() => 
     currentCandle ? [...candles, currentCandle] : candles,
@@ -263,10 +280,17 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
         </div>
       </div>
 
+      {/* Time Label */}
+      <div className="absolute left-4 top-4 z-20">
+        <div className="px-3 py-1.5 rounded-lg bg-card/80 backdrop-blur-sm border border-border/50 text-foreground text-xs font-medium">
+          {selectedExpiry.label}
+        </div>
+      </div>
+
       {/* Countdown Timer Bubble */}
       <div className="absolute right-20 top-4 z-20">
-        <div className="px-3 py-1.5 rounded-lg bg-warning/20 border border-warning/30 text-warning text-xs font-mono font-bold">
-          {selectedExpiry.label}
+        <div className="px-3 py-1.5 rounded-lg bg-warning/20 border border-warning/30 text-warning text-sm font-mono font-bold animate-pulse">
+          {timeRemaining}
         </div>
       </div>
     </div>

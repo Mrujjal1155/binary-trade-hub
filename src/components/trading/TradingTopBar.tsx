@@ -41,34 +41,36 @@ const TradingTopBar: React.FC = () => {
             {showBalanceDropdown && (
               <>
                 <div 
-                  className="fixed inset-0 z-40" 
+                  className="fixed inset-0 z-[100]" 
                   onClick={() => setShowBalanceDropdown(false)} 
                 />
-                <div className="absolute left-0 top-full mt-1 z-50 w-48 bg-card border border-border rounded-xl shadow-xl overflow-hidden">
-                  <button
-                    onClick={() => { setIsDemo(false); setShowBalanceDropdown(false); }}
-                    className={`w-full flex items-center justify-between px-4 py-3 hover:bg-secondary/50 transition-colors ${!isDemo ? 'bg-success/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-success" />
-                      <span className="text-sm font-medium text-foreground">Real Account</span>
-                    </div>
-                    <span className="font-mono text-sm text-foreground">
-                      ${(wallet?.real_balance || 0).toFixed(2)}
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => { setIsDemo(true); setShowBalanceDropdown(false); }}
-                    className={`w-full flex items-center justify-between px-4 py-3 hover:bg-secondary/50 transition-colors ${isDemo ? 'bg-primary/10' : ''}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-primary" />
-                      <span className="text-sm font-medium text-foreground">Demo Account</span>
-                    </div>
-                    <span className="font-mono text-sm text-foreground">
-                      ${(wallet?.demo_balance || 0).toFixed(2)}
-                    </span>
-                  </button>
+                <div className="absolute left-0 top-full mt-1 z-[110] w-52 bg-card border border-border rounded-xl shadow-2xl overflow-hidden">
+                  <div className="p-2">
+                    <button
+                      onClick={() => { setIsDemo(false); setShowBalanceDropdown(false); }}
+                      className={`w-full flex items-center justify-between px-3 py-3 rounded-lg hover:bg-secondary/50 transition-colors ${!isDemo ? 'bg-success/10 border border-success/20' : ''}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full bg-success" />
+                        <span className="text-sm font-medium text-foreground">Real Account</span>
+                      </div>
+                      <span className="font-mono text-sm font-semibold text-foreground">
+                        ${(wallet?.real_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => { setIsDemo(true); setShowBalanceDropdown(false); }}
+                      className={`w-full flex items-center justify-between px-3 py-3 rounded-lg hover:bg-secondary/50 transition-colors mt-1 ${isDemo ? 'bg-primary/10 border border-primary/20' : ''}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full bg-primary" />
+                        <span className="text-sm font-medium text-foreground">Demo Account</span>
+                      </div>
+                      <span className="font-mono text-sm font-semibold text-foreground">
+                        ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </>
             )}
