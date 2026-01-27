@@ -20,6 +20,8 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminMarkets from "./pages/admin/AdminMarkets";
 import AdminTrades from "./pages/admin/AdminTrades";
+import AdminDeposits from "./pages/admin/AdminDeposits";
+import AdminWithdrawals from "./pages/admin/AdminWithdrawals";
 import AdminSettings from "./pages/admin/AdminSettings";
 import NotFound from "./pages/NotFound";
 
@@ -54,6 +56,8 @@ function App() {
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/users" element={<AdminUsers />} />
+                <Route path="/admin/deposits" element={<AdminDeposits />} />
+                <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
                 <Route path="/admin/markets" element={<AdminMarkets />} />
                 <Route path="/admin/trades" element={<AdminTrades />} />
                 <Route path="/admin/settings" element={<AdminSettings />} />

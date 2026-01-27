@@ -1,25 +1,134 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Menu, Save, AlertTriangle } from 'lucide-react';
+import { Menu, Save, AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+interface PlatformSettings {
+  platformName: string;
+  defaultDemoBalance: number;
+  minTradeAmount: number;
+  maxTradeAmount: number;
+  minWithdrawal: number;
+  maintenanceMode: boolean;
+  allowNewRegistrations: boolean;
+  requireEmailVerification: boolean;
+  riskWarning: string;
+  termsUrl: string;
+  privacyUrl: string;
+}
+
+const defaultSettings: PlatformSettings = {
+  platformName: 'BinaryTrader',
+  defaultDemoBalance: 10000,
+  minTradeAmount: 1,
+  maxTradeAmount: 10000,
+  minWithdrawal: 10,
+  maintenanceMode: false,
+  allowNewRegistrations: true,
+  requireEmailVerification: false,
+  riskWarning: 'Trading binary options involves significant risk and may not be suitable for all investors. You should carefully consider your investment objectives, experience level, and risk appetite. Past performance is not indicative of future results.',
+  termsUrl: '/terms',
+  privacyUrl: '/privacy',
+};
 
 const AdminSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [settings, setSettings] = useState({
-    platformName: 'BinaryTrader',
-    defaultDemoBalance: 10000,
-    minTradeAmount: 1,
-    maxTradeAmount: 10000,
-    maintenanceMode: false,
-    allowNewRegistrations: true,
-    requireEmailVerification: false,
+  const [settings, setSettings] = useState<PlatformSettings>(defaultSettings);
+  const queryClient = useQueryClient();
+
+  // Fetch settings from database
+  const { data: dbSettings, isLoading } = useQuery({
+    queryKey: ['platform-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('*');
+
+      if (error) throw error;
+
+      // Convert array of settings to object
+      const settingsObj: Record<string, any> = {};
+      data?.forEach(item => {
+        settingsObj[item.key] = item.value;
+      });
+
+      return settingsObj;
+    },
+  });
+
+  // Update settings when loaded
+  useEffect(() => {
+    if (dbSettings) {
+      setSettings(prev => ({
+        ...prev,
+        ...Object.keys(dbSettings).reduce((acc, key) => {
+          const value = dbSettings[key];
+          // Handle nested JSON values
+          if (typeof value === 'object' && value !== null) {
+            return { ...acc, ...value };
+          }
+          return { ...acc, [key]: value };
+        }, {}),
+      }));
+    }
+  }, [dbSettings]);
+
+  // Save settings mutation
+  const saveMutation = useMutation({
+    mutationFn: async (newSettings: PlatformSettings) => {
+      // Upsert each setting
+      const upserts = [
+        { key: 'general', value: { 
+          platformName: newSettings.platformName,
+          defaultDemoBalance: newSettings.defaultDemoBalance,
+          minTradeAmount: newSettings.minTradeAmount,
+          maxTradeAmount: newSettings.maxTradeAmount,
+          minWithdrawal: newSettings.minWithdrawal,
+        }},
+        { key: 'security', value: {
+          maintenanceMode: newSettings.maintenanceMode,
+          allowNewRegistrations: newSettings.allowNewRegistrations,
+          requireEmailVerification: newSettings.requireEmailVerification,
+        }},
+        { key: 'legal', value: {
+          riskWarning: newSettings.riskWarning,
+          termsUrl: newSettings.termsUrl,
+          privacyUrl: newSettings.privacyUrl,
+        }},
+      ];
+
+      for (const setting of upserts) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .upsert({ 
+            key: setting.key, 
+            value: setting.value,
+            updated_at: new Date().toISOString(),
+          }, { 
+            onConflict: 'key' 
+          });
+
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['platform-settings'] });
+      toast.success('Settings saved successfully');
+    },
+    onError: (error) => {
+      console.error('Error saving settings:', error);
+      toast.error('Failed to save settings');
+    },
   });
 
   if (!isAuthenticated || !isAdmin) {
@@ -27,7 +136,7 @@ const AdminSettings: React.FC = () => {
   }
 
   const handleSave = () => {
-    toast.success('Settings saved successfully');
+    saveMutation.mutate(settings);
   };
 
   return (
@@ -37,17 +146,25 @@ const AdminSettings: React.FC = () => {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
-      <div className={`transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        {/* Header */}
-        <header className="h-16 bg-card border-b border-border flex items-center justify-between px-4 lg:px-6">
+      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} className="lg:hidden">
               <Menu className="w-5 h-5" />
             </Button>
             <h1 className="text-xl font-bold text-foreground">Platform Settings</h1>
           </div>
-          <Button variant="hero" className="gap-2" onClick={handleSave}>
-            <Save className="w-4 h-4" />
+          <Button 
+            variant="hero" 
+            className="gap-2" 
+            onClick={handleSave}
+            disabled={saveMutation.isPending}
+          >
+            {saveMutation.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
             Save Changes
           </Button>
         </header>
@@ -70,7 +187,7 @@ const AdminSettings: React.FC = () => {
                 <Input
                   type="number"
                   value={settings.defaultDemoBalance}
-                  onChange={(e) => setSettings({ ...settings, defaultDemoBalance: parseInt(e.target.value) })}
+                  onChange={(e) => setSettings({ ...settings, defaultDemoBalance: parseInt(e.target.value) || 0 })}
                   className="bg-secondary/50 border-border/50"
                 />
               </div>
@@ -80,7 +197,7 @@ const AdminSettings: React.FC = () => {
                   <Input
                     type="number"
                     value={settings.minTradeAmount}
-                    onChange={(e) => setSettings({ ...settings, minTradeAmount: parseInt(e.target.value) })}
+                    onChange={(e) => setSettings({ ...settings, minTradeAmount: parseInt(e.target.value) || 1 })}
                     className="bg-secondary/50 border-border/50"
                   />
                 </div>
@@ -89,10 +206,19 @@ const AdminSettings: React.FC = () => {
                   <Input
                     type="number"
                     value={settings.maxTradeAmount}
-                    onChange={(e) => setSettings({ ...settings, maxTradeAmount: parseInt(e.target.value) })}
+                    onChange={(e) => setSettings({ ...settings, maxTradeAmount: parseInt(e.target.value) || 10000 })}
                     className="bg-secondary/50 border-border/50"
                   />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Minimum Withdrawal ($)</Label>
+                <Input
+                  type="number"
+                  value={settings.minWithdrawal}
+                  onChange={(e) => setSettings({ ...settings, minWithdrawal: parseInt(e.target.value) || 10 })}
+                  className="bg-secondary/50 border-border/50"
+                />
               </div>
             </div>
           </div>
@@ -124,6 +250,42 @@ const AdminSettings: React.FC = () => {
             </div>
           </div>
 
+          {/* Legal & Content */}
+          <div className="glass-card p-6">
+            <h2 className="text-lg font-semibold mb-6 text-foreground">Legal & Content</h2>
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label>Risk Warning Message</Label>
+                <Textarea
+                  value={settings.riskWarning}
+                  onChange={(e) => setSettings({ ...settings, riskWarning: e.target.value })}
+                  className="bg-secondary/50 border-border/50 min-h-[120px]"
+                  placeholder="Enter the risk warning message shown to users..."
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Terms of Service URL</Label>
+                  <Input
+                    value={settings.termsUrl}
+                    onChange={(e) => setSettings({ ...settings, termsUrl: e.target.value })}
+                    className="bg-secondary/50 border-border/50"
+                    placeholder="/terms"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Privacy Policy URL</Label>
+                  <Input
+                    value={settings.privacyUrl}
+                    onChange={(e) => setSettings({ ...settings, privacyUrl: e.target.value })}
+                    className="bg-secondary/50 border-border/50"
+                    placeholder="/privacy"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Maintenance Mode */}
           <div className="glass-card p-6 border-destructive/20">
             <div className="flex items-start gap-4">
@@ -144,6 +306,23 @@ const AdminSettings: React.FC = () => {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Mobile Save Button */}
+          <div className="lg:hidden">
+            <Button 
+              variant="hero" 
+              className="w-full gap-2" 
+              onClick={handleSave}
+              disabled={saveMutation.isPending}
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              Save Changes
+            </Button>
           </div>
         </main>
       </div>
