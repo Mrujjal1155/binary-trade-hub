@@ -4,6 +4,7 @@ import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import DashboardHeader from '@/components/dashboard/DashboardHeader';
 import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
+import MobileBottomNav from '@/components/mobile/MobileBottomNav';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, ArrowRight } from 'lucide-react';
@@ -21,7 +22,7 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-28 lg:pb-0">
       <DashboardSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
@@ -31,12 +32,12 @@ const Dashboard: React.FC = () => {
         <DashboardHeader onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
         
         <main className="p-4 lg:p-6 space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
               <p className="text-muted-foreground">Welcome back! Here's your trading overview.</p>
             </div>
-            <Link to="/trading">
+            <Link to="/trading" className="hidden sm:block">
               <Button variant="hero">
                 <TrendingUp className="w-4 h-4 mr-2" />
                 Start Trading
@@ -71,6 +72,9 @@ const Dashboard: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
     </div>
   );
 };
