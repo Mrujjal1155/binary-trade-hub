@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
-import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
-import MobileBottomNav from '@/components/mobile/MobileBottomNav';
+import AppSidebar from '@/components/dashboard/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -40,7 +38,7 @@ interface Transaction {
 }
 
 const WalletPage: React.FC = () => {
-  const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet } = useAuth();
+  const { isAuthenticated, isAdmin, wallet, user, isLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
@@ -185,29 +183,27 @@ const WalletPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-32 lg:pb-0">
-      {/* Desktop Sidebar */}
-      <div className="hidden lg:block">
-        <DashboardSidebar 
-          collapsed={sidebarCollapsed} 
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-        />
-      </div>
+    <div className="min-h-screen bg-background">
+      {/* Sidebar */}
+      <AppSidebar 
+        collapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
       
-      <div className={`transition-all duration-300 lg:${sidebarCollapsed ? 'ml-16' : 'ml-64'}`}>
-        {/* Desktop Header */}
-        <div className="hidden lg:block">
-          <DashboardHeader onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
-        </div>
-
-        {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 bg-card/95 backdrop-blur-xl border-b border-border/50">
-          <div className="flex items-center justify-between px-4 py-3">
-            <h1 className="text-lg font-bold text-foreground">Wallet</h1>
-          </div>
-        </header>
-        
+      {/* Main Content */}
+      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
+          {/* Page Title - Mobile */}
+          <div className="lg:hidden">
+            <h1 className="text-xl font-bold text-foreground">Wallet</h1>
+          </div>
+
+          {/* Page Title - Desktop */}
+          <div className="hidden lg:block">
+            <h1 className="text-2xl font-bold text-foreground">Wallet</h1>
+            <p className="text-muted-foreground">Manage your deposits and withdrawals</p>
+          </div>
+
           {/* Balance Cards */}
           <div className="grid grid-cols-2 gap-4">
             <div className="glass-card p-4 lg:p-6">
@@ -419,9 +415,6 @@ const WalletPage: React.FC = () => {
           </div>
         </main>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav />
     </div>
   );
 };

@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
+import AppSidebar from '@/components/dashboard/AppSidebar';
 import CandlestickChart from '@/components/trading/CandlestickChart';
 import MarketSelector from '@/components/trading/MarketSelector';
 import TradingPanel from '@/components/trading/TradingPanel';
 import TradeHistory from '@/components/trading/TradeHistory';
-import MobileBottomNav from '@/components/mobile/MobileBottomNav';
 import MobileTradingButtons from '@/components/mobile/MobileTradingButtons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
@@ -44,23 +42,17 @@ const Trading: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-[200px] lg:pb-0">
-      {/* Desktop Sidebar */}
-      <div className="hidden lg:block">
-        <DashboardSidebar 
-          collapsed={sidebarCollapsed} 
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-        />
-      </div>
+    <div className="min-h-screen bg-background pb-[180px] lg:pb-0">
+      {/* Sidebar */}
+      <AppSidebar 
+        collapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
       
-      <div className={`transition-all duration-300 lg:${sidebarCollapsed ? 'ml-16' : 'ml-64'}`}>
-        {/* Desktop Header */}
-        <div className="hidden lg:block">
-          <DashboardHeader onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
-        </div>
-
-        {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 bg-card/95 backdrop-blur-xl border-b border-border/50">
+      {/* Main Content */}
+      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        {/* Mobile Market Header */}
+        <div className="lg:hidden sticky top-16 z-30 bg-card/95 backdrop-blur-xl border-b border-border/50">
           <div className="flex items-center justify-between px-4 py-3">
             {/* Market Selector Button */}
             <Sheet open={showMarkets} onOpenChange={setShowMarkets}>
@@ -104,7 +96,7 @@ const Trading: React.FC = () => {
               </div>
             )}
           </div>
-        </header>
+        </div>
         
         <main className="p-2 lg:p-6">
           {/* Mobile Layout */}
@@ -199,9 +191,6 @@ const Trading: React.FC = () => {
 
       {/* Mobile Sticky Trading Buttons */}
       <MobileTradingButtons amount={tradeAmount} />
-
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav />
     </div>
   );
 };
