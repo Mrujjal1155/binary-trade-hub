@@ -220,6 +220,11 @@
   }
 }
 
+/* Safe area for mobile devices */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;

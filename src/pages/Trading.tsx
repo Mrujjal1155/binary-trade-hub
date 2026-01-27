@@ -6,6 +6,7 @@ import CandlestickChart from '@/components/trading/CandlestickChart';
 import MarketSelector from '@/components/trading/MarketSelector';
 import TradingPanel from '@/components/trading/TradingPanel';
 import TradeHistory from '@/components/trading/TradeHistory';
+import MobileBottomNav from '@/components/mobile/MobileBottomNav';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
 
@@ -23,7 +24,7 @@ const Trading: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-28 lg:pb-0">
       <DashboardSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
@@ -33,7 +34,64 @@ const Trading: React.FC = () => {
         <DashboardHeader onMenuClick={() => setSidebarCollapsed(!sidebarCollapsed)} />
         
         <main className="p-4 lg:p-6">
-          <div className="grid lg:grid-cols-12 gap-4">
+          {/* Mobile: Stacked layout */}
+          <div className="lg:hidden space-y-4">
+            {/* Market Header - Mobile */}
+            {selectedMarket && (
+              <div className="glass-card p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      selectedMarket.type === 'crypto' ? 'bg-warning/10 text-warning' : 'bg-primary/10 text-primary'
+                    }`}>
+                      <span className="font-bold text-sm">{selectedMarket.symbol.split('/')[0].slice(0, 3)}</span>
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-bold text-foreground">{selectedMarket.symbol}</h2>
+                      <p className="text-xs text-muted-foreground">{selectedMarket.name}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xl font-mono font-bold text-foreground">
+                      {selectedMarket.currentPrice >= 1000 
+                        ? `$${selectedMarket.currentPrice.toFixed(2)}` 
+                        : selectedMarket.currentPrice.toFixed(5)}
+                    </p>
+                    <p className={`text-sm ${selectedMarket.change24h >= 0 ? 'text-success' : 'text-destructive'}`}>
+                      {selectedMarket.change24h >= 0 ? '+' : ''}{selectedMarket.change24h.toFixed(2)}%
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Chart - Mobile */}
+            <div className="glass-card p-3">
+              <div className="h-[250px]">
+                {selectedMarket && <CandlestickChart currentPrice={selectedMarket.currentPrice} />}
+              </div>
+            </div>
+
+            {/* Trading Panel - Mobile */}
+            <TradingPanel />
+
+            {/* Market Selector - Mobile (collapsible) */}
+            <details className="glass-card">
+              <summary className="p-4 cursor-pointer font-semibold text-foreground flex items-center justify-between">
+                <span>Select Market</span>
+                <span className="text-sm text-muted-foreground">{selectedMarket?.symbol}</span>
+              </summary>
+              <div className="p-4 pt-0">
+                <MarketSelector />
+              </div>
+            </details>
+
+            {/* Trade History - Mobile */}
+            <TradeHistory />
+          </div>
+
+          {/* Desktop: Grid layout */}
+          <div className="hidden lg:grid lg:grid-cols-12 gap-4">
             {/* Market Selector */}
             <div className="lg:col-span-3 xl:col-span-2">
               <MarketSelector />
@@ -90,6 +148,9 @@ const Trading: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
     </div>
   );
 };

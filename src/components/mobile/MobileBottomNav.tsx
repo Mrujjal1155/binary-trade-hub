@@ -1,0 +1,69 @@
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { LayoutDashboard, TrendingUp, History, User, Wallet } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useTrading } from '@/contexts/TradingContext';
+
+const navItems = [
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
+  { icon: TrendingUp, label: 'Trade', path: '/trading' },
+  { icon: History, label: 'History', path: '/dashboard/history' },
+  { icon: User, label: 'Profile', path: '/dashboard/profile' },
+];
+
+const MobileBottomNav: React.FC = () => {
+  const location = useLocation();
+  const { user } = useAuth();
+  const { isDemo } = useTrading();
+  
+  const balance = isDemo ? user?.demoBalance || 0 : user?.realBalance || 0;
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
+      {/* Balance Bar */}
+      <div className="bg-card/95 backdrop-blur-xl border-t border-border/50 px-4 py-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-primary" />
+            <span className="text-xs text-muted-foreground">{isDemo ? 'Demo' : 'Real'}</span>
+          </div>
+          <span className="text-sm font-bold font-mono text-foreground">
+            ${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          </span>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="bg-card/95 backdrop-blur-xl border-t border-border/50 pb-safe">
+        <div className="flex items-center justify-around">
+          {navItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex flex-col items-center gap-1 py-3 px-4 transition-all duration-200 ${
+                  isActive 
+                    ? 'text-primary' 
+                    : 'text-muted-foreground'
+                }`}
+              >
+                <div className={`relative ${isActive ? 'scale-110' : ''} transition-transform duration-200`}>
+                  <item.icon className="w-5 h-5" />
+                  {isActive && (
+                    <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
+                  )}
+                </div>
+                <span className={`text-[10px] font-medium ${isActive ? 'text-primary' : ''}`}>
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+};
+
+export default MobileBottomNav;
