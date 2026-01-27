@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthContext';
+import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
 
 export interface Market {
   id: string;
@@ -72,6 +73,42 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [isDemo, setIsDemo] = useState(true);
   const [selectedExpiry, setSelectedExpiry] = useState<ExpiryOption>(expiryOptions[2]);
   const [isLoading, setIsLoading] = useState(true);
+  const basePricesRef = useRef<Record<string, number>>({});
+
+  // Handle real-time price updates from WebSocket
+  const handlePriceUpdate = useCallback((update: { symbol: string; price: number }) => {
+    setMarkets(prevMarkets => 
+      prevMarkets.map(market => {
+        if (market.symbol === update.symbol) {
+          // Store base price for change calculation
+          if (!basePricesRef.current[market.symbol]) {
+            basePricesRef.current[market.symbol] = market.current_price;
+          }
+          const basePrice = basePricesRef.current[market.symbol];
+          const change24h = ((update.price - basePrice) / basePrice) * 100;
+          
+          return {
+            ...market,
+            current_price: update.price,
+            change_24h: change24h,
+          };
+        }
+        return market;
+      })
+    );
+  }, []);
+
+  // Get crypto symbols for WebSocket
+  const cryptoSymbols = markets
+    .filter(m => m.type === 'crypto')
+    .map(m => m.symbol);
+
+  // Connect to WebSocket for real-time crypto prices
+  useWebSocketPrices({
+    symbols: cryptoSymbols,
+    onPriceUpdate: handlePriceUpdate,
+    enabled: cryptoSymbols.length > 0,
+  });
 
   // Fetch markets from database
   useEffect(() => {
@@ -155,17 +192,23 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   }, [user]);
 
-  // Simulate price updates
+  // Simulate price updates for FOREX only (crypto uses real WebSocket data)
   useEffect(() => {
     if (markets.length === 0) return;
     
     const interval = setInterval(() => {
       setMarkets(prevMarkets => 
-        prevMarkets.map(market => ({
-          ...market,
-          current_price: market.current_price * (1 + (Math.random() - 0.5) * 0.0002),
-          change_24h: market.change_24h + (Math.random() - 0.5) * 0.01,
-        }))
+        prevMarkets.map(market => {
+          // Only simulate forex prices - crypto gets real data from WebSocket
+          if (market.type === 'forex') {
+            return {
+              ...market,
+              current_price: market.current_price * (1 + (Math.random() - 0.5) * 0.0001),
+              change_24h: market.change_24h + (Math.random() - 0.5) * 0.005,
+            };
+          }
+          return market;
+        })
       );
     }, 1000);
 
