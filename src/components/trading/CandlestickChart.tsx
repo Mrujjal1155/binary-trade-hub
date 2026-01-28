@@ -16,7 +16,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [currentTime, setCurrentTime] = useState(Date.now());
   
   // Get open trades for this market
-  const { getOpenTrades, selectedMarket } = useTrading();
+  const { trades, selectedMarket } = useTrading();
   
   // Simulated candles for non-supported timeframes/symbols
   const [simulatedCandles, setSimulatedCandles] = useState<Candle[]>([]);
@@ -32,8 +32,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   
   // Get open trades for the current market symbol
   const openTrades = useMemo(() => {
-    return getOpenTrades().filter(trade => trade.market_symbol === symbol);
-  }, [getOpenTrades, symbol, currentTime]);
+    const open = trades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
+    console.log('Open trades for chart:', symbol, open.length, open);
+    return open;
+  }, [trades, symbol]);
 
   const timeframes = [
     { label: '5s', value: 5 },
@@ -389,10 +391,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             })}
 
             {/* Trade Entry Markers */}
-            {openTrades.map((trade) => {
-              const entryY = priceToY(trade.entry_price);
+            {openTrades.length > 0 && openTrades.map((trade) => {
+              // Calculate Y position, clamping to chart bounds
+              const rawEntryY = priceToY(trade.entry_price);
+              const entryY = Math.max(20, Math.min(chartHeight - 20, rawEntryY));
               const isCall = trade.direction === 'call';
-              const tradeColor = isCall ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
+              const tradeColor = isCall ? '#22c55e' : '#ef4444'; // Direct colors for SVG
               
               // Calculate remaining time
               const createdAt = new Date(trade.created_at).getTime();
@@ -403,8 +407,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const seconds = remainingSeconds % 60;
               const timeDisplay = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
               
-              // Position the entry marker at the right edge of chart
-              const markerX = chartWidth - 120;
+              // Position the entry marker at the right side of visible candles
+              const markerX = chartWidth - 150;
+              
+              console.log('Rendering trade marker:', trade.id, 'entryY:', entryY, 'price:', trade.entry_price);
               
               return (
                 <g key={trade.id}>
@@ -426,7 +432,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     y1={0}
                     x2={markerX + 20}
                     y2={chartHeight}
-                    stroke="hsl(var(--muted-foreground))"
+                    stroke="#888888"
                     strokeWidth="1"
                     strokeDasharray="4 4"
                     opacity="0.5"
@@ -436,23 +442,21 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
-                    r="12"
+                    r="14"
                     fill="none"
                     stroke={tradeColor}
-                    strokeWidth="2"
-                    opacity="0.6"
+                    strokeWidth="3"
+                    opacity="0.8"
                   >
                     <animate
                       attributeName="r"
-                      from="12"
-                      to="24"
+                      values="14;28;14"
                       dur="1.5s"
                       repeatCount="indefinite"
                     />
                     <animate
                       attributeName="opacity"
-                      from="0.6"
-                      to="0"
+                      values="0.8;0;0.8"
                       dur="1.5s"
                       repeatCount="indefinite"
                     />
@@ -462,26 +466,24 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
-                    r="12"
+                    r="14"
                     fill="none"
                     stroke={tradeColor}
                     strokeWidth="2"
-                    opacity="0.4"
+                    opacity="0.5"
                   >
                     <animate
                       attributeName="r"
-                      from="12"
-                      to="24"
+                      values="14;24;14"
                       dur="1.5s"
-                      begin="0.75s"
+                      begin="0.5s"
                       repeatCount="indefinite"
                     />
                     <animate
                       attributeName="opacity"
-                      from="0.4"
-                      to="0"
+                      values="0.5;0;0.5"
                       dur="1.5s"
-                      begin="0.75s"
+                      begin="0.5s"
                       repeatCount="indefinite"
                     />
                   </circle>
@@ -490,44 +492,36 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
-                    r="12"
+                    r="14"
                     fill={tradeColor}
                     stroke="white"
                     strokeWidth="2"
-                  >
-                    <animate
-                      attributeName="r"
-                      values="12;13;12"
-                      dur="1s"
-                      repeatCount="indefinite"
-                    />
-                  </circle>
+                  />
                   
                   {/* Arrow Icon (Up or Down) */}
                   <path
                     d={isCall 
-                      ? `M${markerX + 20},${entryY - 5} L${markerX + 15},${entryY + 3} L${markerX + 25},${entryY + 3} Z`
-                      : `M${markerX + 20},${entryY + 5} L${markerX + 15},${entryY - 3} L${markerX + 25},${entryY - 3} Z`
+                      ? `M${markerX + 20},${entryY - 6} L${markerX + 14},${entryY + 4} L${markerX + 26},${entryY + 4} Z`
+                      : `M${markerX + 20},${entryY + 6} L${markerX + 14},${entryY - 4} L${markerX + 26},${entryY - 4} Z`
                     }
                     fill="white"
                   />
                   
                   {/* Countdown Timer Badge */}
                   <rect
-                    x={markerX + 35}
-                    y={entryY - 10}
-                    width="45"
-                    height="20"
-                    fill="hsl(var(--muted))"
+                    x={markerX + 40}
+                    y={entryY - 12}
+                    width="50"
+                    height="24"
+                    fill="#374151"
                     rx="4"
-                    opacity="0.9"
                   />
                   <text
-                    x={markerX + 57}
-                    y={entryY + 4}
+                    x={markerX + 65}
+                    y={entryY + 5}
                     textAnchor="middle"
-                    fontSize="11"
-                    fill="hsl(var(--foreground))"
+                    fontSize="12"
+                    fill="white"
                     fontFamily="monospace"
                     fontWeight="bold"
                   >
@@ -537,23 +531,22 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   {/* Entry Price Label */}
                   <rect
                     x={0}
-                    y={entryY - 10}
-                    width="70"
-                    height="20"
+                    y={entryY - 12}
+                    width="75"
+                    height="24"
                     fill={tradeColor}
                     rx="4"
-                    opacity="0.9"
                   />
                   <text
-                    x={35}
-                    y={entryY + 4}
+                    x={37}
+                    y={entryY + 5}
                     textAnchor="middle"
-                    fontSize="10"
+                    fontSize="11"
                     fill="white"
                     fontFamily="monospace"
                     fontWeight="bold"
                   >
-                    {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(5)}
+                    {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
                   </text>
                 </g>
               );
