@@ -3,6 +3,7 @@ import { Navigate, Link } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
+import PerformanceChart from '@/components/dashboard/PerformanceChart';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, ArrowRight, DollarSign } from 'lucide-react';
@@ -71,6 +72,9 @@ const Dashboard: React.FC = () => {
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
           </Link>
+
+          {/* Performance Chart - Full Width */}
+          <PerformanceChart />
 
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             <TradeHistory />
