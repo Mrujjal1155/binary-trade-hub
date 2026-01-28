@@ -37,12 +37,12 @@ const Security: React.FC = () => {
     e.preventDefault();
     
     if (newPassword !== confirmPassword) {
-      toast.error('নতুন পাসওয়ার্ড মিলছে না');
+      toast.error('Passwords do not match');
       return;
     }
 
     if (newPassword.length < 6) {
-      toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
+      toast.error('Password must be at least 6 characters');
       return;
     }
 
@@ -54,12 +54,12 @@ const Security: React.FC = () => {
 
       if (error) throw error;
 
-      toast.success('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে');
+      toast.success('Password changed successfully');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error: any) {
-      toast.error(error.message || 'পাসওয়ার্ড পরিবর্তন করতে সমস্যা হয়েছে');
+      toast.error(error.message || 'Failed to change password');
     } finally {
       setIsChangingPassword(false);
     }
@@ -74,7 +74,7 @@ const Security: React.FC = () => {
 
       if (error) throw error;
     } catch (error: any) {
-      toast.error(error.message || 'Google লিংক করতে সমস্যা হয়েছে');
+      toast.error(error.message || 'Failed to link Google account');
     } finally {
       setIsGoogleLoading(false);
     }
@@ -96,7 +96,7 @@ const Security: React.FC = () => {
         {/* Google Authentication Section */}
         <div className="rounded-xl bg-card border border-border/50 p-4">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center">
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path fill="#EA4335" d="M5.26620003,9.76452941 C6.19878754,6.93863203 8.85444915,4.90909091 12,4.90909091 C13.6909091,4.90909091 15.2181818,5.50909091 16.4181818,6.49090909 L19.9090909,3 C17.7818182,1.14545455 15.0545455,0 12,0 C7.27006974,0 3.1977497,2.69829785 1.23999023,6.65002441 L5.26620003,9.76452941 Z"/>
                 <path fill="#34A853" d="M16.0407269,18.0125889 C14.9509167,18.7163016 13.5660892,19.0909091 12,19.0909091 C8.86648613,19.0909091 6.21911939,17.076871 5.27698177,14.2678769 L1.23746264,17.3349879 C3.19279051,21.2936293 7.26500293,24 12,24 C14.9328362,24 17.7353462,22.9573905 19.834192,20.9995801 L16.0407269,18.0125889 Z"/>
@@ -106,7 +106,7 @@ const Security: React.FC = () => {
             </div>
             <div className="flex-1">
               <h3 className="font-semibold text-foreground">Google Authentication</h3>
-              <p className="text-sm text-muted-foreground">Google দিয়ে সাইন ইন করুন</p>
+              <p className="text-sm text-muted-foreground">Sign in with Google</p>
             </div>
           </div>
           <Button 
@@ -122,7 +122,7 @@ const Security: React.FC = () => {
                 <path fill="currentColor" d="M5.26620003,9.76452941 C6.19878754,6.93863203 8.85444915,4.90909091 12,4.90909091 C13.6909091,4.90909091 15.2181818,5.50909091 16.4181818,6.49090909 L19.9090909,3 C17.7818182,1.14545455 15.0545455,0 12,0 C7.27006974,0 3.1977497,2.69829785 1.23999023,6.65002441 L5.26620003,9.76452941 Z"/>
               </svg>
             )}
-            Google দিয়ে সাইন ইন করুন
+            Sign in with Google
           </Button>
         </div>
 
@@ -133,21 +133,21 @@ const Security: React.FC = () => {
               <Lock className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h3 className="font-semibold text-foreground">পাসওয়ার্ড পরিবর্তন করুন</h3>
-              <p className="text-sm text-muted-foreground">আপনার একাউন্ট সুরক্ষিত রাখুন</p>
+              <h3 className="font-semibold text-foreground">Change Password</h3>
+              <p className="text-sm text-muted-foreground">Keep your account secure</p>
             </div>
           </div>
 
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="newPassword">নতুন পাসওয়ার্ড</Label>
+              <Label htmlFor="newPassword">New Password</Label>
               <div className="relative">
                 <Input
                   id="newPassword"
                   type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="নতুন পাসওয়ার্ড লিখুন"
+                  placeholder="Enter new password"
                   className="pr-10"
                 />
                 <button
@@ -161,13 +161,13 @@ const Security: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">পাসওয়ার্ড নিশ্চিত করুন</Label>
+              <Label htmlFor="confirmPassword">Confirm Password</Label>
               <Input
                 id="confirmPassword"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="পাসওয়ার্ড আবার লিখুন"
+                placeholder="Confirm new password"
               />
             </div>
 
@@ -181,7 +181,7 @@ const Security: React.FC = () => {
               ) : (
                 <Shield className="w-4 h-4 mr-2" />
               )}
-              পাসওয়ার্ড পরিবর্তন করুন
+              Change Password
             </Button>
           </form>
         </div>
@@ -191,12 +191,12 @@ const Security: React.FC = () => {
           <div className="flex items-start gap-3">
             <Shield className="w-5 h-5 text-muted-foreground mt-0.5" />
             <div>
-              <h4 className="font-medium text-foreground mb-1">নিরাপত্তা টিপস</h4>
+              <h4 className="font-medium text-foreground mb-1">Security Tips</h4>
               <ul className="text-sm text-muted-foreground space-y-1">
-                <li>• শক্তিশালী পাসওয়ার্ড ব্যবহার করুন</li>
-                <li>• পাসওয়ার্ড কারো সাথে শেয়ার করবেন না</li>
-                <li>• নিয়মিত পাসওয়ার্ড পরিবর্তন করুন</li>
-                <li>• Google Authentication ব্যবহার করুন</li>
+                <li>• Use a strong password</li>
+                <li>• Never share your password with anyone</li>
+                <li>• Change your password regularly</li>
+                <li>• Use Google Authentication for extra security</li>
               </ul>
             </div>
           </div>
