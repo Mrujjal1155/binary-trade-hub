@@ -16,7 +16,8 @@ import {
   ToggleLeft,
   Zap,
   Crown,
-  CreditCard
+  CreditCard,
+  MessageCircle
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -41,6 +42,7 @@ const menuItems = [
   { icon: CreditCard, label: 'Payments', path: '/admin/payments' },
   { icon: TrendingUp, label: 'Markets', path: '/admin/markets' },
   { icon: BarChart3, label: 'Trades', path: '/admin/trades' },
+  { icon: MessageCircle, label: 'Support', path: '/admin/support' },
   { icon: ToggleLeft, label: 'Features', path: '/admin/features' },
   { icon: Zap, label: 'Signals', path: '/admin/signals' },
   { icon: Crown, label: 'Leaderboard', path: '/admin/leaderboard' },
