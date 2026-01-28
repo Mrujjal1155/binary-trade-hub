@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import ChartToolbar, { TimeframeOption, IndicatorOption } from './ChartToolbar';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
 
@@ -31,21 +31,38 @@ const defaultIndicators: IndicatorOption[] = [
   { id: 'bollinger', label: 'Bollinger Bands', shortLabel: 'BB', enabled: false },
 ];
 
+const MAX_CANDLES = 200; // Store more candles for history
+const VISIBLE_CANDLES_BASE = 30; // Base number of visible candles
+
 const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [currentCandle, setCurrentCandle] = useState<Candle | null>(null);
   const [selectedTimeframe, setSelectedTimeframe] = useState<TimeframeOption>(timeframeOptions[3]);
   const [indicators, setIndicators] = useState<IndicatorOption[]>(defaultIndicators);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  
+  // Zoom & Pan state
+  const [zoomLevel, setZoomLevel] = useState(1);
+  const [panOffset, setPanOffset] = useState(0); // Number of candles to offset from right
+  
+  // Touch & Drag state
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, offset: 0 });
+  const [lastPinchDistance, setLastPinchDistance] = useState<number | null>(null);
 
   const enabledIndicators = indicators.filter(i => i.enabled).map(i => i.id);
+
+  // Calculate visible candles based on zoom
+  const visibleCandleCount = Math.max(10, Math.round(VISIBLE_CANDLES_BASE / zoomLevel));
 
   const initializeCandles = useCallback(() => {
     const initialCandles: Candle[] = [];
     let price = currentPrice;
     const candleDuration = selectedTimeframe.value * 1000;
     
-    for (let i = 30; i >= 0; i--) {
+    // Generate more historical candles
+    for (let i = MAX_CANDLES; i >= 0; i--) {
       const open = price;
       const change = (Math.random() - 0.48) * (currentPrice * 0.002);
       const close = open + change;
@@ -71,6 +88,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
       low: price,
       close: price,
     });
+    setPanOffset(0);
   }, [currentPrice, selectedTimeframe.value]);
 
   useEffect(() => {
@@ -97,7 +115,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
   useEffect(() => {
     const interval = setInterval(() => {
       if (currentCandle) {
-        setCandles(prev => [...prev.slice(-29), currentCandle]);
+        setCandles(prev => [...prev.slice(-(MAX_CANDLES - 1)), currentCandle]);
         setCurrentCandle({
           time: Date.now(),
           open: currentPrice,
@@ -116,8 +134,15 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
     [candles, currentCandle]
   );
 
+  // Get visible candles based on pan offset and zoom
+  const visibleCandles = useMemo(() => {
+    const endIndex = allCandles.length - panOffset;
+    const startIndex = Math.max(0, endIndex - visibleCandleCount);
+    return allCandles.slice(startIndex, endIndex);
+  }, [allCandles, panOffset, visibleCandleCount]);
+
   // Calculate indicators
-  const indicatorData = useChartIndicators(allCandles, enabledIndicators);
+  const indicatorData = useChartIndicators(visibleCandles, enabledIndicators);
 
   const handleIndicatorToggle = (indicatorId: string) => {
     setIndicators(prev => 
@@ -127,12 +152,96 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
 
   const handleReset = () => {
     setIndicators(defaultIndicators);
+    setZoomLevel(1);
+    setPanOffset(0);
     initializeCandles();
   };
-  
-  if (allCandles.length === 0) return null;
 
-  const prices = allCandles.flatMap(c => [c.high, c.low]);
+  // Zoom handlers
+  const handleZoomIn = () => {
+    setZoomLevel(prev => Math.min(prev + 0.25, 3));
+  };
+
+  const handleZoomOut = () => {
+    setZoomLevel(prev => Math.max(prev - 0.25, 0.5));
+  };
+
+  // Pan handlers
+  const handlePanLeft = () => {
+    const maxOffset = allCandles.length - visibleCandleCount;
+    setPanOffset(prev => Math.min(prev + Math.floor(visibleCandleCount / 2), maxOffset));
+  };
+
+  const handlePanRight = () => {
+    setPanOffset(prev => Math.max(prev - Math.floor(visibleCandleCount / 2), 0));
+  };
+
+  const canPanLeft = panOffset < allCandles.length - visibleCandleCount;
+  const canPanRight = panOffset > 0;
+
+  // Mouse/Touch drag handlers
+  const handleDragStart = (clientX: number) => {
+    setIsDragging(true);
+    setDragStart({ x: clientX, offset: panOffset });
+  };
+
+  const handleDragMove = (clientX: number) => {
+    if (!isDragging || !chartRef.current) return;
+    
+    const chartWidth = chartRef.current.offsetWidth;
+    const candleWidth = chartWidth / visibleCandleCount;
+    const deltaX = dragStart.x - clientX;
+    const deltaCandleCount = Math.round(deltaX / candleWidth);
+    
+    const newOffset = Math.max(0, Math.min(
+      dragStart.offset + deltaCandleCount,
+      allCandles.length - visibleCandleCount
+    ));
+    
+    setPanOffset(newOffset);
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
+  };
+
+  // Pinch zoom handlers
+  const handlePinchMove = (touches: React.TouchList) => {
+    if (touches.length !== 2) return;
+    
+    const distance = Math.hypot(
+      touches[0].clientX - touches[1].clientX,
+      touches[0].clientY - touches[1].clientY
+    );
+    
+    if (lastPinchDistance !== null) {
+      const delta = distance - lastPinchDistance;
+      if (Math.abs(delta) > 10) {
+        if (delta > 0) {
+          handleZoomIn();
+        } else {
+          handleZoomOut();
+        }
+        setLastPinchDistance(distance);
+      }
+    } else {
+      setLastPinchDistance(distance);
+    }
+  };
+
+  // Mouse wheel zoom
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      handleZoomIn();
+    } else {
+      handleZoomOut();
+    }
+  };
+  
+  if (visibleCandles.length === 0) return null;
+
+  const prices = visibleCandles.flatMap(c => [c.high, c.low]);
   const minPrice = Math.min(...prices);
   const maxPrice = Math.max(...prices);
   const priceRange = maxPrice - minPrice || 1;
@@ -143,8 +252,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
 
   const chartWidth = 800;
   const chartHeight = 350;
-  const candleWidth = chartWidth / (allCandles.length + 2);
-  const candleGap = 2;
+  const candleWidth = chartWidth / (visibleCandles.length + 2);
+  const candleGap = Math.max(1, 2 / zoomLevel);
 
   const priceToY = (price: number) => {
     return chartHeight - ((price - chartMin) / chartRange) * chartHeight;
@@ -170,19 +279,62 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
         isFullscreen={isFullscreen}
         onFullscreenToggle={() => setIsFullscreen(!isFullscreen)}
         onReset={handleReset}
+        zoomLevel={zoomLevel}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        canPanLeft={canPanLeft}
+        canPanRight={canPanRight}
+        onPanLeft={handlePanLeft}
+        onPanRight={handlePanRight}
       />
 
       {/* Chart Area */}
-      <div className="flex-1 p-4 relative">
+      <div 
+        ref={chartRef}
+        className="flex-1 p-2 sm:p-4 relative select-none touch-none cursor-grab active:cursor-grabbing"
+        onMouseDown={(e) => handleDragStart(e.clientX)}
+        onMouseMove={(e) => handleDragMove(e.clientX)}
+        onMouseUp={handleDragEnd}
+        onMouseLeave={handleDragEnd}
+        onTouchStart={(e) => {
+          if (e.touches.length === 1) {
+            handleDragStart(e.touches[0].clientX);
+          }
+        }}
+        onTouchMove={(e) => {
+          if (e.touches.length === 2) {
+            handlePinchMove(e.touches);
+          } else if (e.touches.length === 1 && isDragging) {
+            handleDragMove(e.touches[0].clientX);
+          }
+        }}
+        onTouchEnd={() => {
+          handleDragEnd();
+          setLastPinchDistance(null);
+        }}
+        onWheel={handleWheel}
+      >
         {/* Price Labels */}
-        <div className="absolute right-2 top-4 bottom-4 w-16 flex flex-col justify-between text-xs text-muted-foreground font-mono">
+        <div className="absolute right-1 sm:right-2 top-2 sm:top-4 bottom-2 sm:bottom-4 w-14 sm:w-16 flex flex-col justify-between text-[10px] sm:text-xs text-muted-foreground font-mono">
           {[...priceLevels].reverse().map((price, i) => (
             <span key={i}>{price >= 1000 ? price.toFixed(2) : price.toFixed(4)}</span>
           ))}
         </div>
 
+        {/* Pan indicator */}
+        {panOffset > 0 && (
+          <div className="absolute top-2 left-2 px-2 py-1 rounded bg-primary/20 text-primary text-[10px] font-medium">
+            Historical View ({panOffset} candles back)
+          </div>
+        )}
+
+        {/* Zoom indicator */}
+        <div className="absolute bottom-2 left-2 px-2 py-1 rounded bg-secondary/50 text-muted-foreground text-[10px] font-medium">
+          {visibleCandles.length} candles • {Math.round(zoomLevel * 100)}%
+        </div>
+
         {/* Chart */}
-        <div className="w-full h-full pr-20">
+        <div className="w-full h-full pr-14 sm:pr-20">
           <svg 
             viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
             className="w-full h-full"
@@ -210,7 +362,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
                   stroke="hsl(var(--primary))"
                   strokeWidth="1"
                   strokeOpacity="0.4"
-                  points={allCandles.map((_, i) => {
+                  points={visibleCandles.map((_, i) => {
                     const val = indicatorData.bollinger!.upper[i];
                     if (isNaN(val)) return '';
                     return `${(i + 1) * candleWidth + candleWidth / 2},${priceToY(val)}`;
@@ -221,7 +373,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
                   stroke="hsl(var(--primary))"
                   strokeWidth="1"
                   strokeOpacity="0.6"
-                  points={allCandles.map((_, i) => {
+                  points={visibleCandles.map((_, i) => {
                     const val = indicatorData.bollinger!.middle[i];
                     if (isNaN(val)) return '';
                     return `${(i + 1) * candleWidth + candleWidth / 2},${priceToY(val)}`;
@@ -232,7 +384,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
                   stroke="hsl(var(--primary))"
                   strokeWidth="1"
                   strokeOpacity="0.4"
-                  points={allCandles.map((_, i) => {
+                  points={visibleCandles.map((_, i) => {
                     const val = indicatorData.bollinger!.lower[i];
                     if (isNaN(val)) return '';
                     return `${(i + 1) * candleWidth + candleWidth / 2},${priceToY(val)}`;
@@ -247,7 +399,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
                 fill="none"
                 stroke="hsl(var(--warning))"
                 strokeWidth="1.5"
-                points={allCandles.map((_, i) => {
+                points={visibleCandles.map((_, i) => {
                   const val = indicatorData.ma![i];
                   if (isNaN(val)) return '';
                   return `${(i + 1) * candleWidth + candleWidth / 2},${priceToY(val)}`;
@@ -261,7 +413,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
                 fill="none"
                 stroke="hsl(var(--success))"
                 strokeWidth="1.5"
-                points={allCandles.map((_, i) => {
+                points={visibleCandles.map((_, i) => {
                   const val = indicatorData.ema![i];
                   if (isNaN(val)) return '';
                   return `${(i + 1) * candleWidth + candleWidth / 2},${priceToY(val)}`;
@@ -270,7 +422,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
             )}
 
             {/* Candles */}
-            {allCandles.map((candle, i) => {
+            {visibleCandles.map((candle, i) => {
               const x = (i + 1) * candleWidth;
               const isUp = candle.close >= candle.open;
               const color = isUp ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
@@ -288,13 +440,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
                     x2={x + candleWidth / 2 - candleGap}
                     y2={priceToY(candle.low)}
                     stroke={color}
-                    strokeWidth="1"
+                    strokeWidth={zoomLevel > 1.5 ? 2 : 1}
                   />
                   {/* Body */}
                   <rect
                     x={x}
                     y={bodyTop}
-                    width={candleWidth - candleGap * 2}
+                    width={Math.max(candleWidth - candleGap * 2, 2)}
                     height={bodyHeight}
                     fill={color}
                     rx="1"
@@ -338,10 +490,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
 
         {/* RSI Indicator Panel */}
         {indicatorData.rsi && (
-          <div className="absolute bottom-0 left-0 right-20 h-12 bg-secondary/50 border-t border-border/50 rounded-b-lg">
-            <div className="flex items-center h-full px-4">
+          <div className="absolute bottom-0 left-0 right-14 sm:right-20 h-10 sm:h-12 bg-secondary/50 border-t border-border/50 rounded-b-lg">
+            <div className="flex items-center h-full px-2 sm:px-4">
               <span className="text-[10px] text-muted-foreground mr-2">RSI(14)</span>
-              <div className="flex-1 relative h-6">
+              <div className="flex-1 relative h-5 sm:h-6">
                 <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100">
                   <line x1="0" y1="30" x2="100" y2="30" stroke="hsl(var(--destructive))" strokeWidth="0.5" strokeOpacity="0.5" strokeDasharray="2 2" />
                   <line x1="0" y1="70" x2="100" y2="70" stroke="hsl(var(--success))" strokeWidth="0.5" strokeOpacity="0.5" strokeDasharray="2 2" />

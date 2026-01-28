@@ -41,9 +41,24 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
   const [indicators, setIndicators] = useState<IndicatorOption[]>(defaultIndicators);
   const [isFullscreen, setIsFullscreen] = useState(false);
   
+  // Zoom & Pan state
+  const [zoomLevel, setZoomLevel] = useState(1);
+  const [panOffset, setPanOffset] = useState(0);
+  
   const currentPrice = selectedMarket?.current_price || 0;
   const openTrades = getOpenTrades();
   const enabledIndicators = indicators.filter(i => i.enabled).map(i => i.id);
+  
+  // Zoom handlers
+  const handleZoomIn = () => setZoomLevel(prev => Math.min(prev + 0.25, 3));
+  const handleZoomOut = () => setZoomLevel(prev => Math.max(prev - 0.25, 0.5));
+  
+  // Pan handlers
+  const handlePanLeft = () => setPanOffset(prev => Math.min(prev + 10, candles.length - 20));
+  const handlePanRight = () => setPanOffset(prev => Math.max(prev - 10, 0));
+  
+  const canPanLeft = panOffset < candles.length - 20;
+  const canPanRight = panOffset > 0;
 
   // Initialize candles based on timeframe
   const initializeCandles = useCallback(() => {
@@ -210,6 +225,13 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
         isFullscreen={isFullscreen}
         onFullscreenToggle={handleFullscreenToggle}
         onReset={handleReset}
+        zoomLevel={zoomLevel}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        canPanLeft={canPanLeft}
+        canPanRight={canPanRight}
+        onPanLeft={handlePanLeft}
+        onPanRight={handlePanRight}
       />
 
       {/* Chart Area */}
