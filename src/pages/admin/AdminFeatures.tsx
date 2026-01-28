@@ -23,6 +23,14 @@ interface FeatureToggles {
   bonus_enabled: boolean;
   bonus_text: string;
   bonus_percentage: number;
+  // Settings page features
+  notifications_enabled: boolean;
+  dark_mode_enabled: boolean;
+  language_enabled: boolean;
+  security_enabled: boolean;
+  help_center_enabled: boolean;
+  terms_enabled: boolean;
+  privacy_enabled: boolean;
 }
 
 const defaultToggles: FeatureToggles = {
@@ -37,6 +45,14 @@ const defaultToggles: FeatureToggles = {
   bonus_enabled: true,
   bonus_text: "Get a 70% bonus on your first deposit!",
   bonus_percentage: 70,
+  // Settings page features
+  notifications_enabled: true,
+  dark_mode_enabled: true,
+  language_enabled: true,
+  security_enabled: true,
+  help_center_enabled: true,
+  terms_enabled: true,
+  privacy_enabled: true,
 };
 
 const AdminFeatures: React.FC = () => {
@@ -126,6 +142,16 @@ const AdminFeatures: React.FC = () => {
     { key: 'trades' as const, label: 'Trades', description: 'Trade history and open positions' },
   ];
 
+  const settingsFeatureItems = [
+    { key: 'dark_mode_enabled' as const, label: 'Dark Mode', description: 'Allow users to toggle dark/light theme' },
+    { key: 'notifications_enabled' as const, label: 'Notifications', description: 'Enable notification settings' },
+    { key: 'language_enabled' as const, label: 'Language', description: 'Show language selector' },
+    { key: 'security_enabled' as const, label: 'Security', description: 'Security settings section' },
+    { key: 'help_center_enabled' as const, label: 'Help Center', description: 'Help & support section' },
+    { key: 'terms_enabled' as const, label: 'Terms of Service', description: 'Terms & conditions link' },
+    { key: 'privacy_enabled' as const, label: 'Privacy Policy', description: 'Privacy policy link' },
+  ];
+
   return (
     <div className="min-h-screen bg-background">
       <AdminSidebar 
@@ -165,6 +191,42 @@ const AdminFeatures: React.FC = () => {
 
             <div className="space-y-4">
               {featureItems.map((item) => (
+                <div 
+                  key={item.key}
+                  className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50"
+                >
+                  <div>
+                    <p className="font-medium text-foreground">{item.label}</p>
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className={`text-sm font-medium ${toggles[item.key] ? 'text-success' : 'text-muted-foreground'}`}>
+                      {toggles[item.key] ? 'Enabled' : 'Disabled'}
+                    </span>
+                    <Switch
+                      checked={toggles[item.key]}
+                      onCheckedChange={(checked) => setToggles({ ...toggles, [item.key]: checked })}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Settings Page Features */}
+          <div className="glass-card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
+                <ToggleRight className="w-5 h-5 text-warning" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">Settings Page Features</h2>
+                <p className="text-sm text-muted-foreground">Control what users see in their settings</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {settingsFeatureItems.map((item) => (
                 <div 
                   key={item.key}
                   className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50"
