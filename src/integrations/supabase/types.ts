@@ -103,6 +103,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
           avatar_url: string | null
           created_at: string | null
           email: string | null
@@ -110,9 +111,11 @@ export type Database = {
           id: string
           is_blocked: boolean | null
           kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          phone_number: string | null
           updated_at: string | null
         }
         Insert: {
+          address?: string | null
           avatar_url?: string | null
           created_at?: string | null
           email?: string | null
@@ -120,9 +123,11 @@ export type Database = {
           id: string
           is_blocked?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          phone_number?: string | null
           updated_at?: string | null
         }
         Update: {
+          address?: string | null
           avatar_url?: string | null
           created_at?: string | null
           email?: string | null
@@ -130,6 +135,7 @@ export type Database = {
           id?: string
           is_blocked?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          phone_number?: string | null
           updated_at?: string | null
         }
         Relationships: []

@@ -24,6 +24,8 @@ import Signals from "./pages/Signals";
 import Transactions from "./pages/Transactions";
 import Trades from "./pages/Trades";
 import Settings from "./pages/Settings";
+import Security from "./pages/Security";
+import Profile from "./pages/Profile";
 import SupportTickets from "./pages/SupportTickets";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -73,8 +75,9 @@ function App() {
                   <Route path="/transactions" element={<Transactions />} />
                   <Route path="/trades" element={<Trades />} />
                   <Route path="/history" element={<Trades />} />
-                  <Route path="/profile" element={<Dashboard />} />
+                  <Route path="/profile" element={<Profile />} />
                   <Route path="/settings" element={<Settings />} />
+                  <Route path="/security" element={<Security />} />
                   <Route path="/support" element={<SupportTickets />} />
                   <Route path="/help" element={<Settings />} />
                   <Route path="/tournaments" element={<Top />} />
