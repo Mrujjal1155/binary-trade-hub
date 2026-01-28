@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { useTradeSounds } from '@/hooks/useTradeSounds';
 
 interface TradingActionButtonsProps {
   amount: string;
@@ -11,6 +12,7 @@ interface TradingActionButtonsProps {
 const TradingActionButtons: React.FC<TradingActionButtonsProps> = ({ amount }) => {
   const { selectedMarket, isDemo, placeTrade } = useTrading();
   const { wallet } = useAuth();
+  const { playTradeOpenSound } = useTradeSounds();
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
 
@@ -34,6 +36,7 @@ const TradingActionButtons: React.FC<TradingActionButtonsProps> = ({ amount }) =
 
     try {
       await placeTrade(tradeAmount, direction);
+      playTradeOpenSound();
       toast.success(`${direction === 'call' ? 'UP' : 'DOWN'} trade placed for $${tradeAmount}`);
     } catch (error: any) {
       toast.error(error.message || 'Failed to place trade');
