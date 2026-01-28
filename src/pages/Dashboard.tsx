@@ -4,6 +4,7 @@ import AppSidebar from '@/components/dashboard/AppSidebar';
 import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
 import PerformanceChart from '@/components/dashboard/PerformanceChart';
+import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, ArrowRight, DollarSign } from 'lucide-react';
@@ -78,22 +79,23 @@ const Dashboard: React.FC = () => {
 
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             <TradeHistory />
-            
-            {/* Quick Actions */}
-            <div className="glass-card p-4 lg:p-6">
-              <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Quick Actions</h3>
-              <div className="grid grid-cols-2 gap-3 lg:gap-4">
-                <Link to="/trading" className="p-4 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 active:scale-[0.98] transition-all text-center touch-target">
-                  <TrendingUp className="w-6 h-6 lg:w-8 lg:h-8 text-primary mx-auto mb-2" />
-                  <p className="font-medium text-sm lg:text-base text-foreground">Trade Now</p>
-                  <p className="text-[10px] lg:text-xs text-muted-foreground">Open terminal</p>
-                </Link>
-                <Link to="/wallet" className="p-4 rounded-xl bg-success/10 border border-success/20 hover:bg-success/20 active:scale-[0.98] transition-all text-center touch-target">
-                  <DollarSign className="w-6 h-6 lg:w-8 lg:h-8 text-success mx-auto mb-2" />
-                  <p className="font-medium text-sm lg:text-base text-foreground">Deposit</p>
-                  <p className="text-[10px] lg:text-xs text-muted-foreground">Add funds</p>
-                </Link>
-              </div>
+            <TopAssetsWidget />
+          </div>
+
+          {/* Quick Actions */}
+          <div className="glass-card p-4 lg:p-6">
+            <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Quick Actions</h3>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+              <Link to="/trading" className="p-4 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 active:scale-[0.98] transition-all text-center touch-target">
+                <TrendingUp className="w-6 h-6 lg:w-8 lg:h-8 text-primary mx-auto mb-2" />
+                <p className="font-medium text-sm lg:text-base text-foreground">Trade Now</p>
+                <p className="text-[10px] lg:text-xs text-muted-foreground">Open terminal</p>
+              </Link>
+              <Link to="/wallet" className="p-4 rounded-xl bg-success/10 border border-success/20 hover:bg-success/20 active:scale-[0.98] transition-all text-center touch-target">
+                <DollarSign className="w-6 h-6 lg:w-8 lg:h-8 text-success mx-auto mb-2" />
+                <p className="font-medium text-sm lg:text-base text-foreground">Deposit</p>
+                <p className="text-[10px] lg:text-xs text-muted-foreground">Add funds</p>
+              </Link>
             </div>
           </div>
         </main>
