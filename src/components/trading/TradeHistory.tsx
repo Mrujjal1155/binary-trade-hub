@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp, BarChart3, Target, Percent, DollarSign, Wallet, Calendar } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp, BarChart3, Target, Percent, DollarSign, Wallet, Calendar, PieChart as PieChartIcon } from 'lucide-react';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import { startOfDay, startOfWeek, startOfMonth, isAfter } from 'date-fns';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 type StatusFilter = 'all' | 'won' | 'lost' | 'refund';
 type ModeFilter = 'all' | 'demo' | 'real';
@@ -248,59 +249,134 @@ const TradeHistory: React.FC = () => {
               </div>
             </div>
             
-            {/* Stats Grid */}
+            {/* Stats Grid with Pie Chart */}
             {closedTrades.length > 0 ? (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                {/* Win Rate */}
-                <div className="p-3 rounded-xl bg-primary/10 border border-primary/20">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <Target className="w-3.5 h-3.5 text-primary" />
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Win Rate</span>
+              <div className="space-y-3">
+                {/* Pie Chart */}
+                <div className="flex items-center justify-center">
+                  <div className="relative w-32 h-32">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={[
+                            { name: 'Won', value: tradeStats.winCount, color: 'hsl(var(--success))' },
+                            { name: 'Lost', value: tradeStats.lossCount, color: 'hsl(var(--destructive))' },
+                            ...(tradeStats.refundCount > 0 ? [{ name: 'Refund', value: tradeStats.refundCount, color: 'hsl(var(--warning))' }] : []),
+                          ].filter(d => d.value > 0)}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={35}
+                          outerRadius={55}
+                          paddingAngle={3}
+                          dataKey="value"
+                          strokeWidth={0}
+                        >
+                          {[
+                            { name: 'Won', value: tradeStats.winCount, color: 'hsl(var(--success))' },
+                            { name: 'Lost', value: tradeStats.lossCount, color: 'hsl(var(--destructive))' },
+                            ...(tradeStats.refundCount > 0 ? [{ name: 'Refund', value: tradeStats.refundCount, color: 'hsl(var(--warning))' }] : []),
+                          ].filter(d => d.value > 0).map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0].payload;
+                              return (
+                                <div className="bg-background/95 border border-border rounded-lg px-2 py-1 text-xs shadow-lg">
+                                  <span className="font-medium">{data.name}: </span>
+                                  <span className="font-mono">{data.value} ({((data.value / tradeStats.totalTrades) * 100).toFixed(0)}%)</span>
+                                </div>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    {/* Center Label */}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-lg font-bold font-mono text-foreground">{tradeStats.totalTrades}</span>
+                      <span className="text-[10px] text-muted-foreground">trades</span>
+                    </div>
                   </div>
-                  <p className="text-lg font-bold font-mono text-primary">{tradeStats.winRate.toFixed(1)}%</p>
-                  <p className="text-[10px] text-muted-foreground">{tradeStats.winCount}W / {tradeStats.lossCount}L</p>
+                  
+                  {/* Legend */}
+                  <div className="ml-4 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full bg-success" />
+                      <span className="text-xs text-muted-foreground">Won</span>
+                      <span className="text-xs font-bold font-mono text-success">{tradeStats.winCount}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full bg-destructive" />
+                      <span className="text-xs text-muted-foreground">Lost</span>
+                      <span className="text-xs font-bold font-mono text-destructive">{tradeStats.lossCount}</span>
+                    </div>
+                    {tradeStats.refundCount > 0 && (
+                      <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-full bg-warning" />
+                        <span className="text-xs text-muted-foreground">Refund</span>
+                        <span className="text-xs font-bold font-mono text-warning">{tradeStats.refundCount}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 
-                {/* Net P&L */}
-                <div className={`p-3 rounded-xl border ${
-                  tradeStats.netPnL >= 0 
-                    ? 'bg-success/10 border-success/20' 
-                    : 'bg-destructive/10 border-destructive/20'
-                }`}>
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <DollarSign className={`w-3.5 h-3.5 ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`} />
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Net P&L</span>
+                {/* Stats Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                  {/* Win Rate */}
+                  <div className="p-3 rounded-xl bg-primary/10 border border-primary/20">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <Target className="w-3.5 h-3.5 text-primary" />
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Win Rate</span>
+                    </div>
+                    <p className="text-lg font-bold font-mono text-primary">{tradeStats.winRate.toFixed(1)}%</p>
+                    <p className="text-[10px] text-muted-foreground">{tradeStats.winCount}W / {tradeStats.lossCount}L</p>
                   </div>
-                  <p className={`text-lg font-bold font-mono ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`}>
-                    {tradeStats.netPnL >= 0 ? '+' : ''}${tradeStats.netPnL.toFixed(2)}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
-                    +${tradeStats.totalProfit.toFixed(0)} / -${tradeStats.totalLoss.toFixed(0)}
-                  </p>
-                </div>
-                
-                {/* Total Volume */}
-                <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Volume</span>
+                  
+                  {/* Net P&L */}
+                  <div className={`p-3 rounded-xl border ${
+                    tradeStats.netPnL >= 0 
+                      ? 'bg-success/10 border-success/20' 
+                      : 'bg-destructive/10 border-destructive/20'
+                  }`}>
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <DollarSign className={`w-3.5 h-3.5 ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`} />
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Net P&L</span>
+                    </div>
+                    <p className={`text-lg font-bold font-mono ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`}>
+                      {tradeStats.netPnL >= 0 ? '+' : ''}${tradeStats.netPnL.toFixed(2)}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      +${tradeStats.totalProfit.toFixed(0)} / -${tradeStats.totalLoss.toFixed(0)}
+                    </p>
                   </div>
-                  <p className="text-lg font-bold font-mono text-foreground">${tradeStats.totalVolume.toFixed(0)}</p>
-                  <p className="text-[10px] text-muted-foreground">{tradeStats.totalTrades} trades</p>
-                </div>
-                
-                {/* Best Win / Biggest Loss */}
-                <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <Percent className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Best / Worst</span>
+                  
+                  {/* Total Volume */}
+                  <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Volume</span>
+                    </div>
+                    <p className="text-lg font-bold font-mono text-foreground">${tradeStats.totalVolume.toFixed(0)}</p>
+                    <p className="text-[10px] text-muted-foreground">{tradeStats.totalTrades} trades</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold font-mono text-success">+${tradeStats.bestWin.toFixed(0)}</span>
-                    <span className="text-muted-foreground">/</span>
-                    <span className="text-sm font-bold font-mono text-destructive">-${tradeStats.biggestLoss.toFixed(0)}</span>
+                  
+                  {/* Best Win / Biggest Loss */}
+                  <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <Percent className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Best / Worst</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold font-mono text-success">+${tradeStats.bestWin.toFixed(0)}</span>
+                      <span className="text-muted-foreground">/</span>
+                      <span className="text-sm font-bold font-mono text-destructive">-${tradeStats.biggestLoss.toFixed(0)}</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">Avg: ${tradeStats.avgTradeAmount.toFixed(0)}</p>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">Avg: ${tradeStats.avgTradeAmount.toFixed(0)}</p>
                 </div>
               </div>
             ) : (
