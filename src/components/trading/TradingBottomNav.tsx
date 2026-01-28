@@ -18,9 +18,9 @@ const TradingBottomNav: React.FC = () => {
 
   const navItems: NavItem[] = [
     { icon: <BarChart3 className="w-5 h-5" />, label: 'Chart', path: '/trading' },
-    { icon: <HelpCircle className="w-5 h-5" />, label: 'Help', path: '/help' },
+    { icon: <HelpCircle className="w-5 h-5" />, label: 'Help', path: '/settings' },
     { icon: <User className="w-5 h-5" />, label: 'Profile', path: '/dashboard' },
-    { icon: <Trophy className="w-5 h-5" />, label: 'Tournaments', path: '/tournaments', badge: 3 },
+    { icon: <Trophy className="w-5 h-5" />, label: 'Top', path: '/top' },
     { icon: <MoreHorizontal className="w-5 h-5" />, label: 'More', action: 'more' },
   ];
 
