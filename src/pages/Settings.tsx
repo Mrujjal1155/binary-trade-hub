@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
+import { useTheme } from 'next-themes';
+import { toast } from 'sonner';
+import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 
 const Settings: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile, logout } = useAuth();
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState(true);
-  const [darkMode, setDarkMode] = useState(true);
+  const { theme, setTheme } = useTheme();
+  const { data: featureToggles } = useFeatureToggles();
+  const [notifications, setNotifications] = React.useState(true);
 
   if (isLoading) {
     return (
@@ -28,31 +32,39 @@ const Settings: React.FC = () => {
     navigate('/');
   };
 
+  const handleDarkModeToggle = (checked: boolean) => {
+    setTheme(checked ? 'dark' : 'light');
+    toast.success(checked ? 'Dark mode enabled' : 'Light mode enabled');
+  };
+
+  const handleNotificationToggle = (checked: boolean) => {
+    setNotifications(checked);
+    toast.success(checked ? 'Notifications enabled' : 'Notifications disabled');
+  };
+
+  // Build settings sections based on admin feature toggles
+  const accountItems = [
+    { icon: User, label: 'Profile', action: () => navigate('/dashboard'), enabled: true },
+    featureToggles?.notifications_enabled !== false && { icon: Bell, label: 'Notifications', toggle: true, value: notifications, onChange: handleNotificationToggle, enabled: true },
+    featureToggles?.security_enabled !== false && { icon: Shield, label: 'Security', action: () => toast.info('Security settings coming soon'), enabled: true },
+  ].filter(Boolean);
+
+  const preferenceItems = [
+    featureToggles?.dark_mode_enabled !== false && { icon: Moon, label: 'Dark Mode', toggle: true, value: theme === 'dark', onChange: handleDarkModeToggle, enabled: true },
+    featureToggles?.language_enabled !== false && { icon: Globe, label: 'Language', subtitle: 'English', action: () => toast.info('Language settings coming soon'), enabled: true },
+  ].filter(Boolean);
+
+  const supportItems = [
+    featureToggles?.help_center_enabled !== false && { icon: HelpCircle, label: 'Help Center', action: () => toast.info('Help Center coming soon'), enabled: true },
+    featureToggles?.terms_enabled !== false && { icon: FileText, label: 'Terms of Service', action: () => toast.info('Terms of Service coming soon'), enabled: true },
+    featureToggles?.privacy_enabled !== false && { icon: FileText, label: 'Privacy Policy', action: () => toast.info('Privacy Policy coming soon'), enabled: true },
+  ].filter(Boolean);
+
   const settingsSections = [
-    {
-      title: 'Account',
-      items: [
-        { icon: User, label: 'Profile', action: () => navigate('/dashboard') },
-        { icon: Bell, label: 'Notifications', toggle: true, value: notifications, onChange: setNotifications },
-        { icon: Shield, label: 'Security', action: () => {} },
-      ],
-    },
-    {
-      title: 'Preferences',
-      items: [
-        { icon: Moon, label: 'Dark Mode', toggle: true, value: darkMode, onChange: setDarkMode },
-        { icon: Globe, label: 'Language', subtitle: 'English', action: () => {} },
-      ],
-    },
-    {
-      title: 'Support',
-      items: [
-        { icon: HelpCircle, label: 'Help Center', action: () => {} },
-        { icon: FileText, label: 'Terms of Service', action: () => {} },
-        { icon: FileText, label: 'Privacy Policy', action: () => {} },
-      ],
-    },
-  ];
+    { title: 'Account', items: accountItems },
+    { title: 'Preferences', items: preferenceItems },
+    { title: 'Support', items: supportItems },
+  ].filter(section => section.items.length > 0);
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -89,7 +101,7 @@ const Settings: React.FC = () => {
               {section.title}
             </h3>
             <div className="rounded-xl bg-card border border-border/50 overflow-hidden">
-              {section.items.map((item, itemIndex) => (
+              {section.items.map((item: any, itemIndex: number) => (
                 <button
                   key={itemIndex}
                   onClick={item.toggle ? undefined : item.action}

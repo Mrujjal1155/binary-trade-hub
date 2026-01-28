@@ -13,6 +13,14 @@ interface FeatureToggles {
   bonus_enabled: boolean;
   bonus_text: string;
   bonus_percentage: number;
+  // Settings page features
+  notifications_enabled: boolean;
+  dark_mode_enabled: boolean;
+  language_enabled: boolean;
+  security_enabled: boolean;
+  help_center_enabled: boolean;
+  terms_enabled: boolean;
+  privacy_enabled: boolean;
 }
 
 const defaultToggles: FeatureToggles = {
@@ -27,6 +35,14 @@ const defaultToggles: FeatureToggles = {
   bonus_enabled: true,
   bonus_text: "Get a 70% bonus on your first deposit!",
   bonus_percentage: 70,
+  // Settings page features
+  notifications_enabled: true,
+  dark_mode_enabled: true,
+  language_enabled: true,
+  security_enabled: true,
+  help_center_enabled: true,
+  terms_enabled: true,
+  privacy_enabled: true,
 };
 
 export const useFeatureToggles = () => {
