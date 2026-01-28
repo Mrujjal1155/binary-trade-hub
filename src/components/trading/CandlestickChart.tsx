@@ -432,6 +432,60 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     opacity="0.5"
                   />
                   
+                  {/* Pulsing Ring Animation */}
+                  <circle
+                    cx={markerX + 20}
+                    cy={entryY}
+                    r="12"
+                    fill="none"
+                    stroke={tradeColor}
+                    strokeWidth="2"
+                    opacity="0.6"
+                  >
+                    <animate
+                      attributeName="r"
+                      from="12"
+                      to="24"
+                      dur="1.5s"
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      from="0.6"
+                      to="0"
+                      dur="1.5s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                  
+                  {/* Second Pulsing Ring (offset) */}
+                  <circle
+                    cx={markerX + 20}
+                    cy={entryY}
+                    r="12"
+                    fill="none"
+                    stroke={tradeColor}
+                    strokeWidth="2"
+                    opacity="0.4"
+                  >
+                    <animate
+                      attributeName="r"
+                      from="12"
+                      to="24"
+                      dur="1.5s"
+                      begin="0.75s"
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      from="0.4"
+                      to="0"
+                      dur="1.5s"
+                      begin="0.75s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                  
                   {/* Arrow Circle Indicator */}
                   <circle
                     cx={markerX + 20}
@@ -440,7 +494,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     fill={tradeColor}
                     stroke="white"
                     strokeWidth="2"
-                  />
+                  >
+                    <animate
+                      attributeName="r"
+                      values="12;13;12"
+                      dur="1s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
                   
                   {/* Arrow Icon (Up or Down) */}
                   <path
