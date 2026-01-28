@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TrendingUp, TrendingDown, Clock, Percent, DollarSign, Minus, Plus, AlertTriangle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, Percent, DollarSign, Minus, Plus, AlertTriangle, Wallet, Sparkles, CircleDollarSign } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 
 interface TradingPanelProps {
   onAmountChange?: (amount: string) => void;
@@ -13,10 +14,15 @@ interface TradingPanelProps {
 const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
   const { selectedMarket, isDemo, setIsDemo, expiryOptions, selectedExpiry, setSelectedExpiry, placeTrade } = useTrading();
   const { wallet } = useAuth();
+  const navigate = useNavigate();
   const [amount, setAmount] = useState('100');
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const profitAmount = selectedMarket ? (parseFloat(amount) * selectedMarket.profit_percentage / 100) : 0;
+  
+  // Check if trading is allowed (Real account needs balance > 0)
+  const canTrade = isDemo || balance > 0;
+  const insufficientRealBalance = !isDemo && balance === 0;
 
   const handleAmountChange = (value: string) => {
     setAmount(value);
@@ -30,6 +36,12 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
   };
 
   const handleTrade = async (direction: 'call' | 'put') => {
+    if (insufficientRealBalance) {
+      toast.error('Please deposit to start real trading');
+      navigate('/wallet');
+      return;
+    }
+
     const tradeAmount = parseFloat(amount);
     
     if (isNaN(tradeAmount) || tradeAmount <= 0) {
@@ -63,29 +75,56 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
       <div className="flex items-center justify-between mb-4 lg:mb-6">
         <h3 className="text-base lg:text-lg font-semibold text-foreground">Place Trade</h3>
         
-        {/* Demo/Real Toggle */}
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-secondary/50">
+        {/* Demo/Real Toggle - Enhanced */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-secondary/50 border border-border/50">
           <button
             onClick={() => setIsDemo(true)}
-            className={`px-3 py-1.5 rounded-md text-xs lg:text-sm font-medium transition-all touch-target ${
-              isDemo ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all touch-target ${
+              isDemo 
+                ? 'bg-primary text-primary-foreground shadow-sm' 
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
+            <Sparkles className="w-3.5 h-3.5" />
             Demo
           </button>
           <button
             onClick={() => setIsDemo(false)}
-            className={`px-3 py-1.5 rounded-md text-xs lg:text-sm font-medium transition-all touch-target ${
-              !isDemo ? 'bg-success text-success-foreground' : 'text-muted-foreground'
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition-all touch-target ${
+              !isDemo 
+                ? 'bg-success text-success-foreground shadow-sm' 
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Real
+            <CircleDollarSign className="w-3.5 h-3.5" />
+            Live
           </button>
         </div>
       </div>
 
-      {/* Real Money Warning */}
-      {!isDemo && (
+      {/* Insufficient Balance Warning for Real Account */}
+      {insufficientRealBalance && (
+        <div className="flex flex-col gap-3 p-4 rounded-xl bg-warning/10 border border-warning/30 mb-4">
+          <div className="flex items-start gap-2">
+            <Wallet className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-warning">Deposit Required</p>
+              <p className="text-xs text-warning/80 mt-0.5">
+                Your real account balance is $0.00. Please deposit funds to start live trading.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => navigate('/wallet')}
+            className="w-full py-2.5 rounded-lg bg-warning text-warning-foreground font-semibold text-sm hover:bg-warning/90 transition-colors"
+          >
+            💰 Deposit Now
+          </button>
+        </div>
+      )}
+
+      {/* Real Money Warning (when has balance) */}
+      {!isDemo && balance > 0 && (
         <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 mb-4">
           <AlertTriangle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
           <p className="text-xs text-destructive/90">
@@ -94,14 +133,39 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
         </div>
       )}
 
-      {/* Balance */}
-      <div className="p-3 lg:p-4 rounded-xl bg-secondary/50 mb-4 lg:mb-6">
-        <p className="text-xs lg:text-sm text-muted-foreground mb-1">Available Balance</p>
-        <p className="text-xl lg:text-2xl font-bold font-mono text-foreground">
-          ${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-        </p>
-        <p className={`text-xs mt-1 ${isDemo ? 'text-primary' : 'text-success'}`}>
-          {isDemo ? '📊 Demo Account' : '💰 Real Account'}
+      {/* Balance Card - Enhanced */}
+      <div className={`p-3 lg:p-4 rounded-xl mb-4 lg:mb-6 transition-all duration-300 ${
+        isDemo 
+          ? 'bg-primary/10 border border-primary/20' 
+          : 'bg-success/10 border border-success/20'
+      }`}>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs lg:text-sm text-muted-foreground mb-1">Available Balance</p>
+            <p className={`text-xl lg:text-2xl font-bold font-mono ${isDemo ? 'text-primary' : 'text-success'}`}>
+              ${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            </p>
+          </div>
+          <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+            isDemo 
+              ? 'bg-primary/20 text-primary' 
+              : 'bg-success/20 text-success'
+          }`}>
+            {isDemo ? (
+              <>
+                <Sparkles className="w-3 h-3" />
+                DEMO
+              </>
+            ) : (
+              <>
+                <CircleDollarSign className="w-3 h-3" />
+                LIVE
+              </>
+            )}
+          </div>
+        </div>
+        <p className={`text-xs mt-2 ${isDemo ? 'text-primary/70' : 'text-success/70'}`}>
+          {isDemo ? '🎮 Practice with virtual money' : '💵 Trading with real balance'}
         </p>
       </div>
 
@@ -141,7 +205,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => adjustAmount(-10)}
-            className="w-11 h-11 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors touch-target"
+            disabled={!canTrade}
+            className="w-11 h-11 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors touch-target disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Minus className="w-4 h-4" />
           </button>
@@ -154,11 +219,13 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
               className="pl-9 text-center text-lg font-mono bg-secondary/50 border-border/50 h-11"
               min="1"
               step="1"
+              disabled={!canTrade}
             />
           </div>
           <button
             onClick={() => adjustAmount(10)}
-            className="w-11 h-11 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors touch-target"
+            disabled={!canTrade}
+            className="w-11 h-11 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors touch-target disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -170,7 +237,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
             <button
               key={a}
               onClick={() => handleAmountChange(a.toString())}
-              className={`flex-1 min-w-[60px] px-2 py-2 rounded-lg text-xs lg:text-sm font-medium transition-all touch-target ${
+              disabled={!canTrade}
+              className={`flex-1 min-w-[60px] px-2 py-2 rounded-lg text-xs lg:text-sm font-medium transition-all touch-target disabled:opacity-50 disabled:cursor-not-allowed ${
                 amount === a.toString() 
                   ? 'bg-primary/20 text-primary border border-primary/30' 
                   : 'bg-secondary/50 text-muted-foreground hover:text-foreground active:bg-secondary'
@@ -193,7 +261,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
             <button
               key={option.value}
               onClick={() => setSelectedExpiry(option)}
-              className={`p-2 lg:p-2.5 rounded-lg text-xs lg:text-sm font-medium transition-all touch-target ${
+              disabled={!canTrade}
+              className={`p-2 lg:p-2.5 rounded-lg text-xs lg:text-sm font-medium transition-all touch-target disabled:opacity-50 disabled:cursor-not-allowed ${
                 selectedExpiry.value === option.value
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'bg-secondary/50 text-muted-foreground hover:text-foreground active:bg-secondary'
@@ -221,8 +290,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
           variant="default"
           size="lg"
           onClick={() => handleTrade('call')}
-          className="h-16 flex flex-col gap-1 bg-success hover:bg-success/90 text-white"
-          disabled={!selectedMarket}
+          className="h-16 flex flex-col gap-1 bg-success hover:bg-success/90 text-white disabled:opacity-50"
+          disabled={!selectedMarket || !canTrade}
         >
           <TrendingUp className="w-5 h-5" />
           <span className="text-lg font-bold">CALL</span>
@@ -232,8 +301,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
           variant="default"
           size="lg"
           onClick={() => handleTrade('put')}
-          className="h-16 flex flex-col gap-1 bg-destructive hover:bg-destructive/90 text-white"
-          disabled={!selectedMarket}
+          className="h-16 flex flex-col gap-1 bg-destructive hover:bg-destructive/90 text-white disabled:opacity-50"
+          disabled={!selectedMarket || !canTrade}
         >
           <TrendingDown className="w-5 h-5" />
           <span className="text-lg font-bold">PUT</span>

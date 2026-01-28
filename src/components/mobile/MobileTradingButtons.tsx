@@ -1,7 +1,8 @@
 import React from 'react';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Sparkles, CircleDollarSign } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 interface MobileTradingButtonsProps {
@@ -11,11 +12,22 @@ interface MobileTradingButtonsProps {
 const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) => {
   const { selectedMarket, isDemo, selectedExpiry, placeTrade } = useTrading();
   const { wallet } = useAuth();
+  const navigate = useNavigate();
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const profitAmount = selectedMarket ? (parseFloat(amount) * selectedMarket.profit_percentage / 100) : 0;
+  
+  // Check if trading is allowed
+  const canTrade = isDemo || balance > 0;
+  const insufficientRealBalance = !isDemo && balance === 0;
 
   const handleTrade = async (direction: 'call' | 'put') => {
+    if (insufficientRealBalance) {
+      toast.error('Please deposit to start real trading');
+      navigate('/wallet');
+      return;
+    }
+
     const tradeAmount = parseFloat(amount);
     
     if (isNaN(tradeAmount) || tradeAmount <= 0) {
@@ -44,6 +56,38 @@ const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) =
   return (
     <div className="fixed bottom-[120px] left-0 right-0 z-40 lg:hidden px-4">
       <div className="glass-card-solid p-3 shadow-2xl">
+        {/* Account Type Badge */}
+        <div className="flex items-center justify-center mb-2">
+          <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+            isDemo 
+              ? 'bg-primary/20 text-primary' 
+              : 'bg-success/20 text-success'
+          }`}>
+            {isDemo ? (
+              <>
+                <Sparkles className="w-3 h-3" />
+                DEMO MODE
+              </>
+            ) : (
+              <>
+                <CircleDollarSign className="w-3 h-3" />
+                LIVE MODE
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Insufficient Balance Warning */}
+        {insufficientRealBalance && (
+          <button
+            onClick={() => navigate('/wallet')}
+            className="w-full flex items-center justify-center gap-2 py-2.5 mb-3 rounded-lg bg-warning/20 border border-warning/30 text-warning text-sm font-semibold"
+          >
+            <Wallet className="w-4 h-4" />
+            Deposit to Trade Live
+          </button>
+        )}
+
         {/* Profit Preview */}
         <div className="flex items-center justify-between mb-3 px-2">
           <div className="text-center">
@@ -64,8 +108,8 @@ const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) =
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={() => handleTrade('call')}
-            disabled={!selectedMarket}
-            className="btn-trading-up rounded-xl py-4 flex flex-col items-center justify-center gap-1 disabled:opacity-50 transition-all duration-200"
+            disabled={!selectedMarket || !canTrade}
+            className="btn-trading-up rounded-xl py-4 flex flex-col items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
           >
             <TrendingUp className="w-6 h-6" />
             <span className="text-lg font-bold">UP</span>
@@ -73,8 +117,8 @@ const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) =
           </button>
           <button
             onClick={() => handleTrade('put')}
-            disabled={!selectedMarket}
-            className="btn-trading-down rounded-xl py-4 flex flex-col items-center justify-center gap-1 disabled:opacity-50 transition-all duration-200"
+            disabled={!selectedMarket || !canTrade}
+            className="btn-trading-down rounded-xl py-4 flex flex-col items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
           >
             <TrendingDown className="w-6 h-6" />
             <span className="text-lg font-bold">DOWN</span>
