@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import AdminDashboardCharts from '@/components/admin/AdminDashboardCharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Bell, Users, TrendingUp, BarChart3, DollarSign, 
@@ -18,9 +19,13 @@ const AdminDashboard: React.FC = () => {
 
   const { data: stats, isLoading: statsLoading } = useAdminStats();
   const { data: users, isLoading: usersLoading } = useAdminUsers();
-  const { data: pendingDeposits } = useAdminTransactions('deposit');
-  const { data: pendingWithdrawals } = useAdminTransactions('withdrawal');
+  const { data: deposits } = useAdminTransactions('deposit');
+  const { data: withdrawals } = useAdminTransactions('withdrawal');
   const { data: trades } = useAdminTrades();
+
+  const pendingDepositCount = deposits?.filter(d => d.status === 'pending').length || 0;
+  const pendingWithdrawalCount = withdrawals?.filter(w => w.status === 'pending').length || 0;
+  const allTransactions = [...(deposits || []), ...(withdrawals || [])];
 
   if (authLoading) {
     return (
@@ -36,8 +41,6 @@ const AdminDashboard: React.FC = () => {
 
   const recentUsers = users?.slice(0, 5) || [];
   const recentTrades = trades?.slice(0, 5) || [];
-  const pendingDepositCount = pendingDeposits?.filter(d => d.status === 'pending').length || 0;
-  const pendingWithdrawalCount = pendingWithdrawals?.filter(w => w.status === 'pending').length || 0;
 
   const statCards = [
     {
@@ -166,31 +169,33 @@ const AdminDashboard: React.FC = () => {
 
           {/* Pending Transactions Alert */}
           {(pendingDepositCount > 0 || pendingWithdrawalCount > 0) && (
-            <div className="glass-card p-4 border-warning/20 bg-warning/5">
-              <div className="flex items-center justify-between">
+            <div className="admin-card p-4 border-warning/20 bg-warning/5">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <AlertCircle className="w-5 h-5 text-warning" />
+                  <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center animate-pulse">
+                    <AlertCircle className="w-5 h-5 text-warning" />
+                  </div>
                   <div>
-                    <p className="font-medium text-foreground">Pending Transactions</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="font-medium text-admin-foreground">Pending Transactions</p>
+                    <p className="text-sm text-admin-muted-foreground">
                       {pendingDepositCount} deposits and {pendingWithdrawalCount} withdrawals require review
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full md:w-auto">
                   {pendingDepositCount > 0 && (
-                    <Link to="/admin/deposits">
-                      <Button size="sm" variant="outline" className="gap-1">
+                    <Link to="/admin/deposits" className="flex-1 md:flex-none">
+                      <Button size="sm" className="w-full gap-1 bg-admin-primary hover:bg-admin-primary/90">
                         <ArrowUpRight className="w-4 h-4" />
-                        Deposits
+                        Deposits ({pendingDepositCount})
                       </Button>
                     </Link>
                   )}
                   {pendingWithdrawalCount > 0 && (
-                    <Link to="/admin/withdrawals">
-                      <Button size="sm" variant="outline" className="gap-1">
+                    <Link to="/admin/withdrawals" className="flex-1 md:flex-none">
+                      <Button size="sm" variant="outline" className="w-full gap-1 border-admin-border">
                         <ArrowDownLeft className="w-4 h-4" />
-                        Withdrawals
+                        Withdrawals ({pendingWithdrawalCount})
                       </Button>
                     </Link>
                   )}
@@ -198,6 +203,13 @@ const AdminDashboard: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Charts Section */}
+          <AdminDashboardCharts 
+            trades={trades || []}
+            transactions={allTransactions}
+            users={users || []}
+          />
 
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             {/* Recent Users */}

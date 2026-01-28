@@ -31,32 +31,52 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { useAdminTransactions } from '@/hooks/useAdminData';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AdminSidebarProps {
   collapsed: boolean;
   onToggle: () => void;
 }
 
-const menuItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
-  { icon: Users, label: 'Users', path: '/admin/users' },
-  { icon: FileCheck, label: 'KYC', path: '/admin/kyc' },
-  { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits' },
-  { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals' },
-  { icon: CreditCard, label: 'Payments', path: '/admin/payments' },
-  { icon: TrendingUp, label: 'Markets', path: '/admin/markets' },
-  { icon: BarChart3, label: 'Trades', path: '/admin/trades' },
-  { icon: Bell, label: 'Notifications', path: '/admin/notifications' },
-  { icon: MessageCircle, label: 'Support', path: '/admin/support' },
-  { icon: ToggleLeft, label: 'Features', path: '/admin/features' },
-  { icon: Zap, label: 'Signals', path: '/admin/signals' },
-  { icon: Crown, label: 'Leaderboard', path: '/admin/leaderboard' },
-  { icon: Settings, label: 'Settings', path: '/admin/settings' },
-];
-
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
   const { logout } = useAuth();
+
+  // Fetch pending counts for badges
+  const { data: deposits } = useAdminTransactions('deposit');
+  const { data: withdrawals } = useAdminTransactions('withdrawal');
+  const { data: pendingTickets } = useQuery({
+    queryKey: ['admin-pending-tickets'],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('support_tickets')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'open');
+      return count || 0;
+    },
+  });
+
+  const pendingDepositCount = deposits?.filter(d => d.status === 'pending').length || 0;
+  const pendingWithdrawalCount = withdrawals?.filter(w => w.status === 'pending').length || 0;
+
+  const menuItems = [
+    { icon: LayoutDashboard, label: 'Dashboard', path: '/admin', badge: 0 },
+    { icon: Users, label: 'Users', path: '/admin/users', badge: 0 },
+    { icon: FileCheck, label: 'KYC', path: '/admin/kyc', badge: 0 },
+    { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits', badge: pendingDepositCount },
+    { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals', badge: pendingWithdrawalCount },
+    { icon: CreditCard, label: 'Payments', path: '/admin/payment-settings', badge: 0 },
+    { icon: TrendingUp, label: 'Markets', path: '/admin/markets', badge: 0 },
+    { icon: BarChart3, label: 'Trades', path: '/admin/trades', badge: 0 },
+    { icon: Bell, label: 'Notifications', path: '/admin/notifications', badge: 0 },
+    { icon: MessageCircle, label: 'Support', path: '/admin/support', badge: pendingTickets || 0 },
+    { icon: ToggleLeft, label: 'Features', path: '/admin/features', badge: 0 },
+    { icon: Zap, label: 'Signals', path: '/admin/signals', badge: 0 },
+    { icon: Crown, label: 'Leaderboard', path: '/admin/leaderboard', badge: 0 },
+    { icon: Settings, label: 'Settings', path: '/admin/settings', badge: 0 },
+  ];
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <div className="flex flex-col h-full">
@@ -109,7 +129,17 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
               {(!collapsed || isMobile) && (
                 <span className="text-sm font-medium">{item.label}</span>
               )}
-              {isActive && !collapsed && (
+              {/* Pending Badge */}
+              {item.badge > 0 && (!collapsed || isMobile) && (
+                <span className="ml-auto flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold bg-destructive text-destructive-foreground rounded-full animate-pulse">
+                  {item.badge}
+                </span>
+              )}
+              {/* Collapsed badge dot */}
+              {item.badge > 0 && collapsed && !isMobile && (
+                <span className="absolute top-1 right-1 w-2 h-2 bg-destructive rounded-full animate-pulse" />
+              )}
+              {isActive && !collapsed && item.badge === 0 && (
                 <div className="ml-auto w-1.5 h-1.5 rounded-full bg-admin-primary animate-pulse" />
               )}
             </Link>
@@ -158,8 +188,14 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
         <div className="flex items-center justify-between px-4 py-3">
           <Sheet>
             <SheetTrigger asChild>
-              <button className="p-2.5 rounded-xl bg-admin-sidebar-accent hover:bg-admin-primary/20 transition-colors touch-target">
+              <button className="p-2.5 rounded-xl bg-admin-sidebar-accent hover:bg-admin-primary/20 transition-colors touch-target relative">
                 <Menu className="w-5 h-5 text-admin-foreground" />
+                {/* Total pending indicator */}
+                {(pendingDepositCount + pendingWithdrawalCount + (pendingTickets || 0)) > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+                    {pendingDepositCount + pendingWithdrawalCount + (pendingTickets || 0)}
+                  </span>
+                )}
               </button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0 admin-sidebar border-admin-border">
