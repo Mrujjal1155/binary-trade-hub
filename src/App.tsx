@@ -81,6 +81,7 @@ function App() {
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/security" element={<Security />} />
                   <Route path="/support" element={<SupportTickets />} />
+                  <Route path="/support-tickets" element={<SupportTickets />} />
                   <Route path="/kyc" element={<KYCSubmission />} />
                   <Route path="/help" element={<Settings />} />
                   <Route path="/tournaments" element={<Top />} />
