@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTrading } from '@/contexts/TradingContext';
 import ChartToolbar, { TimeframeOption, IndicatorOption } from './ChartToolbar';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
@@ -7,12 +7,19 @@ interface Candle {
   time: number;
   open: number;
   high: number;
-  low: number;
   close: number;
+  low: number;
 }
 
 interface ProfessionalChartProps {
   showPendingTrades: boolean;
+}
+
+interface TouchState {
+  lastPinchDistance: number | null;
+  lastTouchX: number | null;
+  lastTouchY: number | null;
+  isTouching: boolean;
 }
 
 const timeframeOptions: TimeframeOption[] = [
@@ -43,22 +50,126 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
   
   // Zoom & Pan state
   const [zoomLevel, setZoomLevel] = useState(1);
-  const [panOffset, setPanOffset] = useState(0);
+  const [panOffsetX, setPanOffsetX] = useState(0);
+  const [panOffsetY, setPanOffsetY] = useState(0);
+  
+  // Touch gesture refs
+  const chartContainerRef = useRef<HTMLDivElement>(null);
+  const touchStateRef = useRef<TouchState>({
+    lastPinchDistance: null,
+    lastTouchX: null,
+    lastTouchY: null,
+    isTouching: false,
+  });
   
   const currentPrice = selectedMarket?.current_price || 0;
   const openTrades = getOpenTrades();
   const enabledIndicators = indicators.filter(i => i.enabled).map(i => i.id);
   
-  // Zoom handlers
+  // Zoom handlers (for toolbar buttons)
   const handleZoomIn = () => setZoomLevel(prev => Math.min(prev + 0.25, 3));
   const handleZoomOut = () => setZoomLevel(prev => Math.max(prev - 0.25, 0.5));
   
-  // Pan handlers
-  const handlePanLeft = () => setPanOffset(prev => Math.min(prev + 10, candles.length - 20));
-  const handlePanRight = () => setPanOffset(prev => Math.max(prev - 10, 0));
+  // Pan handlers (for toolbar buttons)
+  const handlePanLeft = () => setPanOffsetX(prev => prev - 50);
+  const handlePanRight = () => setPanOffsetX(prev => prev + 50);
   
-  const canPanLeft = panOffset < candles.length - 20;
-  const canPanRight = panOffset > 0;
+  const canPanLeft = true;
+  const canPanRight = true;
+
+  // Touch gesture handlers
+  const getDistance = (touch1: Touch, touch2: Touch) => {
+    const dx = touch1.clientX - touch2.clientX;
+    const dy = touch1.clientY - touch2.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
+  const handleTouchStart = useCallback((e: TouchEvent) => {
+    if (e.touches.length === 2) {
+      // Pinch start
+      const distance = getDistance(e.touches[0], e.touches[1]);
+      touchStateRef.current.lastPinchDistance = distance;
+    } else if (e.touches.length === 1) {
+      // Pan start
+      touchStateRef.current.lastTouchX = e.touches[0].clientX;
+      touchStateRef.current.lastTouchY = e.touches[0].clientY;
+      touchStateRef.current.isTouching = true;
+    }
+  }, []);
+
+  const handleTouchMove = useCallback((e: TouchEvent) => {
+    if (e.touches.length === 2) {
+      // Pinch zoom
+      e.preventDefault();
+      const currentDistance = getDistance(e.touches[0], e.touches[1]);
+      
+      if (touchStateRef.current.lastPinchDistance !== null) {
+        const delta = currentDistance - touchStateRef.current.lastPinchDistance;
+        const zoomDelta = delta * 0.005; // Sensitivity
+        
+        setZoomLevel(prev => {
+          const newZoom = prev + zoomDelta;
+          return Math.max(0.5, Math.min(3, newZoom));
+        });
+      }
+      
+      touchStateRef.current.lastPinchDistance = currentDistance;
+    } else if (e.touches.length === 1 && touchStateRef.current.isTouching) {
+      // Pan
+      const currentX = e.touches[0].clientX;
+      const currentY = e.touches[0].clientY;
+      
+      if (touchStateRef.current.lastTouchX !== null && touchStateRef.current.lastTouchY !== null) {
+        const deltaX = currentX - touchStateRef.current.lastTouchX;
+        const deltaY = currentY - touchStateRef.current.lastTouchY;
+        
+        setPanOffsetX(prev => prev + deltaX);
+        setPanOffsetY(prev => {
+          const newY = prev + deltaY;
+          // Limit vertical pan
+          return Math.max(-100, Math.min(100, newY));
+        });
+      }
+      
+      touchStateRef.current.lastTouchX = currentX;
+      touchStateRef.current.lastTouchY = currentY;
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback((e: TouchEvent) => {
+    touchStateRef.current.lastPinchDistance = null;
+    touchStateRef.current.lastTouchX = null;
+    touchStateRef.current.lastTouchY = null;
+    touchStateRef.current.isTouching = false;
+  }, []);
+
+  // Mouse wheel zoom for desktop
+  const handleWheel = useCallback((e: WheelEvent) => {
+    e.preventDefault();
+    const zoomDelta = e.deltaY * -0.001;
+    setZoomLevel(prev => {
+      const newZoom = prev + zoomDelta;
+      return Math.max(0.5, Math.min(3, newZoom));
+    });
+  }, []);
+
+  // Attach touch and wheel listeners
+  useEffect(() => {
+    const container = chartContainerRef.current;
+    if (!container) return;
+
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
+    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => {
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchmove', handleTouchMove);
+      container.removeEventListener('touchend', handleTouchEnd);
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, [handleTouchStart, handleTouchMove, handleTouchEnd, handleWheel]);
 
   // Initialize candles based on timeframe
   const initializeCandles = useCallback(() => {
@@ -94,6 +205,11 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
       low: price,
       close: price,
     });
+    
+    // Reset zoom and pan on new data
+    setZoomLevel(1);
+    setPanOffsetX(0);
+    setPanOffsetY(0);
   }, [selectedMarket?.id, selectedTimeframe.value, currentPrice]);
 
   // Initialize candles
@@ -166,6 +282,9 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
 
   const handleReset = () => {
     setIndicators(defaultIndicators);
+    setZoomLevel(1);
+    setPanOffsetX(0);
+    setPanOffsetY(0);
     initializeCandles();
   };
 
@@ -213,6 +332,12 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
     return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
   };
 
+  // Calculate viewBox based on zoom and pan
+  const viewBoxWidth = chartWidth / zoomLevel;
+  const viewBoxHeight = chartHeight / zoomLevel;
+  const viewBoxX = Math.max(0, (chartWidth - viewBoxWidth) / 2 - panOffsetX / zoomLevel);
+  const viewBoxY = Math.max(0, (chartHeight - viewBoxHeight) / 2 - panOffsetY / zoomLevel);
+
   return (
     <div className={`w-full h-full bg-background flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'relative'}`}>
       {/* Chart Toolbar */}
@@ -234,10 +359,21 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
         onPanRight={handlePanRight}
       />
 
-      {/* Chart Area */}
-      <div className="flex-1 relative overflow-hidden">
+      {/* Chart Area with Touch Gestures */}
+      <div 
+        ref={chartContainerRef}
+        className="flex-1 relative overflow-hidden touch-none select-none"
+        style={{ cursor: 'grab' }}
+      >
+        {/* Zoom Level Indicator */}
+        {zoomLevel !== 1 && (
+          <div className="absolute top-2 left-2 z-20 px-2 py-1 rounded bg-secondary/80 text-xs font-mono text-muted-foreground">
+            {(zoomLevel * 100).toFixed(0)}%
+          </div>
+        )}
+
         {/* Price Labels on Right */}
-        <div className="absolute right-0 top-0 bottom-0 w-16 flex flex-col justify-between text-[10px] text-muted-foreground font-mono py-2 z-10 bg-gradient-to-l from-background via-background to-transparent">
+        <div className="absolute right-0 top-0 bottom-0 w-16 flex flex-col justify-between text-[10px] text-muted-foreground font-mono py-2 z-10 bg-gradient-to-l from-background via-background to-transparent pointer-events-none">
           {[...priceLevels].reverse().map((price, i) => (
             <span key={i} className="text-right pr-2">{formatPrice(price)}</span>
           ))}
@@ -246,9 +382,9 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
         {/* Chart SVG */}
         <div className="w-full h-full pr-16">
           <svg 
-            viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
+            viewBox={`${viewBoxX} ${viewBoxY} ${viewBoxWidth} ${viewBoxHeight}`} 
             className="w-full h-full"
-            preserveAspectRatio="none"
+            preserveAspectRatio="xMidYMid slice"
           >
             {/* Grid Lines */}
             {priceLevels.map((price, i) => (
@@ -425,7 +561,7 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
 
         {/* Floating Current Price Bubble */}
         <div 
-          className="absolute right-16 transform -translate-y-1/2 z-20"
+          className="absolute right-16 transform -translate-y-1/2 z-20 pointer-events-none"
           style={{ top: `${(priceToY(currentPrice) / chartHeight) * 100}%` }}
         >
           <div className="px-2 py-1 rounded bg-primary text-primary-foreground text-xs font-mono font-bold shadow-lg">
@@ -435,7 +571,7 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
 
 
         {/* Countdown Timer Bubble */}
-        <div className="absolute right-20 top-4 z-20">
+        <div className="absolute right-20 top-4 z-20 pointer-events-none">
           <div className="px-3 py-1.5 rounded-lg bg-warning/20 border border-warning/30 text-warning text-sm font-mono font-bold animate-pulse">
             {timeRemaining}
           </div>
@@ -443,7 +579,7 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
 
         {/* RSI Indicator Panel */}
         {indicatorData.rsi && (
-          <div className="absolute bottom-0 left-0 right-16 h-16 bg-card/90 border-t border-border/50">
+          <div className="absolute bottom-0 left-0 right-16 h-16 bg-card/90 border-t border-border/50 pointer-events-none">
             <div className="flex items-center h-full px-4">
               <span className="text-[10px] text-muted-foreground mr-2">RSI(14)</span>
               <div className="flex-1 relative h-8">
@@ -474,31 +610,37 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
 
         {/* MACD Indicator Panel */}
         {indicatorData.macd && !indicatorData.rsi && (
-          <div className="absolute bottom-0 left-0 right-16 h-16 bg-card/90 border-t border-border/50">
+          <div className="absolute bottom-0 left-0 right-16 h-16 bg-card/90 border-t border-border/50 pointer-events-none">
             <div className="flex items-center h-full px-4">
               <span className="text-[10px] text-muted-foreground mr-2">MACD</span>
               <div className="flex-1 relative h-10">
                 <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100">
                   {/* Zero Line */}
                   <line x1="0" y1="50" x2="100" y2="50" stroke="hsl(var(--border))" strokeWidth="0.5" />
-                  {/* Histogram */}
-                  {indicatorData.macd.histogram.map((val, i) => {
-                    if (isNaN(val)) return null;
-                    const x = (i / (indicatorData.macd!.histogram.length - 1)) * 100;
-                    const height = Math.abs(val) * 500;
-                    const y = val >= 0 ? 50 - height : 50;
-                    return (
-                      <rect
-                        key={i}
-                        x={x - 0.5}
-                        y={y}
-                        width="1"
-                        height={height}
-                        fill={val >= 0 ? 'hsl(var(--success))' : 'hsl(var(--destructive))'}
-                        opacity="0.7"
-                      />
-                    );
-                  })}
+                  {/* MACD Line */}
+                  <polyline
+                    fill="none"
+                    stroke="hsl(var(--primary))"
+                    strokeWidth="1"
+                    points={indicatorData.macd.macd.map((val, i) => {
+                      if (isNaN(val)) return '';
+                      const x = (i / (indicatorData.macd!.macd.length - 1)) * 100;
+                      const y = 50 - val * 5000;
+                      return `${x},${Math.max(0, Math.min(100, y))}`;
+                    }).filter(Boolean).join(' ')}
+                  />
+                  {/* Signal Line */}
+                  <polyline
+                    fill="none"
+                    stroke="hsl(var(--warning))"
+                    strokeWidth="1"
+                    points={indicatorData.macd.signal.map((val, i) => {
+                      if (isNaN(val)) return '';
+                      const x = (i / (indicatorData.macd!.signal.length - 1)) * 100;
+                      const y = 50 - val * 5000;
+                      return `${x},${Math.max(0, Math.min(100, y))}`;
+                    }).filter(Boolean).join(' ')}
+                  />
                 </svg>
               </div>
             </div>
