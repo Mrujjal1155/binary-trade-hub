@@ -25,7 +25,7 @@ export interface Trade {
   entry_price: number;
   exit_price?: number;
   expiry_time: number;
-  status: 'open' | 'won' | 'lost';
+  status: 'open' | 'won' | 'lost' | 'refund';
   profit?: number;
   is_demo: boolean;
   created_at: string;
