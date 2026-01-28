@@ -88,6 +88,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Check if user is admin
   const checkAdminRole = async (userId: string) => {
     try {
+      console.log('Checking admin role for user:', userId);
       const { data, error } = await supabase
         .from('user_roles')
         .select('role')
@@ -95,8 +96,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         .eq('role', 'admin')
         .maybeSingle();
 
+      console.log('Admin role check result:', { data, error });
+      
       if (error) throw error;
-      setIsAdmin(!!data);
+      const isAdminUser = !!data;
+      console.log('Setting isAdmin to:', isAdminUser);
+      setIsAdmin(isAdminUser);
     } catch (error) {
       console.error('Error checking admin role:', error);
       setIsAdmin(false);
