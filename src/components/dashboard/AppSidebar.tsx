@@ -13,7 +13,8 @@ import {
   Menu,
   X,
   Sparkles,
-  CircleDollarSign
+  CircleDollarSign,
+  Settings
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
@@ -33,6 +34,7 @@ const menuItems = [
   { icon: Wallet, label: 'Wallet', path: '/wallet' },
   { icon: History, label: 'History', path: '/history' },
   { icon: User, label: 'Profile', path: '/profile' },
+  { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 
 const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
