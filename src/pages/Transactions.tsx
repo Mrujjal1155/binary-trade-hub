@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
+import AppSidebar from '@/components/dashboard/AppSidebar';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -11,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 const Transactions: React.FC = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const { data: transactions, isLoading: transactionsLoading } = useQuery({
     queryKey: ['user-transactions', user?.id],
@@ -99,10 +101,46 @@ const Transactions: React.FC = () => {
     </div>
   );
 
+  const PageContent = () => (
+    <Tabs defaultValue="all">
+      <TabsList className="w-full bg-secondary/50 mb-4">
+        <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
+        <TabsTrigger value="deposits" className="flex-1">Deposits</TabsTrigger>
+        <TabsTrigger value="withdrawals" className="flex-1">Withdrawals</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="all">
+        {transactionsLoading ? (
+          <div className="text-center py-12">
+            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+          </div>
+        ) : (
+          <TransactionList items={transactions} />
+        )}
+      </TabsContent>
+
+      <TabsContent value="deposits">
+        <TransactionList items={deposits} />
+      </TabsContent>
+
+      <TabsContent value="withdrawals">
+        <TransactionList items={withdrawals} />
+      </TabsContent>
+    </Tabs>
+  );
+
   return (
-    <div className="min-h-screen bg-background pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card border-b border-border/50">
+    <div className="min-h-screen bg-background">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:block">
+        <AppSidebar 
+          collapsed={sidebarCollapsed} 
+          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+        />
+      </div>
+
+      {/* Mobile Header */}
+      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
         <div className="flex items-center gap-3 px-4 py-3">
           <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
             <ArrowLeft className="w-5 h-5 text-foreground" />
@@ -111,35 +149,26 @@ const Transactions: React.FC = () => {
         </div>
       </header>
 
-      <div className="p-4">
-        <Tabs defaultValue="all">
-          <TabsList className="w-full bg-secondary/50 mb-4">
-            <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
-            <TabsTrigger value="deposits" className="flex-1">Deposits</TabsTrigger>
-            <TabsTrigger value="withdrawals" className="flex-1">Withdrawals</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="all">
-            {transactionsLoading ? (
-              <div className="text-center py-12">
-                <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-              </div>
-            ) : (
-              <TransactionList items={transactions} />
-            )}
-          </TabsContent>
-
-          <TabsContent value="deposits">
-            <TransactionList items={deposits} />
-          </TabsContent>
-
-          <TabsContent value="withdrawals">
-            <TransactionList items={withdrawals} />
-          </TabsContent>
-        </Tabs>
+      {/* Mobile Layout */}
+      <div className="lg:hidden pb-20">
+        <div className="p-4">
+          <PageContent />
+        </div>
+        <TradingBottomNav />
       </div>
 
-      <TradingBottomNav />
+      {/* Desktop Layout */}
+      <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-6">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-foreground">Transactions</h1>
+            <p className="text-muted-foreground">View your deposit and withdrawal history</p>
+          </div>
+          <div className="max-w-4xl">
+            <PageContent />
+          </div>
+        </main>
+      </div>
     </div>
   );
 };

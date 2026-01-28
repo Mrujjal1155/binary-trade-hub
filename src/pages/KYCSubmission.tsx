@@ -8,12 +8,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import AppSidebar from '@/components/dashboard/AppSidebar';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-interface KYCSubmission {
+interface KYCSubmissionData {
   id: string;
   document_type: string;
   document_number: string;
@@ -32,6 +33,7 @@ const KYCSubmission: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   
   const [documentType, setDocumentType] = useState('nid');
   const [documentNumber, setDocumentNumber] = useState('');
@@ -57,7 +59,7 @@ const KYCSubmission: React.FC = () => {
         .maybeSingle();
       
       if (error) throw error;
-      return data as KYCSubmission | null;
+      return data as KYCSubmissionData | null;
     },
     enabled: !!user
   });
@@ -117,12 +119,10 @@ const KYCSubmission: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      // Upload images
       const frontImageUrl = await uploadFile(frontImage, 'front');
       const backImageUrl = backImage ? await uploadFile(backImage, 'back') : null;
       const selfieUrl = selfieImage ? await uploadFile(selfieImage, 'selfie') : null;
 
-      // Create submission
       const { error } = await supabase
         .from('kyc_submissions')
         .insert({
@@ -162,10 +162,255 @@ const KYCSubmission: React.FC = () => {
 
   const canSubmit = !existingSubmission || existingSubmission.status === 'rejected';
 
+  const PageContent = () => (
+    <div className="space-y-6">
+      {/* Existing Submission Status */}
+      {existingSubmission && (
+        <div className="rounded-xl bg-card border border-border/50 p-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-foreground">Your KYC Status</h3>
+            {getStatusBadge(existingSubmission.status)}
+          </div>
+          
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Document Type</span>
+              <span className="text-foreground capitalize">{existingSubmission.document_type === 'nid' ? 'National ID' : existingSubmission.document_type === 'passport' ? 'Passport' : 'Driving License'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Submitted On</span>
+              <span className="text-foreground">{new Date(existingSubmission.created_at).toLocaleDateString()}</span>
+            </div>
+            {existingSubmission.admin_note && (
+              <div className="mt-3 p-3 rounded-lg bg-muted/50">
+                <p className="text-xs text-muted-foreground mb-1">Admin Note:</p>
+                <p className="text-sm text-foreground">{existingSubmission.admin_note}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Submission Form */}
+      {canSubmit ? (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Document Type */}
+          <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
+            <h3 className="font-semibold text-foreground">Document Information</h3>
+            
+            <div className="space-y-2">
+              <Label>Document Type</Label>
+              <Select value={documentType} onValueChange={setDocumentType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="nid">National ID (NID)</SelectItem>
+                  <SelectItem value="passport">Passport</SelectItem>
+                  <SelectItem value="driving_license">Driving License</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="docNumber">Document Number *</Label>
+              <Input
+                id="docNumber"
+                value={documentNumber}
+                onChange={(e) => setDocumentNumber(e.target.value)}
+                placeholder="Enter your document number"
+                required
+              />
+            </div>
+          </div>
+
+          {/* Personal Info */}
+          <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
+            <h3 className="font-semibold text-foreground">Personal Information</h3>
+            
+            <div className="space-y-2">
+              <Label htmlFor="fullName">Full Name (as per document) *</Label>
+              <Input
+                id="fullName"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Enter your full name"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="dob">Date of Birth</Label>
+              <Input
+                id="dob"
+                type="date"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="address">Address</Label>
+              <Textarea
+                id="address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Enter your full address"
+                rows={2}
+              />
+            </div>
+          </div>
+
+          {/* Document Images */}
+          <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
+            <h3 className="font-semibold text-foreground">Document Images</h3>
+            
+            {/* Front Image */}
+            <div className="space-y-2">
+              <Label>Front Side *</Label>
+              <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
+                {frontImage ? (
+                  <div className="space-y-2">
+                    <img 
+                      src={URL.createObjectURL(frontImage)} 
+                      alt="Front" 
+                      className="max-h-32 mx-auto rounded"
+                    />
+                    <p className="text-sm text-muted-foreground">{frontImage.name}</p>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setFrontImage(null)}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                ) : (
+                  <label className="cursor-pointer block">
+                    <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">Click to upload</p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => setFrontImage(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {/* Back Image */}
+            <div className="space-y-2">
+              <Label>Back Side (Optional)</Label>
+              <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
+                {backImage ? (
+                  <div className="space-y-2">
+                    <img 
+                      src={URL.createObjectURL(backImage)} 
+                      alt="Back" 
+                      className="max-h-32 mx-auto rounded"
+                    />
+                    <p className="text-sm text-muted-foreground">{backImage.name}</p>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setBackImage(null)}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                ) : (
+                  <label className="cursor-pointer block">
+                    <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">Click to upload</p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => setBackImage(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {/* Selfie */}
+            <div className="space-y-2">
+              <Label>Selfie with Document (Optional)</Label>
+              <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
+                {selfieImage ? (
+                  <div className="space-y-2">
+                    <img 
+                      src={URL.createObjectURL(selfieImage)} 
+                      alt="Selfie" 
+                      className="max-h-32 mx-auto rounded"
+                    />
+                    <p className="text-sm text-muted-foreground">{selfieImage.name}</p>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setSelfieImage(null)}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                ) : (
+                  <label className="cursor-pointer block">
+                    <Camera className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">Take a selfie holding your document</p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => setSelfieImage(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <Button 
+            type="submit" 
+            disabled={isSubmitting}
+            className="w-full"
+          >
+            {isSubmitting ? (
+              <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+            ) : (
+              <FileText className="w-4 h-4 mr-2" />
+            )}
+            Submit KYC
+          </Button>
+        </form>
+      ) : (
+        <div className="rounded-xl bg-muted/50 border border-border/50 p-6 text-center">
+          <CheckCircle className="w-12 h-12 mx-auto text-chart-up mb-3" />
+          <h3 className="font-semibold text-foreground mb-2">KYC Under Review</h3>
+          <p className="text-sm text-muted-foreground">
+            Your KYC submission is being reviewed. Please wait for approval.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-background pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card border-b border-border/50">
+    <div className="min-h-screen bg-background">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:block">
+        <AppSidebar 
+          collapsed={sidebarCollapsed} 
+          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+        />
+      </div>
+
+      {/* Mobile Header */}
+      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
         <div className="flex items-center gap-3 px-4 py-3">
           <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
             <ArrowLeft className="w-5 h-5 text-foreground" />
@@ -174,242 +419,26 @@ const KYCSubmission: React.FC = () => {
         </div>
       </header>
 
-      <div className="p-4 space-y-6">
-        {/* Existing Submission Status */}
-        {existingSubmission && (
-          <div className="rounded-xl bg-card border border-border/50 p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-foreground">Your KYC Status</h3>
-              {getStatusBadge(existingSubmission.status)}
-            </div>
-            
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Document Type</span>
-                <span className="text-foreground capitalize">{existingSubmission.document_type === 'nid' ? 'National ID' : existingSubmission.document_type === 'passport' ? 'Passport' : 'Driving License'}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Submitted On</span>
-                <span className="text-foreground">{new Date(existingSubmission.created_at).toLocaleDateString()}</span>
-              </div>
-              {existingSubmission.admin_note && (
-                <div className="mt-3 p-3 rounded-lg bg-muted/50">
-                  <p className="text-xs text-muted-foreground mb-1">Admin Note:</p>
-                  <p className="text-sm text-foreground">{existingSubmission.admin_note}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Submission Form */}
-        {canSubmit ? (
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Document Type */}
-            <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
-              <h3 className="font-semibold text-foreground">Document Information</h3>
-              
-              <div className="space-y-2">
-                <Label>Document Type</Label>
-                <Select value={documentType} onValueChange={setDocumentType}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="nid">National ID (NID)</SelectItem>
-                    <SelectItem value="passport">Passport</SelectItem>
-                    <SelectItem value="driving_license">Driving License</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="docNumber">Document Number *</Label>
-                <Input
-                  id="docNumber"
-                  value={documentNumber}
-                  onChange={(e) => setDocumentNumber(e.target.value)}
-                  placeholder="Enter your document number"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Personal Info */}
-            <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
-              <h3 className="font-semibold text-foreground">Personal Information</h3>
-              
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Full Name (as per document) *</Label>
-                <Input
-                  id="fullName"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Enter your full name"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="dob">Date of Birth</Label>
-                <Input
-                  id="dob"
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <Textarea
-                  id="address"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Enter your full address"
-                  rows={2}
-                />
-              </div>
-            </div>
-
-            {/* Document Images */}
-            <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
-              <h3 className="font-semibold text-foreground">Document Images</h3>
-              
-              {/* Front Image */}
-              <div className="space-y-2">
-                <Label>Front Side *</Label>
-                <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
-                  {frontImage ? (
-                    <div className="space-y-2">
-                      <img 
-                        src={URL.createObjectURL(frontImage)} 
-                        alt="Front" 
-                        className="max-h-32 mx-auto rounded"
-                      />
-                      <p className="text-sm text-muted-foreground">{frontImage.name}</p>
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => setFrontImage(null)}
-                      >
-                        Change
-                      </Button>
-                    </div>
-                  ) : (
-                    <label className="cursor-pointer block">
-                      <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">Click to upload</p>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => setFrontImage(e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-
-              {/* Back Image */}
-              <div className="space-y-2">
-                <Label>Back Side (Optional)</Label>
-                <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
-                  {backImage ? (
-                    <div className="space-y-2">
-                      <img 
-                        src={URL.createObjectURL(backImage)} 
-                        alt="Back" 
-                        className="max-h-32 mx-auto rounded"
-                      />
-                      <p className="text-sm text-muted-foreground">{backImage.name}</p>
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => setBackImage(null)}
-                      >
-                        Change
-                      </Button>
-                    </div>
-                  ) : (
-                    <label className="cursor-pointer block">
-                      <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">Click to upload</p>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => setBackImage(e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-
-              {/* Selfie */}
-              <div className="space-y-2">
-                <Label>Selfie with Document (Optional)</Label>
-                <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
-                  {selfieImage ? (
-                    <div className="space-y-2">
-                      <img 
-                        src={URL.createObjectURL(selfieImage)} 
-                        alt="Selfie" 
-                        className="max-h-32 mx-auto rounded"
-                      />
-                      <p className="text-sm text-muted-foreground">{selfieImage.name}</p>
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => setSelfieImage(null)}
-                      >
-                        Change
-                      </Button>
-                    </div>
-                  ) : (
-                    <label className="cursor-pointer block">
-                      <Camera className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">Take a selfie holding your document</p>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => setSelfieImage(e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <Button 
-              type="submit" 
-              disabled={isSubmitting}
-              className="w-full"
-            >
-              {isSubmitting ? (
-                <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-              ) : (
-                <FileText className="w-4 h-4 mr-2" />
-              )}
-              Submit KYC
-            </Button>
-          </form>
-        ) : (
-          <div className="rounded-xl bg-muted/50 border border-border/50 p-6 text-center">
-            <CheckCircle className="w-12 h-12 mx-auto text-chart-up mb-3" />
-            <h3 className="font-semibold text-foreground mb-2">KYC Under Review</h3>
-            <p className="text-sm text-muted-foreground">
-              Your KYC submission is being reviewed. Please wait for approval.
-            </p>
-          </div>
-        )}
+      {/* Mobile Layout */}
+      <div className="lg:hidden pb-20">
+        <div className="p-4">
+          <PageContent />
+        </div>
+        <TradingBottomNav />
       </div>
 
-      <TradingBottomNav />
+      {/* Desktop Layout */}
+      <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-6">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-foreground">KYC Verification</h1>
+            <p className="text-muted-foreground">Submit your identity documents for verification</p>
+          </div>
+          <div className="max-w-2xl">
+            <PageContent />
+          </div>
+        </main>
+      </div>
     </div>
   );
 };
