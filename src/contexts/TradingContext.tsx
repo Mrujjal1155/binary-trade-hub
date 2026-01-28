@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthContext';
 import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
-
+import { useForexRates } from '@/hooks/useForexRates';
 export interface Market {
   id: string;
   symbol: string;
@@ -98,9 +98,36 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     );
   }, []);
 
+  // Handle real-time forex price updates
+  const handleForexPriceUpdate = useCallback((update: { symbol: string; price: number }) => {
+    setMarkets(prevMarkets => 
+      prevMarkets.map(market => {
+        if (market.symbol === update.symbol) {
+          if (!basePricesRef.current[market.symbol]) {
+            basePricesRef.current[market.symbol] = market.current_price;
+          }
+          const basePrice = basePricesRef.current[market.symbol];
+          const change24h = ((update.price - basePrice) / basePrice) * 100;
+          
+          return {
+            ...market,
+            current_price: update.price,
+            change_24h: change24h,
+          };
+        }
+        return market;
+      })
+    );
+  }, []);
+
   // Get crypto symbols for WebSocket
   const cryptoSymbols = markets
     .filter(m => m.type === 'crypto')
+    .map(m => m.symbol);
+
+  // Get forex symbols for polling
+  const forexSymbols = markets
+    .filter(m => m.type === 'forex')
     .map(m => m.symbol);
 
   // Connect to WebSocket for real-time crypto prices
@@ -108,6 +135,13 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     symbols: cryptoSymbols,
     onPriceUpdate: handlePriceUpdate,
     enabled: cryptoSymbols.length > 0,
+  });
+
+  // Connect to Forex rates API for real-time forex prices
+  useForexRates({
+    symbols: forexSymbols,
+    onPriceUpdate: handleForexPriceUpdate,
+    enabled: forexSymbols.length > 0,
   });
 
   // Fetch markets from database
@@ -192,28 +226,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   }, [user]);
 
-  // Simulate price updates for FOREX only (crypto uses real WebSocket data)
-  useEffect(() => {
-    if (markets.length === 0) return;
-    
-    const interval = setInterval(() => {
-      setMarkets(prevMarkets => 
-        prevMarkets.map(market => {
-          // Only simulate forex prices - crypto gets real data from WebSocket
-          if (market.type === 'forex') {
-            return {
-              ...market,
-              current_price: market.current_price * (1 + (Math.random() - 0.5) * 0.0001),
-              change_24h: market.change_24h + (Math.random() - 0.5) * 0.005,
-            };
-          }
-          return market;
-        })
-      );
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [markets.length]);
+  // Note: Forex prices now come from useForexRates hook (real API data)
+  // No manual simulation needed - hook handles polling and tick simulation
 
   // Update selected market price
   useEffect(() => {
