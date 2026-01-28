@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio } from 'lucide-react';
 import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceInterval, Candle } from '@/hooks/useBinanceKlines';
-
+import { isForexSymbol } from '@/hooks/useForexRates';
 interface CandlestickChartProps {
   currentPrice: number;
   symbol?: string; // e.g., 'BTC/USDT'
@@ -25,8 +25,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { label: '15m', value: 900 },
   ];
 
-  // Check if we can use real Binance data
-  const canUseRealData = supportsRealKlines(symbol) && supportsRealTimeframe(selectedTimeframe);
+  // Check if symbol is forex
+  const isForex = isForexSymbol(symbol);
+
+  // Check if we can use real Binance data (crypto only)
+  const canUseRealData = !isForex && supportsRealKlines(symbol) && supportsRealTimeframe(selectedTimeframe);
   const binanceInterval = toBinanceInterval(selectedTimeframe);
 
   // Fetch real data from Binance
@@ -215,11 +218,19 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
         {/* Data Source Indicator */}
         <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium ${
-          isRealData && canUseRealData
-            ? 'bg-success/20 text-success'
-            : 'bg-warning/20 text-warning'
+          isForex
+            ? 'bg-blue-500/20 text-blue-400'
+            : isRealData && canUseRealData
+              ? 'bg-success/20 text-success'
+              : 'bg-warning/20 text-warning'
         }`}>
-          {isRealData && canUseRealData ? (
+          {isForex ? (
+            <>
+              <Radio className="w-3 h-3" />
+              <span className="hidden sm:inline">Forex API</span>
+              <span className="sm:hidden">FX</span>
+            </>
+          ) : isRealData && canUseRealData ? (
             <>
               <Wifi className="w-3 h-3" />
               <span className="hidden sm:inline">Binance Live</span>
