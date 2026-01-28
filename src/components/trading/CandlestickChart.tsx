@@ -672,9 +672,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* Result Box Background */}
                     <rect
                       x={resultBoxX}
-                      y={entryY - 25}
+                      y={entryY - 35}
                       width="110"
-                      height="50"
+                      height="70"
                       fill={bgColor}
                       rx="6"
                     />
@@ -685,25 +685,49 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                       fill={bgColor}
                     />
                     
+                    {/* Trade Amount Label */}
+                    <text
+                      x={resultBoxX + 55}
+                      y={entryY - 18}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fill="rgba(255,255,255,0.6)"
+                      fontFamily="sans-serif"
+                    >
+                      Amount
+                    </text>
+                    
+                    {/* Trade Amount Value */}
+                    <text
+                      x={resultBoxX + 55}
+                      y={entryY - 3}
+                      textAnchor="middle"
+                      fontSize="13"
+                      fill="white"
+                      fontFamily="monospace"
+                      fontWeight="bold"
+                    >
+                      ${trade.amount.toFixed(2)}
+                    </text>
+                    
                     {/* RESULT (P/L) Label */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY - 8}
+                      y={entryY + 14}
                       textAnchor="middle"
                       fontSize="10"
-                      fill="rgba(255,255,255,0.8)"
+                      fill="rgba(255,255,255,0.6)"
                       fontFamily="sans-serif"
-                      fontWeight="500"
                     >
-                      RESULT (P/L)
+                      P/L
                     </text>
                     
                     {/* P/L Amount */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY + 12}
+                      y={entryY + 28}
                       textAnchor="middle"
-                      fontSize="16"
+                      fontSize="14"
                       fill="white"
                       fontFamily="monospace"
                       fontWeight="bold"
