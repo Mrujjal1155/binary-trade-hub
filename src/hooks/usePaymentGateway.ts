@@ -8,6 +8,16 @@ export interface PaymentGatewaySettings {
   default_method: string;
 }
 
+export interface NagadGatewaySettings {
+  enabled: boolean;
+  environment: 'sandbox' | 'live';
+  min_deposit: number;
+  max_deposit: number;
+  callback_url: string;
+  redirect_url: string;
+  nagad_public_key: string;
+}
+
 export function usePaymentGatewaySettings() {
   return useQuery({
     queryKey: ['payment-gateway-settings'],
@@ -32,6 +42,38 @@ export function usePaymentGatewaySettings() {
       return {
         ...defaults,
         ...(data.value as Partial<PaymentGatewaySettings>),
+      };
+    },
+  });
+}
+
+export function useNagadGatewaySettings() {
+  return useQuery({
+    queryKey: ['nagad-gateway-settings'],
+    queryFn: async (): Promise<NagadGatewaySettings> => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'nagad_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const defaults: NagadGatewaySettings = {
+        enabled: false,
+        environment: 'sandbox',
+        min_deposit: 100,
+        max_deposit: 50000,
+        callback_url: '',
+        redirect_url: '',
+        nagad_public_key: '',
+      };
+
+      if (!data?.value) return defaults;
+
+      return {
+        ...defaults,
+        ...(data.value as Partial<NagadGatewaySettings>),
       };
     },
   });
