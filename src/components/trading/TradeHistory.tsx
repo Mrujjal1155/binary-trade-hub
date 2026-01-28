@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp, Filter } from 'lucide-react';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import TradeDetailsDialog from './TradeDetailsDialog';
+
+type StatusFilter = 'all' | 'won' | 'lost' | 'refund';
 
 const TradeHistory: React.FC = () => {
   const { trades, getOpenTrades, getClosedTrades } = useTrading();
@@ -9,10 +11,25 @@ const TradeHistory: React.FC = () => {
   const [expanded, setExpanded] = useState(true);
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const openTrades = getOpenTrades();
   const closedTrades = getClosedTrades();
-  const displayTrades = activeTab === 'open' ? openTrades : closedTrades;
+  
+  // Filter closed trades based on status filter
+  const filteredClosedTrades = useMemo(() => {
+    if (statusFilter === 'all') return closedTrades;
+    return closedTrades.filter(trade => trade.status === statusFilter);
+  }, [closedTrades, statusFilter]);
+  
+  const displayTrades = activeTab === 'open' ? openTrades : filteredClosedTrades;
+  
+  // Count for each status
+  const statusCounts = useMemo(() => ({
+    won: closedTrades.filter(t => t.status === 'won').length,
+    lost: closedTrades.filter(t => t.status === 'lost').length,
+    refund: closedTrades.filter(t => t.status === 'refund').length,
+  }), [closedTrades]);
 
   const handleTradeClick = (trade: Trade) => {
     setSelectedTrade(trade);
@@ -61,12 +78,67 @@ const TradeHistory: React.FC = () => {
           </div>
         </div>
 
+        {/* Status Filter Pills - Only show when closed tab is active */}
+        {activeTab === 'closed' && closedTrades.length > 0 && (
+          <div className="px-4 pb-3 flex flex-wrap gap-1.5">
+            <button
+              onClick={() => setStatusFilter('all')}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                statusFilter === 'all' 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              All ({closedTrades.length})
+            </button>
+            <button
+              onClick={() => setStatusFilter('won')}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                statusFilter === 'won' 
+                  ? 'bg-success text-white' 
+                  : 'bg-success/10 text-success hover:bg-success/20'
+              }`}
+            >
+              Won ({statusCounts.won})
+            </button>
+            <button
+              onClick={() => setStatusFilter('lost')}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                statusFilter === 'lost' 
+                  ? 'bg-destructive text-white' 
+                  : 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+              }`}
+            >
+              Lost ({statusCounts.lost})
+            </button>
+            {statusCounts.refund > 0 && (
+              <button
+                onClick={() => setStatusFilter('refund')}
+                className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  statusFilter === 'refund' 
+                    ? 'bg-warning text-white' 
+                    : 'bg-warning/10 text-warning hover:bg-warning/20'
+                }`}
+              >
+                Refund ({statusCounts.refund})
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Trades List */}
         <div className={`transition-all duration-300 ${expanded ? 'max-h-[400px]' : 'max-h-0'} overflow-hidden`}>
           <div className="px-4 pb-4 space-y-2 max-h-[350px] overflow-y-auto">
             {displayTrades.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                <p className="text-sm">No {activeTab} trades</p>
+                <p className="text-sm">
+                  {activeTab === 'open' 
+                    ? 'No open trades' 
+                    : statusFilter === 'all' 
+                      ? 'No closed trades' 
+                      : `No ${statusFilter} trades`
+                  }
+                </p>
                 <p className="text-xs mt-1">Your trades will appear here</p>
               </div>
             ) : (
