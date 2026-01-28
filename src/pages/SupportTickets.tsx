@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, MessageCircle, Clock, CheckCircle, AlertCircle, Send } from 'lucide-react';
+import { ArrowLeft, Plus, MessageCircle, Clock, CheckCircle, AlertCircle, Send, Paperclip, X, FileText, Image as ImageIcon, Download } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,11 @@ const SupportTickets: React.FC = () => {
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [newTicket, setNewTicket] = useState({ subject: '', message: '', priority: 'normal' });
   const [replyMessage, setReplyMessage] = useState('');
+  const [ticketFile, setTicketFile] = useState<File | null>(null);
+  const [replyFile, setReplyFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const ticketFileRef = useRef<HTMLInputElement>(null);
+  const replyFileRef = useRef<HTMLInputElement>(null);
 
   const { data: tickets, isLoading: ticketsLoading } = useQuery({
     queryKey: ['user-tickets', user?.id],
@@ -54,8 +59,43 @@ const SupportTickets: React.FC = () => {
     enabled: !!selectedTicket?.id,
   });
 
+  const uploadFile = async (file: File): Promise<{ url: string; name: string } | null> => {
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('ticket-attachments')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from('ticket-attachments')
+        .getPublicUrl(fileName);
+
+      return { url: data.publicUrl, name: file.name };
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error('Failed to upload file');
+      return null;
+    }
+  };
+
   const createTicketMutation = useMutation({
     mutationFn: async () => {
+      setIsUploading(true);
+      let attachmentUrl = null;
+      let attachmentName = null;
+
+      if (ticketFile) {
+        const uploaded = await uploadFile(ticketFile);
+        if (uploaded) {
+          attachmentUrl = uploaded.url;
+          attachmentName = uploaded.name;
+        }
+      }
+
       const { error } = await supabase
         .from('support_tickets')
         .insert({
@@ -63,6 +103,8 @@ const SupportTickets: React.FC = () => {
           subject: newTicket.subject,
           message: newTicket.message,
           priority: newTicket.priority,
+          attachment_url: attachmentUrl,
+          attachment_name: attachmentName,
         });
 
       if (error) throw error;
@@ -71,13 +113,27 @@ const SupportTickets: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['user-tickets'] });
       setCreateDialogOpen(false);
       setNewTicket({ subject: '', message: '', priority: 'normal' });
+      setTicketFile(null);
       toast.success('Ticket created successfully');
     },
     onError: () => toast.error('Failed to create ticket'),
+    onSettled: () => setIsUploading(false),
   });
 
   const sendReplyMutation = useMutation({
     mutationFn: async () => {
+      setIsUploading(true);
+      let attachmentUrl = null;
+      let attachmentName = null;
+
+      if (replyFile) {
+        const uploaded = await uploadFile(replyFile);
+        if (uploaded) {
+          attachmentUrl = uploaded.url;
+          attachmentName = uploaded.name;
+        }
+      }
+
       const { error } = await supabase
         .from('ticket_replies')
         .insert({
@@ -85,6 +141,8 @@ const SupportTickets: React.FC = () => {
           user_id: user?.id,
           message: replyMessage,
           is_admin_reply: false,
+          attachment_url: attachmentUrl,
+          attachment_name: attachmentName,
         });
 
       if (error) throw error;
@@ -92,10 +150,39 @@ const SupportTickets: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ticket-replies'] });
       setReplyMessage('');
+      setReplyFile(null);
       toast.success('Reply sent');
     },
     onError: () => toast.error('Failed to send reply'),
+    onSettled: () => setIsUploading(false),
   });
+
+  const isImageFile = (fileName: string) => {
+    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+    const ext = fileName.split('.').pop()?.toLowerCase() || '';
+    return imageExtensions.includes(ext);
+  };
+
+  const AttachmentPreview: React.FC<{ url: string; name: string }> = ({ url, name }) => (
+    <div className="mt-3 p-2 rounded-lg bg-background/50 border border-border/50">
+      {isImageFile(name) ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="block">
+          <img src={url} alt={name} className="max-w-full max-h-48 rounded-lg object-contain" />
+        </a>
+      ) : (
+        <a 
+          href={url} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 text-primary hover:underline"
+        >
+          <FileText className="w-4 h-4" />
+          <span className="text-sm truncate">{name}</span>
+          <Download className="w-4 h-4 ml-auto" />
+        </a>
+      )}
+    </div>
+  );
 
   if (isLoading) {
     return (
@@ -129,6 +216,92 @@ const SupportTickets: React.FC = () => {
     }
   };
 
+  const CreateTicketForm = () => (
+    <div className="space-y-4 mt-4">
+      <div>
+        <label className="text-sm font-medium text-foreground">Subject</label>
+        <Input
+          value={newTicket.subject}
+          onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })}
+          placeholder="Brief description of your issue"
+          className="mt-1"
+        />
+      </div>
+      <div>
+        <label className="text-sm font-medium text-foreground">Priority</label>
+        <Select
+          value={newTicket.priority}
+          onValueChange={(value) => setNewTicket({ ...newTicket, priority: value })}
+        >
+          <SelectTrigger className="mt-1">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="low">Low</SelectItem>
+            <SelectItem value="normal">Normal</SelectItem>
+            <SelectItem value="high">High</SelectItem>
+            <SelectItem value="urgent">Urgent</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <label className="text-sm font-medium text-foreground">Message</label>
+        <Textarea
+          value={newTicket.message}
+          onChange={(e) => setNewTicket({ ...newTicket, message: e.target.value })}
+          placeholder="Describe your issue in detail..."
+          className="mt-1 min-h-[120px]"
+        />
+      </div>
+      
+      {/* File Attachment */}
+      <div>
+        <label className="text-sm font-medium text-foreground">Attachment (optional)</label>
+        <input
+          type="file"
+          ref={ticketFileRef}
+          onChange={(e) => setTicketFile(e.target.files?.[0] || null)}
+          className="hidden"
+          accept="image/*,.pdf,.doc,.docx,.txt"
+        />
+        {ticketFile ? (
+          <div className="mt-1 flex items-center gap-2 p-2 rounded-lg bg-secondary/50 border border-border">
+            {isImageFile(ticketFile.name) ? (
+              <ImageIcon className="w-4 h-4 text-primary" />
+            ) : (
+              <FileText className="w-4 h-4 text-primary" />
+            )}
+            <span className="text-sm text-foreground flex-1 truncate">{ticketFile.name}</span>
+            <button
+              onClick={() => setTicketFile(null)}
+              className="p-1 rounded hover:bg-destructive/20 text-destructive"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-1 w-full gap-2"
+            onClick={() => ticketFileRef.current?.click()}
+          >
+            <Paperclip className="w-4 h-4" />
+            Attach File
+          </Button>
+        )}
+      </div>
+
+      <Button 
+        className="w-full"
+        onClick={() => createTicketMutation.mutate()}
+        disabled={!newTicket.subject || !newTicket.message || createTicketMutation.isPending || isUploading}
+      >
+        {createTicketMutation.isPending || isUploading ? 'Creating...' : 'Create Ticket'}
+      </Button>
+    </div>
+  );
+
   const PageContent = () => (
     <div>
       {ticketsLoading ? (
@@ -151,7 +324,12 @@ const SupportTickets: React.FC = () => {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-foreground truncate">{ticket.subject}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-foreground truncate">{ticket.subject}</p>
+                    {ticket.attachment_url && (
+                      <Paperclip className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                    )}
+                  </div>
                   <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{ticket.message}</p>
                   <p className="text-xs text-muted-foreground mt-2">
                     {format(new Date(ticket.created_at), 'MMM d, yyyy h:mm a')}
@@ -197,54 +375,11 @@ const SupportTickets: React.FC = () => {
                 New
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-card border-border">
+            <DialogContent className="bg-card border-border max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create Support Ticket</DialogTitle>
               </DialogHeader>
-              <div className="space-y-4 mt-4">
-                <div>
-                  <label className="text-sm font-medium text-foreground">Subject</label>
-                  <Input
-                    value={newTicket.subject}
-                    onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })}
-                    placeholder="Brief description of your issue"
-                    className="mt-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-foreground">Priority</label>
-                  <Select
-                    value={newTicket.priority}
-                    onValueChange={(value) => setNewTicket({ ...newTicket, priority: value })}
-                  >
-                    <SelectTrigger className="mt-1">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="urgent">Urgent</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-foreground">Message</label>
-                  <Textarea
-                    value={newTicket.message}
-                    onChange={(e) => setNewTicket({ ...newTicket, message: e.target.value })}
-                    placeholder="Describe your issue in detail..."
-                    className="mt-1 min-h-[120px]"
-                  />
-                </div>
-                <Button 
-                  className="w-full"
-                  onClick={() => createTicketMutation.mutate()}
-                  disabled={!newTicket.subject || !newTicket.message || createTicketMutation.isPending}
-                >
-                  {createTicketMutation.isPending ? 'Creating...' : 'Create Ticket'}
-                </Button>
-              </div>
+              <CreateTicketForm />
             </DialogContent>
           </Dialog>
         </div>
@@ -273,54 +408,11 @@ const SupportTickets: React.FC = () => {
                   New Ticket
                 </Button>
               </DialogTrigger>
-              <DialogContent className="bg-card border-border">
+              <DialogContent className="bg-card border-border max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Create Support Ticket</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 mt-4">
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Subject</label>
-                    <Input
-                      value={newTicket.subject}
-                      onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })}
-                      placeholder="Brief description of your issue"
-                      className="mt-1"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Priority</label>
-                    <Select
-                      value={newTicket.priority}
-                      onValueChange={(value) => setNewTicket({ ...newTicket, priority: value })}
-                    >
-                      <SelectTrigger className="mt-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="normal">Normal</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="urgent">Urgent</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Message</label>
-                    <Textarea
-                      value={newTicket.message}
-                      onChange={(e) => setNewTicket({ ...newTicket, message: e.target.value })}
-                      placeholder="Describe your issue in detail..."
-                      className="mt-1 min-h-[120px]"
-                    />
-                  </div>
-                  <Button 
-                    className="w-full"
-                    onClick={() => createTicketMutation.mutate()}
-                    disabled={!newTicket.subject || !newTicket.message || createTicketMutation.isPending}
-                  >
-                    {createTicketMutation.isPending ? 'Creating...' : 'Create Ticket'}
-                  </Button>
-                </div>
+                <CreateTicketForm />
               </DialogContent>
             </Dialog>
           </div>
@@ -351,10 +443,13 @@ const SupportTickets: React.FC = () => {
             <div className="p-3 rounded-lg bg-secondary/30 border border-border/50">
               <p className="text-sm text-muted-foreground mb-1">You</p>
               <p className="text-foreground">{selectedTicket?.message}</p>
+              {selectedTicket?.attachment_url && selectedTicket?.attachment_name && (
+                <AttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
+              )}
             </div>
 
             {/* Replies */}
-            {replies?.map((reply) => (
+            {replies?.map((reply: any) => (
               <div
                 key={reply.id}
                 className={`p-3 rounded-lg ${
@@ -367,6 +462,9 @@ const SupportTickets: React.FC = () => {
                   {reply.is_admin_reply ? '🛡️ Support Team' : 'You'}
                 </p>
                 <p className="text-foreground">{reply.message}</p>
+                {reply.attachment_url && reply.attachment_name && (
+                  <AttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
+                )}
                 <p className="text-xs text-muted-foreground mt-2">
                   {format(new Date(reply.created_at), 'MMM d, h:mm a')}
                 </p>
@@ -376,19 +474,54 @@ const SupportTickets: React.FC = () => {
 
           {/* Reply Input */}
           {selectedTicket?.status !== 'closed' && (
-            <div className="flex gap-2 pt-4 border-t border-border">
-              <Input
-                value={replyMessage}
-                onChange={(e) => setReplyMessage(e.target.value)}
-                placeholder="Type your reply..."
-                className="flex-1"
-              />
-              <Button
-                onClick={() => sendReplyMutation.mutate()}
-                disabled={!replyMessage.trim() || sendReplyMutation.isPending}
-              >
-                <Send className="w-4 h-4" />
-              </Button>
+            <div className="pt-4 border-t border-border space-y-2">
+              {/* File Attachment Preview */}
+              {replyFile && (
+                <div className="flex items-center gap-2 p-2 rounded-lg bg-secondary/50 border border-border">
+                  {isImageFile(replyFile.name) ? (
+                    <ImageIcon className="w-4 h-4 text-primary" />
+                  ) : (
+                    <FileText className="w-4 h-4 text-primary" />
+                  )}
+                  <span className="text-sm text-foreground flex-1 truncate">{replyFile.name}</span>
+                  <button
+                    onClick={() => setReplyFile(null)}
+                    className="p-1 rounded hover:bg-destructive/20 text-destructive"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+              
+              <div className="flex gap-2">
+                <input
+                  type="file"
+                  ref={replyFileRef}
+                  onChange={(e) => setReplyFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                  accept="image/*,.pdf,.doc,.docx,.txt"
+                />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => replyFileRef.current?.click()}
+                  className="flex-shrink-0"
+                >
+                  <Paperclip className="w-4 h-4" />
+                </Button>
+                <Input
+                  value={replyMessage}
+                  onChange={(e) => setReplyMessage(e.target.value)}
+                  placeholder="Type your reply..."
+                  className="flex-1"
+                />
+                <Button
+                  onClick={() => sendReplyMutation.mutate()}
+                  disabled={!replyMessage.trim() || sendReplyMutation.isPending || isUploading}
+                >
+                  <Send className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
           )}
         </DialogContent>
