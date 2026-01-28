@@ -18,6 +18,7 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
   const isWin = trade.status === 'won';
   const isLoss = trade.status === 'lost';
   const isOpen = trade.status === 'open';
+  const isRefund = trade.status === 'refund';
 
   // Calculate duration
   const startTime = new Date(trade.created_at);
@@ -33,7 +34,9 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
     ? (trade.amount + (trade.profit || 0)) 
     : isLoss 
       ? -trade.amount 
-      : 0;
+      : isRefund
+        ? trade.amount
+        : 0;
 
   // Calculate price difference in points
   const priceDiff = trade.exit_price 
@@ -146,9 +149,9 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
           <div>
             <span className="text-xs text-muted-foreground">Result: </span>
             <span className={`font-mono font-bold ${
-              isWin ? 'text-success' : isLoss ? 'text-destructive' : 'text-primary'
+              isWin ? 'text-success' : isLoss ? 'text-destructive' : isRefund ? 'text-warning' : 'text-primary'
             }`}>
-              {isWin ? '+' : ''}{resultAmount.toFixed(2)} $
+              {isWin ? '+' : isRefund ? '+' : ''}{resultAmount.toFixed(2)} $
             </span>
           </div>
         </div>
@@ -182,7 +185,7 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
                 y1="60" 
                 x2="380" 
                 y2="60" 
-                stroke={isWin ? 'hsl(var(--success))' : isLoss ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
+                stroke={isWin ? 'hsl(var(--success))' : isLoss ? 'hsl(var(--destructive))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--primary))'}
                 strokeWidth="1"
                 strokeDasharray="4"
               />
@@ -203,9 +206,9 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
               {trade.closed_at && (
                 <circle 
                   cx="380" 
-                  cy={isWin ? 40 : 80} 
+                  cy={isWin ? 40 : isRefund ? 60 : 80} 
                   r="4" 
-                  fill={isWin ? 'hsl(var(--success))' : 'hsl(var(--destructive))'}
+                  fill={isWin ? 'hsl(var(--success))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--destructive))'}
                 />
               )}
             </svg>
@@ -234,7 +237,7 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
         <div className="px-4 py-3 border-t border-border/30">
           <p className="text-xs text-muted-foreground mb-1">Difference:</p>
           <p className={`font-mono font-bold ${
-            isWin ? 'text-success' : isLoss ? 'text-destructive' : 'text-foreground'
+            isWin ? 'text-success' : isLoss ? 'text-destructive' : isRefund ? 'text-warning' : 'text-foreground'
           }`}>
             {pointsDiff} points
           </p>
@@ -247,9 +250,11 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
               ? 'bg-success/20 text-success border border-success/30' 
               : isLoss 
                 ? 'bg-destructive/20 text-destructive border border-destructive/30'
-                : 'bg-primary/20 text-primary border border-primary/30'
+                : isRefund
+                  ? 'bg-warning/20 text-warning border border-warning/30'
+                  : 'bg-primary/20 text-primary border border-primary/30'
           }`}>
-            {isWin ? '🎉 TRADE WON' : isLoss ? '❌ TRADE LOST' : '⏳ TRADE IN PROGRESS'}
+            {isWin ? '🎉 TRADE WON' : isLoss ? '❌ TRADE LOST' : isRefund ? '🔄 TRADE REFUNDED' : '⏳ TRADE IN PROGRESS'}
           </div>
         </div>
       </DialogContent>
