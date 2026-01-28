@@ -143,6 +143,17 @@ const TradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, onCl
       );
     }
 
+    if (trade.status === 'refund') {
+      return (
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-warning/20">
+            <span className="text-xs font-bold text-warning">REFUND</span>
+          </div>
+          <span className="font-bold font-mono text-warning">+${trade.amount.toFixed(2)}</span>
+        </div>
+      );
+    }
+
     return (
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-destructive/20">
@@ -163,7 +174,9 @@ const TradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, onCl
             : 'bg-secondary/30 border-primary/30' 
           : trade.status === 'won'
             ? 'bg-success/5 border-success/30 hover:bg-success/10'
-            : 'bg-destructive/5 border-destructive/30 hover:bg-destructive/10'
+            : trade.status === 'refund'
+              ? 'bg-warning/5 border-warning/30 hover:bg-warning/10'
+              : 'bg-destructive/5 border-destructive/30 hover:bg-destructive/10'
       }`}
     >
       {/* Progress bar for open trades */}

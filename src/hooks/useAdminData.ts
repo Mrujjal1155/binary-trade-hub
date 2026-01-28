@@ -45,7 +45,7 @@ export interface AdminTrade {
   entry_price: number;
   exit_price: number | null;
   expiry_time: number;
-  status: 'open' | 'won' | 'lost' | null;
+  status: 'open' | 'won' | 'lost' | 'refund' | null;
   profit: number | null;
   is_demo: boolean | null;
   created_at: string | null;
