@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Shield, Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const AdminLogin: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -22,9 +23,24 @@ const AdminLogin: React.FC = () => {
     try {
       const { success, error } = await login(email, password);
       if (success) {
-        // The auth context will check if user is admin and set isAdmin accordingly
-        toast.success('Welcome, Admin!');
-        navigate('/admin');
+        // Get current user and verify admin status
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: adminRole } = await supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', user.id)
+            .eq('role', 'admin')
+            .maybeSingle();
+
+          if (adminRole) {
+            toast.success('Welcome, Admin!');
+            navigate('/admin');
+          } else {
+            toast.error('You do not have admin access');
+            await supabase.auth.signOut();
+          }
+        }
       } else {
         toast.error(error || 'Invalid admin credentials');
       }
