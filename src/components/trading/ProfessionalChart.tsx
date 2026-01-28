@@ -62,6 +62,10 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
     isTouching: false,
   });
   
+  // Double-tap detection refs
+  const lastTapTimeRef = useRef<number>(0);
+  const doubleTapDelay = 300; // ms
+  
   const currentPrice = selectedMarket?.current_price || 0;
   const openTrades = getOpenTrades();
   const enabledIndicators = indicators.filter(i => i.enabled).map(i => i.id);
@@ -77,6 +81,13 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
   const canPanLeft = true;
   const canPanRight = true;
 
+  // Reset zoom and pan to default
+  const resetZoomAndPan = useCallback(() => {
+    setZoomLevel(1);
+    setPanOffsetX(0);
+    setPanOffsetY(0);
+  }, []);
+
   // Touch gesture handlers
   const getDistance = (touch1: Touch, touch2: Touch) => {
     const dx = touch1.clientX - touch2.clientX;
@@ -90,12 +101,24 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
       const distance = getDistance(e.touches[0], e.touches[1]);
       touchStateRef.current.lastPinchDistance = distance;
     } else if (e.touches.length === 1) {
+      // Check for double-tap
+      const currentTime = Date.now();
+      const timeSinceLastTap = currentTime - lastTapTimeRef.current;
+      
+      if (timeSinceLastTap < doubleTapDelay && timeSinceLastTap > 0) {
+        // Double-tap detected - reset zoom and pan
+        resetZoomAndPan();
+        lastTapTimeRef.current = 0; // Reset to prevent triple-tap
+      } else {
+        lastTapTimeRef.current = currentTime;
+      }
+      
       // Pan start
       touchStateRef.current.lastTouchX = e.touches[0].clientX;
       touchStateRef.current.lastTouchY = e.touches[0].clientY;
       touchStateRef.current.isTouching = true;
     }
-  }, []);
+  }, [resetZoomAndPan]);
 
   const handleTouchMove = useCallback((e: TouchEvent) => {
     if (e.touches.length === 2) {
@@ -153,7 +176,13 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
     });
   }, []);
 
-  // Attach touch and wheel listeners
+  // Double-click handler for desktop
+  const handleDoubleClick = useCallback((e: MouseEvent) => {
+    e.preventDefault();
+    resetZoomAndPan();
+  }, [resetZoomAndPan]);
+
+  // Attach touch, wheel, and double-click listeners
   useEffect(() => {
     const container = chartContainerRef.current;
     if (!container) return;
@@ -162,14 +191,16 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
     container.addEventListener('touchmove', handleTouchMove, { passive: false });
     container.addEventListener('touchend', handleTouchEnd, { passive: true });
     container.addEventListener('wheel', handleWheel, { passive: false });
+    container.addEventListener('dblclick', handleDoubleClick);
 
     return () => {
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchmove', handleTouchMove);
       container.removeEventListener('touchend', handleTouchEnd);
       container.removeEventListener('wheel', handleWheel);
+      container.removeEventListener('dblclick', handleDoubleClick);
     };
-  }, [handleTouchStart, handleTouchMove, handleTouchEnd, handleWheel]);
+  }, [handleTouchStart, handleTouchMove, handleTouchEnd, handleWheel, handleDoubleClick]);
 
   // Initialize candles based on timeframe
   const initializeCandles = useCallback(() => {
