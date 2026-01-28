@@ -527,8 +527,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const markerX = chartWidth - 180;
               const resultBoxX = markerX - 120;
               
-              // Clamp only the UI elements (arrow, timer, result box) to stay visible
-              const clampedY = Math.max(50, Math.min(chartHeight - 50, entryY));
+              // Clamp only the timer badge when entry is too close to edges
+              const clampedTimerY = Math.max(15, Math.min(chartHeight - 15, entryY));
+              
+              // Clamp result box to stay fully visible (box height is 90px, so ±45 from center)
+              const clampedResultY = Math.max(50, Math.min(chartHeight - 50, entryY));
               
               return (
                 <g key={trade.id}>
@@ -628,7 +631,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   {/* Countdown Timer Badge - clamped position for visibility */}
                   <rect
                     x={markerX + 40}
-                    y={clampedY - 12}
+                    y={clampedTimerY - 12}
                     width="50"
                     height="24"
                     fill="#374151"
@@ -636,7 +639,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   />
                   <text
                     x={markerX + 65}
-                    y={clampedY + 5}
+                    y={clampedTimerY + 5}
                     textAnchor="middle"
                     fontSize="12"
                     fill="white"
@@ -672,23 +675,23 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* Result Box Background */}
                     <rect
                       x={resultBoxX}
-                      y={entryY - 45}
+                      y={clampedResultY - 45}
                       width="110"
                       height="90"
                       fill={bgColor}
                       rx="6"
                     />
                     
-                    {/* Pointer/Arrow to marker */}
+                    {/* Pointer/Arrow to marker - points to actual entry price */}
                     <polygon
-                      points={`${resultBoxX + 110},${entryY} ${resultBoxX + 100},${entryY - 8} ${resultBoxX + 100},${entryY + 8}`}
+                      points={`${resultBoxX + 110},${entryY} ${resultBoxX + 100},${clampedResultY - 8} ${resultBoxX + 100},${clampedResultY + 8}`}
                       fill={bgColor}
                     />
                     
                     {/* Direction Badge */}
                     <rect
                       x={resultBoxX + 25}
-                      y={entryY - 40}
+                      y={clampedResultY - 40}
                       width="60"
                       height="18"
                       fill={isCall ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}
@@ -696,7 +699,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     />
                     <text
                       x={resultBoxX + 55}
-                      y={entryY - 27}
+                      y={clampedResultY - 27}
                       textAnchor="middle"
                       fontSize="11"
                       fill="white"
@@ -709,7 +712,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* Trade Amount Label */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY - 8}
+                      y={clampedResultY - 8}
                       textAnchor="middle"
                       fontSize="10"
                       fill="rgba(255,255,255,0.6)"
@@ -721,7 +724,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* Trade Amount Value */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY + 7}
+                      y={clampedResultY + 7}
                       textAnchor="middle"
                       fontSize="13"
                       fill="white"
@@ -734,7 +737,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* RESULT (P/L) Label */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY + 24}
+                      y={clampedResultY + 24}
                       textAnchor="middle"
                       fontSize="10"
                       fill="rgba(255,255,255,0.6)"
@@ -746,7 +749,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* P/L Amount */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY + 40}
+                      y={clampedResultY + 40}
                       textAnchor="middle"
                       fontSize="14"
                       fill="white"
