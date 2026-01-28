@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminDashboardCharts from '@/components/admin/AdminDashboardCharts';
@@ -6,16 +6,23 @@ import { useAuth } from '@/contexts/AuthContext';
 import { 
   Bell, Users, TrendingUp, BarChart3, DollarSign, 
   Activity, Clock, ArrowUpRight, ArrowDownLeft,
-  AlertCircle
+  AlertCircle, Volume2, VolumeX
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAdminStats, useAdminUsers, useAdminTransactions, useAdminTrades } from '@/hooks/useAdminData';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAdminNotificationSound } from '@/hooks/useAdminNotificationSound';
+import { toast } from 'sonner';
 
 const AdminDashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { soundEnabled, toggleSound, playDepositSound, playWithdrawalSound } = useAdminNotificationSound();
+
+  // Track previous counts for change detection
+  const prevDepositCountRef = useRef<number | null>(null);
+  const prevWithdrawalCountRef = useRef<number | null>(null);
 
   const { data: stats, isLoading: statsLoading } = useAdminStats();
   const { data: users, isLoading: usersLoading } = useAdminUsers();
@@ -26,6 +33,51 @@ const AdminDashboard: React.FC = () => {
   const pendingDepositCount = deposits?.filter(d => d.status === 'pending').length || 0;
   const pendingWithdrawalCount = withdrawals?.filter(w => w.status === 'pending').length || 0;
   const allTransactions = [...(deposits || []), ...(withdrawals || [])];
+
+  // Sound notification on new pending transactions
+  useEffect(() => {
+    // Skip on initial load
+    if (prevDepositCountRef.current === null) {
+      prevDepositCountRef.current = pendingDepositCount;
+      return;
+    }
+
+    // New deposit detected
+    if (pendingDepositCount > prevDepositCountRef.current) {
+      playDepositSound();
+      toast.success('নতুন ডিপোজিট রিকোয়েস্ট এসেছে!', {
+        description: `${pendingDepositCount} pending deposits`,
+        action: {
+          label: 'দেখুন',
+          onClick: () => window.location.href = '/admin/deposits'
+        }
+      });
+    }
+
+    prevDepositCountRef.current = pendingDepositCount;
+  }, [pendingDepositCount, playDepositSound]);
+
+  useEffect(() => {
+    // Skip on initial load
+    if (prevWithdrawalCountRef.current === null) {
+      prevWithdrawalCountRef.current = pendingWithdrawalCount;
+      return;
+    }
+
+    // New withdrawal detected
+    if (pendingWithdrawalCount > prevWithdrawalCountRef.current) {
+      playWithdrawalSound();
+      toast.warning('নতুন উইথড্রয়াল রিকোয়েস্ট এসেছে!', {
+        description: `${pendingWithdrawalCount} pending withdrawals`,
+        action: {
+          label: 'দেখুন',
+          onClick: () => window.location.href = '/admin/withdrawals'
+        }
+      });
+    }
+
+    prevWithdrawalCountRef.current = pendingWithdrawalCount;
+  }, [pendingWithdrawalCount, playWithdrawalSound]);
 
   if (authLoading) {
     return (
@@ -113,16 +165,26 @@ const AdminDashboard: React.FC = () => {
           <div className="flex items-center gap-4">
             {(pendingDepositCount > 0 || pendingWithdrawalCount > 0) && (
               <div className="flex items-center gap-2 text-warning">
-                <AlertCircle className="w-4 h-4" />
+                <AlertCircle className="w-4 h-4 animate-pulse" />
                 <span className="text-sm">
                   {pendingDepositCount + pendingWithdrawalCount} pending transactions
                 </span>
               </div>
             )}
+            {/* Sound Toggle */}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={toggleSound}
+              className={`text-admin-muted-foreground hover:text-admin-foreground ${soundEnabled ? 'text-success' : ''}`}
+              title={soundEnabled ? 'Sound notifications enabled' : 'Sound notifications disabled'}
+            >
+              {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+            </Button>
             <Button variant="ghost" size="icon" className="relative text-admin-muted-foreground hover:text-admin-foreground">
               <Bell className="w-5 h-5" />
               {(pendingDepositCount + pendingWithdrawalCount) > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center animate-pulse">
                   {pendingDepositCount + pendingWithdrawalCount}
                 </span>
               )}
