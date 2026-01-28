@@ -1,21 +1,31 @@
 import React, { useState, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp, BarChart3, Target, Percent, DollarSign } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp, BarChart3, Target, Percent, DollarSign, Wallet } from 'lucide-react';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import TradeDetailsDialog from './TradeDetailsDialog';
 
 type StatusFilter = 'all' | 'won' | 'lost' | 'refund';
+type ModeFilter = 'all' | 'demo' | 'real';
 
 const TradeHistory: React.FC = () => {
-  const { trades, getOpenTrades, getClosedTrades } = useTrading();
+  const { trades, getOpenTrades, getClosedTrades, isDemo } = useTrading();
   const [activeTab, setActiveTab] = useState<'open' | 'closed'>('open');
   const [expanded, setExpanded] = useState(true);
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [showStats, setShowStats] = useState(false);
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
 
   const openTrades = getOpenTrades();
-  const closedTrades = getClosedTrades();
+  const allClosedTrades = getClosedTrades();
+  
+  // Filter closed trades based on mode (demo/real)
+  const closedTrades = useMemo(() => {
+    if (modeFilter === 'all') return allClosedTrades;
+    return allClosedTrades.filter(trade => 
+      modeFilter === 'demo' ? trade.is_demo : !trade.is_demo
+    );
+  }, [allClosedTrades, modeFilter]);
   
   // Filter closed trades based on status filter
   const filteredClosedTrades = useMemo(() => {
@@ -24,6 +34,12 @@ const TradeHistory: React.FC = () => {
   }, [closedTrades, statusFilter]);
   
   const displayTrades = activeTab === 'open' ? openTrades : filteredClosedTrades;
+  
+  // Count for demo/real trades
+  const modeCounts = useMemo(() => ({
+    demo: allClosedTrades.filter(t => t.is_demo).length,
+    real: allClosedTrades.filter(t => !t.is_demo).length,
+  }), [allClosedTrades]);
   
   // Count for each status
   const statusCounts = useMemo(() => ({
@@ -149,64 +165,109 @@ const TradeHistory: React.FC = () => {
         </div>
 
         {/* Statistics Panel - Only show when closed tab and stats toggled */}
-        {activeTab === 'closed' && showStats && closedTrades.length > 0 && (
-          <div className="px-4 pb-4">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-              {/* Win Rate */}
-              <div className="p-3 rounded-xl bg-primary/10 border border-primary/20">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Target className="w-3.5 h-3.5 text-primary" />
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Win Rate</span>
-                </div>
-                <p className="text-lg font-bold font-mono text-primary">{tradeStats.winRate.toFixed(1)}%</p>
-                <p className="text-[10px] text-muted-foreground">{tradeStats.winCount}W / {tradeStats.lossCount}L</p>
-              </div>
-              
-              {/* Net P&L */}
-              <div className={`p-3 rounded-xl border ${
-                tradeStats.netPnL >= 0 
-                  ? 'bg-success/10 border-success/20' 
-                  : 'bg-destructive/10 border-destructive/20'
-              }`}>
-                <div className="flex items-center gap-1.5 mb-1">
-                  <DollarSign className={`w-3.5 h-3.5 ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`} />
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Net P&L</span>
-                </div>
-                <p className={`text-lg font-bold font-mono ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`}>
-                  {tradeStats.netPnL >= 0 ? '+' : ''}${tradeStats.netPnL.toFixed(2)}
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  +${tradeStats.totalProfit.toFixed(0)} / -${tradeStats.totalLoss.toFixed(0)}
-                </p>
-              </div>
-              
-              {/* Total Volume */}
-              <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Volume</span>
-                </div>
-                <p className="text-lg font-bold font-mono text-foreground">${tradeStats.totalVolume.toFixed(0)}</p>
-                <p className="text-[10px] text-muted-foreground">{tradeStats.totalTrades} trades</p>
-              </div>
-              
-              {/* Best Win / Biggest Loss */}
-              <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Percent className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Best / Worst</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold font-mono text-success">+${tradeStats.bestWin.toFixed(0)}</span>
-                  <span className="text-muted-foreground">/</span>
-                  <span className="text-sm font-bold font-mono text-destructive">-${tradeStats.biggestLoss.toFixed(0)}</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">Avg: ${tradeStats.avgTradeAmount.toFixed(0)}</p>
+        {activeTab === 'closed' && showStats && allClosedTrades.length > 0 && (
+          <div className="px-4 pb-4 space-y-3">
+            {/* Mode Filter for Stats */}
+            <div className="flex items-center gap-2">
+              <Wallet className="w-4 h-4 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">Stats for:</span>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => setModeFilter('all')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    modeFilter === 'all' 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  All ({allClosedTrades.length})
+                </button>
+                <button
+                  onClick={() => setModeFilter('demo')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    modeFilter === 'demo' 
+                      ? 'bg-blue-500 text-white' 
+                      : 'bg-blue-500/10 text-blue-500 hover:bg-blue-500/20'
+                  }`}
+                >
+                  Demo ({modeCounts.demo})
+                </button>
+                <button
+                  onClick={() => setModeFilter('real')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    modeFilter === 'real' 
+                      ? 'bg-orange-500 text-white' 
+                      : 'bg-orange-500/10 text-orange-500 hover:bg-orange-500/20'
+                  }`}
+                >
+                  Real ({modeCounts.real})
+                </button>
               </div>
             </div>
+            
+            {/* Stats Grid */}
+            {closedTrades.length > 0 ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                {/* Win Rate */}
+                <div className="p-3 rounded-xl bg-primary/10 border border-primary/20">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Target className="w-3.5 h-3.5 text-primary" />
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Win Rate</span>
+                  </div>
+                  <p className="text-lg font-bold font-mono text-primary">{tradeStats.winRate.toFixed(1)}%</p>
+                  <p className="text-[10px] text-muted-foreground">{tradeStats.winCount}W / {tradeStats.lossCount}L</p>
+                </div>
+                
+                {/* Net P&L */}
+                <div className={`p-3 rounded-xl border ${
+                  tradeStats.netPnL >= 0 
+                    ? 'bg-success/10 border-success/20' 
+                    : 'bg-destructive/10 border-destructive/20'
+                }`}>
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <DollarSign className={`w-3.5 h-3.5 ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`} />
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Net P&L</span>
+                  </div>
+                  <p className={`text-lg font-bold font-mono ${tradeStats.netPnL >= 0 ? 'text-success' : 'text-destructive'}`}>
+                    {tradeStats.netPnL >= 0 ? '+' : ''}${tradeStats.netPnL.toFixed(2)}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    +${tradeStats.totalProfit.toFixed(0)} / -${tradeStats.totalLoss.toFixed(0)}
+                  </p>
+                </div>
+                
+                {/* Total Volume */}
+                <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <BarChart3 className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Volume</span>
+                  </div>
+                  <p className="text-lg font-bold font-mono text-foreground">${tradeStats.totalVolume.toFixed(0)}</p>
+                  <p className="text-[10px] text-muted-foreground">{tradeStats.totalTrades} trades</p>
+                </div>
+                
+                {/* Best Win / Biggest Loss */}
+                <div className="p-3 rounded-xl bg-secondary/30 border border-border/50">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Percent className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wide">Best / Worst</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold font-mono text-success">+${tradeStats.bestWin.toFixed(0)}</span>
+                    <span className="text-muted-foreground">/</span>
+                    <span className="text-sm font-bold font-mono text-destructive">-${tradeStats.biggestLoss.toFixed(0)}</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">Avg: ${tradeStats.avgTradeAmount.toFixed(0)}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-4 text-muted-foreground">
+                <p className="text-sm">No {modeFilter} trades found</p>
+              </div>
+            )}
           </div>
         )}
-        {activeTab === 'closed' && closedTrades.length > 0 && (
+        {activeTab === 'closed' && allClosedTrades.length > 0 && (
           <div className="px-4 pb-3 flex flex-wrap gap-1.5">
             <button
               onClick={() => setStatusFilter('all')}
