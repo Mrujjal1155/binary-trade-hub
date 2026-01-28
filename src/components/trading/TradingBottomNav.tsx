@@ -21,7 +21,7 @@ const TradingBottomNav: React.FC = () => {
   const bonusPercentage = featureToggles?.bonus_percentage || 70;
 
   const navItems: NavItem[] = [
-    { icon: <BarChart3 className="w-5 h-5" />, label: 'Chart', path: '/dashboard' },
+    { icon: <BarChart3 className="w-5 h-5" />, label: 'Home', path: '/dashboard' },
     { icon: <MessageCircleQuestion className="w-5 h-5" />, label: 'Help', path: '/support' },
     { icon: <User className="w-5 h-5" />, label: 'Profile', path: '/profile' },
     { 
