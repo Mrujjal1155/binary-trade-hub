@@ -411,12 +411,6 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
           </div>
         </div>
 
-        {/* Time Label */}
-        <div className="absolute left-4 top-4 z-20">
-          <div className="px-3 py-1.5 rounded-lg bg-card/80 backdrop-blur-sm border border-border/50 text-foreground text-xs font-medium">
-            {selectedExpiry.label}
-          </div>
-        </div>
 
         {/* Countdown Timer Bubble */}
         <div className="absolute right-20 top-4 z-20">
