@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Mail, Phone, MapPin, Shield, Save, Camera } from 'lucide-react';
+import { ArrowLeft, User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,9 @@ const Profile: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile } = useAuth();
   const navigate = useNavigate();
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [formData, setFormData] = useState({
     full_name: '',
@@ -31,6 +34,7 @@ const Profile: React.FC = () => {
         phone_number: (profile as any).phone_number || '',
         address: (profile as any).address || ''
       });
+      setAvatarUrl(profile.avatar_url);
     }
   }, [profile, user]);
 
@@ -48,6 +52,67 @@ const Profile: React.FC = () => {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image size must be less than 2MB');
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const filePath = `${user.id}/avatar.${fileExt}`;
+
+      // Upload file to storage
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(filePath);
+
+      // Add cache-busting query param
+      const newAvatarUrl = `${publicUrl}?t=${Date.now()}`;
+
+      // Update profile with new avatar URL
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: newAvatarUrl })
+        .eq('id', user.id);
+
+      if (updateError) throw updateError;
+
+      setAvatarUrl(newAvatarUrl);
+      toast.success('Avatar updated successfully');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to upload avatar');
+    } finally {
+      setIsUploadingAvatar(false);
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   const handleSave = async () => {
@@ -104,10 +169,12 @@ const Profile: React.FC = () => {
         {/* Profile Avatar Section */}
         <div className="flex flex-col items-center py-6">
           <div className="relative">
-            <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center border-4 border-card">
-              {profile?.avatar_url ? (
+            <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center border-4 border-card overflow-hidden">
+              {isUploadingAvatar ? (
+                <Loader2 className="w-8 h-8 text-primary animate-spin" />
+              ) : avatarUrl ? (
                 <img 
-                  src={profile.avatar_url} 
+                  src={avatarUrl} 
                   alt="Avatar" 
                   className="w-full h-full rounded-full object-cover"
                 />
@@ -117,12 +184,24 @@ const Profile: React.FC = () => {
                 </span>
               )}
             </div>
-            <button className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-lg">
+            <button 
+              onClick={handleAvatarClick}
+              disabled={isUploadingAvatar}
+              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
+            >
               <Camera className="w-4 h-4 text-primary-foreground" />
             </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="hidden"
+            />
           </div>
           <h2 className="mt-3 text-xl font-bold text-foreground">{formData.full_name || 'User'}</h2>
           <p className="text-sm text-muted-foreground">{formData.email}</p>
+          <p className="text-xs text-muted-foreground mt-1">Tap camera icon to change avatar</p>
         </div>
 
         {/* KYC Status */}
