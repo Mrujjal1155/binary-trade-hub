@@ -24,6 +24,7 @@ import Signals from "./pages/Signals";
 import Transactions from "./pages/Transactions";
 import Trades from "./pages/Trades";
 import Settings from "./pages/Settings";
+import SupportTickets from "./pages/SupportTickets";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminMarkets from "./pages/admin/AdminMarkets";
@@ -35,6 +36,7 @@ import AdminFeatures from "./pages/admin/AdminFeatures";
 import AdminSignals from "./pages/admin/AdminSignals";
 import AdminLeaderboard from "./pages/admin/AdminLeaderboard";
 import AdminPaymentSettings from "./pages/admin/AdminPaymentSettings";
+import AdminSupportTickets from "./pages/admin/AdminSupportTickets";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
 import NotFound from "./pages/NotFound";
@@ -73,6 +75,7 @@ function App() {
                   <Route path="/history" element={<Trades />} />
                   <Route path="/profile" element={<Dashboard />} />
                   <Route path="/settings" element={<Settings />} />
+                  <Route path="/support" element={<SupportTickets />} />
                   <Route path="/help" element={<Settings />} />
                   <Route path="/tournaments" element={<Top />} />
                   <Route path="/more" element={<Settings />} />
@@ -91,6 +94,7 @@ function App() {
                   <Route path="/admin/trades" element={<AdminTrades />} />
                   <Route path="/admin/features" element={<AdminFeatures />} />
                   <Route path="/admin/signals" element={<AdminSignals />} />
+                  <Route path="/admin/support" element={<AdminSupportTickets />} />
                   <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />

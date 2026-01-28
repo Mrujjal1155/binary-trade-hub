@@ -1,19 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut } from 'lucide-react';
+import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
+import ContentDialog from '@/components/ContentDialog';
 
 const Settings: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile, logout } = useAuth();
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const { data: featureToggles } = useFeatureToggles();
-  const [notifications, setNotifications] = React.useState(true);
+  const [notifications, setNotifications] = useState(true);
+  
+  // Content dialog states
+  const [helpCenterOpen, setHelpCenterOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -47,6 +53,7 @@ const Settings: React.FC = () => {
     { icon: User, label: 'Profile', action: () => navigate('/dashboard'), enabled: true },
     featureToggles?.notifications_enabled !== false && { icon: Bell, label: 'Notifications', toggle: true, value: notifications, onChange: handleNotificationToggle, enabled: true },
     featureToggles?.security_enabled !== false && { icon: Shield, label: 'Security', action: () => toast.info('Security settings coming soon'), enabled: true },
+    { icon: MessageCircle, label: 'Support Tickets', action: () => navigate('/support'), enabled: true },
   ].filter(Boolean);
 
   const preferenceItems = [
@@ -55,9 +62,9 @@ const Settings: React.FC = () => {
   ].filter(Boolean);
 
   const supportItems = [
-    featureToggles?.help_center_enabled !== false && { icon: HelpCircle, label: 'Help Center', action: () => toast.info('Help Center coming soon'), enabled: true },
-    featureToggles?.terms_enabled !== false && { icon: FileText, label: 'Terms of Service', action: () => toast.info('Terms of Service coming soon'), enabled: true },
-    featureToggles?.privacy_enabled !== false && { icon: FileText, label: 'Privacy Policy', action: () => toast.info('Privacy Policy coming soon'), enabled: true },
+    featureToggles?.help_center_enabled !== false && { icon: HelpCircle, label: 'Help Center', action: () => setHelpCenterOpen(true), enabled: true },
+    featureToggles?.terms_enabled !== false && { icon: FileText, label: 'Terms of Service', action: () => setTermsOpen(true), enabled: true },
+    featureToggles?.privacy_enabled !== false && { icon: FileText, label: 'Privacy Policy', action: () => setPrivacyOpen(true), enabled: true },
   ].filter(Boolean);
 
   const settingsSections = [
@@ -133,6 +140,11 @@ const Settings: React.FC = () => {
           Logout
         </button>
       </div>
+
+      {/* Content Dialogs */}
+      <ContentDialog contentKey="help_center" open={helpCenterOpen} onOpenChange={setHelpCenterOpen} />
+      <ContentDialog contentKey="terms_of_service" open={termsOpen} onOpenChange={setTermsOpen} />
+      <ContentDialog contentKey="privacy_policy" open={privacyOpen} onOpenChange={setPrivacyOpen} />
 
       <TradingBottomNav />
     </div>
