@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Clock, CheckCircle, AlertCircle, Send, User } from 'lucide-react';
+import { MessageCircle, Clock, CheckCircle, AlertCircle, Send, User, Paperclip, X, FileText, Image as ImageIcon, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -18,6 +18,9 @@ const AdminSupportTickets: React.FC = () => {
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [replyMessage, setReplyMessage] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [replyFile, setReplyFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const replyFileRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
   const { data: tickets, isLoading } = useQuery({
@@ -53,6 +56,29 @@ const AdminSupportTickets: React.FC = () => {
     enabled: !!selectedTicket?.id,
   });
 
+  const uploadFile = async (file: File): Promise<{ url: string; name: string } | null> => {
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `admin/${user?.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('ticket-attachments')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from('ticket-attachments')
+        .getPublicUrl(fileName);
+
+      return { url: data.publicUrl, name: file.name };
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error('Failed to upload file');
+      return null;
+    }
+  };
+
   const updateStatusMutation = useMutation({
     mutationFn: async ({ ticketId, status }: { ticketId: string; status: string }) => {
       const { error } = await supabase
@@ -70,6 +96,18 @@ const AdminSupportTickets: React.FC = () => {
 
   const sendReplyMutation = useMutation({
     mutationFn: async () => {
+      setIsUploading(true);
+      let attachmentUrl = null;
+      let attachmentName = null;
+
+      if (replyFile) {
+        const uploaded = await uploadFile(replyFile);
+        if (uploaded) {
+          attachmentUrl = uploaded.url;
+          attachmentName = uploaded.name;
+        }
+      }
+
       const { error } = await supabase
         .from('ticket_replies')
         .insert({
@@ -77,6 +115,8 @@ const AdminSupportTickets: React.FC = () => {
           user_id: user?.id,
           message: replyMessage,
           is_admin_reply: true,
+          attachment_url: attachmentUrl,
+          attachment_name: attachmentName,
         });
 
       if (error) throw error;
@@ -84,9 +124,39 @@ const AdminSupportTickets: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-ticket-replies'] });
       setReplyMessage('');
+      setReplyFile(null);
       toast.success('Reply sent');
     },
+    onError: () => toast.error('Failed to send reply'),
+    onSettled: () => setIsUploading(false),
   });
+
+  const isImageFile = (fileName: string) => {
+    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
+    const ext = fileName.split('.').pop()?.toLowerCase() || '';
+    return imageExtensions.includes(ext);
+  };
+
+  const AttachmentPreview: React.FC<{ url: string; name: string }> = ({ url, name }) => (
+    <div className="mt-3 p-2 rounded-lg bg-background/50 border border-border/50">
+      {isImageFile(name) ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="block">
+          <img src={url} alt={name} className="max-w-full max-h-48 rounded-lg object-contain" />
+        </a>
+      ) : (
+        <a 
+          href={url} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 text-primary hover:underline"
+        >
+          <FileText className="w-4 h-4" />
+          <span className="text-sm truncate">{name}</span>
+          <Download className="w-4 h-4 ml-auto" />
+        </a>
+      )}
+    </div>
+  );
 
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
@@ -172,7 +242,12 @@ const AdminSupportTickets: React.FC = () => {
                           {ticket.profiles?.full_name || ticket.profiles?.email || 'Unknown User'}
                         </span>
                       </div>
-                      <p className="font-medium text-foreground">{ticket.subject}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-foreground">{ticket.subject}</p>
+                        {ticket.attachment_url && (
+                          <Paperclip className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                        )}
+                      </div>
                       <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{ticket.message}</p>
                       <p className="text-xs text-muted-foreground mt-2">
                         {format(new Date(ticket.created_at), 'MMM d, yyyy h:mm a')}
@@ -239,10 +314,13 @@ const AdminSupportTickets: React.FC = () => {
                 User • {selectedTicket && format(new Date(selectedTicket.created_at), 'MMM d, h:mm a')}
               </p>
               <p className="text-foreground">{selectedTicket?.message}</p>
+              {selectedTicket?.attachment_url && selectedTicket?.attachment_name && (
+                <AttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
+              )}
             </div>
 
             {/* Replies */}
-            {replies?.map((reply) => (
+            {replies?.map((reply: any) => (
               <div
                 key={reply.id}
                 className={`p-3 rounded-lg ${
@@ -255,25 +333,63 @@ const AdminSupportTickets: React.FC = () => {
                   {reply.is_admin_reply ? '🛡️ Admin' : 'User'} • {format(new Date(reply.created_at), 'MMM d, h:mm a')}
                 </p>
                 <p className="text-foreground">{reply.message}</p>
+                {reply.attachment_url && reply.attachment_name && (
+                  <AttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
+                )}
               </div>
             ))}
           </div>
 
           {/* Reply Input */}
-          <div className="flex gap-2 pt-4 border-t border-border">
-            <Input
-              value={replyMessage}
-              onChange={(e) => setReplyMessage(e.target.value)}
-              placeholder="Type admin reply..."
-              className="flex-1"
-            />
-            <Button
-              onClick={() => sendReplyMutation.mutate()}
-              disabled={!replyMessage.trim() || sendReplyMutation.isPending}
-            >
-              <Send className="w-4 h-4 mr-2" />
-              Send
-            </Button>
+          <div className="pt-4 border-t border-border space-y-2">
+            {/* File Attachment Preview */}
+            {replyFile && (
+              <div className="flex items-center gap-2 p-2 rounded-lg bg-secondary/50 border border-border">
+                {isImageFile(replyFile.name) ? (
+                  <ImageIcon className="w-4 h-4 text-primary" />
+                ) : (
+                  <FileText className="w-4 h-4 text-primary" />
+                )}
+                <span className="text-sm text-foreground flex-1 truncate">{replyFile.name}</span>
+                <button
+                  onClick={() => setReplyFile(null)}
+                  className="p-1 rounded hover:bg-destructive/20 text-destructive"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+            
+            <div className="flex gap-2">
+              <input
+                type="file"
+                ref={replyFileRef}
+                onChange={(e) => setReplyFile(e.target.files?.[0] || null)}
+                className="hidden"
+                accept="image/*,.pdf,.doc,.docx,.txt"
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => replyFileRef.current?.click()}
+                className="flex-shrink-0"
+              >
+                <Paperclip className="w-4 h-4" />
+              </Button>
+              <Input
+                value={replyMessage}
+                onChange={(e) => setReplyMessage(e.target.value)}
+                placeholder="Type admin reply..."
+                className="flex-1"
+              />
+              <Button
+                onClick={() => sendReplyMutation.mutate()}
+                disabled={!replyMessage.trim() || sendReplyMutation.isPending || isUploading}
+              >
+                <Send className="w-4 h-4 mr-2" />
+                Send
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
