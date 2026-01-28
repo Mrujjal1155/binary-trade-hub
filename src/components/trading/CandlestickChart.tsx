@@ -22,6 +22,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [simulatedCandles, setSimulatedCandles] = useState<Candle[]>([]);
   const [simulatedCurrentCandle, setSimulatedCurrentCandle] = useState<Candle | null>(null);
   
+  // Track recently completed trades for result animation
+  const [recentResults, setRecentResults] = useState<{id: string; status: 'won' | 'lost'; profit: number; timestamp: number}[]>([]);
+  
   // Update current time every second for countdown timer
   useEffect(() => {
     const interval = setInterval(() => {
@@ -33,8 +36,40 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   // Get open trades for the current market symbol
   const openTrades = useMemo(() => {
     const open = trades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
-    console.log('Open trades for chart:', symbol, open.length, open);
     return open;
+  }, [trades, symbol]);
+  
+  // Track completed trades and show result animation
+  useEffect(() => {
+    const completedTrades = trades.filter(
+      trade => trade.market_symbol === symbol && 
+      trade.status !== 'open' && 
+      trade.closed_at
+    );
+    
+    // Check for newly completed trades
+    completedTrades.forEach(trade => {
+      const closedTime = new Date(trade.closed_at!).getTime();
+      const timeSinceClosed = Date.now() - closedTime;
+      
+      // Only show result for trades closed within last 5 seconds
+      if (timeSinceClosed < 5000 && !recentResults.find(r => r.id === trade.id)) {
+        setRecentResults(prev => [
+          ...prev,
+          {
+            id: trade.id,
+            status: trade.status as 'won' | 'lost',
+            profit: trade.profit || 0,
+            timestamp: closedTime
+          }
+        ]);
+        
+        // Remove after 4 seconds
+        setTimeout(() => {
+          setRecentResults(prev => prev.filter(r => r.id !== trade.id));
+        }, 4000);
+      }
+    });
   }, [trades, symbol]);
 
   const timeframes = [
@@ -334,6 +369,58 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
         <div className="absolute top-2 left-2 px-2 py-1 rounded bg-secondary/70 text-muted-foreground text-[10px] font-medium z-10">
           {displayCandles.length} ক্যান্ডেল • {symbol}
         </div>
+        
+        {/* WIN/LOSS Result Animation Overlay */}
+        {recentResults.map((result) => (
+          <div
+            key={result.id}
+            className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none"
+          >
+            <div 
+              className={`
+                px-10 py-8 rounded-3xl shadow-2xl animate-result-in
+                ${result.status === 'won' 
+                  ? 'bg-gradient-to-br from-green-500 via-green-600 to-emerald-700' 
+                  : 'bg-gradient-to-br from-red-500 via-red-600 to-rose-700'
+                }
+              `}
+              style={{
+                boxShadow: result.status === 'won' 
+                  ? '0 0 60px rgba(34, 197, 94, 0.6), 0 0 100px rgba(34, 197, 94, 0.3)' 
+                  : '0 0 60px rgba(239, 68, 68, 0.6), 0 0 100px rgba(239, 68, 68, 0.3)',
+              }}
+            >
+              <div className="text-center">
+                {/* Icon */}
+                <div className={`mx-auto mb-3 w-16 h-16 rounded-full flex items-center justify-center ${
+                  result.status === 'won' ? 'bg-green-400/30' : 'bg-red-400/30'
+                }`}>
+                  {result.status === 'won' ? (
+                    <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  )}
+                </div>
+                
+                {/* Status Text */}
+                <div className="text-white text-4xl font-extrabold mb-2 tracking-wide">
+                  {result.status === 'won' ? 'WIN!' : 'LOSS'}
+                </div>
+                
+                {/* Amount */}
+                <div className={`text-3xl font-mono font-bold ${
+                  result.status === 'won' ? 'text-green-100' : 'text-red-100'
+                }`}>
+                  {result.status === 'won' ? '+' : '-'}${Math.abs(result.profit).toFixed(2)}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
 
         {/* Chart SVG */}
         <div className="w-full h-full pr-14 sm:pr-20">
