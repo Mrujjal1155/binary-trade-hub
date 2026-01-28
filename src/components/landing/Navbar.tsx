@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, Menu, X } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import NotificationPanel from '@/components/notifications/NotificationPanel';
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { user } = useAuth();
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
@@ -27,21 +30,35 @@ const Navbar: React.FC = () => {
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <Button variant="ghost" asChild>
-              <Link to="/login">Login</Link>
-            </Button>
-            <Button variant="hero" asChild>
-              <Link to="/signup">Start Trading</Link>
-            </Button>
+            {user ? (
+              <>
+                <NotificationPanel />
+                <Button variant="hero" asChild>
+                  <Link to="/dashboard">Dashboard</Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" asChild>
+                  <Link to="/login">Login</Link>
+                </Button>
+                <Button variant="hero" asChild>
+                  <Link to="/signup">Start Trading</Link>
+                </Button>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
-          <button 
-            className="md:hidden text-foreground p-2 touch-target"
-            onClick={() => setIsOpen(!isOpen)}
-          >
-            {isOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          <div className="md:hidden flex items-center gap-2">
+            {user && <NotificationPanel />}
+            <button 
+              className="text-foreground p-2 touch-target"
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              {isOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -78,12 +95,20 @@ const Navbar: React.FC = () => {
               Contact
             </Link>
             <div className="flex flex-col gap-2 pt-4 border-t border-border">
-              <Button variant="outline" asChild className="w-full h-12">
-                <Link to="/login" onClick={() => setIsOpen(false)}>Login</Link>
-              </Button>
-              <Button variant="hero" asChild className="w-full h-12">
-                <Link to="/signup" onClick={() => setIsOpen(false)}>Start Trading</Link>
-              </Button>
+              {user ? (
+                <Button variant="hero" asChild className="w-full h-12">
+                  <Link to="/dashboard" onClick={() => setIsOpen(false)}>Dashboard</Link>
+                </Button>
+              ) : (
+                <>
+                  <Button variant="outline" asChild className="w-full h-12">
+                    <Link to="/login" onClick={() => setIsOpen(false)}>Login</Link>
+                  </Button>
+                  <Button variant="hero" asChild className="w-full h-12">
+                    <Link to="/signup" onClick={() => setIsOpen(false)}>Start Trading</Link>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>
