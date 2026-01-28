@@ -1,7 +1,9 @@
 import { useCallback, useRef } from 'react';
+import { useSoundSettings } from './useSoundSettings';
 
 export const useTradeSounds = () => {
   const audioContextRef = useRef<AudioContext | null>(null);
+  const { soundEnabled } = useSoundSettings();
 
   const getAudioContext = useCallback(() => {
     if (!audioContextRef.current) {
@@ -11,6 +13,8 @@ export const useTradeSounds = () => {
   }, []);
 
   const playWinSound = useCallback(() => {
+    if (!soundEnabled) return;
+    
     try {
       const audioContext = getAudioContext();
       
@@ -60,9 +64,11 @@ export const useTradeSounds = () => {
     } catch (error) {
       console.error('Error playing win sound:', error);
     }
-  }, [getAudioContext]);
+  }, [getAudioContext, soundEnabled]);
 
   const playLossSound = useCallback(() => {
+    if (!soundEnabled) return;
+    
     try {
       const audioContext = getAudioContext();
       
@@ -110,9 +116,11 @@ export const useTradeSounds = () => {
     } catch (error) {
       console.error('Error playing loss sound:', error);
     }
-  }, [getAudioContext]);
+  }, [getAudioContext, soundEnabled]);
 
   const playTradeOpenSound = useCallback(() => {
+    if (!soundEnabled) return;
+    
     try {
       const audioContext = getAudioContext();
       
@@ -135,7 +143,7 @@ export const useTradeSounds = () => {
     } catch (error) {
       console.error('Error playing trade open sound:', error);
     }
-  }, [getAudioContext]);
+  }, [getAudioContext, soundEnabled]);
 
   return {
     playWinSound,

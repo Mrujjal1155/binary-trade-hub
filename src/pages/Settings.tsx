@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle } from 'lucide-react';
+import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
@@ -8,6 +8,7 @@ import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import ContentDialog from '@/components/ContentDialog';
+import { useSoundSettings } from '@/hooks/useSoundSettings';
 
 const Settings: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile, logout } = useAuth();
@@ -15,6 +16,7 @@ const Settings: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const { data: featureToggles } = useFeatureToggles();
   const [notifications, setNotifications] = useState(true);
+  const { soundEnabled, setSoundEnabled } = useSoundSettings();
   
   // Content dialog states
   const [helpCenterOpen, setHelpCenterOpen] = useState(false);
@@ -48,6 +50,11 @@ const Settings: React.FC = () => {
     toast.success(checked ? 'Notifications enabled' : 'Notifications disabled');
   };
 
+  const handleSoundToggle = (checked: boolean) => {
+    setSoundEnabled(checked);
+    toast.success(checked ? 'Sound effects enabled' : 'Sound effects disabled');
+  };
+
   // Build settings sections based on admin feature toggles
   const accountItems = [
     { icon: User, label: 'Profile', action: () => navigate('/profile'), enabled: true },
@@ -58,6 +65,7 @@ const Settings: React.FC = () => {
 
   const preferenceItems = [
     featureToggles?.dark_mode_enabled !== false && { icon: Moon, label: 'Dark Mode', toggle: true, value: theme === 'dark', onChange: handleDarkModeToggle, enabled: true },
+    { icon: Volume2, label: 'Sound Effects', toggle: true, value: soundEnabled, onChange: handleSoundToggle, enabled: true },
     featureToggles?.language_enabled !== false && { icon: Globe, label: 'Language', subtitle: 'English', action: () => toast.info('Language settings coming soon'), enabled: true },
   ].filter(Boolean);
 
