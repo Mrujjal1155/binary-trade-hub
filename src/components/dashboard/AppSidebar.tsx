@@ -21,6 +21,7 @@ import { useTrading } from '@/contexts/TradingContext';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
+import NotificationPanel from '@/components/notifications/NotificationPanel';
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -203,8 +204,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             <span className="font-bold text-foreground">BinaryTrader</span>
           </div>
 
-          {/* Balance Switcher for Mobile */}
-          <BalanceSwitcher compact />
+          {/* Balance Switcher and Notification for Mobile */}
+          <div className="flex items-center gap-2">
+            <BalanceSwitcher compact />
+            <NotificationPanel />
+          </div>
         </div>
       </header>
     </>
