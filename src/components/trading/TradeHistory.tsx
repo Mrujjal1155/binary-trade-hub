@@ -1,77 +1,98 @@
 import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Clock, CheckCircle, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { useTrading, Trade } from '@/contexts/TradingContext';
+import TradeDetailsDialog from './TradeDetailsDialog';
 
 const TradeHistory: React.FC = () => {
   const { trades, getOpenTrades, getClosedTrades } = useTrading();
   const [activeTab, setActiveTab] = useState<'open' | 'closed'>('open');
   const [expanded, setExpanded] = useState(true);
+  const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const openTrades = getOpenTrades();
   const closedTrades = getClosedTrades();
   const displayTrades = activeTab === 'open' ? openTrades : closedTrades;
 
+  const handleTradeClick = (trade: Trade) => {
+    setSelectedTrade(trade);
+    setDialogOpen(true);
+  };
+
   return (
-    <div className="glass-card overflow-hidden">
-      {/* Header - Collapsible on mobile */}
-      <div 
-        className="flex items-center justify-between p-4 cursor-pointer lg:cursor-default"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <h3 className="text-base lg:text-lg font-semibold text-foreground">Trade History</h3>
-        
-        <div className="flex items-center gap-2">
-          {/* Tabs */}
-          <div className="flex items-center gap-1 p-1 rounded-lg bg-secondary/50">
-            <button
-              onClick={(e) => { e.stopPropagation(); setActiveTab('open'); }}
-              className={`px-2 lg:px-3 py-1 lg:py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1 touch-target ${
-                activeTab === 'open' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
-              }`}
-            >
-              <Clock className="w-3 h-3" />
-              <span className="hidden sm:inline">Open</span>
-              <span className="text-[10px]">({openTrades.length})</span>
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); setActiveTab('closed'); }}
-              className={`px-2 lg:px-3 py-1 lg:py-1.5 rounded-md text-xs font-medium transition-all touch-target ${
-                activeTab === 'closed' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
-              }`}
-            >
-              <span className="hidden sm:inline">Closed</span>
-              <span className="sm:hidden">Done</span>
-              <span className="text-[10px] ml-1">({closedTrades.length})</span>
+    <>
+      <div className="glass-card overflow-hidden">
+        {/* Header - Collapsible on mobile */}
+        <div 
+          className="flex items-center justify-between p-4 cursor-pointer lg:cursor-default"
+          onClick={() => setExpanded(!expanded)}
+        >
+          <h3 className="text-base lg:text-lg font-semibold text-foreground">Trade History</h3>
+          
+          <div className="flex items-center gap-2">
+            {/* Tabs */}
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-secondary/50">
+              <button
+                onClick={(e) => { e.stopPropagation(); setActiveTab('open'); }}
+                className={`px-2 lg:px-3 py-1 lg:py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1 touch-target ${
+                  activeTab === 'open' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                <span className="hidden sm:inline">Open</span>
+                <span className="text-[10px]">({openTrades.length})</span>
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); setActiveTab('closed'); }}
+                className={`px-2 lg:px-3 py-1 lg:py-1.5 rounded-md text-xs font-medium transition-all touch-target ${
+                  activeTab === 'closed' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+                }`}
+              >
+                <span className="hidden sm:inline">Closed</span>
+                <span className="sm:hidden">Done</span>
+                <span className="text-[10px] ml-1">({closedTrades.length})</span>
+              </button>
+            </div>
+            
+            {/* Collapse toggle - mobile only */}
+            <button className="lg:hidden p-1">
+              {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
             </button>
           </div>
-          
-          {/* Collapse toggle - mobile only */}
-          <button className="lg:hidden p-1">
-            {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-          </button>
+        </div>
+
+        {/* Trades List */}
+        <div className={`transition-all duration-300 ${expanded ? 'max-h-[400px]' : 'max-h-0'} overflow-hidden`}>
+          <div className="px-4 pb-4 space-y-2 max-h-[350px] overflow-y-auto">
+            {displayTrades.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <p className="text-sm">No {activeTab} trades</p>
+                <p className="text-xs mt-1">Your trades will appear here</p>
+              </div>
+            ) : (
+              displayTrades.map((trade) => (
+                <TradeRow 
+                  key={trade.id} 
+                  trade={trade} 
+                  onClick={() => handleTradeClick(trade)}
+                />
+              ))
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Trades List */}
-      <div className={`transition-all duration-300 ${expanded ? 'max-h-[400px]' : 'max-h-0'} overflow-hidden`}>
-        <div className="px-4 pb-4 space-y-2 max-h-[350px] overflow-y-auto">
-          {displayTrades.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <p className="text-sm">No {activeTab} trades</p>
-              <p className="text-xs mt-1">Your trades will appear here</p>
-            </div>
-          ) : (
-            displayTrades.map((trade) => (
-              <TradeRow key={trade.id} trade={trade} />
-            ))
-          )}
-        </div>
-      </div>
-    </div>
+      {/* Trade Details Dialog */}
+      <TradeDetailsDialog 
+        trade={selectedTrade} 
+        open={dialogOpen} 
+        onClose={() => setDialogOpen(false)} 
+      />
+    </>
   );
 };
 
-const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
+const TradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, onClick }) => {
   const [countdown, setCountdown] = useState(0);
   const [isExpiring, setIsExpiring] = useState(false);
 
@@ -133,15 +154,18 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
   };
 
   return (
-    <div className={`p-3 rounded-xl border transition-all relative overflow-hidden ${
-      trade.status === 'open' 
-        ? isExpiring 
-          ? 'bg-destructive/10 border-destructive/30 animate-pulse'
-          : 'bg-secondary/30 border-primary/30' 
-        : trade.status === 'won'
-          ? 'bg-success/5 border-success/30'
-          : 'bg-destructive/5 border-destructive/30'
-    }`}>
+    <div 
+      onClick={onClick}
+      className={`p-3 rounded-xl border transition-all relative overflow-hidden cursor-pointer hover:scale-[1.01] active:scale-[0.99] ${
+        trade.status === 'open' 
+          ? isExpiring 
+            ? 'bg-destructive/10 border-destructive/30 animate-pulse'
+            : 'bg-secondary/30 border-primary/30' 
+          : trade.status === 'won'
+            ? 'bg-success/5 border-success/30 hover:bg-success/10'
+            : 'bg-destructive/5 border-destructive/30 hover:bg-destructive/10'
+      }`}
+    >
       {/* Progress bar for open trades */}
       {trade.status === 'open' && (
         <div 

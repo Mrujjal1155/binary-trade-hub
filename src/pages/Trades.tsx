@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, TrendingUp, TrendingDown, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTrading } from '@/contexts/TradingContext';
+import { useTrading, Trade } from '@/contexts/TradingContext';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
+import TradeDetailsDialog from '@/components/trading/TradeDetailsDialog';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
@@ -11,6 +12,8 @@ const Trades: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { trades } = useTrading();
   const navigate = useNavigate();
+  const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -27,6 +30,11 @@ const Trades: React.FC = () => {
   const openTrades = trades.filter(t => t.status === 'open');
   const closedTrades = trades.filter(t => t.status !== 'open');
 
+  const handleTradeClick = (trade: Trade) => {
+    setSelectedTrade(trade);
+    setDialogOpen(true);
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'won':
@@ -42,7 +50,11 @@ const Trades: React.FC = () => {
     <div className="space-y-2">
       {items.length > 0 ? (
         items.map((trade) => (
-          <div key={trade.id} className="p-4 rounded-xl bg-card border border-border/50">
+          <div 
+            key={trade.id} 
+            onClick={() => handleTradeClick(trade)}
+            className="p-4 rounded-xl bg-card border border-border/50 cursor-pointer hover:bg-secondary/30 active:scale-[0.99] transition-all"
+          >
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
@@ -63,8 +75,11 @@ const Trades: React.FC = () => {
               </div>
               <div className="text-right">
                 <p className="font-mono font-bold text-foreground">${trade.amount.toFixed(2)}</p>
-                {trade.profit !== undefined && trade.profit > 0 && (
-                  <p className="text-xs text-success">+${trade.profit.toFixed(2)}</p>
+                {trade.status === 'won' && trade.profit !== undefined && trade.profit > 0 && (
+                  <p className="text-xs font-bold text-success">+${trade.profit.toFixed(2)}</p>
+                )}
+                {trade.status === 'lost' && (
+                  <p className="text-xs font-bold text-destructive">-${trade.amount.toFixed(2)}</p>
                 )}
               </div>
             </div>
@@ -123,6 +138,13 @@ const Trades: React.FC = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Trade Details Dialog */}
+      <TradeDetailsDialog 
+        trade={selectedTrade} 
+        open={dialogOpen} 
+        onClose={() => setDialogOpen(false)} 
+      />
 
       <TradingBottomNav />
     </div>
