@@ -41,14 +41,14 @@ interface ChartToolbarProps {
   isFullscreen: boolean;
   onFullscreenToggle: () => void;
   onReset: () => void;
-  // Zoom & Pan controls
-  zoomLevel: number;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  canPanLeft: boolean;
-  canPanRight: boolean;
-  onPanLeft: () => void;
-  onPanRight: () => void;
+  // Zoom & Pan controls (optional)
+  zoomLevel?: number;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  canPanLeft?: boolean;
+  canPanRight?: boolean;
+  onPanLeft?: () => void;
+  onPanRight?: () => void;
 }
 
 const ChartToolbar: React.FC<ChartToolbarProps> = ({
@@ -146,58 +146,66 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
       {/* Spacer */}
       <div className="flex-1 min-w-2" />
 
-      {/* Pan Controls */}
-      <div className="flex items-center gap-0.5 flex-shrink-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 sm:h-8 sm:w-8"
-          onClick={onPanLeft}
-          disabled={!canPanLeft}
-          title="Previous Data"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 sm:h-8 sm:w-8"
-          onClick={onPanRight}
-          disabled={!canPanRight}
-          title="Next Data"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </Button>
-      </div>
+      {/* Pan Controls - Only show if pan handlers provided */}
+      {onPanLeft && onPanRight && (
+        <>
+          <div className="flex items-center gap-0.5 flex-shrink-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={onPanLeft}
+              disabled={!canPanLeft}
+              title="Previous Data"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={onPanRight}
+              disabled={!canPanRight}
+              title="Next Data"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
+        </>
+      )}
 
-      <div className="h-4 w-px bg-border/50 flex-shrink-0" />
-
-      {/* Zoom Controls */}
-      <div className="flex items-center gap-0.5 flex-shrink-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 sm:h-8 sm:w-8"
-          onClick={onZoomOut}
-          disabled={zoomLevel <= 0.5}
-          title="Zoom Out"
-        >
-          <ZoomOut className="w-4 h-4" />
-        </Button>
-        <span className="text-[10px] font-mono text-muted-foreground w-8 text-center">
-          {Math.round(zoomLevel * 100)}%
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 sm:h-8 sm:w-8"
-          onClick={onZoomIn}
-          disabled={zoomLevel >= 3}
-          title="Zoom In"
-        >
-          <ZoomIn className="w-4 h-4" />
-        </Button>
-      </div>
+      {/* Zoom Controls - Only show if zoom handlers provided */}
+      {onZoomIn && onZoomOut && zoomLevel !== undefined && (
+        <>
+          <div className="flex items-center gap-0.5 flex-shrink-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={onZoomOut}
+              disabled={zoomLevel <= 0.5}
+              title="Zoom Out"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </Button>
+            <span className="text-[10px] font-mono text-muted-foreground w-8 text-center">
+              {Math.round(zoomLevel * 100)}%
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 sm:h-8 sm:w-8"
+              onClick={onZoomIn}
+              disabled={zoomLevel >= 3}
+              title="Zoom In"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </Button>
+          </div>
+          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
+        </>
+      )}
 
       <div className="h-4 w-px bg-border/50 flex-shrink-0" />
 
