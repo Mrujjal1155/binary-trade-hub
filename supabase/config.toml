@@ -1,1 +1,7 @@
 project_id = "xfmywfqghiekgmzihutq"
+
+[functions.nowpaybd-create-payment]
+verify_jwt = false
+
+[functions.nowpaybd-verify-payment]
+verify_jwt = false

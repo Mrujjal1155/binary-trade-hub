@@ -15,7 +15,8 @@ import {
   ArrowDownLeft,
   ToggleLeft,
   Zap,
-  Crown
+  Crown,
+  CreditCard
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ const menuItems = [
   { icon: Users, label: 'Users', path: '/admin/users' },
   { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits' },
   { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals' },
+  { icon: CreditCard, label: 'Payments', path: '/admin/payments' },
   { icon: TrendingUp, label: 'Markets', path: '/admin/markets' },
   { icon: BarChart3, label: 'Trades', path: '/admin/trades' },
   { icon: ToggleLeft, label: 'Features', path: '/admin/features' },

@@ -213,8 +213,10 @@ export type Database = {
           admin_note: string | null
           amount: number
           created_at: string | null
+          external_transaction_id: string | null
           id: string
           network: string | null
+          payment_method: string | null
           processed_at: string | null
           processed_by: string | null
           status: Database["public"]["Enums"]["transaction_status"] | null
@@ -226,8 +228,10 @@ export type Database = {
           admin_note?: string | null
           amount: number
           created_at?: string | null
+          external_transaction_id?: string | null
           id?: string
           network?: string | null
+          payment_method?: string | null
           processed_at?: string | null
           processed_by?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null
@@ -239,8 +243,10 @@ export type Database = {
           admin_note?: string | null
           amount?: number
           created_at?: string | null
+          external_transaction_id?: string | null
           id?: string
           network?: string | null
+          payment_method?: string | null
           processed_at?: string | null
           processed_by?: string | null
           status?: Database["public"]["Enums"]["transaction_status"] | null

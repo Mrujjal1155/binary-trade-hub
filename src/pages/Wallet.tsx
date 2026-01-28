@@ -15,7 +15,10 @@ import {
   XCircle, 
   Copy,
   AlertTriangle,
-  Bitcoin
+  Bitcoin,
+  CreditCard,
+  Loader2,
+  ExternalLink
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -24,6 +27,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
+import { usePaymentGatewaySettings } from '@/hooks/usePaymentGateway';
 
 interface Transaction {
   id: string;
@@ -32,13 +36,14 @@ interface Transaction {
   status: 'pending' | 'approved' | 'rejected';
   wallet_address?: string;
   network?: string;
+  payment_method?: string;
   admin_note?: string;
   created_at: string;
   processed_at?: string;
 }
 
 const WalletPage: React.FC = () => {
-  const { isAuthenticated, isAdmin, wallet, user, isLoading } = useAuth();
+  const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet, updateBalance } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
@@ -46,7 +51,10 @@ const WalletPage: React.FC = () => {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [network, setNetwork] = useState('TRC20');
+  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'crypto'>('nowpaybd');
   const [submitting, setSubmitting] = useState(false);
+
+  const { data: paymentSettings } = usePaymentGatewaySettings();
 
   // Platform wallet addresses (demo)
   const platformWallets = {
@@ -80,7 +88,45 @@ const WalletPage: React.FC = () => {
     }
   };
 
-  const handleDeposit = async () => {
+  const handleNowPayBDDeposit = async () => {
+    const amount = parseFloat(depositAmount);
+    const minDeposit = paymentSettings?.min_deposit || 10;
+    const maxDeposit = paymentSettings?.max_deposit || 10000;
+
+    if (isNaN(amount) || amount < minDeposit) {
+      toast.error(`Minimum deposit is $${minDeposit}`);
+      return;
+    }
+
+    if (amount > maxDeposit) {
+      toast.error(`Maximum deposit is $${maxDeposit}`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('nowpaybd-create-payment', {
+        body: { amount },
+      });
+
+      if (error) throw error;
+
+      if (data.payment_url) {
+        toast.success('Redirecting to payment page...');
+        // Open payment URL in current window
+        window.location.href = data.payment_url;
+      } else {
+        throw new Error('No payment URL received');
+      }
+    } catch (error: any) {
+      console.error('Payment creation error:', error);
+      toast.error(error.message || 'Failed to create payment');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCryptoDeposit = async () => {
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount < 10) {
       toast.error('Minimum deposit is $10');
@@ -97,6 +143,7 @@ const WalletPage: React.FC = () => {
           amount,
           status: 'pending',
           network,
+          payment_method: 'crypto',
         });
 
       if (error) throw error;
@@ -129,6 +176,9 @@ const WalletPage: React.FC = () => {
 
     setSubmitting(true);
     try {
+      // Deduct balance immediately (optimistic update)
+      updateBalance(-amount, false);
+
       const { error } = await supabase
         .from('transactions')
         .insert({
@@ -138,14 +188,20 @@ const WalletPage: React.FC = () => {
           status: 'pending',
           wallet_address: withdrawAddress,
           network,
+          payment_method: 'crypto',
         });
 
-      if (error) throw error;
+      if (error) {
+        // Revert optimistic update on error
+        updateBalance(amount, false);
+        throw error;
+      }
       
-      toast.success('Withdrawal request submitted!');
+      toast.success('Withdrawal request submitted! Balance deducted.');
       setWithdrawAmount('');
       setWithdrawAddress('');
       await fetchTransactions();
+      await refreshWallet();
     } catch (error) {
       toast.error('Failed to submit withdrawal request');
     } finally {
@@ -179,6 +235,14 @@ const WalletPage: React.FC = () => {
       case 'approved': return <CheckCircle className="w-4 h-4 text-success" />;
       case 'rejected': return <XCircle className="w-4 h-4 text-destructive" />;
       default: return <Clock className="w-4 h-4 text-warning" />;
+    }
+  };
+
+  const getPaymentMethodLabel = (method?: string) => {
+    switch (method) {
+      case 'nowpaybd': return 'NowPayBD';
+      case 'crypto': return 'Crypto';
+      default: return 'N/A';
     }
   };
 
@@ -249,6 +313,37 @@ const WalletPage: React.FC = () => {
 
             <TabsContent value="deposit" className="mt-4">
               <div className="glass-card p-4 lg:p-6 space-y-4">
+                {/* Payment Method Selection */}
+                <div>
+                  <Label>Payment Method</Label>
+                  <div className="flex gap-2 mt-2">
+                    {paymentSettings?.nowpaybd_enabled && (
+                      <button
+                        onClick={() => setDepositMethod('nowpaybd')}
+                        className={`flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                          depositMethod === 'nowpaybd' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        NowPayBD
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setDepositMethod('crypto')}
+                      className={`flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                        depositMethod === 'crypto' 
+                          ? 'bg-primary text-primary-foreground' 
+                          : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <Bitcoin className="w-4 h-4" />
+                      Crypto (USDT)
+                    </button>
+                  </div>
+                </div>
+
                 <div>
                   <Label>Amount (USD)</Label>
                   <Input
@@ -256,56 +351,96 @@ const WalletPage: React.FC = () => {
                     value={depositAmount}
                     onChange={(e) => setDepositAmount(e.target.value)}
                     placeholder="100"
-                    min="10"
+                    min={paymentSettings?.min_deposit || 10}
+                    max={paymentSettings?.max_deposit || 10000}
                     className="mt-1"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Minimum deposit: $10</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Min: ${paymentSettings?.min_deposit || 10} • Max: ${paymentSettings?.max_deposit || 10000}
+                  </p>
                 </div>
 
-                <div>
-                  <Label>Network</Label>
-                  <div className="flex gap-2 mt-2">
-                    {['TRC20', 'ERC20'].map((n) => (
-                      <button
-                        key={n}
-                        onClick={() => setNetwork(n)}
-                        className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
-                          network === n 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                {depositMethod === 'nowpaybd' ? (
+                  <>
+                    {/* NowPayBD Info */}
+                    <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CreditCard className="w-5 h-5 text-primary" />
+                        <span className="text-sm font-medium text-foreground">Pay with NowPayBD</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        You'll be redirected to NowPayBD to complete your payment securely. 
+                        Supports bKash, Nagad, Rocket, and other local payment methods.
+                      </p>
+                    </div>
 
-                <div className="p-4 rounded-lg bg-secondary/30">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Bitcoin className="w-5 h-5 text-warning" />
-                    <span className="text-sm font-medium text-foreground">Send USDT to:</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 p-2 bg-background rounded text-xs break-all">
-                      {platformWallets[network as keyof typeof platformWallets]}
-                    </code>
-                    <button
-                      onClick={() => copyAddress(platformWallets[network as keyof typeof platformWallets])}
-                      className="p-2 hover:bg-secondary rounded-lg transition-colors"
+                    <Button 
+                      onClick={handleNowPayBDDeposit} 
+                      className="w-full gap-2" 
+                      disabled={submitting}
                     >
-                      <Copy className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          Pay with NowPayBD
+                          <ExternalLink className="w-4 h-4" />
+                        </>
+                      )}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    {/* Crypto Deposit */}
+                    <div>
+                      <Label>Network</Label>
+                      <div className="flex gap-2 mt-2">
+                        {['TRC20', 'ERC20'].map((n) => (
+                          <button
+                            key={n}
+                            onClick={() => setNetwork(n)}
+                            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
+                              network === n 
+                                ? 'bg-primary text-primary-foreground' 
+                                : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-                <Button 
-                  onClick={handleDeposit} 
-                  className="w-full" 
-                  disabled={submitting}
-                >
-                  {submitting ? 'Submitting...' : 'Submit Deposit Request'}
-                </Button>
+                    <div className="p-4 rounded-lg bg-secondary/30">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Bitcoin className="w-5 h-5 text-warning" />
+                        <span className="text-sm font-medium text-foreground">Send USDT to:</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <code className="flex-1 p-2 bg-background rounded text-xs break-all">
+                          {platformWallets[network as keyof typeof platformWallets]}
+                        </code>
+                        <button
+                          onClick={() => copyAddress(platformWallets[network as keyof typeof platformWallets])}
+                          className="p-2 hover:bg-secondary rounded-lg transition-colors"
+                        >
+                          <Copy className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <Button 
+                      onClick={handleCryptoDeposit} 
+                      className="w-full" 
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Submitting...' : 'Submit Deposit Request'}
+                    </Button>
+                  </>
+                )}
               </div>
             </TabsContent>
 
@@ -356,6 +491,14 @@ const WalletPage: React.FC = () => {
                   />
                 </div>
 
+                {/* Warning about immediate deduction */}
+                <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
+                  <p className="text-xs text-warning">
+                    <strong>Note:</strong> The withdrawal amount will be immediately deducted from your balance. 
+                    If rejected by admin, the funds will be refunded automatically.
+                  </p>
+                </div>
+
                 <Button 
                   onClick={handleWithdraw} 
                   className="w-full" 
@@ -393,7 +536,7 @@ const WalletPage: React.FC = () => {
                       <div>
                         <p className="font-medium text-sm text-foreground capitalize">{tx.type}</p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(tx.created_at).toLocaleDateString()}
+                          {new Date(tx.created_at).toLocaleDateString()} • {getPaymentMethodLabel(tx.payment_method)}
                         </p>
                       </div>
                     </div>
