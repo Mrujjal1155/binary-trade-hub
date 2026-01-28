@@ -44,7 +44,7 @@ const queryClient = new QueryClient();
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      <ThemeProvider attribute="class" defaultTheme="dark" storageKey="theme" enableSystem={false}>
         <AuthProvider>
           <TradingProvider>
             <TooltipProvider>
