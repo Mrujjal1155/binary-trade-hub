@@ -502,8 +502,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
             {/* Trade Entry Markers */}
             {openTrades.length > 0 && openTrades.map((trade) => {
-              // Calculate Y position at actual entry price (not clamped)
-              const entryY = priceToY(trade.entry_price);
+              // Calculate Y position, clamping to chart bounds
+              const rawEntryY = priceToY(trade.entry_price);
+              const entryY = Math.max(40, Math.min(chartHeight - 40, rawEntryY));
               const isCall = trade.direction === 'call';
               const tradeColor = isCall ? '#22c55e' : '#ef4444'; // Direct colors for SVG
               const bgColor = isCall ? 'rgba(34, 197, 94, 0.9)' : 'rgba(239, 68, 68, 0.9)';
@@ -522,13 +523,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const isWinning = isCall ? priceDiff > 0 : priceDiff < 0;
               const potentialProfit = isWinning ? trade.amount * 0.9 : -trade.amount; // 90% payout
               const plDisplay = potentialProfit >= 0 ? `+${potentialProfit.toFixed(2)}` : potentialProfit.toFixed(2);
+              const plColor = isWinning ? '#22c55e' : '#ef4444';
               
-              // Position the entry marker at right side of chart near current candle
+              // Position the entry marker
               const markerX = chartWidth - 180;
               const resultBoxX = markerX - 120;
-              
-              // Clamp only the UI elements (arrow, timer, result box) to stay visible
-              const clampedY = Math.max(50, Math.min(chartHeight - 50, entryY));
               
               return (
                 <g key={trade.id}>
@@ -556,7 +555,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     opacity="0.5"
                   />
                   
-                  {/* Pulsing Ring Animation at actual entry price */}
+                  {/* Pulsing Ring Animation */}
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
@@ -606,7 +605,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     />
                   </circle>
                   
-                  {/* Arrow Circle Indicator at actual entry price */}
+                  {/* Arrow Circle Indicator */}
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
@@ -616,7 +615,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     strokeWidth="2"
                   />
                   
-                  {/* Arrow Icon (Up or Down) at actual entry price */}
+                  {/* Arrow Icon (Up or Down) */}
                   <path
                     d={isCall 
                       ? `M${markerX + 20},${entryY - 6} L${markerX + 14},${entryY + 4} L${markerX + 26},${entryY + 4} Z`
@@ -625,10 +624,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     fill="white"
                   />
                   
-                  {/* Countdown Timer Badge - clamped position for visibility */}
+                  {/* Countdown Timer Badge */}
                   <rect
                     x={markerX + 40}
-                    y={clampedY - 12}
+                    y={entryY - 12}
                     width="50"
                     height="24"
                     fill="#374151"
@@ -636,7 +635,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   />
                   <text
                     x={markerX + 65}
-                    y={clampedY + 5}
+                    y={entryY + 5}
                     textAnchor="middle"
                     fontSize="12"
                     fill="white"
@@ -667,7 +666,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
                   </text>
                   
-                  {/* RESULT (P/L) Box - positioned near the arrow */}
+                  {/* RESULT (P/L) Box */}
                   <g>
                     {/* Result Box Background */}
                     <rect
