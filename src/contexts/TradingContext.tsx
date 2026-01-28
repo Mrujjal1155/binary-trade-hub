@@ -183,6 +183,28 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     fetchMarkets();
   }, []);
 
+  // Close expired trades on the server
+  const closeExpiredTrades = async () => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/close-expired-trades`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      
+      if (!response.ok) {
+        console.error('Failed to close expired trades:', await response.text());
+      }
+    } catch (error) {
+      console.error('Error calling close-expired-trades:', error);
+    }
+  };
+
   // Fetch user trades
   const fetchTrades = async () => {
     if (!user) return;
@@ -220,9 +242,19 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   };
 
+  // Close expired trades and fetch updated trades on mount and periodically
   useEffect(() => {
     if (user) {
-      fetchTrades();
+      // Close any expired trades first, then fetch
+      closeExpiredTrades().then(() => fetchTrades());
+      
+      // Poll every 3 seconds to check for expired trades and refresh
+      const interval = setInterval(async () => {
+        await closeExpiredTrades();
+        await fetchTrades();
+      }, 3000);
+      
+      return () => clearInterval(interval);
     }
   }, [user]);
 
