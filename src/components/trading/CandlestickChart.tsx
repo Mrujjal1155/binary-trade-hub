@@ -245,35 +245,46 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           )}
         </div>
 
-        {/* Zoom Controls */}
-        <div className="flex items-center gap-1">
+        {/* Zoom Controls - Slider Style */}
+        <div className="flex items-center gap-2">
+          {/* Zoom Out Button */}
           <button
             onClick={handleZoomOut}
             disabled={visibleCandleCount >= 60}
-            className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-7 h-7 rounded-full bg-secondary/80 hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center text-foreground font-bold text-lg"
             title="Zoom Out"
           >
-            <ZoomOut className="w-4 h-4" />
+            −
           </button>
           
-          <div className="px-3 py-1 rounded-lg bg-primary/20 text-primary text-xs font-bold min-w-[60px] text-center">
-            {zoomPercentage}%
+          {/* Zoom Slider */}
+          <div className="relative w-24 sm:w-32">
+            <input
+              type="range"
+              min="10"
+              max="60"
+              step="5"
+              value={60 - visibleCandleCount + 10}
+              onChange={(e) => setVisibleCandleCount(60 - parseInt(e.target.value) + 10)}
+              className="w-full h-2 bg-secondary/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-0"
+            />
           </div>
           
+          {/* Zoom In Button */}
           <button
             onClick={handleZoomIn}
             disabled={visibleCandleCount <= 10}
-            className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-7 h-7 rounded-full bg-secondary/80 hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center text-foreground font-bold text-lg"
             title="Zoom In"
           >
-            <ZoomIn className="w-4 h-4" />
+            +
           </button>
 
           <div className="w-px h-6 bg-border/50 mx-1" />
 
           <button
             onClick={handleReset}
-            className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
+            className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
             title="Reset"
           >
             <RotateCcw className="w-4 h-4" />
@@ -281,7 +292,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
+            className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
