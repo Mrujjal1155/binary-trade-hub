@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Crown, Trophy, Medal, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboardSettings } from '@/hooks/useFeatureToggles';
+import AppSidebar from '@/components/dashboard/AppSidebar';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
 import { Badge } from '@/components/ui/badge';
 
@@ -24,6 +25,7 @@ const Top: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { data: leaderboardSettings } = useLeaderboardSettings();
   const navigate = useNavigate();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   if (isLoading) {
     return (
@@ -55,41 +57,23 @@ const Top: React.FC = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card border-b border-border/50">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
-              <ArrowLeft className="w-5 h-5 text-foreground" />
-            </button>
-            <h1 className="text-lg font-bold text-foreground">Leaderboard</h1>
-          </div>
-          <Badge className="bg-warning/20 text-warning border-warning/30">
-            <Crown className="w-3 h-3 mr-1" />
-            PRO
-          </Badge>
-        </div>
-      </header>
-
+  const PageContent = () => (
+    <div className="space-y-4">
       {/* Period Selector */}
-      <div className="px-4 py-3 border-b border-border/50">
-        <div className="flex gap-2">
-          <button className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
-            Weekly
-          </button>
-          <button className="flex-1 py-2 rounded-lg bg-secondary/50 text-muted-foreground text-sm font-medium">
-            Monthly
-          </button>
-          <button className="flex-1 py-2 rounded-lg bg-secondary/50 text-muted-foreground text-sm font-medium">
-            All Time
-          </button>
-        </div>
+      <div className="flex gap-2">
+        <button className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
+          Weekly
+        </button>
+        <button className="flex-1 py-2 rounded-lg bg-secondary/50 text-muted-foreground text-sm font-medium">
+          Monthly
+        </button>
+        <button className="flex-1 py-2 rounded-lg bg-secondary/50 text-muted-foreground text-sm font-medium">
+          All Time
+        </button>
       </div>
 
       {/* Leaderboard */}
-      <div className="p-4 space-y-2">
+      <div className="space-y-2">
         {mockLeaderboard.map((user) => (
           <div
             key={user.rank}
@@ -114,6 +98,61 @@ const Top: React.FC = () => {
           </div>
         ))}
       </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:block">
+        <AppSidebar 
+          collapsed={sidebarCollapsed} 
+          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+        />
+      </div>
+
+      {/* Mobile Header */}
+      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
+        <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
+              <ArrowLeft className="w-5 h-5 text-foreground" />
+            </button>
+            <h1 className="text-lg font-bold text-foreground">Leaderboard</h1>
+          </div>
+          <Badge className="bg-warning/20 text-warning border-warning/30">
+            <Crown className="w-3 h-3 mr-1" />
+            PRO
+          </Badge>
+        </div>
+      </header>
+
+      {/* Mobile Layout */}
+      <div className="lg:hidden pb-20">
+        <div className="p-4">
+          <PageContent />
+        </div>
+        <TradingBottomNav />
+      </div>
+
+      {/* Desktop Layout */}
+      <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
+              <p className="text-muted-foreground">Top traders this week</p>
+            </div>
+            <Badge className="bg-warning/20 text-warning border-warning/30">
+              <Crown className="w-3 h-3 mr-1" />
+              PRO
+            </Badge>
+          </div>
+          <div className="max-w-4xl">
+            <PageContent />
+          </div>
+        </main>
+      </div>
 
       {/* Locked Overlay for Non-PRO (if enabled) */}
       {leaderboardSettings?.is_pro_only && (
@@ -128,8 +167,6 @@ const Top: React.FC = () => {
           </div>
         </div>
       )}
-
-      <TradingBottomNav />
     </div>
   );
 };
