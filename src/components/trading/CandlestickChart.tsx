@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, ArrowUp, ArrowDown } from 'lucide-react';
 import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceInterval, Candle } from '@/hooks/useBinanceKlines';
 import { isForexSymbol } from '@/hooks/useForexRates';
+import { useTrading, Trade } from '@/contexts/TradingContext';
+
 interface CandlestickChartProps {
   currentPrice: number;
   symbol?: string; // e.g., 'BTC/USDT'
@@ -11,10 +13,27 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [selectedTimeframe, setSelectedTimeframe] = useState(60); // seconds
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [visibleCandleCount, setVisibleCandleCount] = useState(30);
+  const [currentTime, setCurrentTime] = useState(Date.now());
+  
+  // Get open trades for this market
+  const { getOpenTrades, selectedMarket } = useTrading();
   
   // Simulated candles for non-supported timeframes/symbols
   const [simulatedCandles, setSimulatedCandles] = useState<Candle[]>([]);
   const [simulatedCurrentCandle, setSimulatedCurrentCandle] = useState<Candle | null>(null);
+  
+  // Update current time every second for countdown timer
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+  
+  // Get open trades for the current market symbol
+  const openTrades = useMemo(() => {
+    return getOpenTrades().filter(trade => trade.market_symbol === symbol);
+  }, [getOpenTrades, symbol, currentTime]);
 
   const timeframes = [
     { label: '5s', value: 5 },
@@ -365,6 +384,116 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     fill={color}
                     rx="1"
                   />
+                </g>
+              );
+            })}
+
+            {/* Trade Entry Markers */}
+            {openTrades.map((trade) => {
+              const entryY = priceToY(trade.entry_price);
+              const isCall = trade.direction === 'call';
+              const tradeColor = isCall ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
+              
+              // Calculate remaining time
+              const createdAt = new Date(trade.created_at).getTime();
+              const expiryAt = createdAt + trade.expiry_time * 1000;
+              const remainingMs = Math.max(0, expiryAt - currentTime);
+              const remainingSeconds = Math.ceil(remainingMs / 1000);
+              const minutes = Math.floor(remainingSeconds / 60);
+              const seconds = remainingSeconds % 60;
+              const timeDisplay = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+              
+              // Position the entry marker at the right edge of chart
+              const markerX = chartWidth - 120;
+              
+              return (
+                <g key={trade.id}>
+                  {/* Horizontal Entry Price Line */}
+                  <line
+                    x1="0"
+                    y1={entryY}
+                    x2={chartWidth}
+                    y2={entryY}
+                    stroke={tradeColor}
+                    strokeWidth="1"
+                    strokeDasharray="6 4"
+                    opacity="0.7"
+                  />
+                  
+                  {/* Vertical Line at entry point */}
+                  <line
+                    x1={markerX + 20}
+                    y1={0}
+                    x2={markerX + 20}
+                    y2={chartHeight}
+                    stroke="hsl(var(--muted-foreground))"
+                    strokeWidth="1"
+                    strokeDasharray="4 4"
+                    opacity="0.5"
+                  />
+                  
+                  {/* Arrow Circle Indicator */}
+                  <circle
+                    cx={markerX + 20}
+                    cy={entryY}
+                    r="12"
+                    fill={tradeColor}
+                    stroke="white"
+                    strokeWidth="2"
+                  />
+                  
+                  {/* Arrow Icon (Up or Down) */}
+                  <path
+                    d={isCall 
+                      ? `M${markerX + 20},${entryY - 5} L${markerX + 15},${entryY + 3} L${markerX + 25},${entryY + 3} Z`
+                      : `M${markerX + 20},${entryY + 5} L${markerX + 15},${entryY - 3} L${markerX + 25},${entryY - 3} Z`
+                    }
+                    fill="white"
+                  />
+                  
+                  {/* Countdown Timer Badge */}
+                  <rect
+                    x={markerX + 35}
+                    y={entryY - 10}
+                    width="45"
+                    height="20"
+                    fill="hsl(var(--muted))"
+                    rx="4"
+                    opacity="0.9"
+                  />
+                  <text
+                    x={markerX + 57}
+                    y={entryY + 4}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="hsl(var(--foreground))"
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    {timeDisplay}
+                  </text>
+                  
+                  {/* Entry Price Label */}
+                  <rect
+                    x={0}
+                    y={entryY - 10}
+                    width="70"
+                    height="20"
+                    fill={tradeColor}
+                    rx="4"
+                    opacity="0.9"
+                  />
+                  <text
+                    x={35}
+                    y={entryY + 4}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="white"
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(5)}
+                  </text>
                 </g>
               );
             })}
