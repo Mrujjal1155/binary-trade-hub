@@ -73,6 +73,7 @@ const TradeHistory: React.FC = () => {
 
 const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
   const [countdown, setCountdown] = useState(0);
+  const [isExpiring, setIsExpiring] = useState(false);
 
   React.useEffect(() => {
     if (trade.status !== 'open') return;
@@ -81,6 +82,7 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
       const elapsed = (Date.now() - new Date(trade.created_at).getTime()) / 1000;
       const remaining = Math.max(0, trade.expiry_time - elapsed);
       setCountdown(Math.ceil(remaining));
+      setIsExpiring(remaining <= 5 && remaining > 0);
     }, 100);
 
     return () => clearInterval(interval);
@@ -94,10 +96,48 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
 
   const progress = trade.status === 'open' ? ((trade.expiry_time - countdown) / trade.expiry_time) * 100 : 100;
 
+  // Status badge component
+  const StatusBadge = () => {
+    if (trade.status === 'open') {
+      return (
+        <div className="flex flex-col items-end">
+          <span className={`text-lg font-mono font-bold ${isExpiring ? 'text-destructive animate-pulse' : 'text-primary'}`}>
+            {formatCountdown(countdown)}
+          </span>
+          <span className="text-[10px] text-muted-foreground">
+            {countdown === 0 ? 'Closing...' : 'remaining'}
+          </span>
+        </div>
+      );
+    }
+
+    if (trade.status === 'won') {
+      return (
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-success/20">
+            <span className="text-xs font-bold text-success">WIN</span>
+          </div>
+          <span className="font-bold font-mono text-success">+${trade.profit?.toFixed(2)}</span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-destructive/20">
+          <span className="text-xs font-bold text-destructive">LOSS</span>
+        </div>
+        <span className="font-bold font-mono text-destructive">-${trade.amount.toFixed(2)}</span>
+      </div>
+    );
+  };
+
   return (
     <div className={`p-3 rounded-xl border transition-all relative overflow-hidden ${
       trade.status === 'open' 
-        ? 'bg-secondary/30 border-primary/30' 
+        ? isExpiring 
+          ? 'bg-destructive/10 border-destructive/30 animate-pulse'
+          : 'bg-secondary/30 border-primary/30' 
         : trade.status === 'won'
           ? 'bg-success/5 border-success/30'
           : 'bg-destructive/5 border-destructive/30'
@@ -105,7 +145,9 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
       {/* Progress bar for open trades */}
       {trade.status === 'open' && (
         <div 
-          className="absolute bottom-0 left-0 h-1 bg-primary/50 transition-all duration-100"
+          className={`absolute bottom-0 left-0 h-1 transition-all duration-100 ${
+            isExpiring ? 'bg-destructive' : 'bg-primary/50'
+          }`}
           style={{ width: `${progress}%` }}
         />
       )}
@@ -129,28 +171,7 @@ const TradeRow: React.FC<{ trade: Trade }> = ({ trade }) => {
         </div>
 
         <div className="text-right">
-          {trade.status === 'open' ? (
-            <div className="flex flex-col items-end">
-              <span className={`text-lg font-mono font-bold text-primary ${countdown <= 5 ? 'countdown-animation text-destructive' : ''}`}>
-                {formatCountdown(countdown)}
-              </span>
-              <span className="text-[10px] text-muted-foreground">remaining</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              {trade.status === 'won' ? (
-                <>
-                  <CheckCircle className="w-5 h-5 text-success" />
-                  <span className="font-bold text-success">+${trade.profit?.toFixed(2)}</span>
-                </>
-              ) : (
-                <>
-                  <XCircle className="w-5 h-5 text-destructive" />
-                  <span className="font-bold text-destructive">-${trade.amount.toFixed(2)}</span>
-                </>
-              )}
-            </div>
-          )}
+          <StatusBadge />
         </div>
       </div>
     </div>
