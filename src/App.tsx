@@ -40,6 +40,7 @@ import AdminLeaderboard from "./pages/admin/AdminLeaderboard";
 import AdminPaymentSettings from "./pages/admin/AdminPaymentSettings";
 import AdminSupportTickets from "./pages/admin/AdminSupportTickets";
 import AdminKYC from "./pages/admin/AdminKYC";
+import AdminNotifications from "./pages/admin/AdminNotifications";
 import KYCSubmission from "./pages/KYCSubmission";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
@@ -103,6 +104,7 @@ function App() {
                   <Route path="/admin/features" element={<AdminFeatures />} />
                   <Route path="/admin/signals" element={<AdminSignals />} />
                   <Route path="/admin/support" element={<AdminSupportTickets />} />
+                  <Route path="/admin/notifications" element={<AdminNotifications />} />
                   <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />

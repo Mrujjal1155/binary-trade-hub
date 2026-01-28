@@ -1,8 +1,8 @@
 import React from 'react';
-import { Bell } from 'lucide-react';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
+import NotificationPanel from '@/components/notifications/NotificationPanel';
 
 const TradingTopBar: React.FC = () => {
   const { data: featureToggles } = useFeatureToggles();
@@ -26,11 +26,8 @@ const TradingTopBar: React.FC = () => {
 
         {/* Right: Notification + Deposit */}
         <div className="flex items-center gap-2">
-          {/* Notification Bell */}
-          <button className="relative p-2 rounded-lg hover:bg-secondary/50 transition-colors">
-            <Bell className="w-5 h-5 text-muted-foreground" />
-            <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-destructive" />
-          </button>
+          {/* Notification Panel */}
+          <NotificationPanel />
 
           {/* Deposit Button */}
           <button
