@@ -13,7 +13,7 @@ import { useAdminStats, useAdminUsers, useAdminTransactions, useAdminTrades } fr
 import { Skeleton } from '@/components/ui/skeleton';
 
 const AdminDashboard: React.FC = () => {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const { data: stats, isLoading: statsLoading } = useAdminStats();
@@ -21,6 +21,14 @@ const AdminDashboard: React.FC = () => {
   const { data: pendingDeposits } = useAdminTransactions('deposit');
   const { data: pendingWithdrawals } = useAdminTransactions('withdrawal');
   const { data: trades } = useAdminTrades();
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen admin-layout flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-admin-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
@@ -90,15 +98,15 @@ const AdminDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
-          <h1 className="text-xl font-bold text-foreground">Admin Dashboard</h1>
+        <header className="hidden lg:flex h-16 admin-header items-center justify-between px-6">
+          <h1 className="text-xl font-bold admin-gradient-text">Admin Dashboard</h1>
           <div className="flex items-center gap-4">
             {(pendingDepositCount > 0 || pendingWithdrawalCount > 0) && (
               <div className="flex items-center gap-2 text-warning">
@@ -108,7 +116,7 @@ const AdminDashboard: React.FC = () => {
                 </span>
               </div>
             )}
-            <Button variant="ghost" size="icon" className="relative">
+            <Button variant="ghost" size="icon" className="relative text-admin-muted-foreground hover:text-admin-foreground">
               <Bell className="w-5 h-5" />
               {(pendingDepositCount + pendingWithdrawalCount) > 0 && (
                 <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center">
@@ -124,7 +132,7 @@ const AdminDashboard: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
             {statsLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="stat-card">
+                <div key={i} className="admin-stat-card">
                   <Skeleton className="w-10 h-10 rounded-xl mb-4" />
                   <Skeleton className="h-7 w-20 mb-2" />
                   <Skeleton className="h-4 w-24 mb-2" />
@@ -133,7 +141,7 @@ const AdminDashboard: React.FC = () => {
               ))
             ) : (
               statCards.map((stat, index) => (
-                <div key={index} className="stat-card relative">
+                <div key={index} className="admin-stat-card relative">
                   {stat.link && (
                     <Link to={stat.link} className="absolute inset-0 z-10" />
                   )}
@@ -142,12 +150,12 @@ const AdminDashboard: React.FC = () => {
                       <stat.icon className={`w-4 h-4 lg:w-5 lg:h-5 ${stat.color}`} />
                     </div>
                   </div>
-                  <p className="text-lg lg:text-2xl font-bold text-foreground mb-0.5 lg:mb-1">{stat.value}</p>
-                  <p className="text-xs lg:text-sm text-muted-foreground">{stat.label}</p>
+                  <p className="text-lg lg:text-2xl font-bold text-admin-foreground mb-0.5 lg:mb-1">{stat.value}</p>
+                  <p className="text-xs lg:text-sm text-admin-muted-foreground">{stat.label}</p>
                   <p className={`text-[10px] lg:text-xs mt-1 lg:mt-2 ${
                     stat.changeType === 'positive' ? 'text-success' : 
                     stat.changeType === 'warning' ? 'text-warning' :
-                    'text-muted-foreground'
+                    'text-admin-muted-foreground'
                   }`}>
                     {stat.change}
                   </p>

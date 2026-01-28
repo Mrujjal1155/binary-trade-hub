@@ -58,6 +58,22 @@
     --glow-primary: 199 89% 48%;
     --glow-success: 142 71% 45%;
     --glow-danger: 0 72% 51%;
+
+    /* Admin Panel - Light Mode (Purple/Violet theme) */
+    --admin-background: 250 20% 98%;
+    --admin-foreground: 250 30% 15%;
+    --admin-card: 250 25% 97%;
+    --admin-card-foreground: 250 30% 15%;
+    --admin-primary: 262 83% 58%;
+    --admin-primary-foreground: 0 0% 100%;
+    --admin-secondary: 250 20% 94%;
+    --admin-accent: 280 65% 60%;
+    --admin-accent-foreground: 0 0% 100%;
+    --admin-muted: 250 15% 92%;
+    --admin-muted-foreground: 250 15% 45%;
+    --admin-border: 250 20% 88%;
+    --admin-sidebar: 250 25% 96%;
+    --admin-sidebar-accent: 262 40% 92%;
   }
 
   .dark {
@@ -104,6 +120,22 @@
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 220 20% 15%;
     --sidebar-ring: 199 89% 48%;
+
+    /* Admin Panel - Dark Mode (Purple/Violet theme) */
+    --admin-background: 260 25% 8%;
+    --admin-foreground: 250 20% 95%;
+    --admin-card: 260 25% 10%;
+    --admin-card-foreground: 250 20% 95%;
+    --admin-primary: 262 83% 65%;
+    --admin-primary-foreground: 260 25% 8%;
+    --admin-secondary: 260 20% 15%;
+    --admin-accent: 280 70% 65%;
+    --admin-accent-foreground: 260 25% 8%;
+    --admin-muted: 260 15% 18%;
+    --admin-muted-foreground: 250 15% 55%;
+    --admin-border: 260 20% 18%;
+    --admin-sidebar: 260 25% 7%;
+    --admin-sidebar-accent: 262 40% 15%;
   }
 }
 
@@ -279,6 +311,77 @@
     50% {
       transform: scale(1.05);
     }
+  }
+
+  /* Admin Panel Unique Styles */
+  .admin-layout {
+    background: hsl(var(--admin-background));
+    color: hsl(var(--admin-foreground));
+  }
+
+  .admin-sidebar {
+    background: linear-gradient(180deg, hsl(var(--admin-sidebar)) 0%, hsl(260 25% 5%) 100%);
+    border-right: 1px solid hsl(var(--admin-border));
+  }
+
+  .admin-card {
+    @apply rounded-xl border;
+    background: hsl(var(--admin-card));
+    border-color: hsl(var(--admin-border));
+  }
+
+  .admin-header {
+    background: hsl(var(--admin-card) / 0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid hsl(var(--admin-border));
+  }
+
+  .admin-nav-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200;
+    color: hsl(var(--admin-muted-foreground));
+  }
+
+  .admin-nav-item:hover {
+    background: hsl(var(--admin-sidebar-accent));
+    color: hsl(var(--admin-foreground));
+  }
+
+  .admin-nav-item.active {
+    background: linear-gradient(135deg, hsl(var(--admin-primary) / 0.2) 0%, hsl(var(--admin-accent) / 0.15) 100%);
+    color: hsl(var(--admin-primary));
+    border-left: 3px solid hsl(var(--admin-primary));
+  }
+
+  .admin-primary-btn {
+    @apply font-semibold px-4 py-2 rounded-lg transition-all duration-200;
+    background: linear-gradient(135deg, hsl(var(--admin-primary)) 0%, hsl(var(--admin-accent)) 100%);
+    color: hsl(var(--admin-primary-foreground));
+  }
+
+  .admin-primary-btn:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px hsl(var(--admin-primary) / 0.4);
+  }
+
+  .admin-stat-card {
+    @apply rounded-xl p-4 border transition-all duration-300;
+    background: hsl(var(--admin-card));
+    border-color: hsl(var(--admin-border));
+  }
+
+  .admin-stat-card:hover {
+    border-color: hsl(var(--admin-primary) / 0.5);
+    box-shadow: 0 4px 20px hsl(var(--admin-primary) / 0.15);
+  }
+
+  .admin-glow {
+    box-shadow: 0 0 30px hsl(var(--admin-primary) / 0.2), 0 0 60px hsl(var(--admin-accent) / 0.1);
+  }
+
+  .admin-gradient-text {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(var(--admin-primary)) 0%, hsl(var(--admin-accent)) 100%);
   }
 }
 

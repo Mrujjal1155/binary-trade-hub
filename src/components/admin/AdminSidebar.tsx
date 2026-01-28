@@ -19,7 +19,8 @@ import {
   CreditCard,
   MessageCircle,
   FileCheck,
-  Bell
+  Bell,
+  ExternalLink
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -61,65 +62,78 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     <div className="flex flex-col h-full">
       {/* Logo */}
       {!isMobile && (
-        <div className="h-16 flex items-center justify-between px-4 border-b border-sidebar-border">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-admin-border">
           {!collapsed && (
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
-                <Shield className="w-5 h-5 text-primary" />
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-admin-primary to-admin-accent flex items-center justify-center shadow-lg admin-glow">
+                <Shield className="w-5 h-5 text-white" />
               </div>
               <div>
-                <span className="font-bold text-sidebar-foreground block">Admin</span>
-                <span className="text-xs text-muted-foreground">Control Panel</span>
+                <span className="font-bold text-admin-foreground block text-lg admin-gradient-text">Admin</span>
+                <span className="text-xs text-admin-muted-foreground">Control Panel</span>
               </div>
             </div>
           )}
+          {collapsed && (
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-admin-primary to-admin-accent flex items-center justify-center shadow-lg mx-auto">
+              <Shield className="w-5 h-5 text-white" />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Toggle Button */}
+      {!isMobile && (
+        <div className="px-2 py-3 border-b border-admin-border/50">
           <button
             onClick={onToggle}
-            className="p-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground transition-colors"
+            className="w-full p-2 rounded-lg bg-admin-sidebar-accent hover:bg-admin-primary/20 text-admin-muted-foreground hover:text-admin-primary transition-all duration-200 flex items-center justify-center gap-2"
           >
             {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {!collapsed && <span className="text-sm">Collapse</span>}
           </button>
         </div>
       )}
 
       {/* Navigation */}
-      <nav className={`flex-1 p-2 space-y-1 ${isMobile ? 'mt-0' : 'mt-4'}`}>
+      <nav className={`flex-1 p-2 space-y-1 overflow-y-auto ${isMobile ? 'mt-0' : 'mt-2'}`}>
         {menuItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 touch-target ${
-                isActive 
-                  ? 'bg-sidebar-accent text-sidebar-primary' 
-                  : 'text-sidebar-foreground hover:bg-sidebar-accent/50'
-              }`}
+              className={`admin-nav-item touch-target ${isActive ? 'active' : ''}`}
             >
-              <item.icon className="w-5 h-5 flex-shrink-0" />
-              {(!collapsed || isMobile) && <span className="text-sm font-medium">{item.label}</span>}
+              <item.icon className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-admin-primary' : ''}`} />
+              {(!collapsed || isMobile) && (
+                <span className="text-sm font-medium">{item.label}</span>
+              )}
+              {isActive && !collapsed && (
+                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-admin-primary animate-pulse" />
+              )}
             </Link>
           );
         })}
       </nav>
 
       {/* Footer Actions */}
-      <div className="p-2 border-t border-sidebar-border">
+      <div className="p-3 border-t border-admin-border space-y-2">
         <Link to="/">
           <Button
             variant="ghost"
-            className={`w-full justify-start gap-3 text-muted-foreground hover:text-foreground mb-2 ${
+            className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-admin-primary hover:bg-admin-sidebar-accent ${
               collapsed && !isMobile ? 'px-3' : ''
             }`}
           >
-            <TrendingUp className="w-5 h-5 flex-shrink-0" />
+            <ExternalLink className="w-5 h-5 flex-shrink-0" />
             {(!collapsed || isMobile) && <span>View Site</span>}
           </Button>
         </Link>
         <Button
           variant="ghost"
           onClick={logout}
-          className={`w-full justify-start gap-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10 ${
+          className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-destructive hover:bg-destructive/10 ${
             collapsed && !isMobile ? 'px-3' : ''
           }`}
         >
@@ -133,35 +147,41 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className={`hidden lg:block fixed left-0 top-0 h-full bg-sidebar border-r border-sidebar-border transition-all duration-300 z-40 ${
+      <aside className={`hidden lg:block fixed left-0 top-0 h-full admin-sidebar transition-all duration-300 z-40 ${
         collapsed ? 'w-16' : 'w-64'
       }`}>
         <SidebarContent />
       </aside>
 
       {/* Mobile Sidebar Trigger & Sheet */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-xl border-b border-border/50">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 admin-header">
         <div className="flex items-center justify-between px-4 py-3">
           <Sheet>
             <SheetTrigger asChild>
-              <button className="p-2 rounded-lg bg-secondary/50 touch-target">
-                <Menu className="w-5 h-5" />
+              <button className="p-2.5 rounded-xl bg-admin-sidebar-accent hover:bg-admin-primary/20 transition-colors touch-target">
+                <Menu className="w-5 h-5 text-admin-foreground" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0">
-              <SheetHeader className="p-4 border-b border-border">
-                <SheetTitle className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-primary" />
-                  Admin Panel
+            <SheetContent side="left" className="w-72 p-0 admin-sidebar border-admin-border">
+              <SheetHeader className="p-4 border-b border-admin-border">
+                <SheetTitle className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-admin-primary to-admin-accent flex items-center justify-center shadow-lg">
+                    <Shield className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="admin-gradient-text font-bold text-lg">Admin Panel</span>
                 </SheetTitle>
               </SheetHeader>
               <SidebarContent isMobile />
             </SheetContent>
           </Sheet>
+          
           <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-primary" />
-            <span className="font-bold text-foreground">Admin</span>
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-admin-primary to-admin-accent flex items-center justify-center">
+              <Shield className="w-4 h-4 text-white" />
+            </div>
+            <span className="font-bold admin-gradient-text">Admin</span>
           </div>
+          
           <div className="w-10" /> {/* Spacer for centering */}
         </div>
       </div>
