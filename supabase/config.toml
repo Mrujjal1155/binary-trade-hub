@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.nowpaybd-verify-payment]
 verify_jwt = false
+
+[functions.nagad-create-payment]
+verify_jwt = false
+
+[functions.nagad-verify-payment]
+verify_jwt = false

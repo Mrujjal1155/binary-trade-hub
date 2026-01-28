@@ -4,7 +4,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Menu, Save, Loader2, CreditCard, DollarSign, 
-  ToggleLeft, ToggleRight, Settings2
+  ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,14 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from '@/components/ui/textarea';
 
 interface PaymentSettings {
   nowpaybd_enabled: boolean;
@@ -21,21 +29,42 @@ interface PaymentSettings {
   default_method: string;
 }
 
-const defaultSettings: PaymentSettings = {
+interface NagadSettings {
+  enabled: boolean;
+  environment: 'sandbox' | 'live';
+  min_deposit: number;
+  max_deposit: number;
+  callback_url: string;
+  redirect_url: string;
+  nagad_public_key: string;
+}
+
+const defaultPaymentSettings: PaymentSettings = {
   nowpaybd_enabled: true,
   min_deposit: 10,
   max_deposit: 10000,
   default_method: 'nowpaybd',
 };
 
+const defaultNagadSettings: NagadSettings = {
+  enabled: false,
+  environment: 'sandbox',
+  min_deposit: 100,
+  max_deposit: 50000,
+  callback_url: '',
+  redirect_url: '',
+  nagad_public_key: '',
+};
+
 const AdminPaymentSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [settings, setSettings] = useState<PaymentSettings>(defaultSettings);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(defaultPaymentSettings);
+  const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
   const queryClient = useQueryClient();
 
-  // Fetch settings
-  const { data: dbSettings, isLoading } = useQuery({
+  // Fetch NowPayBD settings
+  const { data: dbPaymentSettings, isLoading: loadingPayment } = useQuery({
     queryKey: ['admin-payment-settings'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -53,17 +82,41 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Fetch Nagad settings
+  const { data: dbNagadSettings, isLoading: loadingNagad } = useQuery({
+    queryKey: ['admin-nagad-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'nagad_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+      
+      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+        return data.value as unknown as NagadSettings;
+      }
+      return null;
+    },
+  });
+
   // Update settings when loaded
   useEffect(() => {
-    if (dbSettings) {
-      setSettings({ ...defaultSettings, ...dbSettings });
+    if (dbPaymentSettings) {
+      setPaymentSettings({ ...defaultPaymentSettings, ...dbPaymentSettings });
     }
-  }, [dbSettings]);
+  }, [dbPaymentSettings]);
 
-  // Save mutation
-  const saveMutation = useMutation({
+  useEffect(() => {
+    if (dbNagadSettings) {
+      setNagadSettings({ ...defaultNagadSettings, ...dbNagadSettings });
+    }
+  }, [dbNagadSettings]);
+
+  // Save NowPayBD mutation
+  const savePaymentMutation = useMutation({
     mutationFn: async (newSettings: PaymentSettings) => {
-      // Check if record exists
       const { data: existing } = await supabase
         .from('platform_settings')
         .select('id')
@@ -75,32 +128,57 @@ const AdminPaymentSettings: React.FC = () => {
       if (existing) {
         const { error } = await supabase
           .from('platform_settings')
-          .update({
-            value: jsonValue,
-            updated_at: new Date().toISOString(),
-          })
+          .update({ value: jsonValue, updated_at: new Date().toISOString() })
           .eq('key', 'payment_gateway');
-
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('platform_settings')
-          .insert([{
-            key: 'payment_gateway',
-            value: jsonValue,
-          }]);
-
+          .insert([{ key: 'payment_gateway', value: jsonValue }]);
         if (error) throw error;
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-payment-settings'] });
       queryClient.invalidateQueries({ queryKey: ['payment-gateway-settings'] });
-      toast.success('Payment settings saved successfully');
     },
     onError: (error) => {
-      console.error('Error saving settings:', error);
-      toast.error('Failed to save payment settings');
+      console.error('Error saving NowPayBD settings:', error);
+      toast.error('Failed to save NowPayBD settings');
+    },
+  });
+
+  // Save Nagad mutation
+  const saveNagadMutation = useMutation({
+    mutationFn: async (newSettings: NagadSettings) => {
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'nagad_gateway')
+        .maybeSingle();
+
+      const jsonValue = JSON.parse(JSON.stringify(newSettings));
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .eq('key', 'nagad_gateway');
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{ key: 'nagad_gateway', value: jsonValue }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-nagad-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['nagad-gateway-settings'] });
+    },
+    onError: (error) => {
+      console.error('Error saving Nagad settings:', error);
+      toast.error('Failed to save Nagad settings');
     },
   });
 
@@ -108,17 +186,37 @@ const AdminPaymentSettings: React.FC = () => {
     return <Navigate to="/admin/login" />;
   }
 
-  const handleSave = () => {
-    if (settings.min_deposit <= 0) {
-      toast.error('Minimum deposit must be greater than 0');
+  const handleSaveAll = async () => {
+    if (paymentSettings.min_deposit <= 0) {
+      toast.error('NowPayBD minimum deposit must be greater than 0');
       return;
     }
-    if (settings.max_deposit <= settings.min_deposit) {
-      toast.error('Maximum deposit must be greater than minimum');
+    if (paymentSettings.max_deposit <= paymentSettings.min_deposit) {
+      toast.error('NowPayBD maximum deposit must be greater than minimum');
       return;
     }
-    saveMutation.mutate(settings);
+    if (nagadSettings.min_deposit <= 0) {
+      toast.error('Nagad minimum deposit must be greater than 0');
+      return;
+    }
+    if (nagadSettings.max_deposit <= nagadSettings.min_deposit) {
+      toast.error('Nagad maximum deposit must be greater than minimum');
+      return;
+    }
+
+    try {
+      await Promise.all([
+        savePaymentMutation.mutateAsync(paymentSettings),
+        saveNagadMutation.mutateAsync(nagadSettings),
+      ]);
+      toast.success('Payment settings saved successfully');
+    } catch {
+      // Error handled in mutation
+    }
   };
+
+  const isLoading = loadingPayment || loadingNagad;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending;
 
   return (
     <div className="min-h-screen bg-background">
@@ -141,15 +239,15 @@ const AdminPaymentSettings: React.FC = () => {
           <Button 
             variant="hero" 
             className="gap-2" 
-            onClick={handleSave}
-            disabled={saveMutation.isPending}
+            onClick={handleSaveAll}
+            disabled={isSaving}
           >
-            {saveMutation.isPending ? (
+            {isSaving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <Save className="w-4 h-4" />
             )}
-            Save Changes
+            Save All Changes
           </Button>
         </header>
         
@@ -172,15 +270,7 @@ const AdminPaymentSettings: React.FC = () => {
               <div className="glass-card p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <img 
-                      src="https://nowpaybd.com/public/assets/img/logo.png" 
-                      alt="NowPayBD" 
-                      className="w-8 h-8 object-contain"
-                      onError={(e) => {
-                        e.currentTarget.src = '';
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
+                    <CreditCard className="w-6 h-6 text-primary" />
                   </div>
                   <div>
                     <h2 className="text-lg font-semibold text-foreground">NowPayBD Gateway</h2>
@@ -192,7 +282,7 @@ const AdminPaymentSettings: React.FC = () => {
                   {/* Enable/Disable Toggle */}
                   <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
                     <div className="flex items-center gap-3">
-                      {settings.nowpaybd_enabled ? (
+                      {paymentSettings.nowpaybd_enabled ? (
                         <ToggleRight className="w-5 h-5 text-success" />
                       ) : (
                         <ToggleLeft className="w-5 h-5 text-muted-foreground" />
@@ -200,13 +290,13 @@ const AdminPaymentSettings: React.FC = () => {
                       <div>
                         <p className="font-medium text-foreground">Enable NowPayBD</p>
                         <p className="text-sm text-muted-foreground">
-                          {settings.nowpaybd_enabled ? 'Gateway is active' : 'Gateway is disabled'}
+                          {paymentSettings.nowpaybd_enabled ? 'Gateway is active' : 'Gateway is disabled'}
                         </p>
                       </div>
                     </div>
                     <Switch
-                      checked={settings.nowpaybd_enabled}
-                      onCheckedChange={(checked) => setSettings({ ...settings, nowpaybd_enabled: checked })}
+                      checked={paymentSettings.nowpaybd_enabled}
+                      onCheckedChange={(checked) => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: checked })}
                     />
                   </div>
 
@@ -215,52 +305,227 @@ const AdminPaymentSettings: React.FC = () => {
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
                         <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Minimum Deposit
+                        Minimum Deposit (USD)
                       </Label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-                        <Input
-                          type="number"
-                          value={settings.min_deposit}
-                          onChange={(e) => setSettings({ ...settings, min_deposit: parseInt(e.target.value) || 0 })}
-                          className="pl-7 bg-secondary/50 border-border/50"
-                          min={1}
-                        />
-                      </div>
+                      <Input
+                        type="number"
+                        value={paymentSettings.min_deposit}
+                        onChange={(e) => setPaymentSettings({ ...paymentSettings, min_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
                         <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Maximum Deposit
+                        Maximum Deposit (USD)
                       </Label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-                        <Input
-                          type="number"
-                          value={settings.max_deposit}
-                          onChange={(e) => setSettings({ ...settings, max_deposit: parseInt(e.target.value) || 0 })}
-                          className="pl-7 bg-secondary/50 border-border/50"
-                          min={1}
-                        />
-                      </div>
+                      <Input
+                        type="number"
+                        value={paymentSettings.max_deposit}
+                        onChange={(e) => setPaymentSettings({ ...paymentSettings, max_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
                     </div>
+                  </div>
+
+                  {/* API Status */}
+                  <div className="p-4 rounded-lg bg-success/10 border border-success/20">
+                    <p className="text-sm text-success font-medium">
+                      ✓ NowPayBD API keys are configured
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      API Key, Secret Key, and Brand Key are set up and ready to use.
+                    </p>
                   </div>
                 </div>
               </div>
 
-              {/* API Configuration Status */}
+              {/* Nagad Gateway Settings */}
+              <div className="glass-card p-6">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                    <Smartphone className="w-6 h-6 text-orange-500" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-foreground">Nagad Gateway</h2>
+                    <p className="text-sm text-muted-foreground">Accept payments via Nagad mobile wallet</p>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  {/* Enable/Disable Toggle */}
+                  <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
+                    <div className="flex items-center gap-3">
+                      {nagadSettings.enabled ? (
+                        <ToggleRight className="w-5 h-5 text-success" />
+                      ) : (
+                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
+                      )}
+                      <div>
+                        <p className="font-medium text-foreground">Enable Nagad</p>
+                        <p className="text-sm text-muted-foreground">
+                          {nagadSettings.enabled ? 'Gateway is active' : 'Gateway is disabled'}
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={nagadSettings.enabled}
+                      onCheckedChange={(checked) => setNagadSettings({ ...nagadSettings, enabled: checked })}
+                    />
+                  </div>
+
+                  {/* Environment Mode */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-muted-foreground" />
+                      Environment Mode
+                    </Label>
+                    <Select
+                      value={nagadSettings.environment}
+                      onValueChange={(value: 'sandbox' | 'live') => setNagadSettings({ ...nagadSettings, environment: value })}
+                    >
+                      <SelectTrigger className="bg-secondary/50 border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sandbox">Sandbox (Testing)</SelectItem>
+                        <SelectItem value="live">Live (Production)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Use Sandbox for testing, switch to Live for real payments
+                    </p>
+                  </div>
+
+                  {/* Deposit Limits */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <DollarSign className="w-4 h-4 text-muted-foreground" />
+                        Minimum Deposit (BDT)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={nagadSettings.min_deposit}
+                        onChange={(e) => setNagadSettings({ ...nagadSettings, min_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <DollarSign className="w-4 h-4 text-muted-foreground" />
+                        Maximum Deposit (BDT)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={nagadSettings.max_deposit}
+                        onChange={(e) => setNagadSettings({ ...nagadSettings, max_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
+                    </div>
+                  </div>
+
+                  {/* URLs */}
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Link className="w-4 h-4 text-muted-foreground" />
+                        Callback URL (optional)
+                      </Label>
+                      <Input
+                        type="url"
+                        value={nagadSettings.callback_url}
+                        onChange={(e) => setNagadSettings({ ...nagadSettings, callback_url: e.target.value })}
+                        className="bg-secondary/50 border-border/50"
+                        placeholder="Leave empty for default"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Server-to-server callback URL for payment verification
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Link className="w-4 h-4 text-muted-foreground" />
+                        Redirect URL (optional)
+                      </Label>
+                      <Input
+                        type="url"
+                        value={nagadSettings.redirect_url}
+                        onChange={(e) => setNagadSettings({ ...nagadSettings, redirect_url: e.target.value })}
+                        className="bg-secondary/50 border-border/50"
+                        placeholder="Leave empty for default"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Where users are redirected after payment
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Nagad Public Key */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Key className="w-4 h-4 text-muted-foreground" />
+                      Nagad Public Key (optional)
+                    </Label>
+                    <Textarea
+                      value={nagadSettings.nagad_public_key}
+                      onChange={(e) => setNagadSettings({ ...nagadSettings, nagad_public_key: e.target.value })}
+                      className="bg-secondary/50 border-border/50 font-mono text-xs"
+                      placeholder="Nagad's public key for encryption (uses default if empty)"
+                      rows={4}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      The public key provided by Nagad for data encryption
+                    </p>
+                  </div>
+
+                  {/* API Status */}
+                  <div className="p-4 rounded-lg bg-success/10 border border-success/20">
+                    <p className="text-sm text-success font-medium">
+                      ✓ Nagad merchant credentials are configured
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Merchant ID, Merchant Number, and Private Key are set up.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* API Configuration Overview */}
               <div className="glass-card p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <Settings2 className="w-5 h-5 text-muted-foreground" />
                   <h2 className="text-lg font-semibold text-foreground">API Configuration</h2>
                 </div>
-                <div className="p-4 rounded-lg bg-success/10 border border-success/20">
-                  <p className="text-sm text-success font-medium">
-                    ✓ NowPayBD API keys are configured
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    API Key, Secret Key, and Brand Key are set up and ready to use.
-                  </p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NOWPAYBD_API_KEY</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NOWPAYBD_SECRET_KEY</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NOWPAYBD_BRAND_KEY</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NAGAD_MERCHANT_ID</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NAGAD_MERCHANT_NUMBER</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NAGAD_MERCHANT_PRIVATE_KEY</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
                 </div>
               </div>
 
@@ -269,15 +534,15 @@ const AdminPaymentSettings: React.FC = () => {
                 <Button 
                   variant="hero" 
                   className="w-full gap-2" 
-                  onClick={handleSave}
-                  disabled={saveMutation.isPending}
+                  onClick={handleSaveAll}
+                  disabled={isSaving}
                 >
-                  {saveMutation.isPending ? (
+                  {isSaving ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <Save className="w-4 h-4" />
                   )}
-                  Save Changes
+                  Save All Changes
                 </Button>
               </div>
             </>

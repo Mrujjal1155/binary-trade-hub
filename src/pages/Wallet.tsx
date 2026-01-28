@@ -27,7 +27,8 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { usePaymentGatewaySettings } from '@/hooks/usePaymentGateway';
+import { usePaymentGatewaySettings, useNagadGatewaySettings } from '@/hooks/usePaymentGateway';
+import { Smartphone } from 'lucide-react';
 
 interface Transaction {
   id: string;
@@ -51,10 +52,11 @@ const WalletPage: React.FC = () => {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [network, setNetwork] = useState('TRC20');
-  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'crypto'>('nowpaybd');
+  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'nagad' | 'crypto'>('nowpaybd');
   const [submitting, setSubmitting] = useState(false);
 
   const { data: paymentSettings } = usePaymentGatewaySettings();
+  const { data: nagadSettings } = useNagadGatewaySettings();
 
   // Platform wallet addresses (demo)
   const platformWallets = {
@@ -121,6 +123,44 @@ const WalletPage: React.FC = () => {
     } catch (error: any) {
       console.error('Payment creation error:', error);
       toast.error(error.message || 'Failed to create payment');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleNagadDeposit = async () => {
+    const amount = parseFloat(depositAmount);
+    const minDeposit = nagadSettings?.min_deposit || 100;
+    const maxDeposit = nagadSettings?.max_deposit || 50000;
+
+    if (isNaN(amount) || amount < minDeposit) {
+      toast.error(`Minimum deposit is ৳${minDeposit}`);
+      return;
+    }
+
+    if (amount > maxDeposit) {
+      toast.error(`Maximum deposit is ৳${maxDeposit}`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('nagad-create-payment', {
+        body: { amount },
+      });
+
+      if (error) throw error;
+
+      if (data.payment_url) {
+        toast.success('Redirecting to Nagad payment...');
+        window.location.href = data.payment_url;
+      } else {
+        throw new Error('No payment URL received');
+      }
+    } catch (error: unknown) {
+      console.error('Nagad payment error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create payment';
+      toast.error(errorMessage);
     } finally {
       setSubmitting(false);
     }
@@ -241,6 +281,7 @@ const WalletPage: React.FC = () => {
   const getPaymentMethodLabel = (method?: string) => {
     switch (method) {
       case 'nowpaybd': return 'NowPayBD';
+      case 'nagad': return 'Nagad';
       case 'crypto': return 'Crypto';
       default: return 'N/A';
     }
@@ -316,11 +357,11 @@ const WalletPage: React.FC = () => {
                 {/* Payment Method Selection */}
                 <div>
                   <Label>Payment Method</Label>
-                  <div className="flex gap-2 mt-2">
+                  <div className="flex flex-wrap gap-2 mt-2">
                     {paymentSettings?.nowpaybd_enabled && (
                       <button
                         onClick={() => setDepositMethod('nowpaybd')}
-                        className={`flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
                           depositMethod === 'nowpaybd' 
                             ? 'bg-primary text-primary-foreground' 
                             : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
@@ -330,37 +371,53 @@ const WalletPage: React.FC = () => {
                         NowPayBD
                       </button>
                     )}
+                    {nagadSettings?.enabled && (
+                      <button
+                        onClick={() => setDepositMethod('nagad')}
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                          depositMethod === 'nagad' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <Smartphone className="w-4 h-4" />
+                        Nagad
+                      </button>
+                    )}
                     <button
                       onClick={() => setDepositMethod('crypto')}
-                      className={`flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                      className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
                         depositMethod === 'crypto' 
                           ? 'bg-primary text-primary-foreground' 
                           : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
                       }`}
                     >
                       <Bitcoin className="w-4 h-4" />
-                      Crypto (USDT)
+                      Crypto
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <Label>Amount (USD)</Label>
+                  <Label>Amount {depositMethod === 'nagad' ? '(BDT)' : '(USD)'}</Label>
                   <Input
                     type="number"
                     value={depositAmount}
                     onChange={(e) => setDepositAmount(e.target.value)}
                     placeholder="100"
-                    min={paymentSettings?.min_deposit || 10}
-                    max={paymentSettings?.max_deposit || 10000}
+                    min={depositMethod === 'nagad' ? (nagadSettings?.min_deposit || 100) : (paymentSettings?.min_deposit || 10)}
+                    max={depositMethod === 'nagad' ? (nagadSettings?.max_deposit || 50000) : (paymentSettings?.max_deposit || 10000)}
                     className="mt-1"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Min: ${paymentSettings?.min_deposit || 10} • Max: ${paymentSettings?.max_deposit || 10000}
+                    {depositMethod === 'nagad' 
+                      ? `Min: ৳${nagadSettings?.min_deposit || 100} • Max: ৳${nagadSettings?.max_deposit || 50000}`
+                      : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
+                    }
                   </p>
                 </div>
 
-                {depositMethod === 'nowpaybd' ? (
+                {depositMethod === 'nowpaybd' && (
                   <>
                     {/* NowPayBD Info */}
                     <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
@@ -392,7 +449,42 @@ const WalletPage: React.FC = () => {
                       )}
                     </Button>
                   </>
-                ) : (
+                )}
+
+                {depositMethod === 'nagad' && (
+                  <>
+                    {/* Nagad Info */}
+                    <div className="p-4 rounded-lg bg-orange-500/10 border border-orange-500/20">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Smartphone className="w-5 h-5 text-orange-500" />
+                        <span className="text-sm font-medium text-foreground">Pay with Nagad</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        You'll be redirected to Nagad to complete your payment securely using your Nagad mobile wallet.
+                      </p>
+                    </div>
+
+                    <Button 
+                      onClick={handleNagadDeposit} 
+                      className="w-full gap-2 bg-orange-500 hover:bg-orange-600" 
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          Pay with Nagad
+                          <ExternalLink className="w-4 h-4" />
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+
+                {depositMethod === 'crypto' && (
                   <>
                     {/* Crypto Deposit */}
                     <div>
