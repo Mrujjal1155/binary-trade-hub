@@ -126,7 +126,10 @@ const Profile: React.FC = () => {
         </div>
 
         {/* KYC Status */}
-        <div className="rounded-xl bg-card border border-border/50 p-4">
+        <button 
+          onClick={() => navigate('/kyc')}
+          className="w-full rounded-xl bg-card border border-border/50 p-4 text-left hover:bg-secondary/30 transition-colors"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
@@ -134,12 +137,12 @@ const Profile: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-semibold text-foreground">KYC Status</h3>
-                <p className="text-sm text-muted-foreground">পরিচয় যাচাইকরণ</p>
+                <p className="text-sm text-muted-foreground">ট্যাপ করে KYC সাবমিট করুন</p>
               </div>
             </div>
             {getKycBadge()}
           </div>
-        </div>
+        </button>
 
         {/* Profile Form */}
         <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">

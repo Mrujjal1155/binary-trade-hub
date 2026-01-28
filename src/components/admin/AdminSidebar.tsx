@@ -17,7 +17,8 @@ import {
   Zap,
   Crown,
   CreditCard,
-  MessageCircle
+  MessageCircle,
+  FileCheck
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ interface AdminSidebarProps {
 const menuItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
   { icon: Users, label: 'Users', path: '/admin/users' },
+  { icon: FileCheck, label: 'KYC', path: '/admin/kyc' },
   { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits' },
   { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals' },
   { icon: CreditCard, label: 'Payments', path: '/admin/payments' },

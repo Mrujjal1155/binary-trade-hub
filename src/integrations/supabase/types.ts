@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      kyc_submissions: {
+        Row: {
+          address: string | null
+          admin_note: string | null
+          back_image_url: string | null
+          created_at: string
+          date_of_birth: string | null
+          document_number: string
+          document_type: string
+          front_image_url: string
+          full_name: string
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          selfie_url: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          admin_note?: string | null
+          back_image_url?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          document_number: string
+          document_type: string
+          front_image_url: string
+          full_name: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          selfie_url?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          admin_note?: string | null
+          back_image_url?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          document_number?: string
+          document_type?: string
+          front_image_url?: string
+          full_name?: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          selfie_url?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       markets: {
         Row: {
           change_24h: number | null

@@ -39,6 +39,8 @@ import AdminSignals from "./pages/admin/AdminSignals";
 import AdminLeaderboard from "./pages/admin/AdminLeaderboard";
 import AdminPaymentSettings from "./pages/admin/AdminPaymentSettings";
 import AdminSupportTickets from "./pages/admin/AdminSupportTickets";
+import AdminKYC from "./pages/admin/AdminKYC";
+import KYCSubmission from "./pages/KYCSubmission";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
 import NotFound from "./pages/NotFound";
@@ -79,6 +81,7 @@ function App() {
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/security" element={<Security />} />
                   <Route path="/support" element={<SupportTickets />} />
+                  <Route path="/kyc" element={<KYCSubmission />} />
                   <Route path="/help" element={<Settings />} />
                   <Route path="/tournaments" element={<Top />} />
                   <Route path="/more" element={<Settings />} />
@@ -91,6 +94,7 @@ function App() {
                   <Route path="/admin/login" element={<AdminLogin />} />
                   <Route path="/admin" element={<AdminDashboard />} />
                   <Route path="/admin/users" element={<AdminUsers />} />
+                  <Route path="/admin/kyc" element={<AdminKYC />} />
                   <Route path="/admin/deposits" element={<AdminDeposits />} />
                   <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
                   <Route path="/admin/markets" element={<AdminMarkets />} />
