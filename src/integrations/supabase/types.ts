@@ -547,7 +547,7 @@ export type Database = {
       kyc_status: "none" | "pending" | "verified" | "rejected"
       market_type: "forex" | "crypto"
       trade_direction: "call" | "put"
-      trade_status: "open" | "won" | "lost"
+      trade_status: "open" | "won" | "lost" | "refund"
       transaction_status: "pending" | "approved" | "rejected"
       transaction_type: "deposit" | "withdrawal"
     }
@@ -681,7 +681,7 @@ export const Constants = {
       kyc_status: ["none", "pending", "verified", "rejected"],
       market_type: ["forex", "crypto"],
       trade_direction: ["call", "put"],
-      trade_status: ["open", "won", "lost"],
+      trade_status: ["open", "won", "lost", "refund"],
       transaction_status: ["pending", "approved", "rejected"],
       transaction_type: ["deposit", "withdrawal"],
     },
