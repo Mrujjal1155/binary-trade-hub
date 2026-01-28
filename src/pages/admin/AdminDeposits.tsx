@@ -135,8 +135,8 @@ const AdminDeposits: React.FC = () => {
                   <tr className="border-b border-border">
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">User</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Amount</th>
-                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Network</th>
-                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Wallet Address</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Method</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Network/ID</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Status</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Date</th>
                     <th className="text-right p-4 text-sm font-medium text-muted-foreground">Actions</th>
@@ -181,13 +181,13 @@ const AdminDeposits: React.FC = () => {
                           <span className="font-mono font-bold text-success">${deposit.amount.toLocaleString()}</span>
                         </td>
                         <td className="p-4">
-                          <Badge variant="secondary">{deposit.network || 'N/A'}</Badge>
+                          <Badge variant={(deposit as any).payment_method === 'nowpaybd' ? 'default' : 'secondary'}>
+                            {(deposit as any).payment_method === 'nowpaybd' ? 'NowPayBD' : 'Crypto'}
+                          </Badge>
                         </td>
                         <td className="p-4">
                           <span className="font-mono text-xs text-muted-foreground">
-                            {deposit.wallet_address 
-                              ? `${deposit.wallet_address.slice(0, 8)}...${deposit.wallet_address.slice(-6)}` 
-                              : 'N/A'}
+                            {deposit.network || (deposit as any).external_transaction_id || 'N/A'}
                           </span>
                         </td>
                         <td className="p-4">

@@ -33,6 +33,9 @@ import AdminSettings from "./pages/admin/AdminSettings";
 import AdminFeatures from "./pages/admin/AdminFeatures";
 import AdminSignals from "./pages/admin/AdminSignals";
 import AdminLeaderboard from "./pages/admin/AdminLeaderboard";
+import AdminPaymentSettings from "./pages/admin/AdminPaymentSettings";
+import PaymentSuccess from "./pages/PaymentSuccess";
+import PaymentCancel from "./pages/PaymentCancel";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -72,6 +75,10 @@ function App() {
                 <Route path="/tournaments" element={<Top />} />
                 <Route path="/more" element={<Settings />} />
                 
+                {/* Payment Routes */}
+                <Route path="/payment/success" element={<PaymentSuccess />} />
+                <Route path="/payment/cancel" element={<PaymentCancel />} />
+                
                 {/* Admin Routes */}
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin" element={<AdminDashboard />} />
@@ -83,6 +90,7 @@ function App() {
                 <Route path="/admin/features" element={<AdminFeatures />} />
                 <Route path="/admin/signals" element={<AdminSignals />} />
                 <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
+                <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                 <Route path="/admin/settings" element={<AdminSettings />} />
                 
                 {/* Catch-all */}
