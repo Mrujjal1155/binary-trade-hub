@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { BarChart3, MessageCircleQuestion, User, Gift, MoreHorizontal } from 'lucide-react';
+import { Home, MessageCircleQuestion, User, Gift, MoreHorizontal } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 
@@ -21,7 +21,7 @@ const TradingBottomNav: React.FC = () => {
   const bonusPercentage = featureToggles?.bonus_percentage || 70;
 
   const navItems: NavItem[] = [
-    { icon: <BarChart3 className="w-5 h-5" />, label: 'Home', path: '/dashboard' },
+    { icon: <Home className="w-5 h-5" />, label: 'Home', path: '/dashboard' },
     { icon: <MessageCircleQuestion className="w-5 h-5" />, label: 'Help', path: '/support' },
     { icon: <User className="w-5 h-5" />, label: 'Profile', path: '/profile' },
     { 
