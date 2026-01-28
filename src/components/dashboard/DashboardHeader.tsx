@@ -3,6 +3,7 @@ import { Bell, Search, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
+import BalanceSwitcher from '@/components/BalanceSwitcher';
 
 interface DashboardHeaderProps {
   onMenuClick: () => void;
@@ -32,6 +33,9 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ onMenuClick }) => {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Balance Switcher */}
+        <BalanceSwitcher />
+
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="w-5 h-5" />
           <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-xs rounded-full flex items-center justify-center">
