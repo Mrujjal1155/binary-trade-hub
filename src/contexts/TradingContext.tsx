@@ -229,7 +229,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         entry_price: Number(t.entry_price),
         exit_price: t.exit_price ? Number(t.exit_price) : undefined,
         expiry_time: t.expiry_time,
-        status: t.status as 'open' | 'won' | 'lost',
+        status: t.status as 'open' | 'won' | 'lost' | 'refund',
         profit: t.profit ? Number(t.profit) : undefined,
         is_demo: t.is_demo,
         created_at: t.created_at,
@@ -246,12 +246,16 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   useEffect(() => {
     if (user) {
       // Close any expired trades first, then fetch
-      closeExpiredTrades().then(() => fetchTrades());
+      closeExpiredTrades().then(() => {
+        fetchTrades();
+        refreshWallet(); // Sync wallet after trade resolution
+      });
       
       // Poll every 3 seconds to check for expired trades and refresh
       const interval = setInterval(async () => {
         await closeExpiredTrades();
         await fetchTrades();
+        await refreshWallet(); // Always sync wallet to reflect balance changes
       }, 3000);
       
       return () => clearInterval(interval);
@@ -311,7 +315,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         direction: data.direction as 'call' | 'put',
         entry_price: Number(data.entry_price),
         expiry_time: data.expiry_time,
-        status: data.status as 'open' | 'won' | 'lost',
+        status: data.status as 'open' | 'won' | 'lost' | 'refund',
         is_demo: data.is_demo,
         created_at: data.created_at,
       };
@@ -319,49 +323,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       setTrades(prev => [formattedTrade, ...prev]);
       updateBalance(-amount, isDemo);
 
-      // Simulate trade resolution
-      setTimeout(async () => {
-        const won = Math.random() > 0.45;
-        const currentPrice = selectedMarket.current_price;
-        const profit = won ? amount * (selectedMarket.profit_percentage / 100) : 0;
-
-        // Update trade in database
-        const { error: updateError } = await supabase
-          .from('trades')
-          .update({
-            status: won ? 'won' : 'lost',
-            exit_price: currentPrice,
-            profit,
-            closed_at: new Date().toISOString(),
-          })
-          .eq('id', data.id);
-
-        if (updateError) {
-          console.error('Error updating trade:', updateError);
-        }
-
-        // Update local state
-        setTrades(prev => 
-          prev.map(t => 
-            t.id === data.id 
-              ? { 
-                  ...t, 
-                  status: won ? 'won' as const : 'lost' as const, 
-                  exit_price: currentPrice,
-                  profit,
-                  closed_at: new Date().toISOString(),
-                }
-              : t
-          )
-        );
-
-        if (won) {
-          updateBalance(amount + profit, isDemo);
-        }
-
-        // Refresh wallet from server
-        await refreshWallet();
-      }, selectedExpiry.value * 1000);
+      // Trade resolution is handled server-side by close_expired_trades function
+      // The polling mechanism (every 3 seconds) will pick up the result
+      // and update both trades and wallet from the server
 
     } catch (error) {
       console.error('Error placing trade:', error);

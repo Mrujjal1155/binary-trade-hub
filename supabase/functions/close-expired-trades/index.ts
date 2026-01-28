@@ -24,6 +24,11 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Call the database function to close expired trades
+    // This function implements the proper WIN/LOSS/REFUND logic:
+    // - REFUND: when entry_price == exit_price (returns refund_percentage of amount)
+    // - WIN (CALL): when exit_price > entry_price (returns amount + profit)
+    // - WIN (PUT): when exit_price < entry_price (returns amount + profit)
+    // - LOSS: otherwise (no return, amount already deducted)
     const { data, error } = await supabase.rpc('close_expired_trades');
 
     if (error) {
@@ -31,10 +36,13 @@ serve(async (req) => {
       throw error;
     }
 
-    console.log('Successfully closed expired trades');
+    console.log('Successfully processed expired trades with WIN/LOSS/REFUND logic');
 
     return new Response(
-      JSON.stringify({ success: true, message: 'Expired trades closed successfully' }),
+      JSON.stringify({ 
+        success: true, 
+        message: 'Expired trades processed with proper outcome determination' 
+      }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200 
