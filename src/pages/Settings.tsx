@@ -50,9 +50,9 @@ const Settings: React.FC = () => {
 
   // Build settings sections based on admin feature toggles
   const accountItems = [
-    { icon: User, label: 'Profile', action: () => navigate('/dashboard'), enabled: true },
+    { icon: User, label: 'Profile', action: () => navigate('/profile'), enabled: true },
     featureToggles?.notifications_enabled !== false && { icon: Bell, label: 'Notifications', toggle: true, value: notifications, onChange: handleNotificationToggle, enabled: true },
-    featureToggles?.security_enabled !== false && { icon: Shield, label: 'Security', action: () => toast.info('Security settings coming soon'), enabled: true },
+    featureToggles?.security_enabled !== false && { icon: Shield, label: 'Security', action: () => navigate('/security'), enabled: true },
     { icon: MessageCircle, label: 'Support Tickets', action: () => navigate('/support'), enabled: true },
   ].filter(Boolean);
 
