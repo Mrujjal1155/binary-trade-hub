@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp, BarChart3, Target, Percent, DollarSign, Wallet } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, ChevronDown, ChevronUp, BarChart3, Target, Percent, DollarSign, Wallet, Calendar } from 'lucide-react';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import TradeDetailsDialog from './TradeDetailsDialog';
+import { startOfDay, startOfWeek, startOfMonth, isAfter } from 'date-fns';
 
 type StatusFilter = 'all' | 'won' | 'lost' | 'refund';
 type ModeFilter = 'all' | 'demo' | 'real';
+type DateFilter = 'all' | 'today' | 'week' | 'month';
 
 const TradeHistory: React.FC = () => {
   const { trades, getOpenTrades, getClosedTrades, isDemo } = useTrading();
@@ -15,17 +17,44 @@ const TradeHistory: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [showStats, setShowStats] = useState(false);
   const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
+  const [dateFilter, setDateFilter] = useState<DateFilter>('all');
 
   const openTrades = getOpenTrades();
   const allClosedTrades = getClosedTrades();
   
   // Filter closed trades based on mode (demo/real)
-  const closedTrades = useMemo(() => {
+  const modeFilteredTrades = useMemo(() => {
     if (modeFilter === 'all') return allClosedTrades;
     return allClosedTrades.filter(trade => 
       modeFilter === 'demo' ? trade.is_demo : !trade.is_demo
     );
   }, [allClosedTrades, modeFilter]);
+  
+  // Filter closed trades based on date range
+  const closedTrades = useMemo(() => {
+    if (dateFilter === 'all') return modeFilteredTrades;
+    
+    const now = new Date();
+    let startDate: Date;
+    
+    switch (dateFilter) {
+      case 'today':
+        startDate = startOfDay(now);
+        break;
+      case 'week':
+        startDate = startOfWeek(now, { weekStartsOn: 1 }); // Monday start
+        break;
+      case 'month':
+        startDate = startOfMonth(now);
+        break;
+      default:
+        return modeFilteredTrades;
+    }
+    
+    return modeFilteredTrades.filter(trade => 
+      isAfter(new Date(trade.created_at), startDate)
+    );
+  }, [modeFilteredTrades, dateFilter]);
   
   // Filter closed trades based on status filter
   const filteredClosedTrades = useMemo(() => {
@@ -35,11 +64,25 @@ const TradeHistory: React.FC = () => {
   
   const displayTrades = activeTab === 'open' ? openTrades : filteredClosedTrades;
   
-  // Count for demo/real trades
+  // Count for demo/real trades (use modeFilteredTrades for accurate count with date filter)
   const modeCounts = useMemo(() => ({
     demo: allClosedTrades.filter(t => t.is_demo).length,
     real: allClosedTrades.filter(t => !t.is_demo).length,
   }), [allClosedTrades]);
+  
+  // Count for date ranges (respects mode filter)
+  const dateCounts = useMemo(() => {
+    const now = new Date();
+    const todayStart = startOfDay(now);
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
+    const monthStart = startOfMonth(now);
+    
+    return {
+      today: modeFilteredTrades.filter(t => isAfter(new Date(t.created_at), todayStart)).length,
+      week: modeFilteredTrades.filter(t => isAfter(new Date(t.created_at), weekStart)).length,
+      month: modeFilteredTrades.filter(t => isAfter(new Date(t.created_at), monthStart)).length,
+    };
+  }, [modeFilteredTrades]);
   
   // Count for each status
   const statusCounts = useMemo(() => ({
@@ -268,49 +311,99 @@ const TradeHistory: React.FC = () => {
           </div>
         )}
         {activeTab === 'closed' && allClosedTrades.length > 0 && (
-          <div className="px-4 pb-3 flex flex-wrap gap-1.5">
-            <button
-              onClick={() => setStatusFilter('all')}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
-                statusFilter === 'all' 
-                  ? 'bg-primary text-primary-foreground' 
-                  : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              All ({closedTrades.length})
-            </button>
-            <button
-              onClick={() => setStatusFilter('won')}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
-                statusFilter === 'won' 
-                  ? 'bg-success text-white' 
-                  : 'bg-success/10 text-success hover:bg-success/20'
-              }`}
-            >
-              Won ({statusCounts.won})
-            </button>
-            <button
-              onClick={() => setStatusFilter('lost')}
-              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
-                statusFilter === 'lost' 
-                  ? 'bg-destructive text-white' 
-                  : 'bg-destructive/10 text-destructive hover:bg-destructive/20'
-              }`}
-            >
-              Lost ({statusCounts.lost})
-            </button>
-            {statusCounts.refund > 0 && (
+          <div className="px-4 pb-3 space-y-2">
+            {/* Date Range Filter */}
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-muted-foreground" />
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  onClick={() => setDateFilter('all')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    dateFilter === 'all' 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  All Time
+                </button>
+                <button
+                  onClick={() => setDateFilter('today')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    dateFilter === 'today' 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Today ({dateCounts.today})
+                </button>
+                <button
+                  onClick={() => setDateFilter('week')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    dateFilter === 'week' 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  This Week ({dateCounts.week})
+                </button>
+                <button
+                  onClick={() => setDateFilter('month')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    dateFilter === 'month' 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  This Month ({dateCounts.month})
+                </button>
+              </div>
+            </div>
+            
+            {/* Status Filter */}
+            <div className="flex flex-wrap gap-1.5">
               <button
-                onClick={() => setStatusFilter('refund')}
+                onClick={() => setStatusFilter('all')}
                 className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
-                  statusFilter === 'refund' 
-                    ? 'bg-warning text-white' 
-                    : 'bg-warning/10 text-warning hover:bg-warning/20'
+                  statusFilter === 'all' 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Refund ({statusCounts.refund})
+                All ({closedTrades.length})
               </button>
-            )}
+              <button
+                onClick={() => setStatusFilter('won')}
+                className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  statusFilter === 'won' 
+                    ? 'bg-success text-white' 
+                    : 'bg-success/10 text-success hover:bg-success/20'
+                }`}
+              >
+                Won ({statusCounts.won})
+              </button>
+              <button
+                onClick={() => setStatusFilter('lost')}
+                className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  statusFilter === 'lost' 
+                    ? 'bg-destructive text-white' 
+                    : 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+                }`}
+              >
+                Lost ({statusCounts.lost})
+              </button>
+              {statusCounts.refund > 0 && (
+                <button
+                  onClick={() => setStatusFilter('refund')}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                    statusFilter === 'refund' 
+                      ? 'bg-warning text-white' 
+                      : 'bg-warning/10 text-warning hover:bg-warning/20'
+                  }`}
+                >
+                  Refund ({statusCounts.refund})
+                </button>
+              )}
+            </div>
           </div>
         )}
 
