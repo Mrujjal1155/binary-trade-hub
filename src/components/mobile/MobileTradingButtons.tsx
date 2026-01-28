@@ -4,6 +4,7 @@ import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useTradeSounds } from '@/hooks/useTradeSounds';
 
 interface MobileTradingButtonsProps {
   amount: string;
@@ -13,6 +14,7 @@ const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) =
   const { selectedMarket, isDemo, selectedExpiry, placeTrade } = useTrading();
   const { wallet } = useAuth();
   const navigate = useNavigate();
+  const { playTradeOpenSound } = useTradeSounds();
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const profitAmount = selectedMarket ? (parseFloat(amount) * selectedMarket.profit_percentage / 100) : 0;
@@ -47,6 +49,7 @@ const MobileTradingButtons: React.FC<MobileTradingButtonsProps> = ({ amount }) =
 
     try {
       await placeTrade(tradeAmount, direction);
+      playTradeOpenSound();
       toast.success(`${direction.toUpperCase()} trade placed for $${tradeAmount}`);
     } catch (error: any) {
       toast.error(error.message || 'Failed to place trade');
