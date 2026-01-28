@@ -763,37 +763,87 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               );
             })}
 
-            {/* Current Price Line */}
-            <line
-              x1="0"
-              y1={priceToY(displayPrice)}
-              x2={chartWidth}
-              y2={priceToY(displayPrice)}
-              stroke="hsl(var(--primary))"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-            />
-            
-            {/* Current Price Label */}
-            <rect
-              x={chartWidth - 80}
-              y={priceToY(displayPrice) - 10}
-              width="80"
-              height="20"
-              fill="hsl(var(--primary))"
-              rx="4"
-            />
-            <text
-              x={chartWidth - 40}
-              y={priceToY(displayPrice) + 4}
-              textAnchor="middle"
-              fontSize="11"
-              fill="hsl(var(--primary-foreground))"
-              fontFamily="monospace"
-              fontWeight="bold"
-            >
-              {displayPrice >= 1000 ? displayPrice.toFixed(2) : displayPrice.toFixed(4)}
-            </text>
+            {/* Entry Position Line - Auto shows current entry level */}
+            <g>
+              {/* Entry Line - Full width dashed line */}
+              <line
+                x1="0"
+                y1={priceToY(displayPrice)}
+                x2={chartWidth}
+                y2={priceToY(displayPrice)}
+                stroke="hsl(var(--primary))"
+                strokeWidth="1.5"
+                strokeDasharray="6 3"
+              />
+              
+              {/* Entry Marker Left Side */}
+              <g>
+                {/* Entry Badge Background */}
+                <rect
+                  x="5"
+                  y={priceToY(displayPrice) - 12}
+                  width="55"
+                  height="24"
+                  fill="hsl(var(--primary))"
+                  rx="4"
+                />
+                
+                {/* Pulsing dot indicator */}
+                <circle
+                  cx="18"
+                  cy={priceToY(displayPrice)}
+                  r="4"
+                  fill="white"
+                >
+                  <animate
+                    attributeName="opacity"
+                    values="1;0.4;1"
+                    dur="1.5s"
+                    repeatCount="indefinite"
+                  />
+                </circle>
+                
+                {/* ENTRY text */}
+                <text
+                  x="42"
+                  y={priceToY(displayPrice) + 4}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fill="hsl(var(--primary-foreground))"
+                  fontWeight="bold"
+                >
+                  ENTRY
+                </text>
+              </g>
+              
+              {/* Current Price Label Right Side */}
+              <rect
+                x={chartWidth - 80}
+                y={priceToY(displayPrice) - 12}
+                width="80"
+                height="24"
+                fill="hsl(var(--primary))"
+                rx="4"
+              />
+              
+              {/* Price Arrow Indicator */}
+              <polygon
+                points={`${chartWidth - 85},${priceToY(displayPrice)} ${chartWidth - 80},${priceToY(displayPrice) - 5} ${chartWidth - 80},${priceToY(displayPrice) + 5}`}
+                fill="hsl(var(--primary))"
+              />
+              
+              <text
+                x={chartWidth - 40}
+                y={priceToY(displayPrice) + 4}
+                textAnchor="middle"
+                fontSize="12"
+                fill="hsl(var(--primary-foreground))"
+                fontFamily="monospace"
+                fontWeight="bold"
+              >
+                {displayPrice >= 1000 ? displayPrice.toFixed(2) : displayPrice.toFixed(4)}
+              </text>
+            </g>
           </svg>
         </div>
       </div>
