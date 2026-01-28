@@ -145,9 +145,63 @@ export const useTradeSounds = () => {
     }
   }, [getAudioContext, soundEnabled]);
 
+  const playRefundSound = useCallback(() => {
+    if (!soundEnabled) return;
+    
+    try {
+      const audioContext = getAudioContext();
+      
+      // Neutral two-tone chime (same note twice with slight delay)
+      const notes = [440, 440]; // A4 twice - neutral, informational tone
+      
+      notes.forEach((freq, index) => {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.type = 'triangle'; // Softer, more neutral sound
+        oscillator.frequency.setValueAtTime(freq, audioContext.currentTime + index * 0.2);
+        
+        // Gentle envelope
+        gainNode.gain.setValueAtTime(0, audioContext.currentTime + index * 0.2);
+        gainNode.gain.linearRampToValueAtTime(0.2, audioContext.currentTime + index * 0.2 + 0.05);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + index * 0.2 + 0.3);
+        
+        oscillator.start(audioContext.currentTime + index * 0.2);
+        oscillator.stop(audioContext.currentTime + index * 0.2 + 0.35);
+      });
+      
+      // Add a subtle "return" swoosh effect
+      setTimeout(() => {
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioContext.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.15);
+        osc.frequency.exponentialRampToValueAtTime(500, audioContext.currentTime + 0.3);
+        
+        gain.gain.setValueAtTime(0.1, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        osc.start(audioContext.currentTime);
+        osc.stop(audioContext.currentTime + 0.3);
+      }, 400);
+      
+    } catch (error) {
+      console.error('Error playing refund sound:', error);
+    }
+  }, [getAudioContext, soundEnabled]);
+
   return {
     playWinSound,
     playLossSound,
     playTradeOpenSound,
+    playRefundSound,
   };
 };
