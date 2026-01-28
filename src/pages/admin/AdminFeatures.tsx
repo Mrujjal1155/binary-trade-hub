@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Save, Loader2, ToggleLeft, ToggleRight, Gift, Zap } from 'lucide-react';
+import { Save, Loader2, ToggleLeft, ToggleRight, Gift, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +31,9 @@ interface FeatureToggles {
   help_center_enabled: boolean;
   terms_enabled: boolean;
   privacy_enabled: boolean;
+  // Refund settings
+  refund_enabled: boolean;
+  refund_percentage: number;
 }
 
 const defaultToggles: FeatureToggles = {
@@ -53,6 +56,9 @@ const defaultToggles: FeatureToggles = {
   help_center_enabled: true,
   terms_enabled: true,
   privacy_enabled: true,
+  // Refund settings
+  refund_enabled: true,
+  refund_percentage: 100,
 };
 
 const AdminFeatures: React.FC = () => {
@@ -307,6 +313,64 @@ const AdminFeatures: React.FC = () => {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Refund Settings */}
+          <div className="glass-card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
+                <RefreshCw className="w-5 h-5 text-warning" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">Refund System (Tie)</h2>
+                <p className="text-sm text-muted-foreground">Configure trade refund when entry = exit price</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50">
+                <div>
+                  <p className="font-medium text-foreground">Enable Refund System</p>
+                  <p className="text-sm text-muted-foreground">Refund trades when entry price equals exit price</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`text-sm font-medium ${toggles.refund_enabled ? 'text-success' : 'text-muted-foreground'}`}>
+                    {toggles.refund_enabled ? 'Enabled' : 'Disabled'}
+                  </span>
+                  <Switch
+                    checked={toggles.refund_enabled}
+                    onCheckedChange={(checked) => setToggles({ ...toggles, refund_enabled: checked })}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Refund Percentage (%)</Label>
+                <Input
+                  type="number"
+                  value={toggles.refund_percentage}
+                  onChange={(e) => setToggles({ ...toggles, refund_percentage: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) })}
+                  className="bg-secondary/50 border-border/50"
+                  min="0"
+                  max="100"
+                  disabled={!toggles.refund_enabled}
+                />
+                <p className="text-xs text-muted-foreground">
+                  When a trade ties (entry = exit price), return {toggles.refund_percentage}% of the trade amount
+                </p>
+              </div>
+
+              {/* Info Box */}
+              <div className="p-4 rounded-xl bg-warning/10 border border-warning/30">
+                <p className="text-sm text-warning font-medium mb-2">How Refund Works:</p>
+                <ul className="text-xs text-muted-foreground space-y-1">
+                  <li>• If entry price = exit price → Trade is marked as "REFUND"</li>
+                  <li>• User receives {toggles.refund_percentage}% of their trade amount back</li>
+                  <li>• No profit, no loss for the user on refunded trades</li>
+                  <li>• Refunded trades appear with a yellow "REFUND" badge</li>
+                </ul>
+              </div>
             </div>
           </div>
 
