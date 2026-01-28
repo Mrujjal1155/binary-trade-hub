@@ -394,9 +394,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             {openTrades.length > 0 && openTrades.map((trade) => {
               // Calculate Y position, clamping to chart bounds
               const rawEntryY = priceToY(trade.entry_price);
-              const entryY = Math.max(20, Math.min(chartHeight - 20, rawEntryY));
+              const entryY = Math.max(40, Math.min(chartHeight - 40, rawEntryY));
               const isCall = trade.direction === 'call';
               const tradeColor = isCall ? '#22c55e' : '#ef4444'; // Direct colors for SVG
+              const bgColor = isCall ? 'rgba(34, 197, 94, 0.9)' : 'rgba(239, 68, 68, 0.9)';
               
               // Calculate remaining time
               const createdAt = new Date(trade.created_at).getTime();
@@ -407,10 +408,16 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const seconds = remainingSeconds % 60;
               const timeDisplay = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
               
-              // Position the entry marker at the right side of visible candles
-              const markerX = chartWidth - 150;
+              // Calculate current P/L based on price movement
+              const priceDiff = displayPrice - trade.entry_price;
+              const isWinning = isCall ? priceDiff > 0 : priceDiff < 0;
+              const potentialProfit = isWinning ? trade.amount * 0.9 : -trade.amount; // 90% payout
+              const plDisplay = potentialProfit >= 0 ? `+${potentialProfit.toFixed(2)}` : potentialProfit.toFixed(2);
+              const plColor = isWinning ? '#22c55e' : '#ef4444';
               
-              console.log('Rendering trade marker:', trade.id, 'entryY:', entryY, 'price:', trade.entry_price);
+              // Position the entry marker
+              const markerX = chartWidth - 180;
+              const resultBoxX = markerX - 120;
               
               return (
                 <g key={trade.id}>
@@ -421,7 +428,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     x2={chartWidth}
                     y2={entryY}
                     stroke={tradeColor}
-                    strokeWidth="1"
+                    strokeWidth="2"
                     strokeDasharray="6 4"
                     opacity="0.7"
                   />
@@ -548,6 +555,51 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   >
                     {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
                   </text>
+                  
+                  {/* RESULT (P/L) Box */}
+                  <g>
+                    {/* Result Box Background */}
+                    <rect
+                      x={resultBoxX}
+                      y={entryY - 25}
+                      width="110"
+                      height="50"
+                      fill={bgColor}
+                      rx="6"
+                    />
+                    
+                    {/* Pointer/Arrow to marker */}
+                    <polygon
+                      points={`${resultBoxX + 110},${entryY} ${resultBoxX + 100},${entryY - 8} ${resultBoxX + 100},${entryY + 8}`}
+                      fill={bgColor}
+                    />
+                    
+                    {/* RESULT (P/L) Label */}
+                    <text
+                      x={resultBoxX + 55}
+                      y={entryY - 8}
+                      textAnchor="middle"
+                      fontSize="10"
+                      fill="rgba(255,255,255,0.8)"
+                      fontFamily="sans-serif"
+                      fontWeight="500"
+                    >
+                      RESULT (P/L)
+                    </text>
+                    
+                    {/* P/L Amount */}
+                    <text
+                      x={resultBoxX + 55}
+                      y={entryY + 12}
+                      textAnchor="middle"
+                      fontSize="16"
+                      fill="white"
+                      fontFamily="monospace"
+                      fontWeight="bold"
+                    >
+                      {plDisplay} $
+                    </text>
+                  </g>
                 </g>
               );
             })}
