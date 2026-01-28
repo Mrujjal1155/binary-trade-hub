@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, ArrowUp, ArrowDown } from 'lucide-react';
 import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceInterval, Candle } from '@/hooks/useBinanceKlines';
 import { isForexSymbol } from '@/hooks/useForexRates';
 import { useTrading, Trade } from '@/contexts/TradingContext';
+import { useTradeSounds } from '@/hooks/useTradeSounds';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -17,6 +18,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   
   // Get open trades for this market
   const { trades, selectedMarket } = useTrading();
+  
+  // Sound effects
+  const { playWinSound, playLossSound } = useTradeSounds();
+  
+  // Track which trades we've already played sound for
+  const playedSoundsRef = useRef<Set<string>>(new Set());
   
   // Simulated candles for non-supported timeframes/symbols
   const [simulatedCandles, setSimulatedCandles] = useState<Candle[]>([]);
@@ -54,6 +61,22 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       
       // Only show result for trades closed within last 5 seconds
       if (timeSinceClosed < 5000 && !recentResults.find(r => r.id === trade.id)) {
+        // Play sound effect (only once per trade)
+        if (!playedSoundsRef.current.has(trade.id)) {
+          playedSoundsRef.current.add(trade.id);
+          
+          if (trade.status === 'won') {
+            playWinSound();
+          } else {
+            playLossSound();
+          }
+          
+          // Clean up old entries after 10 seconds
+          setTimeout(() => {
+            playedSoundsRef.current.delete(trade.id);
+          }, 10000);
+        }
+        
         setRecentResults(prev => [
           ...prev,
           {
@@ -70,7 +93,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
         }, 4000);
       }
     });
-  }, [trades, symbol]);
+  }, [trades, symbol, playWinSound, playLossSound]);
 
   const timeframes = [
     { label: '5s', value: 5 },
