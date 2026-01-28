@@ -66,9 +66,9 @@ const Profile: React.FC = () => {
 
       if (error) throw error;
 
-      toast.success('প্রোফাইল সফলভাবে আপডেট হয়েছে');
+      toast.success('Profile updated successfully');
     } catch (error: any) {
-      toast.error(error.message || 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে');
+      toast.error(error.message || 'Failed to update profile');
     } finally {
       setIsSaving(false);
     }
@@ -137,7 +137,7 @@ const Profile: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-semibold text-foreground">KYC Status</h3>
-                <p className="text-sm text-muted-foreground">ট্যাপ করে KYC সাবমিট করুন</p>
+                <p className="text-sm text-muted-foreground">Tap to submit KYC</p>
               </div>
             </div>
             {getKycBadge()}
@@ -146,19 +146,19 @@ const Profile: React.FC = () => {
 
         {/* Profile Form */}
         <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
-          <h3 className="font-semibold text-foreground mb-4">ব্যক্তিগত তথ্য</h3>
+          <h3 className="font-semibold text-foreground mb-4">Personal Information</h3>
           
           {/* Full Name */}
           <div className="space-y-2">
             <Label htmlFor="fullName" className="flex items-center gap-2">
               <User className="w-4 h-4 text-muted-foreground" />
-              পূর্ণ নাম
+              Full Name
             </Label>
             <Input
               id="fullName"
               value={formData.full_name}
               onChange={(e) => handleInputChange('full_name', e.target.value)}
-              placeholder="আপনার পূর্ণ নাম লিখুন"
+              placeholder="Enter your full name"
             />
           </div>
 
@@ -166,7 +166,7 @@ const Profile: React.FC = () => {
           <div className="space-y-2">
             <Label htmlFor="email" className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-muted-foreground" />
-              ইমেইল
+              Email
             </Label>
             <Input
               id="email"
@@ -174,21 +174,21 @@ const Profile: React.FC = () => {
               disabled
               className="bg-muted/50"
             />
-            <p className="text-xs text-muted-foreground">ইমেইল পরিবর্তন করা যাবে না</p>
+            <p className="text-xs text-muted-foreground">Email cannot be changed</p>
           </div>
 
           {/* Phone Number */}
           <div className="space-y-2">
             <Label htmlFor="phone" className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-muted-foreground" />
-              মোবাইল নম্বর
+              Phone Number
             </Label>
             <Input
               id="phone"
               type="tel"
               value={formData.phone_number}
               onChange={(e) => handleInputChange('phone_number', e.target.value)}
-              placeholder="আপনার মোবাইল নম্বর লিখুন"
+              placeholder="Enter your phone number"
             />
           </div>
 
@@ -196,13 +196,13 @@ const Profile: React.FC = () => {
           <div className="space-y-2">
             <Label htmlFor="address" className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-muted-foreground" />
-              ঠিকানা
+              Address
             </Label>
             <Textarea
               id="address"
               value={formData.address}
               onChange={(e) => handleInputChange('address', e.target.value)}
-              placeholder="আপনার সম্পূর্ণ ঠিকানা লিখুন"
+              placeholder="Enter your full address"
               rows={3}
             />
           </div>
@@ -218,22 +218,22 @@ const Profile: React.FC = () => {
             ) : (
               <Save className="w-4 h-4 mr-2" />
             )}
-            সেভ করুন
+            Save Changes
           </Button>
         </div>
 
         {/* Account Info */}
         <div className="rounded-xl bg-muted/50 border border-border/50 p-4">
-          <h4 className="font-medium text-foreground mb-3">একাউন্ট তথ্য</h4>
+          <h4 className="font-medium text-foreground mb-3">Account Information</h4>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">User ID</span>
               <span className="text-foreground font-mono text-xs">{user?.id?.slice(0, 8)}...</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">সদস্য হয়েছেন</span>
+              <span className="text-muted-foreground">Member Since</span>
               <span className="text-foreground">
-                {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('bn-BD') : '-'}
+                {profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : '-'}
               </span>
             </div>
           </div>

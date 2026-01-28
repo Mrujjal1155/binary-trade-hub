@@ -101,17 +101,17 @@ const KYCSubmission: React.FC = () => {
     e.preventDefault();
     
     if (!frontImage) {
-      toast.error('ডকুমেন্টের সামনের ছবি আপলোড করুন');
+      toast.error('Please upload the front side of your document');
       return;
     }
 
     if (!documentNumber.trim()) {
-      toast.error('ডকুমেন্ট নম্বর লিখুন');
+      toast.error('Please enter your document number');
       return;
     }
 
     if (!fullName.trim()) {
-      toast.error('পূর্ণ নাম লিখুন');
+      toast.error('Please enter your full name');
       return;
     }
 
@@ -139,11 +139,11 @@ const KYCSubmission: React.FC = () => {
 
       if (error) throw error;
 
-      toast.success('KYC সাবমিশন সফল হয়েছে! রিভিউ হলে জানানো হবে।');
+      toast.success('KYC submitted successfully! You will be notified after review.');
       queryClient.invalidateQueries({ queryKey: ['kyc-submission'] });
     } catch (error: any) {
       console.error('KYC submission error:', error);
-      toast.error(error.message || 'সাবমিশন করতে সমস্যা হয়েছে');
+      toast.error(error.message || 'Failed to submit KYC');
     } finally {
       setIsSubmitting(false);
     }
@@ -179,22 +179,22 @@ const KYCSubmission: React.FC = () => {
         {existingSubmission && (
           <div className="rounded-xl bg-card border border-border/50 p-4">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-foreground">আপনার KYC Status</h3>
+              <h3 className="font-semibold text-foreground">Your KYC Status</h3>
               {getStatusBadge(existingSubmission.status)}
             </div>
             
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">ডকুমেন্ট টাইপ</span>
-                <span className="text-foreground capitalize">{existingSubmission.document_type === 'nid' ? 'NID' : existingSubmission.document_type === 'passport' ? 'Passport' : 'Driving License'}</span>
+                <span className="text-muted-foreground">Document Type</span>
+                <span className="text-foreground capitalize">{existingSubmission.document_type === 'nid' ? 'National ID' : existingSubmission.document_type === 'passport' ? 'Passport' : 'Driving License'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">সাবমিশন তারিখ</span>
-                <span className="text-foreground">{new Date(existingSubmission.created_at).toLocaleDateString('bn-BD')}</span>
+                <span className="text-muted-foreground">Submitted On</span>
+                <span className="text-foreground">{new Date(existingSubmission.created_at).toLocaleDateString()}</span>
               </div>
               {existingSubmission.admin_note && (
                 <div className="mt-3 p-3 rounded-lg bg-muted/50">
-                  <p className="text-xs text-muted-foreground mb-1">Admin মন্তব্য:</p>
+                  <p className="text-xs text-muted-foreground mb-1">Admin Note:</p>
                   <p className="text-sm text-foreground">{existingSubmission.admin_note}</p>
                 </div>
               )}
@@ -207,29 +207,29 @@ const KYCSubmission: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Document Type */}
             <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
-              <h3 className="font-semibold text-foreground">ডকুমেন্ট তথ্য</h3>
+              <h3 className="font-semibold text-foreground">Document Information</h3>
               
               <div className="space-y-2">
-                <Label>ডকুমেন্ট টাইপ</Label>
+                <Label>Document Type</Label>
                 <Select value={documentType} onValueChange={setDocumentType}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="nid">জাতীয় পরিচয়পত্র (NID)</SelectItem>
-                    <SelectItem value="passport">পাসপোর্ট</SelectItem>
-                    <SelectItem value="driving_license">ড্রাইভিং লাইসেন্স</SelectItem>
+                    <SelectItem value="nid">National ID (NID)</SelectItem>
+                    <SelectItem value="passport">Passport</SelectItem>
+                    <SelectItem value="driving_license">Driving License</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="docNumber">ডকুমেন্ট নম্বর *</Label>
+                <Label htmlFor="docNumber">Document Number *</Label>
                 <Input
                   id="docNumber"
                   value={documentNumber}
                   onChange={(e) => setDocumentNumber(e.target.value)}
-                  placeholder="আপনার ডকুমেন্ট নম্বর লিখুন"
+                  placeholder="Enter your document number"
                   required
                 />
               </div>
@@ -237,21 +237,21 @@ const KYCSubmission: React.FC = () => {
 
             {/* Personal Info */}
             <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
-              <h3 className="font-semibold text-foreground">ব্যক্তিগত তথ্য</h3>
+              <h3 className="font-semibold text-foreground">Personal Information</h3>
               
               <div className="space-y-2">
-                <Label htmlFor="fullName">পূর্ণ নাম (ডকুমেন্ট অনুযায়ী) *</Label>
+                <Label htmlFor="fullName">Full Name (as per document) *</Label>
                 <Input
                   id="fullName"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="আপনার পূর্ণ নাম"
+                  placeholder="Enter your full name"
                   required
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="dob">জন্ম তারিখ</Label>
+                <Label htmlFor="dob">Date of Birth</Label>
                 <Input
                   id="dob"
                   type="date"
@@ -261,12 +261,12 @@ const KYCSubmission: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="address">ঠিকানা</Label>
+                <Label htmlFor="address">Address</Label>
                 <Textarea
                   id="address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="আপনার সম্পূর্ণ ঠিকানা"
+                  placeholder="Enter your full address"
                   rows={2}
                 />
               </div>
@@ -274,11 +274,11 @@ const KYCSubmission: React.FC = () => {
 
             {/* Document Images */}
             <div className="rounded-xl bg-card border border-border/50 p-4 space-y-4">
-              <h3 className="font-semibold text-foreground">ডকুমেন্টের ছবি</h3>
+              <h3 className="font-semibold text-foreground">Document Images</h3>
               
               {/* Front Image */}
               <div className="space-y-2">
-                <Label>সামনের দিক *</Label>
+                <Label>Front Side *</Label>
                 <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
                   {frontImage ? (
                     <div className="space-y-2">
@@ -294,13 +294,13 @@ const KYCSubmission: React.FC = () => {
                         size="sm"
                         onClick={() => setFrontImage(null)}
                       >
-                        পরিবর্তন করুন
+                        Change
                       </Button>
                     </div>
                   ) : (
                     <label className="cursor-pointer block">
                       <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">ক্লিক করে আপলোড করুন</p>
+                      <p className="text-sm text-muted-foreground">Click to upload</p>
                       <input
                         type="file"
                         accept="image/*"
@@ -314,7 +314,7 @@ const KYCSubmission: React.FC = () => {
 
               {/* Back Image */}
               <div className="space-y-2">
-                <Label>পিছনের দিক (ঐচ্ছিক)</Label>
+                <Label>Back Side (Optional)</Label>
                 <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
                   {backImage ? (
                     <div className="space-y-2">
@@ -330,13 +330,13 @@ const KYCSubmission: React.FC = () => {
                         size="sm"
                         onClick={() => setBackImage(null)}
                       >
-                        পরিবর্তন করুন
+                        Change
                       </Button>
                     </div>
                   ) : (
                     <label className="cursor-pointer block">
                       <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">ক্লিক করে আপলোড করুন</p>
+                      <p className="text-sm text-muted-foreground">Click to upload</p>
                       <input
                         type="file"
                         accept="image/*"
@@ -350,7 +350,7 @@ const KYCSubmission: React.FC = () => {
 
               {/* Selfie */}
               <div className="space-y-2">
-                <Label>সেলফি ডকুমেন্টসহ (ঐচ্ছিক)</Label>
+                <Label>Selfie with Document (Optional)</Label>
                 <div className="border-2 border-dashed border-border rounded-lg p-4 text-center">
                   {selfieImage ? (
                     <div className="space-y-2">
@@ -366,13 +366,13 @@ const KYCSubmission: React.FC = () => {
                         size="sm"
                         onClick={() => setSelfieImage(null)}
                       >
-                        পরিবর্তন করুন
+                        Change
                       </Button>
                     </div>
                   ) : (
                     <label className="cursor-pointer block">
                       <Camera className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground">ডকুমেন্ট হাতে ধরে সেলফি</p>
+                      <p className="text-sm text-muted-foreground">Take a selfie holding your document</p>
                       <input
                         type="file"
                         accept="image/*"
@@ -395,15 +395,15 @@ const KYCSubmission: React.FC = () => {
               ) : (
                 <FileText className="w-4 h-4 mr-2" />
               )}
-              KYC সাবমিট করুন
+              Submit KYC
             </Button>
           </form>
         ) : (
           <div className="rounded-xl bg-muted/50 border border-border/50 p-6 text-center">
             <CheckCircle className="w-12 h-12 mx-auto text-chart-up mb-3" />
-            <h3 className="font-semibold text-foreground mb-2">KYC প্রক্রিয়াধীন</h3>
+            <h3 className="font-semibold text-foreground mb-2">KYC Under Review</h3>
             <p className="text-sm text-muted-foreground">
-              আপনার KYC সাবমিশন রিভিউ করা হচ্ছে। অনুগ্রহ করে অপেক্ষা করুন।
+              Your KYC submission is being reviewed. Please wait for approval.
             </p>
           </div>
         )}
