@@ -1,28 +1,21 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2 } from 'lucide-react';
-import { useChartIndicators } from '@/hooks/useChartIndicators';
-
-interface Candle {
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-}
+import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff } from 'lucide-react';
+import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceInterval, Candle } from '@/hooks/useBinanceKlines';
 
 interface CandlestickChartProps {
   currentPrice: number;
+  symbol?: string; // e.g., 'BTC/USDT'
 }
 
-const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => {
-  const [candles, setCandles] = useState<Candle[]>([]);
-  const [currentCandle, setCurrentCandle] = useState<Candle | null>(null);
+const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbol = 'BTC/USDT' }) => {
   const [selectedTimeframe, setSelectedTimeframe] = useState(60); // seconds
   const [isFullscreen, setIsFullscreen] = useState(false);
-  
-  // Simple zoom: controls how many candles to show (fewer = zoomed in)
   const [visibleCandleCount, setVisibleCandleCount] = useState(30);
   
+  // Simulated candles for non-supported timeframes/symbols
+  const [simulatedCandles, setSimulatedCandles] = useState<Candle[]>([]);
+  const [simulatedCurrentCandle, setSimulatedCurrentCandle] = useState<Candle | null>(null);
+
   const timeframes = [
     { label: '5s', value: 5 },
     { label: '15s', value: 15 },
@@ -32,8 +25,25 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
     { label: '15m', value: 900 },
   ];
 
-  // Initialize candles
-  const initializeCandles = useCallback(() => {
+  // Check if we can use real Binance data
+  const canUseRealData = supportsRealKlines(symbol) && supportsRealTimeframe(selectedTimeframe);
+  const binanceInterval = toBinanceInterval(selectedTimeframe);
+
+  // Fetch real data from Binance
+  const {
+    candles: realCandles,
+    currentCandle: realCurrentCandle,
+    isLoading,
+    isRealData,
+    isConnected,
+  } = useBinanceKlines({
+    symbol,
+    interval: binanceInterval,
+    enabled: canUseRealData,
+  });
+
+  // Initialize simulated candles for non-supported timeframes
+  const initializeSimulatedCandles = useCallback(() => {
     if (currentPrice <= 0) return;
     
     const initialCandles: Candle[] = [];
@@ -58,8 +68,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
       price = close;
     }
     
-    setCandles(initialCandles);
-    setCurrentCandle({
+    setSimulatedCandles(initialCandles);
+    setSimulatedCurrentCandle({
       time: Date.now(),
       open: price,
       high: price,
@@ -68,17 +78,18 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
     });
   }, [currentPrice, selectedTimeframe]);
 
+  // Initialize simulated candles when needed
   useEffect(() => {
-    if (currentPrice > 0) {
-      initializeCandles();
+    if (!canUseRealData && currentPrice > 0) {
+      initializeSimulatedCandles();
     }
-  }, [selectedTimeframe]);
+  }, [selectedTimeframe, canUseRealData, symbol]);
 
-  // Update current candle with live price
+  // Update simulated current candle with live price
   useEffect(() => {
-    if (!currentCandle) return;
+    if (canUseRealData || !simulatedCurrentCandle) return;
 
-    setCurrentCandle(prev => {
+    setSimulatedCurrentCandle(prev => {
       if (!prev) return prev;
       return {
         ...prev,
@@ -87,14 +98,16 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
         low: Math.min(prev.low, currentPrice),
       };
     });
-  }, [currentPrice]);
+  }, [currentPrice, canUseRealData]);
 
-  // Add new candle based on timeframe
+  // Add new simulated candle based on timeframe
   useEffect(() => {
+    if (canUseRealData) return;
+
     const interval = setInterval(() => {
-      if (currentCandle) {
-        setCandles(prev => [...prev.slice(-59), currentCandle]);
-        setCurrentCandle({
+      if (simulatedCurrentCandle) {
+        setSimulatedCandles(prev => [...prev.slice(-59), simulatedCurrentCandle]);
+        setSimulatedCurrentCandle({
           time: Date.now(),
           open: currentPrice,
           high: currentPrice,
@@ -105,7 +118,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
     }, selectedTimeframe * 1000);
 
     return () => clearInterval(interval);
-  }, [currentCandle, currentPrice, selectedTimeframe]);
+  }, [simulatedCurrentCandle, currentPrice, selectedTimeframe, canUseRealData]);
+
+  // Determine which candles to use
+  const candles = canUseRealData ? realCandles : simulatedCandles;
+  const currentCandle = canUseRealData ? realCurrentCandle : simulatedCurrentCandle;
 
   // All candles including current
   const allCandles = useMemo(() => 
@@ -129,10 +146,21 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
 
   const handleReset = () => {
     setVisibleCandleCount(30);
-    initializeCandles();
+    if (!canUseRealData) {
+      initializeSimulatedCandles();
+    }
   };
 
-  if (displayCandles.length === 0) return null;
+  if (displayCandles.length === 0) {
+    return (
+      <div className="w-full h-full bg-card rounded-lg flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-2" />
+          <p className="text-muted-foreground text-sm">লোড হচ্ছে...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Calculate chart dimensions
   const prices = displayCandles.flatMap(c => [c.high, c.low]);
@@ -162,6 +190,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
   }
 
   const zoomPercentage = Math.round((30 / visibleCandleCount) * 100);
+  const displayPrice = currentCandle?.close || currentPrice;
 
   return (
     <div className={`w-full h-full bg-card rounded-lg flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'relative'}`}>
@@ -184,13 +213,34 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
           ))}
         </div>
 
+        {/* Data Source Indicator */}
+        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium ${
+          isRealData && canUseRealData
+            ? 'bg-success/20 text-success'
+            : 'bg-warning/20 text-warning'
+        }`}>
+          {isRealData && canUseRealData ? (
+            <>
+              <Wifi className="w-3 h-3" />
+              <span className="hidden sm:inline">Binance Live</span>
+              <span className="sm:hidden">Live</span>
+            </>
+          ) : (
+            <>
+              <WifiOff className="w-3 h-3" />
+              <span className="hidden sm:inline">Simulated</span>
+              <span className="sm:hidden">Sim</span>
+            </>
+          )}
+        </div>
+
         {/* Zoom Controls */}
         <div className="flex items-center gap-1">
           <button
             onClick={handleZoomOut}
             disabled={visibleCandleCount >= 60}
             className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            title="Zoom Out (দূরে দেখুন)"
+            title="Zoom Out"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -203,7 +253,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
             onClick={handleZoomIn}
             disabled={visibleCandleCount <= 10}
             className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            title="Zoom In (কাছে দেখুন)"
+            title="Zoom In"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -237,9 +287,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
           ))}
         </div>
 
-        {/* Zoom info */}
+        {/* Info overlay */}
         <div className="absolute top-2 left-2 px-2 py-1 rounded bg-secondary/70 text-muted-foreground text-[10px] font-medium z-10">
-          {displayCandles.length} ক্যান্ডেল দেখাচ্ছে
+          {displayCandles.length} ক্যান্ডেল • {symbol}
         </div>
 
         {/* Chart SVG */}
@@ -300,9 +350,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
             {/* Current Price Line */}
             <line
               x1="0"
-              y1={priceToY(currentPrice)}
+              y1={priceToY(displayPrice)}
               x2={chartWidth}
-              y2={priceToY(currentPrice)}
+              y2={priceToY(displayPrice)}
               stroke="hsl(var(--primary))"
               strokeWidth="1"
               strokeDasharray="4 4"
@@ -311,7 +361,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
             {/* Current Price Label */}
             <rect
               x={chartWidth - 80}
-              y={priceToY(currentPrice) - 10}
+              y={priceToY(displayPrice) - 10}
               width="80"
               height="20"
               fill="hsl(var(--primary))"
@@ -319,14 +369,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice }) => 
             />
             <text
               x={chartWidth - 40}
-              y={priceToY(currentPrice) + 4}
+              y={priceToY(displayPrice) + 4}
               textAnchor="middle"
               fontSize="11"
               fill="hsl(var(--primary-foreground))"
               fontFamily="monospace"
               fontWeight="bold"
             >
-              {currentPrice >= 1000 ? currentPrice.toFixed(2) : currentPrice.toFixed(4)}
+              {displayPrice >= 1000 ? displayPrice.toFixed(2) : displayPrice.toFixed(4)}
             </text>
           </svg>
         </div>

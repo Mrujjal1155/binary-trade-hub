@@ -55,7 +55,10 @@ const Trading: React.FC = () => {
         {/* Chart Section - Takes 55% of remaining space */}
         <div className="flex-1 min-h-0 max-h-[55vh] relative overflow-hidden">
           {selectedMarket && (
-            <CandlestickChart currentPrice={selectedMarket.current_price} />
+            <CandlestickChart 
+              currentPrice={selectedMarket.current_price} 
+              symbol={selectedMarket.symbol}
+            />
           )}
           
           {/* Floating Asset Selector */}
@@ -129,7 +132,12 @@ const Trading: React.FC = () => {
 
                     {/* Chart */}
                     <div className="h-[400px] xl:h-[450px]">
-                      {selectedMarket && <CandlestickChart currentPrice={selectedMarket.current_price} />}
+                      {selectedMarket && (
+                        <CandlestickChart 
+                          currentPrice={selectedMarket.current_price}
+                          symbol={selectedMarket.symbol}
+                        />
+                      )}
                     </div>
                   </div>
 
