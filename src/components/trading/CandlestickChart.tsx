@@ -672,9 +672,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* Result Box Background */}
                     <rect
                       x={resultBoxX}
-                      y={entryY - 35}
+                      y={entryY - 45}
                       width="110"
-                      height="70"
+                      height="90"
                       fill={bgColor}
                       rx="6"
                     />
@@ -685,10 +685,31 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                       fill={bgColor}
                     />
                     
+                    {/* Direction Badge */}
+                    <rect
+                      x={resultBoxX + 25}
+                      y={entryY - 40}
+                      width="60"
+                      height="18"
+                      fill={isCall ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}
+                      rx="9"
+                    />
+                    <text
+                      x={resultBoxX + 55}
+                      y={entryY - 27}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fill="white"
+                      fontFamily="sans-serif"
+                      fontWeight="bold"
+                    >
+                      {isCall ? '▲ CALL' : '▼ PUT'}
+                    </text>
+                    
                     {/* Trade Amount Label */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY - 18}
+                      y={entryY - 8}
                       textAnchor="middle"
                       fontSize="10"
                       fill="rgba(255,255,255,0.6)"
@@ -700,7 +721,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* Trade Amount Value */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY - 3}
+                      y={entryY + 7}
                       textAnchor="middle"
                       fontSize="13"
                       fill="white"
@@ -713,7 +734,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* RESULT (P/L) Label */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY + 14}
+                      y={entryY + 24}
                       textAnchor="middle"
                       fontSize="10"
                       fill="rgba(255,255,255,0.6)"
@@ -725,7 +746,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {/* P/L Amount */}
                     <text
                       x={resultBoxX + 55}
-                      y={entryY + 28}
+                      y={entryY + 40}
                       textAnchor="middle"
                       fontSize="14"
                       fill="white"
