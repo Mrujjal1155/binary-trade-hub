@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 const AdminSupportTickets: React.FC = () => {
-  const { isAuthenticated, isAdmin, user } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading: authLoading, user } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [replyMessage, setReplyMessage] = useState('');
@@ -39,6 +39,7 @@ const AdminSupportTickets: React.FC = () => {
       if (error) throw error;
       return data;
     },
+    enabled: isAdmin && !authLoading,
   });
 
   const { data: replies } = useQuery({
@@ -157,6 +158,15 @@ const AdminSupportTickets: React.FC = () => {
       )}
     </div>
   );
+
+  // Show loading state while auth is being checked
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
