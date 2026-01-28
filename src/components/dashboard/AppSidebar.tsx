@@ -11,11 +11,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
-  X
+  X,
+  Sparkles,
+  CircleDollarSign
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTrading } from '@/contexts/TradingContext';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import BalanceSwitcher from '@/components/BalanceSwitcher';
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -34,10 +38,11 @@ const menuItems = [
 const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
   const { profile, user, logout, wallet } = useAuth();
+  const { isDemo, setIsDemo } = useTrading();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
-  const balance = wallet?.demo_balance || 0;
+  const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
 
   const NavContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <div className="flex flex-col h-full">
@@ -69,7 +74,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
         )}
       </div>
 
-      {/* User Info */}
+      {/* User Info with Account Switcher */}
       {(!collapsed || isMobile) && user && (
         <div className="p-4 border-b border-sidebar-border">
           <div className="flex items-center gap-3">
@@ -81,9 +86,48 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
               <p className="text-xs text-muted-foreground truncate">{user.email}</p>
             </div>
           </div>
-          <div className="mt-3 p-2 rounded-lg bg-primary/10">
-            <p className="text-xs text-muted-foreground">Demo Balance</p>
-            <p className="font-bold font-mono text-primary">${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+          
+          {/* Account Switcher in Sidebar */}
+          <div className="mt-3 space-y-2">
+            {/* Demo Account */}
+            <button
+              onClick={() => setIsDemo(true)}
+              className={`w-full p-2.5 rounded-lg flex items-center justify-between transition-all ${
+                isDemo 
+                  ? 'bg-primary/20 border border-primary/30' 
+                  : 'bg-secondary/30 hover:bg-secondary/50 border border-transparent'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Sparkles className={`w-4 h-4 ${isDemo ? 'text-primary' : 'text-muted-foreground'}`} />
+                <span className={`text-xs font-medium ${isDemo ? 'text-primary' : 'text-muted-foreground'}`}>
+                  Demo Account
+                </span>
+              </div>
+              <span className={`font-bold font-mono text-sm ${isDemo ? 'text-primary' : 'text-muted-foreground'}`}>
+                ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </span>
+            </button>
+            
+            {/* Real Account */}
+            <button
+              onClick={() => setIsDemo(false)}
+              className={`w-full p-2.5 rounded-lg flex items-center justify-between transition-all ${
+                !isDemo 
+                  ? 'bg-success/20 border border-success/30' 
+                  : 'bg-secondary/30 hover:bg-secondary/50 border border-transparent'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <CircleDollarSign className={`w-4 h-4 ${!isDemo ? 'text-success' : 'text-muted-foreground'}`} />
+                <span className={`text-xs font-medium ${!isDemo ? 'text-success' : 'text-muted-foreground'}`}>
+                  Live Account
+                </span>
+              </div>
+              <span className={`font-bold font-mono text-sm ${!isDemo ? 'text-success' : 'text-muted-foreground'}`}>
+                ${(wallet?.real_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </span>
+            </button>
           </div>
         </div>
       )}
@@ -157,12 +201,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             <span className="font-bold text-foreground">BinaryTrader</span>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10">
-            <Wallet className="w-4 h-4 text-primary" />
-            <span className="text-sm font-bold font-mono text-foreground">
-              ${balance.toLocaleString()}
-            </span>
-          </div>
+          {/* Balance Switcher for Mobile */}
+          <BalanceSwitcher compact />
         </div>
       </header>
     </>
