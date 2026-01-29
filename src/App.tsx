@@ -47,6 +47,8 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
 import NotFound from "./pages/NotFound";
 import AdminReferral from "./pages/admin/AdminReferral";
+import AdminCopyTrading from "./pages/admin/AdminCopyTrading";
+import CopyTrading from "./pages/CopyTrading";
 
 const queryClient = new QueryClient();
 
@@ -88,6 +90,7 @@ function App() {
                   <Route path="/kyc" element={<KYCSubmission />} />
                   <Route path="/referral" element={<Referral />} />
                   <Route path="/help" element={<Settings />} />
+                  <Route path="/copy-trading" element={<CopyTrading />} />
                   <Route path="/tournaments" element={<Top />} />
                   <Route path="/more" element={<Settings />} />
                   
@@ -110,6 +113,7 @@ function App() {
                   <Route path="/admin/notifications" element={<AdminNotifications />} />
                   <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
                   <Route path="/admin/referral" element={<AdminReferral />} />
+                  <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />
                   

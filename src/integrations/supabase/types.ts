@@ -14,6 +14,146 @@ export type Database = {
   }
   public: {
     Tables: {
+      copy_investments: {
+        Row: {
+          admin_forced_result: string | null
+          amount: number
+          completed_at: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          is_demo: boolean | null
+          plan_id: string
+          profit: number | null
+          profit_percentage: number | null
+          started_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          admin_forced_result?: string | null
+          amount: number
+          completed_at?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          is_demo?: boolean | null
+          plan_id: string
+          profit?: number | null
+          profit_percentage?: number | null
+          started_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          admin_forced_result?: string | null
+          amount?: number
+          completed_at?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          is_demo?: boolean | null
+          plan_id?: string
+          profit?: number | null
+          profit_percentage?: number | null
+          started_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "copy_investments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "copy_trading_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      copy_trading_plans: {
+        Row: {
+          allow_loss: boolean | null
+          aum: number | null
+          country_code: string | null
+          created_at: string
+          duration_seconds: number
+          fixed_profit_percentage: number | null
+          followers_count: number | null
+          id: string
+          is_active: boolean | null
+          loss_percentage_max: number | null
+          max_investment: number
+          mdd_percentage: number | null
+          min_investment: number
+          performance_data: Json | null
+          pnl_7d: number | null
+          profile_image_url: string | null
+          profit_type: string
+          random_profit_max: number | null
+          random_profit_min: number | null
+          risk_level: string
+          roi_percentage: number | null
+          sharpe_ratio: number | null
+          trader_id: string
+          trader_name: string
+          updated_at: string
+        }
+        Insert: {
+          allow_loss?: boolean | null
+          aum?: number | null
+          country_code?: string | null
+          created_at?: string
+          duration_seconds?: number
+          fixed_profit_percentage?: number | null
+          followers_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          loss_percentage_max?: number | null
+          max_investment?: number
+          mdd_percentage?: number | null
+          min_investment?: number
+          performance_data?: Json | null
+          pnl_7d?: number | null
+          profile_image_url?: string | null
+          profit_type?: string
+          random_profit_max?: number | null
+          random_profit_min?: number | null
+          risk_level?: string
+          roi_percentage?: number | null
+          sharpe_ratio?: number | null
+          trader_id: string
+          trader_name: string
+          updated_at?: string
+        }
+        Update: {
+          allow_loss?: boolean | null
+          aum?: number | null
+          country_code?: string | null
+          created_at?: string
+          duration_seconds?: number
+          fixed_profit_percentage?: number | null
+          followers_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          loss_percentage_max?: number | null
+          max_investment?: number
+          mdd_percentage?: number | null
+          min_investment?: number
+          performance_data?: Json | null
+          pnl_7d?: number | null
+          profile_image_url?: string | null
+          profit_type?: string
+          random_profit_max?: number | null
+          random_profit_min?: number | null
+          risk_level?: string
+          roi_percentage?: number | null
+          sharpe_ratio?: number | null
+          trader_id?: string
+          trader_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       kyc_submissions: {
         Row: {
           address: string | null
@@ -717,6 +857,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      process_copy_investment_completion: { Args: never; Returns: undefined }
       process_deposit_commission: {
         Args: {
           p_deposit_amount: number
