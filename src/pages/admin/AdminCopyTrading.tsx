@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import AdminSidebar from '@/components/admin/AdminSidebar';
@@ -14,14 +14,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { 
   Plus, Edit, Trash2, Users, TrendingUp, Clock, DollarSign, 
-  Shield, AlertTriangle, CheckCircle, XCircle, Eye
+  Shield, AlertTriangle, CheckCircle, XCircle, Eye, Upload, X
 } from 'lucide-react';
 import { useAdminCopyTrading, CopyTradingPlan } from '@/hooks/useCopyTrading';
 import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const AdminCopyTrading: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
   const { 
     plans, 
     investments, 
@@ -34,6 +38,9 @@ const AdminCopyTrading: React.FC = () => {
   
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<CopyTradingPlan | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     trader_name: '',
     trader_id: '',
@@ -93,6 +100,7 @@ const AdminCopyTrading: React.FC = () => {
       sharpe_ratio: 0,
     });
     setEditingPlan(null);
+    setImagePreview(null);
   };
 
   const handleOpenDialog = (plan?: CopyTradingPlan) => {
@@ -120,10 +128,77 @@ const AdminCopyTrading: React.FC = () => {
         mdd_percentage: plan.mdd_percentage,
         sharpe_ratio: plan.sharpe_ratio,
       });
+      setImagePreview(plan.profile_image_url || null);
     } else {
       resetForm();
     }
     setDialogOpen(true);
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Error",
+        description: "Please select an image file",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file size (2MB max)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "Error",
+        description: "Image size must be less than 2MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `trader_${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('copy-trading-profiles')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('copy-trading-profiles')
+        .getPublicUrl(fileName);
+
+      setFormData({ ...formData, profile_image_url: publicUrl });
+      setImagePreview(publicUrl);
+
+      toast({
+        title: "Success",
+        description: "Image uploaded successfully",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload Failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const removeImage = () => {
+    setFormData({ ...formData, profile_image_url: '' });
+    setImagePreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   const handleSubmit = async () => {
@@ -209,15 +284,53 @@ const AdminCopyTrading: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Profile Image URL</Label>
-                      <Input
-                        value={formData.profile_image_url}
-                        onChange={(e) => setFormData({ ...formData, profile_image_url: e.target.value })}
-                        placeholder="https://..."
-                      />
+                  {/* Profile Image Upload */}
+                  <div className="space-y-2">
+                    <Label>Profile Image</Label>
+                    <div className="flex items-center gap-4">
+                      {imagePreview ? (
+                        <div className="relative">
+                          <Avatar className="w-16 h-16">
+                            <AvatarImage src={imagePreview} alt="Profile preview" />
+                            <AvatarFallback>{formData.trader_name.slice(0, 2).toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                          <button
+                            type="button"
+                            onClick={removeImage}
+                            className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+                          <Upload className="w-6 h-6 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="flex-1">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                          id="profile-image-upload"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isUploading}
+                        >
+                          {isUploading ? 'Uploading...' : 'Upload Image'}
+                        </Button>
+                        <p className="text-xs text-muted-foreground mt-1">Max 2MB, JPG/PNG</p>
+                      </div>
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>Country</Label>
                       <Select
