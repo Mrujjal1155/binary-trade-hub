@@ -35,22 +35,53 @@ const AdminSupportTickets: React.FC = () => {
     queryKey: ['admin-tickets', statusFilter],
     queryFn: async () => {
       console.log('Fetching admin tickets...');
-      let query = supabase
+      
+      // First fetch tickets
+      let ticketQuery = supabase
         .from('support_tickets')
-        .select('*, profiles:user_id(full_name, email)')
+        .select('*')
         .order('created_at', { ascending: false });
 
       if (statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+        ticketQuery = ticketQuery.eq('status', statusFilter);
       }
 
-      const { data, error } = await query;
-      if (error) {
-        console.error('Error fetching tickets:', error);
-        throw error;
+      const { data: ticketsData, error: ticketsError } = await ticketQuery;
+      if (ticketsError) {
+        console.error('Error fetching tickets:', ticketsError);
+        throw ticketsError;
       }
-      console.log('Tickets fetched:', data?.length);
-      return data;
+      
+      if (!ticketsData || ticketsData.length === 0) {
+        return [];
+      }
+      
+      // Get unique user IDs
+      const userIds = [...new Set(ticketsData.map(t => t.user_id))];
+      
+      // Fetch profiles for those users
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', userIds);
+      
+      if (profilesError) {
+        console.error('Error fetching profiles:', profilesError);
+        // Continue without profile data
+      }
+      
+      // Create a map of user_id to profile
+      const profilesMap = new Map();
+      profilesData?.forEach(p => profilesMap.set(p.id, p));
+      
+      // Merge tickets with profile data
+      const ticketsWithProfiles = ticketsData.map(ticket => ({
+        ...ticket,
+        profiles: profilesMap.get(ticket.user_id) || null
+      }));
+      
+      console.log('Tickets fetched:', ticketsWithProfiles?.length);
+      return ticketsWithProfiles;
     },
     enabled: isAuthenticated && isAdmin && !authLoading,
   });
