@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Bell, Shield, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2 } from 'lucide-react';
+import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import TradingBottomNav from '@/components/trading/TradingBottomNav';
+import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import ContentDialog from '@/components/ContentDialog';
@@ -13,6 +14,7 @@ import { useSoundSettings } from '@/hooks/useSoundSettings';
 const Settings: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile, logout } = useAuth();
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const { data: featureToggles } = useFeatureToggles();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifications, setNotifications] = useState(true);
@@ -40,6 +42,11 @@ const Settings: React.FC = () => {
     navigate('/');
   };
 
+  const handleDarkModeToggle = (checked: boolean) => {
+    setTheme(checked ? 'dark' : 'light');
+    toast.success(checked ? 'Dark mode enabled' : 'Light mode enabled');
+  };
+
   const handleNotificationToggle = (checked: boolean) => {
     setNotifications(checked);
     toast.success(checked ? 'Notifications enabled' : 'Notifications disabled');
@@ -59,6 +66,7 @@ const Settings: React.FC = () => {
   ].filter(Boolean);
 
   const preferenceItems = [
+    { icon: Moon, label: 'Dark Mode', toggle: true, value: theme === 'dark', onChange: handleDarkModeToggle, enabled: true },
     { icon: Volume2, label: 'Sound Effects', toggle: true, value: soundEnabled, onChange: handleSoundToggle, enabled: true },
     featureToggles?.language_enabled !== false && { icon: Globe, label: 'Language', subtitle: 'English', action: () => toast.info('Language settings coming soon'), enabled: true },
   ].filter(Boolean);
