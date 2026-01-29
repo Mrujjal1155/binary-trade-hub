@@ -16,10 +16,11 @@ import {
   Users, TrendingUp, Clock, Shield, AlertTriangle, 
   ChevronRight, DollarSign, Timer, CheckCircle2
 } from 'lucide-react';
-import { useCopyTrading, CopyTradingPlan } from '@/hooks/useCopyTrading';
+import { useCopyTrading, CopyTradingPlan, CopyInvestment } from '@/hooks/useCopyTrading';
 import { useTrading } from '@/contexts/TradingContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import CopyTradeDetailsDialog from '@/components/copytrading/CopyTradeDetailsDialog';
 
 // Mini Performance Chart Component - uses stored performance_data if available
 const MiniPerformanceChart: React.FC<{ 
@@ -98,6 +99,8 @@ const CopyTrading: React.FC = () => {
   const [investAmount, setInvestAmount] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [selectedInvestment, setSelectedInvestment] = useState<CopyInvestment | null>(null);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
 
   // Poll for investment updates and process completed investments
   useEffect(() => {
@@ -429,7 +432,14 @@ const CopyTrading: React.FC = () => {
 
             <TabsContent value="history" className="space-y-4">
               {completedInvestments.map((inv) => (
-                <Card key={inv.id}>
+                <Card 
+                  key={inv.id} 
+                  className="cursor-pointer hover:border-primary/50 transition-colors"
+                  onClick={() => {
+                    setSelectedInvestment(inv);
+                    setDetailsDialogOpen(true);
+                  }}
+                >
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -451,10 +461,10 @@ const CopyTrading: React.FC = () => {
                         <p className={`font-semibold ${
                           inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
                         }`}>
-                          {inv.profit && inv.profit >= 0 ? '+' : ''}{inv.profit?.toFixed(2) || '0.00'}
+                          {inv.profit && inv.profit >= 0 ? '+' : ''}${inv.profit?.toFixed(2) || '0.00'}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {inv.profit_percentage?.toFixed(1)}%
+                          {inv.profit_percentage?.toFixed(1)}% • Tap for details
                         </p>
                       </div>
                     </div>
@@ -548,6 +558,13 @@ const CopyTrading: React.FC = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Copy Trade Details Dialog */}
+      <CopyTradeDetailsDialog 
+        open={detailsDialogOpen}
+        onOpenChange={setDetailsDialogOpen}
+        investment={selectedInvestment}
+      />
     </div>
   );
 };
