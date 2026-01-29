@@ -7,7 +7,7 @@ import PerformanceChart from '@/components/dashboard/PerformanceChart';
 import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, ArrowRight, DollarSign } from 'lucide-react';
+import { TrendingUp, ArrowRight, DollarSign, ArrowDownToLine, History, BarChart3, Trophy } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
@@ -95,6 +95,16 @@ const Dashboard: React.FC = () => {
                 <DollarSign className="w-6 h-6 lg:w-8 lg:h-8 text-success mx-auto mb-2" />
                 <p className="font-medium text-sm lg:text-base text-foreground">Deposit</p>
                 <p className="text-[10px] lg:text-xs text-muted-foreground">Add funds</p>
+              </Link>
+              <Link to="/wallet" className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 active:scale-[0.98] transition-all text-center touch-target">
+                <ArrowDownToLine className="w-6 h-6 lg:w-8 lg:h-8 text-amber-500 mx-auto mb-2" />
+                <p className="font-medium text-sm lg:text-base text-foreground">Withdraw</p>
+                <p className="text-[10px] lg:text-xs text-muted-foreground">Cash out</p>
+              </Link>
+              <Link to="/history" className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/20 active:scale-[0.98] transition-all text-center touch-target">
+                <History className="w-6 h-6 lg:w-8 lg:h-8 text-cyan-500 mx-auto mb-2" />
+                <p className="font-medium text-sm lg:text-base text-foreground">History</p>
+                <p className="text-[10px] lg:text-xs text-muted-foreground">View trades</p>
               </Link>
             </div>
           </div>
