@@ -23,9 +23,18 @@ const AdminSupportTickets: React.FC = () => {
   const replyFileRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
-  const { data: tickets, isLoading } = useQuery({
+  // Debug logging
+  console.log('AdminSupportTickets - Auth State:', { 
+    authLoading, 
+    isAuthenticated, 
+    isAdmin, 
+    userId: user?.id 
+  });
+
+  const { data: tickets, isLoading, error: ticketsError } = useQuery({
     queryKey: ['admin-tickets', statusFilter],
     queryFn: async () => {
+      console.log('Fetching admin tickets...');
       let query = supabase
         .from('support_tickets')
         .select('*, profiles:user_id(full_name, email)')
@@ -36,11 +45,20 @@ const AdminSupportTickets: React.FC = () => {
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching tickets:', error);
+        throw error;
+      }
+      console.log('Tickets fetched:', data?.length);
       return data;
     },
-    enabled: isAdmin && !authLoading,
+    enabled: isAuthenticated && isAdmin && !authLoading,
   });
+
+  // Log any query errors
+  if (ticketsError) {
+    console.error('Tickets query error:', ticketsError);
+  }
 
   const { data: replies } = useQuery({
     queryKey: ['admin-ticket-replies', selectedTicket?.id],
