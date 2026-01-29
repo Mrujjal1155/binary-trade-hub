@@ -227,12 +227,20 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
             <span className="font-bold admin-gradient-text">Admin</span>
           </div>
           
-          {/* Visit Site button in header for mobile */}
-          <Link to="/">
-            <button className="p-2.5 rounded-xl bg-admin-sidebar-accent hover:bg-admin-primary/20 transition-colors touch-target">
-              <ExternalLink className="w-5 h-5 text-admin-foreground" />
+          {/* Header action buttons for mobile */}
+          <div className="flex items-center gap-2">
+            <Link to="/">
+              <button className="p-2.5 rounded-xl bg-admin-sidebar-accent hover:bg-admin-primary/20 transition-colors touch-target">
+                <ExternalLink className="w-5 h-5 text-admin-foreground" />
+              </button>
+            </Link>
+            <button 
+              onClick={handleLogout}
+              className="p-2.5 rounded-xl bg-admin-sidebar-accent hover:bg-destructive/20 transition-colors touch-target"
+            >
+              <LogOut className="w-5 h-5 text-admin-foreground" />
             </button>
-          </Link>
+          </div>
         </div>
       </div>
     </>
