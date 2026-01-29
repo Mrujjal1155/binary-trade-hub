@@ -42,9 +42,11 @@ import AdminSupportTickets from "./pages/admin/AdminSupportTickets";
 import AdminKYC from "./pages/admin/AdminKYC";
 import AdminNotifications from "./pages/admin/AdminNotifications";
 import KYCSubmission from "./pages/KYCSubmission";
+import Referral from "./pages/Referral";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
 import NotFound from "./pages/NotFound";
+import AdminReferral from "./pages/admin/AdminReferral";
 
 const queryClient = new QueryClient();
 
@@ -84,6 +86,7 @@ function App() {
                   <Route path="/support" element={<SupportTickets />} />
                   <Route path="/support-tickets" element={<SupportTickets />} />
                   <Route path="/kyc" element={<KYCSubmission />} />
+                  <Route path="/referral" element={<Referral />} />
                   <Route path="/help" element={<Settings />} />
                   <Route path="/tournaments" element={<Top />} />
                   <Route path="/more" element={<Settings />} />
@@ -106,6 +109,7 @@ function App() {
                   <Route path="/admin/support" element={<AdminSupportTickets />} />
                   <Route path="/admin/notifications" element={<AdminNotifications />} />
                   <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
+                  <Route path="/admin/referral" element={<AdminReferral />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />
                   

@@ -14,7 +14,8 @@ import {
   X,
   Sparkles,
   CircleDollarSign,
-  Settings
+  Settings,
+  Share2
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
@@ -33,6 +34,7 @@ const menuItems = [
   { icon: TrendingUp, label: 'Trade', path: '/trading' },
   { icon: BarChart3, label: 'Markets', path: '/markets' },
   { icon: Wallet, label: 'Wallet', path: '/wallet' },
+  { icon: Share2, label: 'Referral', path: '/referral' },
   { icon: History, label: 'History', path: '/history' },
   { icon: User, label: 'Profile', path: '/profile' },
   { icon: Settings, label: 'Settings', path: '/settings' },

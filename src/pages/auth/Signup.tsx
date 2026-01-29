@@ -1,23 +1,34 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TrendingUp, Mail, Lock, Eye, EyeOff, User, Gift, AlertTriangle, Shield } from 'lucide-react';
+import { TrendingUp, Mail, Lock, Eye, EyeOff, User, Gift, AlertTriangle, Shield, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const Signup: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [agreedToRisk, setAgreedToRisk] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signup } = useAuth();
   const navigate = useNavigate();
+
+  // Get referral code from URL
+  useEffect(() => {
+    const refCode = searchParams.get('ref');
+    if (refCode) {
+      setReferralCode(refCode);
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +53,36 @@ const Signup: React.FC = () => {
     try {
       const { success, error } = await signup(email, password, name);
       if (success) {
+        // If there's a referral code, create the referral relationship
+        if (referralCode) {
+          try {
+            // Get the current user
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+              // Find the referrer by code
+              const { data: referrerData } = await supabase
+                .from('referral_codes')
+                .select('user_id')
+                .eq('code', referralCode.toUpperCase())
+                .maybeSingle();
+
+              if (referrerData) {
+                // Create the referral relationship
+                await supabase
+                  .from('referral_relationships')
+                  .insert({
+                    referrer_id: referrerData.user_id,
+                    referred_id: user.id,
+                    level: 1,
+                  });
+              }
+            }
+          } catch (refError) {
+            console.error('Error processing referral:', refError);
+            // Don't fail signup if referral fails
+          }
+        }
+
         toast.success('Account created! Welcome to BinaryTrader!');
         navigate('/dashboard');
       } else {
@@ -159,6 +200,25 @@ const Signup: React.FC = () => {
                   required
                 />
               </div>
+            </div>
+
+            {/* Referral Code */}
+            <div className="space-y-2">
+              <Label htmlFor="referralCode">Referral Code (Optional)</Label>
+              <div className="relative">
+                <Users className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="referralCode"
+                  type="text"
+                  placeholder="Enter referral code"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  className="pl-9 bg-secondary/50 border-border/50 uppercase"
+                />
+              </div>
+              {referralCode && (
+                <p className="text-xs text-primary">Referral code applied!</p>
+              )}
             </div>
 
             {/* Terms Checkboxes */}

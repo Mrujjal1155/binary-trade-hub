@@ -20,7 +20,8 @@ import {
   MessageCircle,
   FileCheck,
   Bell,
-  ExternalLink
+  ExternalLink,
+  Share2
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -74,6 +75,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits', badge: pendingDepositCount },
     { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals', badge: pendingWithdrawalCount },
     { icon: CreditCard, label: 'Payments', path: '/admin/payment-settings', badge: 0 },
+    { icon: Share2, label: 'Referral', path: '/admin/referral', badge: 0 },
     { icon: TrendingUp, label: 'Markets', path: '/admin/markets', badge: 0 },
     { icon: BarChart3, label: 'Trades', path: '/admin/trades', badge: 0 },
     { icon: Bell, label: 'Notifications', path: '/admin/notifications', badge: 0 },
