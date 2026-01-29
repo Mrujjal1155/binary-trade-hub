@@ -121,21 +121,24 @@
     --sidebar-border: 220 20% 15%;
     --sidebar-ring: 199 89% 48%;
 
-    /* Admin Panel - Dark Mode (Purple/Violet theme) */
-    --admin-background: 260 25% 8%;
+    /* Admin Panel - Dark Mode (Purple/Violet theme - Enhanced) */
+    --admin-background: 260 30% 5%;
     --admin-foreground: 250 20% 95%;
-    --admin-card: 260 25% 10%;
+    --admin-card: 260 30% 8%;
     --admin-card-foreground: 250 20% 95%;
-    --admin-primary: 262 83% 65%;
-    --admin-primary-foreground: 260 25% 8%;
-    --admin-secondary: 260 20% 15%;
-    --admin-accent: 280 70% 65%;
-    --admin-accent-foreground: 260 25% 8%;
-    --admin-muted: 260 15% 18%;
-    --admin-muted-foreground: 250 15% 55%;
-    --admin-border: 260 20% 18%;
-    --admin-sidebar: 260 25% 7%;
-    --admin-sidebar-accent: 262 40% 15%;
+    --admin-primary: 262 85% 62%;
+    --admin-primary-foreground: 0 0% 100%;
+    --admin-secondary: 260 25% 12%;
+    --admin-accent: 285 75% 58%;
+    --admin-accent-foreground: 0 0% 100%;
+    --admin-muted: 260 20% 15%;
+    --admin-muted-foreground: 250 20% 60%;
+    --admin-border: 260 25% 15%;
+    --admin-sidebar: 260 35% 6%;
+    --admin-sidebar-accent: 262 45% 18%;
+    --admin-sidebar-hover: 262 50% 22%;
+    --admin-gradient-start: 262 85% 62%;
+    --admin-gradient-end: 285 75% 58%;
   }
 }
 
@@ -313,75 +316,180 @@
     }
   }
 
-  /* Admin Panel Unique Styles */
+  /* Admin Panel Unique Styles - Enhanced Dark Theme */
   .admin-layout {
-    background: hsl(var(--admin-background));
+    background: linear-gradient(135deg, hsl(var(--admin-background)) 0%, hsl(260 35% 3%) 100%);
     color: hsl(var(--admin-foreground));
+    min-height: 100vh;
   }
 
   .admin-sidebar {
-    background: linear-gradient(180deg, hsl(var(--admin-sidebar)) 0%, hsl(260 25% 5%) 100%);
-    border-right: 1px solid hsl(var(--admin-border));
+    background: linear-gradient(180deg, hsl(260 40% 8%) 0%, hsl(260 35% 4%) 100%);
+    border-right: 1px solid hsl(var(--admin-border) / 0.5);
+    box-shadow: 4px 0 24px hsl(262 85% 62% / 0.05);
   }
 
   .admin-card {
-    @apply rounded-xl border;
-    background: hsl(var(--admin-card));
-    border-color: hsl(var(--admin-border));
+    @apply rounded-xl border backdrop-blur-sm;
+    background: linear-gradient(145deg, hsl(var(--admin-card)) 0%, hsl(260 30% 6%) 100%);
+    border-color: hsl(var(--admin-border) / 0.5);
+    box-shadow: 0 4px 24px hsl(0 0% 0% / 0.3), inset 0 1px 0 hsl(var(--admin-primary) / 0.05);
+  }
+
+  .admin-card:hover {
+    border-color: hsl(var(--admin-primary) / 0.3);
+    box-shadow: 0 8px 32px hsl(var(--admin-primary) / 0.1), inset 0 1px 0 hsl(var(--admin-primary) / 0.1);
   }
 
   .admin-header {
-    background: hsl(var(--admin-card) / 0.95);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid hsl(var(--admin-border));
+    background: linear-gradient(180deg, hsl(var(--admin-card) / 0.98) 0%, hsl(var(--admin-card) / 0.95) 100%);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid hsl(var(--admin-border) / 0.5);
+    box-shadow: 0 4px 24px hsl(0 0% 0% / 0.2);
   }
 
   .admin-nav-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200;
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 relative;
     color: hsl(var(--admin-muted-foreground));
   }
 
   .admin-nav-item:hover {
-    background: hsl(var(--admin-sidebar-accent));
+    background: linear-gradient(135deg, hsl(262 45% 18% / 0.8) 0%, hsl(285 50% 15% / 0.6) 100%);
     color: hsl(var(--admin-foreground));
+    transform: translateX(4px);
   }
 
   .admin-nav-item.active {
-    background: linear-gradient(135deg, hsl(var(--admin-primary) / 0.2) 0%, hsl(var(--admin-accent) / 0.15) 100%);
+    background: linear-gradient(135deg, hsl(var(--admin-primary) / 0.25) 0%, hsl(var(--admin-accent) / 0.15) 100%);
     color: hsl(var(--admin-primary));
-    border-left: 3px solid hsl(var(--admin-primary));
+    border-left: 3px solid;
+    border-image: linear-gradient(180deg, hsl(var(--admin-primary)), hsl(var(--admin-accent))) 1;
+    box-shadow: 0 0 20px hsl(var(--admin-primary) / 0.15);
+  }
+
+  .admin-nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 60%;
+    background: linear-gradient(180deg, hsl(var(--admin-primary)), hsl(var(--admin-accent)));
+    border-radius: 0 4px 4px 0;
   }
 
   .admin-primary-btn {
-    @apply font-semibold px-4 py-2 rounded-lg transition-all duration-200;
+    @apply font-semibold px-4 py-2 rounded-xl transition-all duration-300;
     background: linear-gradient(135deg, hsl(var(--admin-primary)) 0%, hsl(var(--admin-accent)) 100%);
     color: hsl(var(--admin-primary-foreground));
+    box-shadow: 0 4px 16px hsl(var(--admin-primary) / 0.3);
   }
 
   .admin-primary-btn:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 20px hsl(var(--admin-primary) / 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px hsl(var(--admin-primary) / 0.4), 0 0 40px hsl(var(--admin-accent) / 0.2);
   }
 
   .admin-stat-card {
-    @apply rounded-xl p-4 border transition-all duration-300;
-    background: hsl(var(--admin-card));
-    border-color: hsl(var(--admin-border));
+    @apply rounded-xl p-5 border transition-all duration-300 relative overflow-hidden;
+    background: linear-gradient(145deg, hsl(var(--admin-card)) 0%, hsl(260 30% 6%) 100%);
+    border-color: hsl(var(--admin-border) / 0.5);
+  }
+
+  .admin-stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--admin-primary) / 0.3), transparent);
   }
 
   .admin-stat-card:hover {
-    border-color: hsl(var(--admin-primary) / 0.5);
-    box-shadow: 0 4px 20px hsl(var(--admin-primary) / 0.15);
+    border-color: hsl(var(--admin-primary) / 0.4);
+    box-shadow: 0 8px 32px hsl(var(--admin-primary) / 0.12), 0 0 0 1px hsl(var(--admin-primary) / 0.1);
+    transform: translateY(-2px);
   }
 
   .admin-glow {
-    box-shadow: 0 0 30px hsl(var(--admin-primary) / 0.2), 0 0 60px hsl(var(--admin-accent) / 0.1);
+    box-shadow: 0 0 40px hsl(var(--admin-primary) / 0.25), 0 0 80px hsl(var(--admin-accent) / 0.15);
+    animation: adminGlowPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes adminGlowPulse {
+    0%, 100% {
+      box-shadow: 0 0 40px hsl(var(--admin-primary) / 0.25), 0 0 80px hsl(var(--admin-accent) / 0.15);
+    }
+    50% {
+      box-shadow: 0 0 50px hsl(var(--admin-primary) / 0.35), 0 0 100px hsl(var(--admin-accent) / 0.2);
+    }
   }
 
   .admin-gradient-text {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(var(--admin-primary)) 0%, hsl(var(--admin-accent)) 100%);
+    @apply bg-clip-text text-transparent font-bold;
+    background-image: linear-gradient(135deg, hsl(var(--admin-primary)) 0%, hsl(var(--admin-accent)) 50%, hsl(var(--admin-primary)) 100%);
+    background-size: 200% 100%;
+    animation: adminGradientShift 4s ease-in-out infinite;
+  }
+
+  @keyframes adminGradientShift {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  .admin-table {
+    @apply rounded-xl overflow-hidden;
+    background: hsl(var(--admin-card));
+    border: 1px solid hsl(var(--admin-border) / 0.5);
+  }
+
+  .admin-table th {
+    background: linear-gradient(180deg, hsl(260 30% 12%) 0%, hsl(260 30% 10%) 100%);
+    color: hsl(var(--admin-muted-foreground));
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    padding: 1rem;
+  }
+
+  .admin-table td {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid hsl(var(--admin-border) / 0.3);
+  }
+
+  .admin-table tr:hover td {
+    background: hsl(var(--admin-sidebar-accent) / 0.3);
+  }
+
+  .admin-badge {
+    @apply px-2.5 py-1 rounded-full text-xs font-semibold;
+    background: linear-gradient(135deg, hsl(var(--admin-primary) / 0.15) 0%, hsl(var(--admin-accent) / 0.1) 100%);
+    color: hsl(var(--admin-primary));
+    border: 1px solid hsl(var(--admin-primary) / 0.2);
+  }
+
+  .admin-input {
+    @apply rounded-lg px-4 py-2.5 transition-all duration-200;
+    background: hsl(260 30% 8%);
+    border: 1px solid hsl(var(--admin-border));
+    color: hsl(var(--admin-foreground));
+  }
+
+  .admin-input:focus {
+    border-color: hsl(var(--admin-primary) / 0.5);
+    box-shadow: 0 0 0 3px hsl(var(--admin-primary) / 0.1), 0 0 20px hsl(var(--admin-primary) / 0.1);
+    outline: none;
+  }
+
+  .admin-input::placeholder {
+    color: hsl(var(--admin-muted-foreground) / 0.6);
   }
 }
 
