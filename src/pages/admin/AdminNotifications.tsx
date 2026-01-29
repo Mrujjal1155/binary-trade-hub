@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,7 +24,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Bell, Eye, EyeOff } from 'lucide-react';
+import { Plus, Pencil, Trash2, Bell, Eye, EyeOff, Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface Notification {
@@ -44,6 +44,8 @@ const AdminNotifications: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingNotification, setEditingNotification] = useState<Notification | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     title: '',
     content: '',
@@ -66,6 +68,66 @@ const AdminNotifications: React.FC = () => {
       return data as Notification[];
     },
   });
+
+  // Upload image to storage
+  const uploadImage = async (file: File): Promise<string | null> => {
+    try {
+      setIsUploading(true);
+      
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast({ title: 'Error', description: 'Please select an image file', variant: 'destructive' });
+        return null;
+      }
+      
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast({ title: 'Error', description: 'Image size must be less than 5MB', variant: 'destructive' });
+        return null;
+      }
+
+      const fileExt = file.name.split('.').pop()?.toLowerCase();
+      const fileName = `${user?.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('notification-images')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from('notification-images')
+        .getPublicUrl(fileName);
+
+      return data.publicUrl;
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast({ title: 'Upload Failed', description: error.message, variant: 'destructive' });
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const url = await uploadImage(file);
+    if (url) {
+      setFormData({ ...formData, image_url: url });
+      toast({ title: 'Success', description: 'Image uploaded successfully' });
+    }
+    
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const removeImage = () => {
+    setFormData({ ...formData, image_url: '' });
+  };
 
   // Create notification
   const createMutation = useMutation({
@@ -190,6 +252,12 @@ const AdminNotifications: React.FC = () => {
     }
   };
 
+  // Strip HTML tags for table preview
+  const stripHtml = (html: string) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return doc.body.textContent || '';
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <AdminSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
@@ -243,10 +311,15 @@ const AdminNotifications: React.FC = () => {
                     notifications.map((notification) => (
                       <TableRow key={notification.id}>
                         <TableCell className="font-medium max-w-[200px] truncate">
-                          {notification.title}
+                          <div className="flex items-center gap-2">
+                            {notification.image_url && (
+                              <ImageIcon className="w-4 h-4 text-primary flex-shrink-0" />
+                            )}
+                            {notification.title}
+                          </div>
                         </TableCell>
                         <TableCell className="hidden md:table-cell max-w-[300px] truncate text-muted-foreground">
-                          {notification.content}
+                          {stripHtml(notification.content)}
                         </TableCell>
                         <TableCell className="hidden sm:table-cell text-muted-foreground">
                           {format(new Date(notification.created_at), 'dd/MM/yyyy')}
@@ -338,24 +411,52 @@ const AdminNotifications: React.FC = () => {
               />
             </div>
             
+            {/* Image Upload Section */}
             <div className="space-y-2">
-              <Label htmlFor="image_url">Image URL (optional)</Label>
-              <Input
-                id="image_url"
-                value={formData.image_url}
-                onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                placeholder="https://example.com/image.jpg"
-                type="url"
+              <Label>Banner Image (optional)</Label>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleImageUpload}
+                accept="image/*"
+                className="hidden"
               />
-              {formData.image_url && (
-                <div className="mt-2 rounded-lg overflow-hidden border border-border">
+              
+              {formData.image_url ? (
+                <div className="relative rounded-lg overflow-hidden border border-border">
                   <img 
                     src={formData.image_url} 
                     alt="Preview" 
-                    className="w-full h-auto max-h-32 object-cover"
-                    onError={(e) => (e.currentTarget.style.display = 'none')}
+                    className="w-full h-auto max-h-48 object-cover"
                   />
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    className="absolute top-2 right-2 p-1.5 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                  className="w-full py-8 border-2 border-dashed border-border rounded-lg hover:border-primary/50 hover:bg-primary/5 transition-colors flex flex-col items-center justify-center gap-2 text-muted-foreground"
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                      <span className="text-sm">Uploading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-8 h-8" />
+                      <span className="text-sm">Click to upload image</span>
+                      <span className="text-xs">Max 5MB • JPG, PNG, GIF</span>
+                    </>
+                  )}
+                </button>
               )}
             </div>
             
@@ -394,7 +495,7 @@ const AdminNotifications: React.FC = () => {
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending || isUploading}>
                 {editingNotification ? 'Update' : 'Create'}
               </Button>
             </DialogFooter>
