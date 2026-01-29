@@ -21,34 +21,40 @@ import { useTrading } from '@/contexts/TradingContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
-// Generate consistent performance data based on plan id
-const generatePerformanceData = (planId: string, pnl7d: number, roi: number) => {
-  const seed = planId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-  const data = [];
-  let value = 100;
+// Mini Performance Chart Component - uses stored performance_data if available
+const MiniPerformanceChart: React.FC<{ 
+  planId: string; 
+  roi: number;
+  performanceData?: number[];
+}> = ({ planId, roi, performanceData }) => {
+  const data = useMemo(() => {
+    // Use stored performance data if available
+    if (performanceData && performanceData.length > 0) {
+      return performanceData.map((value, index) => ({ day: index, value }));
+    }
+    
+    // Fallback to generated data for backwards compatibility
+    const seed = planId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    const fallbackData = [];
+    let value = 100;
+    
+    for (let i = 0; i < 30; i++) {
+      const random = Math.sin(seed * (i + 1)) * 0.5 + 0.5;
+      const change = (random - 0.45) * 5 + (roi > 0 ? 0.3 : -0.3);
+      value = Math.max(50, value + change);
+      fallbackData.push({ day: i, value: parseFloat(value.toFixed(2)) });
+    }
+    
+    // Ensure the trend matches the ROI direction
+    if (roi > 0 && fallbackData[fallbackData.length - 1].value < fallbackData[0].value) {
+      fallbackData.forEach((d, i) => d.value = 100 + (i * roi / 30));
+    } else if (roi < 0 && fallbackData[fallbackData.length - 1].value > fallbackData[0].value) {
+      fallbackData.forEach((d, i) => d.value = 100 + (i * roi / 30));
+    }
+    
+    return fallbackData;
+  }, [planId, roi, performanceData]);
   
-  for (let i = 0; i < 30; i++) {
-    const random = Math.sin(seed * (i + 1)) * 0.5 + 0.5;
-    const change = (random - 0.45) * 5 + (roi > 0 ? 0.3 : -0.3);
-    value = Math.max(50, value + change);
-    data.push({ day: i, value: parseFloat(value.toFixed(2)) });
-  }
-  
-  // Ensure the trend matches the ROI direction
-  if (roi > 0 && data[data.length - 1].value < data[0].value) {
-    data.forEach((d, i) => d.value = 100 + (i * roi / 30));
-  } else if (roi < 0 && data[data.length - 1].value > data[0].value) {
-    data.forEach((d, i) => d.value = 100 + (i * roi / 30));
-  }
-  
-  return data;
-};
-
-// Mini Performance Chart Component
-const MiniPerformanceChart: React.FC<{ planId: string; pnl7d: number; roi: number }> = ({ 
-  planId, pnl7d, roi 
-}) => {
-  const data = useMemo(() => generatePerformanceData(planId, pnl7d, roi), [planId, pnl7d, roi]);
   const isPositive = roi >= 0;
   
   return (
@@ -302,8 +308,8 @@ const CopyTrading: React.FC = () => {
                         <p className="text-xs text-muted-foreground mb-1">30D Performance</p>
                         <MiniPerformanceChart 
                           planId={plan.id} 
-                          pnl7d={plan.pnl_7d} 
-                          roi={plan.roi_percentage} 
+                          roi={plan.roi_percentage}
+                          performanceData={plan.performance_data}
                         />
                       </div>
 
