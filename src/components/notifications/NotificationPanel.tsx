@@ -182,10 +182,11 @@ const NotificationPanel: React.FC = () => {
                         {notification.title}
                       </h4>
                       
-                      {/* Content */}
-                      <p className={`text-sm whitespace-pre-line ${isRead ? 'text-muted-foreground/70' : 'text-muted-foreground'}`}>
-                        {notification.content}
-                      </p>
+                      {/* Content - Render HTML from rich text editor */}
+                      <div 
+                        className={`text-sm notification-content ${isRead ? 'text-muted-foreground/70' : 'text-muted-foreground'}`}
+                        dangerouslySetInnerHTML={{ __html: notification.content }}
+                      />
                       
                       {/* Link */}
                       {notification.link_text && notification.link_url && (
