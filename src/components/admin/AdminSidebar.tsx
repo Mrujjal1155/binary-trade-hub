@@ -85,7 +85,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
   ];
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
-    <div className="flex flex-col h-full">
+    <div className={`flex flex-col ${isMobile ? 'h-[calc(100vh-80px)]' : 'h-full'}`}>
       {/* Logo */}
       {!isMobile && (
         <div className="h-16 flex items-center justify-between px-4 border-b border-admin-border">
@@ -154,7 +154,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
       </nav>
 
       {/* Footer Actions */}
-      <div className="p-3 border-t border-admin-border space-y-2">
+      <div className="flex-shrink-0 p-3 border-t border-admin-border space-y-2 bg-admin-sidebar">
         <Link to="/">
           <Button
             variant="ghost"
