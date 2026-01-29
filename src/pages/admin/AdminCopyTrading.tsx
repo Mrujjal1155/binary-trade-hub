@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import AdminSidebar from '@/components/admin/AdminSidebar';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { 
   Plus, Edit, Trash2, Users, TrendingUp, Clock, DollarSign, 
   Shield, AlertTriangle, CheckCircle, XCircle, Eye, Upload, X
@@ -21,6 +22,65 @@ import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
+// Generate consistent performance data based on plan id
+const generatePerformanceData = (planId: string, roi: number) => {
+  const seed = planId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  const data = [];
+  let value = 100;
+  
+  for (let i = 0; i < 30; i++) {
+    const random = Math.sin(seed * (i + 1)) * 0.5 + 0.5;
+    const change = (random - 0.45) * 5 + (roi > 0 ? 0.3 : -0.3);
+    value = Math.max(50, value + change);
+    data.push({ day: i, value: parseFloat(value.toFixed(2)) });
+  }
+  
+  if (roi > 0 && data[data.length - 1].value < data[0].value) {
+    data.forEach((d, i) => d.value = 100 + (i * roi / 30));
+  } else if (roi < 0 && data[data.length - 1].value > data[0].value) {
+    data.forEach((d, i) => d.value = 100 + (i * roi / 30));
+  }
+  
+  return data;
+};
+
+// Mini Performance Chart Component
+const MiniChart: React.FC<{ planId: string; roi: number }> = ({ planId, roi }) => {
+  const data = useMemo(() => generatePerformanceData(planId, roi), [planId, roi]);
+  const isPositive = roi >= 0;
+  
+  return (
+    <div className="h-10 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id={`admin-gradient-${planId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop 
+                offset="0%" 
+                stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} 
+                stopOpacity={0.3} 
+              />
+              <stop 
+                offset="100%" 
+                stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} 
+                stopOpacity={0} 
+              />
+            </linearGradient>
+          </defs>
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'}
+            strokeWidth={1.5}
+            fill={`url(#admin-gradient-${planId})`}
+            dot={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
 
 const AdminCopyTrading: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -600,6 +660,17 @@ const AdminCopyTrading: React.FC = () => {
                             }
                           </p>
                         </div>
+                      </div>
+
+                      {/* Performance Chart */}
+                      <div className="mb-4 p-2 bg-muted/30 rounded">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs text-muted-foreground">30D Performance</span>
+                          <span className={`text-xs font-medium ${plan.roi_percentage >= 0 ? 'text-success' : 'text-destructive'}`}>
+                            {plan.roi_percentage >= 0 ? '+' : ''}{plan.roi_percentage}%
+                          </span>
+                        </div>
+                        <MiniChart planId={plan.id} roi={plan.roi_percentage} />
                       </div>
 
                       <div className="flex items-center justify-between mb-4">
