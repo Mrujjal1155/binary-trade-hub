@@ -155,17 +155,20 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
 
       {/* Footer Actions */}
       <div className="flex-shrink-0 p-3 border-t border-admin-border space-y-2 bg-admin-sidebar">
-        <Link to="/">
-          <Button
-            variant="ghost"
-            className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-admin-primary hover:bg-admin-sidebar-accent ${
-              collapsed && !isMobile ? 'px-3' : ''
-            }`}
-          >
-            <ExternalLink className="w-5 h-5 flex-shrink-0" />
-            {(!collapsed || isMobile) && <span>View Site</span>}
-          </Button>
-        </Link>
+        {/* View Site - only show on desktop */}
+        {!isMobile && (
+          <Link to="/">
+            <Button
+              variant="ghost"
+              className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-admin-primary hover:bg-admin-sidebar-accent ${
+                collapsed ? 'px-3' : ''
+              }`}
+            >
+              <ExternalLink className="w-5 h-5 flex-shrink-0" />
+              {!collapsed && <span>View Site</span>}
+            </Button>
+          </Link>
+        )}
         <Button
           variant="ghost"
           onClick={handleLogout}
@@ -224,7 +227,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
             <span className="font-bold admin-gradient-text">Admin</span>
           </div>
           
-          <div className="w-10" /> {/* Spacer for centering */}
+          {/* Visit Site button in header for mobile */}
+          <Link to="/">
+            <button className="p-2.5 rounded-xl bg-admin-sidebar-accent hover:bg-admin-primary/20 transition-colors touch-target">
+              <ExternalLink className="w-5 h-5 text-admin-foreground" />
+            </button>
+          </Link>
         </div>
       </div>
     </>
