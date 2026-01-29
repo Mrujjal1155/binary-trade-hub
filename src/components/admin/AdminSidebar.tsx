@@ -1,6 +1,6 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { 
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
   LayoutDashboard, 
   Users, 
   TrendingUp, 
@@ -42,7 +42,13 @@ interface AdminSidebarProps {
 
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/admin/login');
+  };
 
   // Fetch pending counts for badges
   const { data: deposits } = useAdminTransactions('deposit');
@@ -162,7 +168,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
         </Link>
         <Button
           variant="ghost"
-          onClick={logout}
+          onClick={handleLogout}
           className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-destructive hover:bg-destructive/10 ${
             collapsed && !isMobile ? 'px-3' : ''
           }`}
