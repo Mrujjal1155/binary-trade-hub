@@ -236,6 +236,165 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referral_commissions: {
+        Row: {
+          commission_amount: number
+          commission_percentage: number
+          commission_type: string
+          created_at: string
+          from_user_id: string
+          id: string
+          level: number
+          reference_amount: number
+          reference_id: string
+          user_id: string
+        }
+        Insert: {
+          commission_amount: number
+          commission_percentage: number
+          commission_type: string
+          created_at?: string
+          from_user_id: string
+          id?: string
+          level: number
+          reference_amount: number
+          reference_id: string
+          user_id: string
+        }
+        Update: {
+          commission_amount?: number
+          commission_percentage?: number
+          commission_type?: string
+          created_at?: string
+          from_user_id?: string
+          id?: string
+          level?: number
+          reference_amount?: number
+          reference_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referral_relationships: {
+        Row: {
+          created_at: string
+          id: string
+          level: number
+          referred_id: string
+          referrer_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          level?: number
+          referred_id: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          level?: number
+          referred_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
+      referral_settings: {
+        Row: {
+          commission_type: string
+          id: string
+          is_enabled: boolean
+          levels: Json
+          updated_at: string
+        }
+        Insert: {
+          commission_type: string
+          id?: string
+          is_enabled?: boolean
+          levels?: Json
+          updated_at?: string
+        }
+        Update: {
+          commission_type?: string
+          id?: string
+          is_enabled?: boolean
+          levels?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      referral_transfers: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referral_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          id: string
+          total_deposit_commission: number
+          total_trade_commission: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          id?: string
+          total_deposit_commission?: number
+          total_trade_commission?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          id?: string
+          total_deposit_commission?: number
+          total_trade_commission?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       signals: {
         Row: {
           asset_symbol: string
@@ -545,6 +704,11 @@ export type Database = {
     }
     Functions: {
       close_expired_trades: { Args: never; Returns: undefined }
+      create_referral_code_for_user: {
+        Args: { p_user_id: string }
+        Returns: string
+      }
+      generate_referral_code: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -553,6 +717,22 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      process_deposit_commission: {
+        Args: {
+          p_deposit_amount: number
+          p_transaction_id: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      process_trade_commission: {
+        Args: { p_profit_amount: number; p_trade_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      transfer_referral_to_wallet: {
+        Args: { p_amount: number; p_user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "user"
