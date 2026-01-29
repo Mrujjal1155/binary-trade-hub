@@ -5,9 +5,10 @@ import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
 import PerformanceChart from '@/components/dashboard/PerformanceChart';
 import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
+import ReferralBalanceWidget from '@/components/dashboard/ReferralBalanceWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, ArrowRight, DollarSign, ArrowDownToLine, History, BarChart3, Trophy } from 'lucide-react';
+import { TrendingUp, ArrowRight, DollarSign, ArrowDownToLine, History } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
@@ -79,7 +80,10 @@ const Dashboard: React.FC = () => {
 
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             <TradeHistory />
-            <TopAssetsWidget />
+            <div className="space-y-4 lg:space-y-6">
+              <ReferralBalanceWidget />
+              <TopAssetsWidget />
+            </div>
           </div>
 
           {/* Quick Actions */}
