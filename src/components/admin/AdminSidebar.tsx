@@ -90,21 +90,23 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     <div className={`flex flex-col ${isMobile ? 'h-[calc(100vh-80px)]' : 'h-full'}`}>
       {/* Logo */}
       {!isMobile && (
-        <div className="h-16 flex items-center justify-between px-4 border-b border-admin-border">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-admin-border/30 bg-gradient-to-r from-transparent to-admin-primary/5">
           {!collapsed && (
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-admin-primary to-admin-accent flex items-center justify-center shadow-lg admin-glow">
-                <Shield className="w-5 h-5 text-white" />
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-admin-primary via-admin-accent to-admin-primary flex items-center justify-center shadow-lg admin-glow relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent" />
+                <Shield className="w-5 h-5 text-white relative z-10" />
               </div>
               <div>
-                <span className="font-bold text-admin-foreground block text-lg admin-gradient-text">Admin</span>
-                <span className="text-xs text-admin-muted-foreground">Control Panel</span>
+                <span className="font-bold text-lg admin-gradient-text block">Admin Panel</span>
+                <span className="text-[10px] text-admin-muted-foreground uppercase tracking-wider">Control Center</span>
               </div>
             </div>
           )}
           {collapsed && (
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-admin-primary to-admin-accent flex items-center justify-center shadow-lg mx-auto">
-              <Shield className="w-5 h-5 text-white" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-admin-primary via-admin-accent to-admin-primary flex items-center justify-center shadow-lg mx-auto admin-glow relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent" />
+              <Shield className="w-5 h-5 text-white relative z-10" />
             </div>
           )}
         </div>
@@ -112,13 +114,17 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
 
       {/* Toggle Button */}
       {!isMobile && (
-        <div className="px-2 py-3 border-b border-admin-border/50">
+        <div className="px-3 py-3 border-b border-admin-border/30">
           <button
             onClick={onToggle}
-            className="w-full p-2 rounded-lg bg-admin-sidebar-accent hover:bg-admin-primary/20 text-admin-muted-foreground hover:text-admin-primary transition-all duration-200 flex items-center justify-center gap-2"
+            className="w-full p-2.5 rounded-xl bg-admin-sidebar-accent/50 hover:bg-admin-primary/20 text-admin-muted-foreground hover:text-admin-primary transition-all duration-300 flex items-center justify-center gap-2 group"
           >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            {!collapsed && <span className="text-sm">Collapse</span>}
+            {collapsed ? (
+              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            ) : (
+              <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+            )}
+            {!collapsed && <span className="text-sm font-medium">Collapse Menu</span>}
           </button>
         </div>
       )}
@@ -156,13 +162,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
       </nav>
 
       {/* Footer Actions */}
-      <div className="flex-shrink-0 p-3 border-t border-admin-border space-y-2 bg-admin-sidebar">
+      <div className="flex-shrink-0 p-3 border-t border-admin-border/30 space-y-2 bg-gradient-to-t from-admin-sidebar to-transparent">
         {/* View Site - only show on desktop */}
         {!isMobile && (
           <Link to="/">
             <Button
               variant="ghost"
-              className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-admin-primary hover:bg-admin-sidebar-accent ${
+              className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-admin-primary hover:bg-admin-sidebar-accent/50 rounded-xl transition-all duration-300 ${
                 collapsed ? 'px-3' : ''
               }`}
             >
@@ -174,7 +180,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
         <Button
           variant="ghost"
           onClick={handleLogout}
-          className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-destructive hover:bg-destructive/10 ${
+          className={`w-full justify-start gap-3 text-admin-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-all duration-300 ${
             collapsed && !isMobile ? 'px-3' : ''
           }`}
         >
@@ -209,11 +215,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
                 )}
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0 admin-sidebar border-admin-border">
-              <SheetHeader className="p-4 border-b border-admin-border">
+            <SheetContent side="left" className="w-72 p-0 admin-sidebar border-admin-border/30">
+              <SheetHeader className="p-4 border-b border-admin-border/30 bg-gradient-to-r from-transparent to-admin-primary/5">
                 <SheetTitle className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-admin-primary to-admin-accent flex items-center justify-center shadow-lg">
-                    <Shield className="w-5 h-5 text-white" />
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-admin-primary via-admin-accent to-admin-primary flex items-center justify-center shadow-lg admin-glow relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent" />
+                    <Shield className="w-5 h-5 text-white relative z-10" />
                   </div>
                   <span className="admin-gradient-text font-bold text-lg">Admin Panel</span>
                 </SheetTitle>
