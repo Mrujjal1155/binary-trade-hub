@@ -90,7 +90,7 @@ const MiniPerformanceChart: React.FC<{
 };
 
 const CopyTrading: React.FC = () => {
-  const { isAuthenticated, isLoading: authLoading, wallet, user } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, wallet, user, refreshWallet } = useAuth();
   const { isDemo } = useTrading();
   const { plans, investments, isLoading, createInvestment, fetchInvestments } = useCopyTrading();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -168,6 +168,9 @@ const CopyTrading: React.FC = () => {
         .eq('user_id', user.id);
 
       if (walletError) throw walletError;
+
+      // Refresh wallet to update UI balance
+      await refreshWallet();
 
       toast.success(`Successfully started copying ${selectedPlan.trader_name}`);
       setDialogOpen(false);
