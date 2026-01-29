@@ -15,7 +15,8 @@ import {
   Sparkles,
   CircleDollarSign,
   Settings,
-  Share2
+  Share2,
+  Users
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
@@ -34,6 +35,7 @@ const menuItems = [
   { icon: TrendingUp, label: 'Trade', path: '/trading' },
   { icon: BarChart3, label: 'Markets', path: '/markets' },
   { icon: Wallet, label: 'Wallet', path: '/wallet' },
+  { icon: Users, label: 'Copy Trading', path: '/copy-trading' },
   { icon: Share2, label: 'Referral', path: '/referral' },
   { icon: History, label: 'History', path: '/history' },
   { icon: User, label: 'Profile', path: '/profile' },
