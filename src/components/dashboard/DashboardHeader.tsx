@@ -37,9 +37,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ onMenuClick }) => {
         {/* Balance Switcher */}
         <BalanceSwitcher />
 
-        {/* Notification Panel */}
-        <NotificationPanel />
-
         <div className="hidden sm:flex items-center gap-3 pl-3 border-l border-border">
           <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
             <span className="text-sm font-semibold text-primary">{displayName.charAt(0).toUpperCase()}</span>
