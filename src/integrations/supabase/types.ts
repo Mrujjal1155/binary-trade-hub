@@ -844,6 +844,16 @@ export type Database = {
     }
     Functions: {
       close_expired_trades: { Args: never; Returns: undefined }
+      create_copy_investment: {
+        Args: {
+          p_amount: number
+          p_ends_at: string
+          p_is_demo: boolean
+          p_plan_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       create_referral_code_for_user: {
         Args: { p_user_id: string }
         Returns: string

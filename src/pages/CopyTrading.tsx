@@ -99,11 +99,23 @@ const CopyTrading: React.FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
 
-  // Poll for investment updates
+  // Poll for investment updates and process completed investments
   useEffect(() => {
-    const interval = setInterval(() => {
-      fetchInvestments();
-    }, 5000);
+    const processAndFetch = async () => {
+      // Call edge function to process any completed investments
+      try {
+        await supabase.functions.invoke('process-copy-investments');
+      } catch (e) {
+        // Silently ignore errors
+      }
+      await fetchInvestments();
+      await refreshWallet();
+    };
+    
+    // Initial call
+    processAndFetch();
+    
+    const interval = setInterval(processAndFetch, 5000);
     return () => clearInterval(interval);
   }, []);
 
@@ -147,29 +159,18 @@ const CopyTrading: React.FC = () => {
       const endsAt = new Date();
       endsAt.setSeconds(endsAt.getSeconds() + selectedPlan.duration_seconds);
 
-      // Create investment
-      const { error: invError } = await supabase
-        .from('copy_investments')
-        .insert({
-          user_id: user.id,
-          plan_id: selectedPlan.id,
-          amount,
-          is_demo: isDemo,
-          ends_at: endsAt.toISOString()
-        });
+      // Use database function for atomic balance deduction and investment creation
+      const { data, error } = await supabase.rpc('create_copy_investment', {
+        p_user_id: user.id,
+        p_plan_id: selectedPlan.id,
+        p_amount: amount,
+        p_is_demo: isDemo,
+        p_ends_at: endsAt.toISOString()
+      });
 
-      if (invError) throw invError;
+      if (error) throw error;
 
-      // Deduct from wallet
-      const balanceField = isDemo ? 'demo_balance' : 'real_balance';
-      const { error: walletError } = await supabase
-        .from('wallets')
-        .update({ [balanceField]: balance - amount })
-        .eq('user_id', user.id);
-
-      if (walletError) throw walletError;
-
-      // Refresh wallet to update UI balance
+      // Refresh wallet to update UI balance immediately
       await refreshWallet();
 
       toast.success(`Successfully started copying ${selectedPlan.trader_name}`);
@@ -383,10 +384,17 @@ const CopyTrading: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      <Badge className="bg-primary/20 text-primary">
-                        <Timer className="w-3 h-3 mr-1" />
-                        {getTimeRemaining(inv.ends_at)}
-                      </Badge>
+                      {getTimeRemaining(inv.ends_at) === 'Completed' ? (
+                        <Badge className="bg-success/20 text-success">
+                          <CheckCircle2 className="w-3 h-3 mr-1" />
+                          Completed
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-primary/20 text-primary">
+                          <Timer className="w-3 h-3 mr-1" />
+                          {getTimeRemaining(inv.ends_at)}
+                        </Badge>
+                      )}
                     </div>
                     
                     <div className="space-y-2">
