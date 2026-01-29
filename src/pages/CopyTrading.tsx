@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
   Users, TrendingUp, Clock, Shield, AlertTriangle, 
   ChevronRight, DollarSign, Timer, CheckCircle2
@@ -287,9 +288,12 @@ const CopyTrading: React.FC = () => {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center font-bold">
-                          {inv.plan?.trader_name?.charAt(0) || '?'}
-                        </div>
+                        <Avatar className="w-10 h-10">
+                          <AvatarImage src={inv.plan?.profile_image_url || ''} alt={inv.plan?.trader_name} />
+                          <AvatarFallback className="bg-primary/20 font-bold">
+                            {inv.plan?.trader_name?.charAt(0) || '?'}
+                          </AvatarFallback>
+                        </Avatar>
                         <div>
                           <p className="font-semibold">{inv.plan?.trader_name}</p>
                           <p className="text-sm text-muted-foreground">
