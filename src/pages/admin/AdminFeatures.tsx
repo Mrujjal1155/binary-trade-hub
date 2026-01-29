@@ -25,7 +25,6 @@ interface FeatureToggles {
   bonus_percentage: number;
   // Settings page features
   notifications_enabled: boolean;
-  dark_mode_enabled: boolean;
   language_enabled: boolean;
   security_enabled: boolean;
   help_center_enabled: boolean;
@@ -50,7 +49,6 @@ const defaultToggles: FeatureToggles = {
   bonus_percentage: 70,
   // Settings page features
   notifications_enabled: true,
-  dark_mode_enabled: true,
   language_enabled: true,
   security_enabled: true,
   help_center_enabled: true,
@@ -149,7 +147,6 @@ const AdminFeatures: React.FC = () => {
   ];
 
   const settingsFeatureItems = [
-    { key: 'dark_mode_enabled' as const, label: 'Dark Mode', description: 'Allow users to toggle dark/light theme' },
     { key: 'notifications_enabled' as const, label: 'Notifications', description: 'Enable notification settings' },
     { key: 'language_enabled' as const, label: 'Language', description: 'Show language selector' },
     { key: 'security_enabled' as const, label: 'Security', description: 'Security settings section' },
