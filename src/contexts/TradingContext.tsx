@@ -297,13 +297,45 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     };
 
     try {
+      // First, deduct balance from database immediately
+      const balanceColumn = isDemo ? 'demo_balance' : 'real_balance';
+      const newBalance = balance - amount;
+      
+      const { error: walletError } = await supabase
+        .from('wallets')
+        .update({ 
+          [balanceColumn]: newBalance,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', user.id);
+
+      if (walletError) {
+        console.error('Error deducting balance:', walletError);
+        throw new Error('Failed to deduct balance');
+      }
+
+      // Update local state immediately
+      updateBalance(-amount, isDemo);
+
+      // Then create the trade
       const { data, error } = await supabase
         .from('trades')
         .insert(newTrade)
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        // Rollback balance if trade creation fails
+        await supabase
+          .from('wallets')
+          .update({ 
+            [balanceColumn]: balance,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', user.id);
+        updateBalance(amount, isDemo); // Restore local state
+        throw error;
+      }
 
       // Format the trade
       const formattedTrade: Trade = {
@@ -321,11 +353,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       };
 
       setTrades(prev => [formattedTrade, ...prev]);
-      updateBalance(-amount, isDemo);
 
       // Trade resolution is handled server-side by close_expired_trades function
       // The polling mechanism (every 3 seconds) will pick up the result
-      // and update both trades and wallet from the server
 
     } catch (error) {
       console.error('Error placing trade:', error);
