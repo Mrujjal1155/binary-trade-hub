@@ -3,6 +3,23 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthContext';
 import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
 import { useForexRates } from '@/hooks/useForexRates';
+
+// Fetch live price from Binance API for accurate entry price
+const fetchLivePriceFromBinance = async (symbol: string): Promise<number | null> => {
+  try {
+    // Convert symbol format: BTC/USDT -> BTCUSDT
+    const binanceSymbol = symbol.replace('/', '');
+    const response = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${binanceSymbol}`);
+    if (!response.ok) return null;
+    const data = await response.json();
+    return parseFloat(data.price);
+  } catch (error) {
+    console.error('Error fetching Binance price:', error);
+    return null;
+  }
+};
+
+
 export interface Market {
   id: string;
   symbol: string;
@@ -74,7 +91,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [selectedExpiry, setSelectedExpiry] = useState<ExpiryOption>(expiryOptions[2]);
   const [isLoading, setIsLoading] = useState(true);
   const basePricesRef = useRef<Record<string, number>>({});
-  const skipNextWalletRefreshRef = useRef(false);
 
   // Handle real-time price updates from WebSocket
   const handlePriceUpdate = useCallback((update: { symbol: string; price: number }) => {
@@ -255,18 +271,19 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       // Poll every 3 seconds to check for expired trades and refresh
       const interval = setInterval(async () => {
         await closeExpiredTrades();
-        await fetchTrades();
-        // Only refresh wallet if not skipped (skip after placing trade to prevent balance flicker)
-        if (!skipNextWalletRefreshRef.current) {
+        const latestTrades = await fetchTrades();
+        
+        // Check if there are any open trades - if so, don't refresh wallet
+        // This prevents balance flicker during active trades
+        const hasOpenTrades = trades.some(t => t.status === 'open');
+        if (!hasOpenTrades) {
           await refreshWallet();
-        } else {
-          skipNextWalletRefreshRef.current = false; // Reset flag after skipping once
         }
       }, 3000);
       
       return () => clearInterval(interval);
     }
-  }, [user]);
+  }, [user, trades]);
 
   // Note: Forex prices now come from useForexRates hook (real API data)
   // No manual simulation needed - hook handles polling and tick simulation
@@ -290,13 +307,22 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       throw new Error('Insufficient balance');
     }
 
-    // Skip next wallet refresh to prevent balance flicker
-    skipNextWalletRefreshRef.current = true;
-
     const balanceColumn = isDemo ? 'demo_balance' : 'real_balance';
     const newBalance = balance - amount;
 
     try {
+      // For crypto pairs, fetch live price from Binance API for accurate entry price
+      let entryPrice = selectedMarket.current_price;
+      if (selectedMarket.type === 'crypto') {
+        const livePrice = await fetchLivePriceFromBinance(selectedMarket.symbol);
+        if (livePrice) {
+          entryPrice = livePrice;
+          console.log(`Using live Binance price for ${selectedMarket.symbol}: $${livePrice}`);
+        } else {
+          console.warn(`Failed to fetch live price, using cached price: $${entryPrice}`);
+        }
+      }
+
       // First, deduct balance from database immediately
       const { error: walletError } = await supabase
         .from('wallets')
@@ -308,7 +334,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
 
       if (walletError) {
         console.error('Error deducting balance:', walletError);
-        skipNextWalletRefreshRef.current = false;
         throw new Error('Failed to deduct balance');
       }
 
@@ -321,7 +346,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         market_symbol: selectedMarket.symbol,
         amount,
         direction,
-        entry_price: selectedMarket.current_price,
+        entry_price: entryPrice,
         expiry_time: selectedExpiry.value,
         status: 'open' as const,
         is_demo: isDemo,
@@ -344,7 +369,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
           })
           .eq('user_id', user.id);
         updateBalance(amount, isDemo); // Restore local state
-        skipNextWalletRefreshRef.current = false;
         throw error;
       }
 
