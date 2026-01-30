@@ -52,9 +52,14 @@ const TradeHistoryPopup: React.FC = () => {
     <>
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DrawerTrigger asChild>
-          <button className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-secondary/80 backdrop-blur-sm border border-border/50 text-sm font-medium text-foreground hover:bg-secondary transition-all">
+          <button className="relative flex items-center gap-1.5 px-3 py-2 rounded-full bg-secondary/80 backdrop-blur-sm border border-border/50 text-sm font-medium text-foreground hover:bg-secondary transition-all">
             <Eye className="w-4 h-4" />
             <span>Trades</span>
+            {openTrades.length > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 flex items-center justify-center px-1 rounded-full bg-warning text-warning-foreground text-xs font-bold animate-pulse">
+                {openTrades.length}
+              </span>
+            )}
           </button>
         </DrawerTrigger>
         
