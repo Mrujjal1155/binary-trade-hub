@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer, Gauge } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer, Gauge, BarChart3, TrendingUp, ChevronDown, X } from 'lucide-react';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
@@ -7,6 +7,7 @@ import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { TradeResultToastContainer, type TradeResult } from './TradeResultToast';
 import { MARKET_SPEED_CONFIGS } from '@/hooks/useOTCSettings';
+import { useChartIndicators } from '@/hooks/useChartIndicators';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -19,6 +20,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [visibleCandleCount, setVisibleCandleCount] = useState(30);
   const [currentTime, setCurrentTime] = useState(Date.now());
   const [priceFlash, setPriceFlash] = useState<'up' | 'down' | null>(null);
+  const [showIndicatorsMenu, setShowIndicatorsMenu] = useState(false);
+  const [enabledIndicators, setEnabledIndicators] = useState<string[]>([]);
   
   // Get open trades for this market
   const { trades, selectedMarket } = useTrading();
@@ -165,12 +168,32 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     return allCandles.slice(-visibleCandleCount);
   }, [allCandles, visibleCandleCount]);
 
+  // Calculate indicators
+  const indicators = useChartIndicators(displayCandles, enabledIndicators);
+
+  // Toggle indicator
+  const toggleIndicator = (indicator: string) => {
+    setEnabledIndicators(prev => 
+      prev.includes(indicator) 
+        ? prev.filter(i => i !== indicator)
+        : [...prev, indicator]
+    );
+  };
+
+  // Indicator definitions
+  const availableIndicators = [
+    { id: 'ma', name: 'MA (20)', description: 'Moving Average', color: '#fbbf24' },
+    { id: 'ema', name: 'EMA (12)', description: 'Exponential MA', color: '#8b5cf6' },
+    { id: 'bollinger', name: 'Bollinger', description: 'Bollinger Bands', color: '#06b6d4' },
+  ];
+
   // Zoom handlers
   const handleZoomIn = () => setVisibleCandleCount(prev => Math.max(10, prev - 5));
   const handleZoomOut = () => setVisibleCandleCount(prev => Math.min(60, prev + 5));
 
   const handleReset = () => {
     setVisibleCandleCount(30);
+    setEnabledIndicators([]);
     resetCandles();
   };
 
@@ -341,6 +364,60 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
           <div className="w-px h-6 bg-border/50 mx-1" />
 
+          {/* Indicators Button */}
+          <div className="relative">
+            <button
+              onClick={() => setShowIndicatorsMenu(!showIndicatorsMenu)}
+              className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+                enabledIndicators.length > 0 
+                  ? 'bg-primary/20 text-primary border border-primary/30' 
+                  : 'bg-secondary/50 hover:bg-secondary'
+              }`}
+              title="Indicators"
+            >
+              <BarChart3 className="w-4 h-4" />
+              {enabledIndicators.length > 0 && (
+                <span className="text-xs font-bold">{enabledIndicators.length}</span>
+              )}
+            </button>
+            
+            {/* Indicators Dropdown */}
+            {showIndicatorsMenu && (
+              <div className="absolute top-full right-0 mt-1 w-48 bg-card border border-border rounded-lg shadow-xl z-50 py-2">
+                <div className="px-3 py-1.5 border-b border-border flex items-center justify-between">
+                  <span className="text-sm font-medium">Indicators</span>
+                  <button 
+                    onClick={() => setShowIndicatorsMenu(false)}
+                    className="p-1 hover:bg-secondary rounded"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+                {availableIndicators.map(ind => (
+                  <button
+                    key={ind.id}
+                    onClick={() => toggleIndicator(ind.id)}
+                    className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-secondary/50 transition-colors ${
+                      enabledIndicators.includes(ind.id) ? 'bg-secondary/30' : ''
+                    }`}
+                  >
+                    <div 
+                      className="w-3 h-3 rounded-full border-2"
+                      style={{ 
+                        borderColor: ind.color,
+                        backgroundColor: enabledIndicators.includes(ind.id) ? ind.color : 'transparent'
+                      }}
+                    />
+                    <div>
+                      <div className="text-sm font-medium">{ind.name}</div>
+                      <div className="text-xs text-muted-foreground">{ind.description}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           <button
             onClick={handleReset}
             className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
@@ -358,6 +435,28 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           </button>
         </div>
       </div>
+
+      {/* Active Indicators Legend */}
+      {enabledIndicators.length > 0 && (
+        <div className="px-2 py-1 border-b border-border/50 flex items-center gap-2 flex-wrap">
+          {availableIndicators.filter(i => enabledIndicators.includes(i.id)).map(ind => (
+            <div 
+              key={ind.id}
+              className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
+              style={{ backgroundColor: `${ind.color}20`, color: ind.color }}
+            >
+              <div className="w-2 h-2 rounded-full" style={{ backgroundColor: ind.color }} />
+              <span>{ind.name}</span>
+              <button 
+                onClick={() => toggleIndicator(ind.id)}
+                className="ml-1 hover:opacity-70"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Chart Area */}
       <div className="flex-1 p-2 sm:p-4 relative">
@@ -399,6 +498,82 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                 strokeDasharray="4 4"
               />
             ))}
+
+            {/* Bollinger Bands */}
+            {indicators.bollinger && (
+              <>
+                {/* Upper Band */}
+                <polyline
+                  fill="none"
+                  stroke="#06b6d4"
+                  strokeWidth="1"
+                  strokeOpacity="0.7"
+                  points={displayCandles.map((_, i) => {
+                    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                    const val = indicators.bollinger!.upper[i];
+                    if (isNaN(val)) return '';
+                    return `${x},${priceToY(val)}`;
+                  }).filter(Boolean).join(' ')}
+                />
+                {/* Lower Band */}
+                <polyline
+                  fill="none"
+                  stroke="#06b6d4"
+                  strokeWidth="1"
+                  strokeOpacity="0.7"
+                  points={displayCandles.map((_, i) => {
+                    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                    const val = indicators.bollinger!.lower[i];
+                    if (isNaN(val)) return '';
+                    return `${x},${priceToY(val)}`;
+                  }).filter(Boolean).join(' ')}
+                />
+                {/* Middle Band (SMA) */}
+                <polyline
+                  fill="none"
+                  stroke="#06b6d4"
+                  strokeWidth="1.5"
+                  strokeOpacity="0.9"
+                  strokeDasharray="3 2"
+                  points={displayCandles.map((_, i) => {
+                    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                    const val = indicators.bollinger!.middle[i];
+                    if (isNaN(val)) return '';
+                    return `${x},${priceToY(val)}`;
+                  }).filter(Boolean).join(' ')}
+                />
+              </>
+            )}
+
+            {/* MA Line */}
+            {indicators.ma && (
+              <polyline
+                fill="none"
+                stroke="#fbbf24"
+                strokeWidth="1.5"
+                points={displayCandles.map((_, i) => {
+                  const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                  const val = indicators.ma![i];
+                  if (isNaN(val)) return '';
+                  return `${x},${priceToY(val)}`;
+                }).filter(Boolean).join(' ')}
+              />
+            )}
+
+            {/* EMA Line */}
+            {indicators.ema && (
+              <polyline
+                fill="none"
+                stroke="#8b5cf6"
+                strokeWidth="1.5"
+                points={displayCandles.map((_, i) => {
+                  const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                  const val = indicators.ema![i];
+                  if (isNaN(val)) return '';
+                  return `${x},${priceToY(val)}`;
+                }).filter(Boolean).join(' ')}
+              />
+            )}
 
             {/* Candles */}
             {displayCandles.map((candle, i) => {
