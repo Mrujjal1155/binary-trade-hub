@@ -3,6 +3,7 @@ import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
 import NotificationPanel from '@/components/notifications/NotificationPanel';
+import { Flame } from 'lucide-react';
 
 const TradingTopBar: React.FC = () => {
   const { data: featureToggles } = useFeatureToggles();
@@ -12,8 +13,15 @@ const TradingTopBar: React.FC = () => {
     <div className="bg-card border-b border-border/50">
       {/* Main Top Bar */}
       <div className="flex items-center justify-between px-3 py-2">
-        {/* Left: Empty for balance */}
-        <div className="w-20" />
+        {/* Left: HOT 70% Badge - navigates to Copy Trading */}
+        <button
+          onClick={() => navigate('/copy-trading')}
+          className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 transition-all duration-200 shadow-lg shadow-orange-500/30"
+        >
+          <Flame className="w-3 h-3 text-white animate-pulse" />
+          <span className="text-[10px] font-bold text-white">HOT</span>
+          <span className="text-[10px] font-bold text-yellow-300">70%</span>
+        </button>
 
         {/* Center: Balance Switcher */}
         <div className="flex items-center justify-center">
