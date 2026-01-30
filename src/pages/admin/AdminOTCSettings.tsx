@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power } from 'lucide-react';
+import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useOTCSettings, useUpdateOTCSettings, OTCSettings } from '@/hooks/useOTCSettings';
+import { useOTCSettings, useUpdateOTCSettings, OTCSettings, MarketSpeed, MARKET_SPEED_CONFIGS } from '@/hooks/useOTCSettings';
 import { VolatilityLevel } from '@/hooks/useOTCPriceEngine';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -42,7 +42,8 @@ const AdminOTCSettings: React.FC = () => {
         settings.is_enabled !== localSettings.is_enabled ||
         settings.volatility_level !== localSettings.volatility_level ||
         settings.max_candle_movement !== localSettings.max_candle_movement ||
-        settings.default_payout !== localSettings.default_payout;
+        settings.default_payout !== localSettings.default_payout ||
+        settings.market_speed !== localSettings.market_speed;
       setHasChanges(changed);
     }
   }, [settings, localSettings]);
@@ -61,6 +62,12 @@ const AdminOTCSettings: React.FC = () => {
     low: { label: 'Low', description: '±0.05% per candle', color: 'text-success' },
     medium: { label: 'Medium', description: '±0.15% per candle', color: 'text-warning' },
     high: { label: 'High', description: '±0.30% per candle', color: 'text-destructive' },
+  };
+
+  const speedDescriptions: Record<MarketSpeed, { label: string; icon: React.ReactNode; color: string }> = {
+    slow: { label: 'Slow', icon: '🐢', color: 'bg-success/20 text-success border-success/30' },
+    normal: { label: 'Normal', icon: '⚡', color: 'bg-primary/20 text-primary border-primary/30' },
+    fast: { label: 'Fast', icon: '🚀', color: 'bg-destructive/20 text-destructive border-destructive/30' },
   };
 
   return (
@@ -204,6 +211,69 @@ const AdminOTCSettings: React.FC = () => {
                       Maximum price change allowed per candle. Range: 0.05% - 1.00%
                     </p>
                   </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+          
+          {/* Market Speed Control */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Zap className="w-5 h-5" />
+                Market Speed
+              </CardTitle>
+              <CardDescription>
+                Control how fast prices update and candles animate. Higher speed means more active market activity.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {isLoading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-3">
+                    {(Object.keys(speedDescriptions) as MarketSpeed[]).map((speed) => {
+                      const info = speedDescriptions[speed];
+                      const config = MARKET_SPEED_CONFIGS[speed];
+                      const isSelected = localSettings?.market_speed === speed;
+                      
+                      return (
+                        <button
+                          key={speed}
+                          onClick={() => setLocalSettings(prev => prev ? { ...prev, market_speed: speed } : null)}
+                          className={`p-4 rounded-xl border-2 transition-all text-center ${
+                            isSelected 
+                              ? `${info.color} border-current` 
+                              : 'bg-secondary/30 border-border hover:border-primary/50'
+                          }`}
+                        >
+                          <div className="text-2xl mb-1">{info.icon}</div>
+                          <div className={`font-bold ${isSelected ? '' : 'text-foreground'}`}>
+                            {info.label}
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {config.tickInterval}ms tick
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            ±{config.volatility}% move
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  
+                  {localSettings?.market_speed && (
+                    <div className="p-3 rounded-lg bg-secondary/50 text-sm">
+                      <div className="flex items-center gap-2 text-foreground font-medium mb-1">
+                        {speedDescriptions[localSettings.market_speed].icon}
+                        <span>{speedDescriptions[localSettings.market_speed].label} Mode</span>
+                      </div>
+                      <p className="text-muted-foreground">
+                        {MARKET_SPEED_CONFIGS[localSettings.market_speed].description}
+                      </p>
+                    </div>
+                  )}
                 </>
               )}
             </CardContent>

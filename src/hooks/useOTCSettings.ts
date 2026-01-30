@@ -3,11 +3,38 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { VolatilityLevel } from './useOTCPriceEngine';
 
+export type MarketSpeed = 'slow' | 'normal' | 'fast';
+
+export interface MarketSpeedConfig {
+  tickInterval: number; // ms between price ticks
+  volatility: number; // percentage volatility per tick
+  description: string;
+}
+
+export const MARKET_SPEED_CONFIGS: Record<MarketSpeed, MarketSpeedConfig> = {
+  slow: {
+    tickInterval: 700,
+    volatility: 0.05,
+    description: 'Calm, smooth movement',
+  },
+  normal: {
+    tickInterval: 500,
+    volatility: 0.15,
+    description: 'Default realistic trading',
+  },
+  fast: {
+    tickInterval: 300,
+    volatility: 0.30,
+    description: 'High activity trading',
+  },
+};
+
 export interface OTCSettings {
   is_enabled: boolean;
   volatility_level: VolatilityLevel;
   max_candle_movement: number;
   default_payout: number;
+  market_speed: MarketSpeed;
 }
 
 const DEFAULT_OTC_SETTINGS: OTCSettings = {
@@ -15,6 +42,7 @@ const DEFAULT_OTC_SETTINGS: OTCSettings = {
   volatility_level: 'medium',
   max_candle_movement: 0.15,
   default_payout: 85,
+  market_speed: 'normal',
 };
 
 export function useOTCSettings() {
@@ -41,6 +69,7 @@ export function useOTCSettings() {
         volatility_level: (value?.volatility_level as VolatilityLevel) ?? DEFAULT_OTC_SETTINGS.volatility_level,
         max_candle_movement: (value?.max_candle_movement as number) ?? DEFAULT_OTC_SETTINGS.max_candle_movement,
         default_payout: (value?.default_payout as number) ?? DEFAULT_OTC_SETTINGS.default_payout,
+        market_speed: (value?.market_speed as MarketSpeed) ?? DEFAULT_OTC_SETTINGS.market_speed,
       };
     },
     staleTime: 30000,

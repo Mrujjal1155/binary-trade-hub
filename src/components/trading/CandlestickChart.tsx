@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer, Gauge } from 'lucide-react';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { TradeResultToastContainer, type TradeResult } from './TradeResultToast';
+import { MARKET_SPEED_CONFIGS } from '@/hooks/useOTCSettings';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -17,6 +18,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [visibleCandleCount, setVisibleCandleCount] = useState(30);
   const [currentTime, setCurrentTime] = useState(Date.now());
+  const [priceFlash, setPriceFlash] = useState<'up' | 'down' | null>(null);
   
   // Get open trades for this market
   const { trades, selectedMarket } = useTrading();
@@ -37,9 +39,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     currentCandle,
     candleTimeRemaining,
     candleProgress,
+    priceDirection,
+    lastTickTime,
     isLoading,
     dataSource,
     isConnected,
+    marketSpeed,
     resetCandles,
   } = useCandleEngine({
     symbol,
@@ -55,6 +60,15 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+  
+  // Handle price flash animation
+  useEffect(() => {
+    if (priceDirection !== 'neutral') {
+      setPriceFlash(priceDirection);
+      const timeout = setTimeout(() => setPriceFlash(null), 250);
+      return () => clearTimeout(timeout);
+    }
+  }, [priceDirection, lastTickTime]);
   
   // Get open trades for the current market symbol
   const openTrades = useMemo(() => {
@@ -391,6 +405,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const x = (i + 1) * candleWidth;
               const isUp = candle.close >= candle.open;
               const color = isUp ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
+              const isActiveCandle = i === displayCandles.length - 1 && currentCandle;
               
               const bodyTop = Math.min(priceToY(candle.open), priceToY(candle.close));
               const bodyBottom = Math.max(priceToY(candle.open), priceToY(candle.close));
@@ -398,6 +413,47 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
               return (
                 <g key={i}>
+                  {/* Glow effect for active candle */}
+                  {isActiveCandle && (
+                    <>
+                      <rect
+                        x={x - 2}
+                        y={bodyTop - 2}
+                        width={Math.max(candleWidth - candleGap * 2, 2) + 4}
+                        height={bodyHeight + 4}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="2"
+                        rx="2"
+                        opacity="0.4"
+                      >
+                        <animate
+                          attributeName="opacity"
+                          values="0.4;0.2;0.4"
+                          dur="1s"
+                          repeatCount="indefinite"
+                        />
+                      </rect>
+                      <rect
+                        x={x - 4}
+                        y={bodyTop - 4}
+                        width={Math.max(candleWidth - candleGap * 2, 2) + 8}
+                        height={bodyHeight + 8}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth="1"
+                        rx="3"
+                        opacity="0.2"
+                      >
+                        <animate
+                          attributeName="opacity"
+                          values="0.2;0.05;0.2"
+                          dur="1.5s"
+                          repeatCount="indefinite"
+                        />
+                      </rect>
+                    </>
+                  )}
                   {/* Wick */}
                   <line
                     x1={x + candleWidth / 2 - candleGap}
@@ -405,7 +461,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     x2={x + candleWidth / 2 - candleGap}
                     y2={priceToY(candle.low)}
                     stroke={color}
-                    strokeWidth="1"
+                    strokeWidth={isActiveCandle ? "1.5" : "1"}
                   />
                   {/* Body */}
                   <rect
@@ -415,6 +471,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     height={bodyHeight}
                     fill={color}
                     rx="1"
+                    className={isActiveCandle ? 'transition-all duration-150' : ''}
                   />
                 </g>
               );
@@ -637,10 +694,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   y1={priceToY(displayPrice)}
                   x2={chartWidth}
                   y2={priceToY(displayPrice)}
-                  stroke="hsl(var(--primary))"
-                  strokeWidth="1"
+                  stroke={priceFlash === 'up' ? 'hsl(var(--success))' : priceFlash === 'down' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
+                  strokeWidth="1.5"
                   strokeDasharray="4 2"
-                  opacity="0.8"
+                  opacity="0.9"
+                  className="transition-colors duration-150"
                 />
                 
                 {/* Entry badge on left */}
@@ -671,14 +729,15 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   ENTRY
                 </text>
                 
-                {/* Price label on right */}
+                {/* Price label on right with flash effect */}
                 <rect
                   x={chartWidth - 70}
                   y={priceToY(displayPrice) - 10}
                   width="68"
                   height="20"
-                  fill="hsl(var(--primary))"
+                  fill={priceFlash === 'up' ? 'hsl(var(--success))' : priceFlash === 'down' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
                   rx="4"
+                  className="transition-colors duration-150"
                 />
                 <text
                   x={chartWidth - 36}
