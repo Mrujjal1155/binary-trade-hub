@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer, Gauge, BarChart3, TrendingUp, ChevronDown, X } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer, Gauge, BarChart3, TrendingUp, ChevronDown, X, Pencil } from 'lucide-react';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
@@ -8,6 +8,9 @@ import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { TradeResultToastContainer, type TradeResult } from './TradeResultToast';
 import { MARKET_SPEED_CONFIGS } from '@/hooks/useOTCSettings';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
+import { useChartDrawings } from '@/hooks/useChartDrawings';
+import ChartDrawingTools from './ChartDrawingTools';
+import ChartDrawingRenderer from './ChartDrawingRenderer';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -22,6 +25,28 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [priceFlash, setPriceFlash] = useState<'up' | 'down' | null>(null);
   const [showIndicatorsMenu, setShowIndicatorsMenu] = useState(false);
   const [enabledIndicators, setEnabledIndicators] = useState<string[]>([]);
+  const [showDrawingTools, setShowDrawingTools] = useState(false);
+  const [crosshairPos, setCrosshairPos] = useState<{ x: number; y: number } | null>(null);
+  
+  const svgRef = useRef<SVGSVGElement>(null);
+  
+  // Drawing tools hook
+  const {
+    drawings,
+    activeTool,
+    activeDrawing,
+    selectedDrawingId,
+    drawingColor,
+    setActiveTool,
+    setDrawingColor,
+    handleMouseDown: drawingMouseDown,
+    handleMouseMove: drawingMouseMove,
+    handleMouseUp: drawingMouseUp,
+    selectDrawing,
+    deleteDrawing,
+    clearAllDrawings,
+    undoLastDrawing,
+  } = useChartDrawings();
   
   // Get open trades for this market
   const { trades, selectedMarket } = useTrading();
@@ -201,6 +226,67 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const isForex = isForexSymbol(symbol);
   const isOTC = isOTCSymbol(symbol);
 
+  // Chart dimensions (constant)
+  const chartWidth = 800;
+  const chartHeight = 350;
+
+  // Calculate price range for coordinate conversion
+  const prices = displayCandles.length > 0 ? displayCandles.flatMap(c => [c.high, c.low]) : [currentPrice];
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  const priceRange = maxPrice - minPrice || 1;
+  const padding = priceRange * 0.1;
+  const chartMin = minPrice - padding;
+  const chartMax = maxPrice + padding;
+  const chartRange = chartMax - chartMin;
+
+  const priceToY = useCallback((price: number) => {
+    return chartHeight - ((price - chartMin) / chartRange) * chartHeight;
+  }, [chartMin, chartRange, chartHeight]);
+
+  const yToPrice = useCallback((y: number) => {
+    return chartMax - (y / chartHeight) * chartRange;
+  }, [chartMax, chartRange, chartHeight]);
+
+  // SVG coordinate helpers for mouse events
+  const getSvgCoordinates = useCallback((event: React.MouseEvent<SVGSVGElement>) => {
+    if (!svgRef.current) return { x: 0, y: 0, price: 0 };
+    
+    const svg = svgRef.current;
+    const rect = svg.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * chartWidth;
+    const y = ((event.clientY - rect.top) / rect.height) * chartHeight;
+    const price = yToPrice(y);
+    
+    return { x, y, price };
+  }, [chartWidth, chartHeight, yToPrice]);
+
+  // Mouse event handlers for drawing
+  const handleSvgMouseDown = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    const coords = getSvgCoordinates(e);
+    drawingMouseDown(coords.x, coords.y, coords.price);
+  }, [getSvgCoordinates, drawingMouseDown]);
+
+  const handleSvgMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    const coords = getSvgCoordinates(e);
+    
+    // Update crosshair position
+    if (activeTool === 'crosshair') {
+      setCrosshairPos({ x: coords.x, y: coords.y });
+    }
+    
+    drawingMouseMove(coords.x, coords.y, coords.price);
+  }, [getSvgCoordinates, drawingMouseMove, activeTool]);
+
+  const handleSvgMouseUp = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    const coords = getSvgCoordinates(e);
+    drawingMouseUp(coords.x, coords.y, coords.price);
+  }, [getSvgCoordinates, drawingMouseUp]);
+
+  const handleSvgMouseLeave = useCallback(() => {
+    setCrosshairPos(null);
+  }, []);
+
   if (isLoading || displayCandles.length === 0) {
     return (
       <div className="w-full h-full bg-card rounded-lg flex items-center justify-center">
@@ -212,24 +298,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     );
   }
 
-  // Calculate chart dimensions
-  const prices = displayCandles.flatMap(c => [c.high, c.low]);
-  const minPrice = Math.min(...prices);
-  const maxPrice = Math.max(...prices);
-  const priceRange = maxPrice - minPrice || 1;
-  const padding = priceRange * 0.1;
-  const chartMin = minPrice - padding;
-  const chartMax = maxPrice + padding;
-  const chartRange = chartMax - chartMin;
-
-  const chartWidth = 800;
-  const chartHeight = 350;
   const candleWidth = chartWidth / (displayCandles.length + 2);
   const candleGap = 2;
-
-  const priceToY = (price: number) => {
-    return chartHeight - ((price - chartMin) / chartRange) * chartHeight;
-  };
 
   // Price levels for grid
   const priceLevels: number[] = [];
@@ -418,6 +488,22 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             )}
           </div>
 
+          {/* Drawing Tools Button */}
+          <button
+            onClick={() => setShowDrawingTools(!showDrawingTools)}
+            className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+              showDrawingTools || drawings.length > 0
+                ? 'bg-warning/20 text-warning border border-warning/30' 
+                : 'bg-secondary/50 hover:bg-secondary'
+            }`}
+            title="Drawing Tools"
+          >
+            <Pencil className="w-4 h-4" />
+            {drawings.length > 0 && (
+              <span className="text-xs font-bold">{drawings.length}</span>
+            )}
+          </button>
+
           <button
             onClick={handleReset}
             className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
@@ -435,6 +521,21 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           </button>
         </div>
       </div>
+
+      {/* Drawing Tools Panel */}
+      {showDrawingTools && (
+        <div className="px-2 py-1.5 border-b border-border/50 overflow-x-auto">
+          <ChartDrawingTools
+            activeTool={activeTool}
+            setActiveTool={setActiveTool}
+            drawingColor={drawingColor}
+            setDrawingColor={setDrawingColor}
+            onUndo={undoLastDrawing}
+            onClearAll={clearAllDrawings}
+            hasDrawings={drawings.length > 0}
+          />
+        </div>
+      )}
 
       {/* Active Indicators Legend */}
       {enabledIndicators.length > 0 && (
@@ -481,9 +582,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
         {/* Chart SVG */}
         <div className="w-full h-full pr-14 sm:pr-20">
           <svg 
+            ref={svgRef}
             viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
-            className="w-full h-full"
+            className={`w-full h-full ${activeTool !== 'none' ? 'cursor-crosshair' : ''}`}
             preserveAspectRatio="none"
+            onMouseDown={handleSvgMouseDown}
+            onMouseMove={handleSvgMouseMove}
+            onMouseUp={handleSvgMouseUp}
+            onMouseLeave={handleSvgMouseLeave}
           >
             {/* Grid Lines */}
             {priceLevels.map((price, i) => (
@@ -926,6 +1032,65 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   {displayPrice >= 1000 ? displayPrice.toFixed(2) : displayPrice.toFixed(4)}
                 </text>
               </>
+            )}
+
+            {/* Drawing Layer */}
+            <ChartDrawingRenderer
+              drawings={drawings}
+              activeDrawing={activeDrawing}
+              selectedDrawingId={selectedDrawingId}
+              chartWidth={chartWidth}
+              chartHeight={chartHeight}
+              onSelectDrawing={selectDrawing}
+              onDeleteDrawing={deleteDrawing}
+            />
+
+            {/* Crosshair Overlay */}
+            {activeTool === 'crosshair' && crosshairPos && (
+              <g>
+                <line
+                  x1={0}
+                  y1={crosshairPos.y}
+                  x2={chartWidth}
+                  y2={crosshairPos.y}
+                  stroke={drawingColor}
+                  strokeWidth="1"
+                  strokeDasharray="4 2"
+                  opacity="0.7"
+                />
+                <line
+                  x1={crosshairPos.x}
+                  y1={0}
+                  x2={crosshairPos.x}
+                  y2={chartHeight}
+                  stroke={drawingColor}
+                  strokeWidth="1"
+                  strokeDasharray="4 2"
+                  opacity="0.7"
+                />
+                {/* Price label at crosshair */}
+                <rect
+                  x={chartWidth - 60}
+                  y={crosshairPos.y - 10}
+                  width={58}
+                  height={20}
+                  fill={drawingColor}
+                  rx={3}
+                />
+                <text
+                  x={chartWidth - 31}
+                  y={crosshairPos.y + 4}
+                  textAnchor="middle"
+                  fontSize="9"
+                  fill="white"
+                  fontFamily="monospace"
+                >
+                  {yToPrice(crosshairPos.y) >= 1000 
+                    ? yToPrice(crosshairPos.y).toFixed(2) 
+                    : yToPrice(crosshairPos.y).toFixed(4)
+                  }
+                </text>
+              </g>
             )}
           </svg>
         </div>
