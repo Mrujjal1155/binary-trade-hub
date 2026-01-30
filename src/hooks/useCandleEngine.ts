@@ -182,8 +182,9 @@ export function useCandleEngine({
   }, []);
 
   // === INITIALIZE CANDLES ===
-  const initializeCandles = useCallback(() => {
-    const initialPrice = getInitialPrice();
+  const initializeCandles = useCallback((preservePrice?: number) => {
+    // Use preserved price from previous candle, or get new initial price
+    const initialPrice = preservePrice && preservePrice > 0 ? preservePrice : getInitialPrice();
     if (initialPrice <= 0) return;
     
     const now = Date.now();
@@ -192,7 +193,7 @@ export function useCandleEngine({
     // Align to candle boundary for consistent timing
     const candleStartTime = Math.floor(now / candleDurationMs) * candleDurationMs;
     
-    // Generate historical candles
+    // Generate historical candles - start from a price that leads to current price
     const historicalCandles: Candle[] = [];
     let price = initialPrice * (0.997 + Math.random() * 0.006);
     
@@ -208,11 +209,20 @@ export function useCandleEngine({
       price = ohlc.close;
     }
     
+    // Make the last historical candle close at our target price for continuity
+    if (historicalCandles.length > 0) {
+      const lastHistorical = historicalCandles[historicalCandles.length - 1];
+      lastHistorical.close = initialPrice;
+      lastHistorical.high = Math.max(lastHistorical.high, initialPrice);
+      lastHistorical.low = Math.min(lastHistorical.low, initialPrice);
+    }
+    
     setCandles(historicalCandles);
     
-    // Initialize current candle
+    // Initialize current candle - ALWAYS starts from initial price for continuity
     candleStartTimeRef.current = candleStartTime;
     lastPriceRef.current = initialPrice;
+    previousPriceRef.current = initialPrice;
     
     setCurrentCandle({
       time: candleStartTime,
@@ -370,6 +380,9 @@ export function useCandleEngine({
     const timeframeChanged = timeframeRef.current !== timeframe;
     
     if (symbolChanged || timeframeChanged) {
+      // Preserve current price for continuity when only timeframe changes
+      const preservedPrice = !symbolChanged && timeframeChanged ? lastPriceRef.current : undefined;
+      
       symbolRef.current = symbol;
       timeframeRef.current = timeframe;
       
@@ -379,10 +392,10 @@ export function useCandleEngine({
       setCandles([]);
       setCurrentCandle(null);
       
-      // Reinitialize for simulated sources
+      // Reinitialize for simulated sources with preserved price
       if (!canUseBinance && enabled) {
         setTimeout(() => {
-          initializeCandles();
+          initializeCandles(preservedPrice);
         }, 30);
       }
     }
