@@ -8,6 +8,7 @@ interface NavItem {
   label: string;
   path?: string;
   action?: 'more';
+  isHighlighted?: boolean;
 }
 
 const TradingBottomNav: React.FC = () => {
@@ -17,7 +18,7 @@ const TradingBottomNav: React.FC = () => {
 
   const navItems: NavItem[] = [
     { icon: <Home className="w-5 h-5" />, label: 'Home', path: '/dashboard' },
-    { icon: <Users className="w-5 h-5" />, label: 'Copy', path: '/copy-trading' },
+    { icon: <Users className="w-5 h-5" />, label: 'Copy', path: '/copy-trading', isHighlighted: true },
     { icon: <MessageCircleQuestion className="w-5 h-5" />, label: 'Help', path: '/support' },
     { icon: <User className="w-5 h-5" />, label: 'Profile', path: '/profile' },
     { icon: <MoreHorizontal className="w-5 h-5" />, label: 'More', action: 'more' },
@@ -37,6 +38,32 @@ const TradingBottomNav: React.FC = () => {
         <div className="flex items-center justify-around py-2">
           {navItems.map((item, index) => {
             const isActive = item.path && location.pathname === item.path;
+            const isHighlighted = item.isHighlighted;
+            
+            if (isHighlighted) {
+              return (
+                <button
+                  key={index}
+                  onClick={() => handleNavClick(item)}
+                  className="relative flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition-all duration-300 ease-out hover:scale-105 active:scale-95"
+                >
+                  {/* Glow effect */}
+                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm" />
+                  
+                  <div className="relative flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30">
+                    <div className="relative">
+                      <div className="text-white">
+                        {item.icon}
+                      </div>
+                      <span className="absolute -top-1.5 -right-3 px-1 py-0.5 rounded text-[6px] font-bold bg-white text-orange-500 animate-pulse">
+                        HOT
+                      </span>
+                    </div>
+                    <span className="text-[9px] font-bold text-white">{item.label}</span>
+                  </div>
+                </button>
+              );
+            }
             
             return (
               <button
