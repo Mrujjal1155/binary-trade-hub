@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingViewChart from '@/components/trading/TradingViewChart';
+import CandlestickChart from '@/components/trading/CandlestickChart';
 import MarketSelector from '@/components/trading/MarketSelector';
 import TradingPanel from '@/components/trading/TradingPanel';
 import TradeHistory from '@/components/trading/TradeHistory';
@@ -54,7 +54,7 @@ const Trading: React.FC = () => {
         {/* Chart Section - Takes 55% of remaining space */}
         <div className="flex-1 min-h-0 max-h-[55vh] relative overflow-hidden">
           {selectedMarket && (
-            <TradingViewChart 
+            <CandlestickChart 
               currentPrice={selectedMarket.current_price} 
               symbol={selectedMarket.symbol}
             />
@@ -129,7 +129,7 @@ const Trading: React.FC = () => {
                     {/* Chart */}
                     <div className="h-[400px] xl:h-[450px]">
                       {selectedMarket && (
-                        <TradingViewChart 
+                        <CandlestickChart 
                           currentPrice={selectedMarket.current_price}
                           symbol={selectedMarket.symbol}
                         />
