@@ -271,62 +271,29 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
           strokeWidth="2"
         />
         
-        {/* Mini Chart Icon - Left side */}
-        <g transform={`translate(${arrowX - labelWidth / 2 + (isMobile ? 8 : 10)}, ${clampedLabelY - labelHeight / 2 + (isMobile ? 8 : 10)})`}>
-          {/* Chart background */}
-          <rect
-            width={isMobile ? 22 : 28}
-            height={isMobile ? 16 : 20}
-            rx="3"
-            fill="rgba(255,255,255,0.1)"
-          />
-          {/* Candlestick bars */}
-          <rect x={isMobile ? 3 : 4} y={isMobile ? 8 : 10} width={isMobile ? 3 : 4} height={isMobile ? 5 : 6} fill={isCall ? '#22c55e' : '#ef4444'} rx="0.5" />
-          <rect x={isMobile ? 8 : 10} y={isMobile ? 4 : 5} width={isMobile ? 3 : 4} height={isMobile ? 9 : 11} fill={isCall ? '#22c55e' : '#ef4444'} rx="0.5" />
-          <rect x={isMobile ? 13 : 17} y={isMobile ? 6 : 7} width={isMobile ? 3 : 4} height={isMobile ? 7 : 9} fill={isCall ? '#22c55e' : '#ef4444'} rx="0.5" />
-          {/* Trend line */}
-          <path
-            d={isMobile 
-              ? `M3,10 L8,6 L13,8 L18,${isCall ? '3' : '12'}`
-              : `M4,12 L10,7 L17,9 L24,${isCall ? '3' : '15'}`
-            }
-            stroke={tradeColor}
-            strokeWidth="1.5"
-            fill="none"
-            strokeLinecap="round"
-          />
-          {/* Arrow tip on trend line */}
-          <circle 
-            cx={isMobile ? 18 : 24} 
-            cy={isMobile ? (isCall ? 3 : 12) : (isCall ? 3 : 15)} 
-            r={isMobile ? 2 : 2.5} 
-            fill={tradeColor}
-          />
-        </g>
-        
-        {/* Direction badge - next to chart */}
+        {/* Direction badge - BIGGER */}
         <rect
-          x={arrowX - labelWidth / 2 + (isMobile ? 34 : 44)}
+          x={arrowX - labelWidth / 2 + 5}
           y={clampedLabelY - labelHeight / 2 + 6}
-          width={isMobile ? 28 : 34}
+          width={isMobile ? 38 : 46}
           height={isMobile ? 16 : 20}
           rx="4"
           fill={tradeColor}
         />
         <text
-          x={arrowX - labelWidth / 2 + (isMobile ? 48 : 61)}
+          x={arrowX - labelWidth / 2 + (isMobile ? 24 : 28)}
           y={clampedLabelY - labelHeight / 2 + (isMobile ? 18 : 21)}
           fontSize={fontSize.badge}
           fill="white"
           fontWeight="bold"
           textAnchor="middle"
         >
-          {isCall ? '▲' : '▼'}
+          {isCall ? '▲ UP' : '▼ DN'}
         </text>
         
-        {/* Timer - Right side */}
+        {/* Timer - BIGGER */}
         <text
-          x={arrowX + labelWidth / 2 - (isMobile ? 14 : 18)}
+          x={arrowX + labelWidth / 2 - (isMobile ? 18 : 22)}
           y={clampedLabelY - labelHeight / 2 + (isMobile ? 18 : 21)}
           fontSize={fontSize.timer}
           fill="#9ca3af"
