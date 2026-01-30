@@ -4,20 +4,7 @@ import { useAuth } from './AuthContext';
 import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
 import { useForexRates } from '@/hooks/useForexRates';
 
-// Fetch live price from Binance API for accurate entry price
-const fetchLivePriceFromBinance = async (symbol: string): Promise<number | null> => {
-  try {
-    // Convert symbol format: BTC/USDT -> BTCUSDT
-    const binanceSymbol = symbol.replace('/', '');
-    const response = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${binanceSymbol}`);
-    if (!response.ok) return null;
-    const data = await response.json();
-    return parseFloat(data.price);
-  } catch (error) {
-    console.error('Error fetching Binance price:', error);
-    return null;
-  }
-};
+// Trade placement is handled server-side via Edge Function for accurate pricing
 
 
 export interface Market {
@@ -77,7 +64,7 @@ interface TradingContextType {
   placeTrade: (amount: number, direction: 'call' | 'put') => Promise<void>;
   getOpenTrades: () => Trade[];
   getClosedTrades: () => Trade[];
-  refreshTrades: () => Promise<void>;
+  refreshTrades: () => Promise<Trade[]>;
 }
 
 const TradingContext = createContext<TradingContextType | undefined>(undefined);
@@ -222,9 +209,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   };
 
-  // Fetch user trades
-  const fetchTrades = async () => {
-    if (!user) return;
+  // Fetch user trades and return them
+  const fetchTrades = async (): Promise<Trade[]> => {
+    if (!user) return [];
     
     try {
       const { data, error } = await supabase
@@ -254,36 +241,37 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }));
       
       setTrades(formattedTrades);
+      return formattedTrades;
     } catch (error) {
       console.error('Error fetching trades:', error);
+      return [];
     }
   };
 
   // Close expired trades and fetch updated trades on mount and periodically
   useEffect(() => {
-    if (user) {
-      // Close any expired trades first, then fetch
-      closeExpiredTrades().then(() => {
-        fetchTrades();
-        refreshWallet(); // Sync wallet after trade resolution
-      });
+    if (!user) return;
+    
+    // Initial load
+    closeExpiredTrades().then(() => {
+      fetchTrades();
+      refreshWallet();
+    });
+    
+    // Poll every 3 seconds to check for expired trades and refresh
+    const interval = setInterval(async () => {
+      await closeExpiredTrades();
+      const latestTrades = await fetchTrades();
       
-      // Poll every 3 seconds to check for expired trades and refresh
-      const interval = setInterval(async () => {
-        await closeExpiredTrades();
-        const latestTrades = await fetchTrades();
-        
-        // Check if there are any open trades - if so, don't refresh wallet
-        // This prevents balance flicker during active trades
-        const hasOpenTrades = trades.some(t => t.status === 'open');
-        if (!hasOpenTrades) {
-          await refreshWallet();
-        }
-      }, 3000);
-      
-      return () => clearInterval(interval);
-    }
-  }, [user, trades]);
+      // Only refresh wallet if no open trades (to prevent balance flicker)
+      const hasOpenTrades = latestTrades.some(t => t.status === 'open');
+      if (!hasOpenTrades) {
+        await refreshWallet();
+      }
+    }, 3000);
+    
+    return () => clearInterval(interval);
+  }, [user]); // Only depend on user, not trades
 
   // Note: Forex prices now come from useForexRates hook (real API data)
   // No manual simulation needed - hook handles polling and tick simulation
@@ -301,96 +289,61 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const placeTrade = async (amount: number, direction: 'call' | 'put') => {
     if (!selectedMarket || !user || !wallet) return;
 
-    // Check balance
+    // Check balance locally first
     const balance = isDemo ? wallet.demo_balance : wallet.real_balance;
     if (amount > balance) {
       throw new Error('Insufficient balance');
     }
 
-    const balanceColumn = isDemo ? 'demo_balance' : 'real_balance';
-    const newBalance = balance - amount;
-
     try {
-      // For crypto pairs, fetch live price from Binance API for accurate entry price
-      let entryPrice = selectedMarket.current_price;
-      if (selectedMarket.type === 'crypto') {
-        const livePrice = await fetchLivePriceFromBinance(selectedMarket.symbol);
-        if (livePrice) {
-          entryPrice = livePrice;
-          console.log(`Using live Binance price for ${selectedMarket.symbol}: $${livePrice}`);
-        } else {
-          console.warn(`Failed to fetch live price, using cached price: $${entryPrice}`);
+      // Call Edge Function for trade placement with accurate pricing
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/place-trade`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            market_id: selectedMarket.id,
+            market_symbol: selectedMarket.symbol,
+            market_type: selectedMarket.type,
+            amount,
+            direction,
+            expiry_time: selectedExpiry.value,
+            is_demo: isDemo,
+          }),
         }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to place trade');
       }
 
-      // First, deduct balance from database immediately
-      const { error: walletError } = await supabase
-        .from('wallets')
-        .update({ 
-          [balanceColumn]: newBalance,
-          updated_at: new Date().toISOString()
-        })
-        .eq('user_id', user.id);
-
-      if (walletError) {
-        console.error('Error deducting balance:', walletError);
-        throw new Error('Failed to deduct balance');
-      }
-
-      // Update local state immediately after successful DB update
+      // Update local balance state
       updateBalance(-amount, isDemo);
 
-      const newTrade = {
-        user_id: user.id,
-        market_id: selectedMarket.id,
-        market_symbol: selectedMarket.symbol,
-        amount,
-        direction,
-        entry_price: entryPrice,
-        expiry_time: selectedExpiry.value,
-        status: 'open' as const,
-        is_demo: isDemo,
-      };
-
-      // Then create the trade
-      const { data, error } = await supabase
-        .from('trades')
-        .insert(newTrade)
-        .select()
-        .single();
-
-      if (error) {
-        // Rollback balance if trade creation fails
-        await supabase
-          .from('wallets')
-          .update({ 
-            [balanceColumn]: balance,
-            updated_at: new Date().toISOString()
-          })
-          .eq('user_id', user.id);
-        updateBalance(amount, isDemo); // Restore local state
-        throw error;
-      }
-
-      // Format the trade
+      // Format the trade from response
       const formattedTrade: Trade = {
-        id: data.id,
-        user_id: data.user_id,
-        market_id: data.market_id,
-        market_symbol: data.market_symbol,
-        amount: Number(data.amount),
-        direction: data.direction as 'call' | 'put',
-        entry_price: Number(data.entry_price),
-        expiry_time: data.expiry_time,
-        status: data.status as 'open' | 'won' | 'lost' | 'refund',
-        is_demo: data.is_demo,
-        created_at: data.created_at,
+        id: result.trade.id,
+        user_id: result.trade.user_id,
+        market_id: result.trade.market_id,
+        market_symbol: result.trade.market_symbol,
+        amount: Number(result.trade.amount),
+        direction: result.trade.direction as 'call' | 'put',
+        entry_price: Number(result.trade.entry_price),
+        expiry_time: result.trade.expiry_time,
+        status: result.trade.status as 'open' | 'won' | 'lost' | 'refund',
+        is_demo: result.trade.is_demo,
+        created_at: result.trade.created_at,
       };
 
       setTrades(prev => [formattedTrade, ...prev]);
 
-      // Trade resolution is handled server-side by close_expired_trades function
-      // The polling mechanism (every 3 seconds) will pick up the result
+      console.log(`Trade placed with entry price: $${result.entry_price}`);
 
     } catch (error) {
       console.error('Error placing trade:', error);
