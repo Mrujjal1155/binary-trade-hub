@@ -175,8 +175,8 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
         </>
       )}
 
-      {/* Zoom Controls - Only show if zoom handlers provided */}
-      {onZoomIn && onZoomOut && zoomLevel !== undefined && (
+      {/* Zoom Controls - Unlimited zoom, no limits */}
+      {onZoomIn && onZoomOut && (
         <>
           <div className="flex items-center gap-0.5 flex-shrink-0">
             <Button
@@ -184,20 +184,15 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
               size="icon"
               className="h-7 w-7 sm:h-8 sm:w-8"
               onClick={onZoomOut}
-              disabled={zoomLevel <= 0.5}
               title="Zoom Out"
             >
               <ZoomOut className="w-4 h-4" />
             </Button>
-            <span className="text-[10px] font-mono text-muted-foreground w-8 text-center">
-              {Math.round(zoomLevel * 100)}%
-            </span>
             <Button
               variant="ghost"
               size="icon"
               className="h-7 w-7 sm:h-8 sm:w-8"
               onClick={onZoomIn}
-              disabled={zoomLevel >= 3}
               title="Zoom In"
             >
               <ZoomIn className="w-4 h-4" />
