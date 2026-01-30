@@ -280,14 +280,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
   // === CHART INTERACTION HANDLERS ===
 
-  // Zoom in (show fewer candles)
+  // Zoom in (show fewer candles) - unlimited zoom, no minimum
   const handleZoomIn = useCallback(() => {
-    setVisibleCandleCount(prev => Math.max(10, prev - 5));
+    setVisibleCandleCount(prev => Math.max(1, prev - 5));
   }, []);
 
-  // Zoom out (show more candles)
+  // Zoom out (show more candles) - unlimited zoom, no maximum
   const handleZoomOut = useCallback(() => {
-    setVisibleCandleCount(prev => Math.min(80, prev + 5));
+    setVisibleCandleCount(prev => prev + 5);
   }, []);
 
   // Go back to live
