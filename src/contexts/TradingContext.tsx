@@ -248,6 +248,14 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   };
 
+  // Track if we have open trades - used to prevent wallet refresh during active trades
+  const hasOpenTradesRef = useRef(false);
+  
+  // Update ref when trades change
+  useEffect(() => {
+    hasOpenTradesRef.current = trades.some(t => t.status === 'open');
+  }, [trades]);
+
   // Close expired trades and fetch updated trades on mount and periodically
   useEffect(() => {
     if (!user) return;
@@ -263,15 +271,20 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       await closeExpiredTrades();
       const latestTrades = await fetchTrades();
       
-      // Only refresh wallet if no open trades (to prevent balance flicker)
-      const hasOpenTrades = latestTrades.some(t => t.status === 'open');
-      if (!hasOpenTrades) {
+      // CRITICAL: Only refresh wallet if NO open trades exist
+      // When there are open trades, the balance was already deducted by Edge Function
+      // Refreshing wallet during open trade would show old cached balance = "flicker"
+      const currentlyHasOpenTrades = latestTrades.some(t => t.status === 'open');
+      
+      if (!currentlyHasOpenTrades) {
+        // Safe to refresh - all trades are closed, get final balance with profits/losses
         await refreshWallet();
       }
+      // If trades are open, DO NOT refresh wallet - keep the Edge Function's deducted balance
     }, 3000);
     
     return () => clearInterval(interval);
-  }, [user]); // Only depend on user, not trades
+  }, [user]); // Only depend on user
 
   // Note: Forex prices now come from useForexRates hook (real API data)
   // No manual simulation needed - hook handles polling and tick simulation
@@ -296,13 +309,21 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
 
     try {
+      // Get session token
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      
+      if (!token) {
+        throw new Error('Not authenticated');
+      }
+
       // Call Edge Function for trade placement with accurate pricing
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/place-trade`,
         {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
@@ -323,9 +344,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         throw new Error(result.error || 'Failed to place trade');
       }
 
-      // Update local balance state
-      updateBalance(-amount, isDemo);
-
       // Format the trade from response
       const formattedTrade: Trade = {
         id: result.trade.id,
@@ -341,9 +359,14 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         created_at: result.trade.created_at,
       };
 
+      // Add trade to state first
       setTrades(prev => [formattedTrade, ...prev]);
 
-      console.log(`Trade placed with entry price: $${result.entry_price}`);
+      // IMPORTANT: Immediately refresh wallet from database to get the deducted balance
+      // This ensures UI shows the correct balance after Edge Function deducted it
+      await refreshWallet();
+
+      console.log(`Trade placed with entry price: $${result.entry_price}, new balance: $${result.new_balance}`);
 
     } catch (error) {
       console.error('Error placing trade:', error);
