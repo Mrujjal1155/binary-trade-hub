@@ -191,8 +191,9 @@ serve(async (req) => {
 
     // Process each expired trade
     for (const trade of actualExpiredTrades) {
+      // Use live exit price from Binance, fallback to base price
+      const exitPrice = livePrices[trade.market_symbol] || Number(trade.entry_price);
       const entryPrice = Number(trade.entry_price);
-      const exitPrice = livePrices[trade.market_symbol] || entryPrice;
       const profitPercentage = Number(trade.markets.profit_percentage);
       const amount = Number(trade.amount);
       
