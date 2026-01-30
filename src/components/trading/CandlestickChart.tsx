@@ -174,18 +174,22 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     });
   }, [currentPrice, selectedTimeframe]);
 
-  // Track the previous symbol to detect changes
+  // Track the previous symbol and timeframe to detect changes
   const prevSymbolRef = useRef(symbol);
+  const prevTimeframeRef = useRef(selectedTimeframe);
 
-  // Initialize simulated candles when needed or when symbol changes
+  // Initialize simulated candles when needed, symbol changes, or timeframe changes
   useEffect(() => {
     if (!canUseRealData && currentPrice > 0) {
       const symbolChanged = prevSymbolRef.current !== symbol;
-      prevSymbolRef.current = symbol;
+      const timeframeChanged = prevTimeframeRef.current !== selectedTimeframe;
       
-      // Initialize if no candles exist OR if symbol changed
-      if (simulatedCandles.length === 0 || symbolChanged) {
-        // Reset and reinitialize for the new symbol
+      prevSymbolRef.current = symbol;
+      prevTimeframeRef.current = selectedTimeframe;
+      
+      // Initialize if no candles exist, symbol changed, OR timeframe changed
+      if (simulatedCandles.length === 0 || symbolChanged || timeframeChanged) {
+        // Reset and reinitialize for the new symbol/timeframe
         initializeSimulatedCandles();
       }
     }
