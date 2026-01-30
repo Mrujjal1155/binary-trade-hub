@@ -6,6 +6,80 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+interface TradeRecord {
+  id: string;
+  user_id: string;
+  market_id: string;
+  market_symbol: string;
+  amount: number;
+  direction: 'call' | 'put';
+  entry_price: number;
+  expiry_time: number;
+  is_demo: boolean;
+  created_at: string;
+  markets: {
+    current_price: number;
+    profit_percentage: number;
+    type: string;
+  };
+}
+
+// Fetch live prices from Binance API
+async function fetchBinancePrices(symbols: string[]): Promise<Record<string, number>> {
+  const prices: Record<string, number> = {};
+  
+  try {
+    // Map original symbols to Binance format
+    const symbolMap: Record<string, string> = {};
+    const cryptoSymbols = symbols.filter(s => s.includes('/USDT'));
+    
+    for (const sym of cryptoSymbols) {
+      // BTC/USDT -> BTCUSDT
+      const binanceSymbol = sym.replace('/', '');
+      symbolMap[binanceSymbol] = sym;
+    }
+    
+    if (Object.keys(symbolMap).length === 0) return prices;
+    
+    const response = await fetch('https://api.binance.com/api/v3/ticker/price');
+    if (!response.ok) {
+      console.error('Binance API error:', response.status);
+      return prices;
+    }
+    
+    const data = await response.json();
+    
+    for (const item of data) {
+      // Check if this is one of our symbols
+      if (symbolMap[item.symbol]) {
+        const originalSymbol = symbolMap[item.symbol];
+        prices[originalSymbol] = parseFloat(item.price);
+      }
+    }
+    
+    console.log('Fetched Binance prices for:', Object.keys(prices), 'Values:', prices);
+  } catch (error) {
+    console.error('Error fetching Binance prices:', error);
+  }
+  
+  return prices;
+}
+
+// Fetch forex rates with small variations
+function getForexPrices(symbols: string[], basePrices: Record<string, number>): Record<string, number> {
+  const prices: Record<string, number> = {};
+  
+  for (const symbol of symbols) {
+    if (!symbol.includes('/USDT') && basePrices[symbol]) {
+      // Add small random variation to simulate forex movement (0.001% to 0.01%)
+      const variation = (Math.random() - 0.5) * 0.0002;
+      prices[symbol] = basePrices[symbol] * (1 + variation);
+    }
+  }
+  
+  return prices;
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -20,28 +94,254 @@ serve(async (req) => {
       throw new Error('Missing Supabase environment variables');
     }
 
-    // Use service role to bypass RLS
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Call the database function to close expired trades
-    // This function implements the proper WIN/LOSS/REFUND logic:
-    // - REFUND: when entry_price == exit_price (returns refund_percentage of amount)
-    // - WIN (CALL): when exit_price > entry_price (returns amount + profit)
-    // - WIN (PUT): when exit_price < entry_price (returns amount + profit)
-    // - LOSS: otherwise (no return, amount already deducted)
-    const { data, error } = await supabase.rpc('close_expired_trades');
+    // Get all open trades that have expired
+    const { data: expiredTrades, error: tradesError } = await supabase
+      .from('trades')
+      .select(`
+        id,
+        user_id,
+        market_id,
+        market_symbol,
+        amount,
+        direction,
+        entry_price,
+        expiry_time,
+        is_demo,
+        created_at,
+        markets (
+          current_price,
+          profit_percentage,
+          type
+        )
+      `)
+      .eq('status', 'open');
 
-    if (error) {
-      console.error('Error closing expired trades:', error);
-      throw error;
+    if (tradesError) {
+      console.error('Error fetching trades:', tradesError);
+      throw tradesError;
     }
 
-    console.log('Successfully processed expired trades with WIN/LOSS/REFUND logic');
+    if (!expiredTrades || expiredTrades.length === 0) {
+      return new Response(
+        JSON.stringify({ success: true, message: 'No open trades found' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Filter actually expired trades (created_at + expiry_time <= now)
+    const now = Date.now();
+    const actualExpiredTrades = (expiredTrades as unknown as TradeRecord[]).filter(trade => {
+      const createdAt = new Date(trade.created_at).getTime();
+      const expiryMs = trade.expiry_time * 1000;
+      return (createdAt + expiryMs) <= now;
+    });
+
+    if (actualExpiredTrades.length === 0) {
+      return new Response(
+        JSON.stringify({ success: true, message: 'No expired trades to process' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log(`Processing ${actualExpiredTrades.length} expired trades`);
+
+    // Get unique symbols
+    const symbols = [...new Set(actualExpiredTrades.map(t => t.market_symbol))];
+    
+    // Get base prices from database for forex pairs
+    const { data: marketsData } = await supabase
+      .from('markets')
+      .select('symbol, current_price')
+      .in('symbol', symbols);
+    
+    const basePrices: Record<string, number> = {};
+    marketsData?.forEach((m: { symbol: string; current_price: number }) => {
+      basePrices[m.symbol] = Number(m.current_price);
+    });
+
+    // Fetch live prices from Binance for crypto pairs
+    const cryptoPrices = await fetchBinancePrices(symbols);
+    
+    // Fetch forex prices with small variations
+    const forexSymbols = symbols.filter(s => !s.includes('/USDT'));
+    const forexPrices = getForexPrices(forexSymbols, basePrices);
+    
+    // Merge all prices - crypto prices override base prices
+    const livePrices: Record<string, number> = { ...basePrices, ...cryptoPrices, ...forexPrices };
+    
+    console.log('Live prices:', livePrices);
+
+    // Get refund settings
+    const { data: settings } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'feature_toggles')
+      .single();
+
+    const settingsValue = settings?.value as { refund_enabled?: boolean; refund_percentage?: number } | null;
+    const refundEnabled = settingsValue?.refund_enabled ?? true;
+    const refundPercentage = settingsValue?.refund_percentage ?? 100;
+
+    let processedCount = 0;
+    let wonCount = 0;
+    let lostCount = 0;
+    let refundCount = 0;
+
+    // Process each expired trade
+    for (const trade of actualExpiredTrades) {
+      const entryPrice = Number(trade.entry_price);
+      const exitPrice = livePrices[trade.market_symbol] || entryPrice;
+      const profitPercentage = Number(trade.markets.profit_percentage);
+      const amount = Number(trade.amount);
+      
+      let status: 'won' | 'lost' | 'refund';
+      let profit: number;
+
+      console.log(`Trade ${trade.id}: entry=${entryPrice}, exit=${exitPrice}, direction=${trade.direction}`);
+
+      // Determine trade result
+      // Use a small threshold for "equal" prices to handle floating point
+      const priceDiff = Math.abs(exitPrice - entryPrice);
+      const threshold = entryPrice * 0.000001; // 0.0001% threshold
+      
+      if (refundEnabled && priceDiff <= threshold) {
+        // Prices are effectively equal = REFUND
+        status = 'refund';
+        profit = amount * (refundPercentage / 100);
+        refundCount++;
+        console.log(`Trade ${trade.id}: REFUND (prices equal within threshold)`);
+      } else if (trade.direction === 'call') {
+        // CALL wins if price went UP
+        if (exitPrice > entryPrice) {
+          status = 'won';
+          profit = amount * (profitPercentage / 100);
+          wonCount++;
+          console.log(`Trade ${trade.id}: WON (call, price went up)`);
+        } else {
+          status = 'lost';
+          profit = 0;
+          lostCount++;
+          console.log(`Trade ${trade.id}: LOST (call, price went down)`);
+        }
+      } else {
+        // PUT wins if price went DOWN
+        if (exitPrice < entryPrice) {
+          status = 'won';
+          profit = amount * (profitPercentage / 100);
+          wonCount++;
+          console.log(`Trade ${trade.id}: WON (put, price went down)`);
+        } else {
+          status = 'lost';
+          profit = 0;
+          lostCount++;
+          console.log(`Trade ${trade.id}: LOST (put, price went up)`);
+        }
+      }
+
+      // Update trade record
+      const { error: updateError } = await supabase
+        .from('trades')
+        .update({
+          status,
+          exit_price: exitPrice,
+          profit,
+          closed_at: new Date().toISOString()
+        })
+        .eq('id', trade.id);
+
+      if (updateError) {
+        console.error(`Error updating trade ${trade.id}:`, updateError);
+        continue;
+      }
+
+      // Update wallet balance
+      if (status === 'won') {
+        // Return original amount + profit
+        const totalReturn = amount + profit;
+        
+        // Get current wallet balance
+        const { data: wallet } = await supabase
+          .from('wallets')
+          .select('demo_balance, real_balance')
+          .eq('user_id', trade.user_id)
+          .single();
+        
+        if (wallet) {
+          if (trade.is_demo) {
+            const currentBalance = Number(wallet.demo_balance) || 0;
+            await supabase
+              .from('wallets')
+              .update({ 
+                demo_balance: currentBalance + totalReturn,
+                updated_at: new Date().toISOString()
+              })
+              .eq('user_id', trade.user_id);
+          } else {
+            const currentBalance = Number(wallet.real_balance) || 0;
+            await supabase
+              .from('wallets')
+              .update({ 
+                real_balance: currentBalance + totalReturn,
+                updated_at: new Date().toISOString()
+              })
+              .eq('user_id', trade.user_id);
+
+            // Process trade commission for real money wins
+            try {
+              await supabase.rpc('process_trade_commission', {
+                p_user_id: trade.user_id,
+                p_profit_amount: profit,
+                p_trade_id: trade.id
+              });
+            } catch (commissionError) {
+              console.error('Error processing commission:', commissionError);
+            }
+          }
+        }
+      } else if (status === 'refund') {
+        // Return refund amount (the full trade amount for 100% refund)
+        const { data: wallet } = await supabase
+          .from('wallets')
+          .select('demo_balance, real_balance')
+          .eq('user_id', trade.user_id)
+          .single();
+        
+        if (wallet) {
+          if (trade.is_demo) {
+            const currentBalance = Number(wallet.demo_balance) || 0;
+            await supabase
+              .from('wallets')
+              .update({ 
+                demo_balance: currentBalance + profit,
+                updated_at: new Date().toISOString()
+              })
+              .eq('user_id', trade.user_id);
+          } else {
+            const currentBalance = Number(wallet.real_balance) || 0;
+            await supabase
+              .from('wallets')
+              .update({ 
+                real_balance: currentBalance + profit,
+                updated_at: new Date().toISOString()
+              })
+              .eq('user_id', trade.user_id);
+          }
+        }
+      }
+      // For LOST trades, no balance update (already deducted at trade placement)
+
+      processedCount++;
+    }
+
+    console.log(`Processed ${processedCount} trades: ${wonCount} won, ${lostCount} lost, ${refundCount} refunds`);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
-        message: 'Expired trades processed with proper outcome determination' 
+        message: `Processed ${processedCount} trades`,
+        stats: { won: wonCount, lost: lostCount, refunds: refundCount }
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
