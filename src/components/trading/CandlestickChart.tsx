@@ -5,7 +5,6 @@ import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
-import { TradeResultToastContainer, type TradeResult } from './TradeResultToast';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
 import { useChartDrawings } from '@/hooks/useChartDrawings';
 import ChartDrawingTools from './ChartDrawingTools';
@@ -78,12 +77,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   // Sound effects
   const { playWinSound, playLossSound, playRefundSound } = useTradeSounds();
   
-  // Track which trades we've already played sound for and shown toast
+  // Track which trades we've already played sound for
   const playedSoundsRef = useRef<Set<string>>(new Set());
-  const shownToastsRef = useRef<Set<string>>(new Set());
-  
-  // Track recently completed trades for toast notifications
-  const [recentResults, setRecentResults] = useState<TradeResult[]>([]);
   
   // Use unified candle engine
   const {
@@ -163,7 +158,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     return trades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
   }, [trades, symbol]);
   
-  // Track completed trades and show result animation
+  // Play sounds for completed trades (no popup/toast)
   useEffect(() => {
     const completedTrades = trades.filter(
       trade => trade.market_symbol === symbol && 
@@ -175,42 +170,20 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       const closedTime = new Date(trade.closed_at!).getTime();
       const timeSinceClosed = Date.now() - closedTime;
       
-      if (timeSinceClosed < 5000 && !shownToastsRef.current.has(trade.id)) {
-        shownToastsRef.current.add(trade.id);
+      if (timeSinceClosed < 5000 && !playedSoundsRef.current.has(trade.id)) {
+        playedSoundsRef.current.add(trade.id);
         
-        if (!playedSoundsRef.current.has(trade.id)) {
-          playedSoundsRef.current.add(trade.id);
-          
-          if (trade.status === 'won') {
-            playWinSound();
-          } else if (trade.status === 'refund') {
-            playRefundSound();
-          } else {
-            playLossSound();
-          }
-          
-          setTimeout(() => {
-            playedSoundsRef.current.delete(trade.id);
-          }, 10000);
+        if (trade.status === 'won') {
+          playWinSound();
+        } else if (trade.status === 'refund') {
+          playRefundSound();
+        } else {
+          playLossSound();
         }
         
-        setRecentResults(prev => [
-          ...prev,
-          {
-            id: trade.id,
-            status: trade.status as 'won' | 'lost' | 'refund',
-            profit: trade.profit || 0,
-            amount: trade.amount,
-            marketSymbol: trade.market_symbol,
-            expiryTime: trade.expiry_time,
-            timestamp: closedTime
-          }
-        ]);
-        
         setTimeout(() => {
-          setRecentResults(prev => prev.filter(r => r.id !== trade.id));
-          shownToastsRef.current.delete(trade.id);
-        }, 2500);
+          playedSoundsRef.current.delete(trade.id);
+        }, 10000);
       }
     });
   }, [trades, symbol, playWinSound, playLossSound, playRefundSound]);
@@ -875,12 +848,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           x={hoveredCandle?.x || 0}
           y={hoveredCandle?.y || 0}
           visible={!!hoveredCandle && !isDragging}
-        />
-        
-        {/* Toast Notifications for Trade Results */}
-        <TradeResultToastContainer 
-          results={recentResults} 
-          onDismiss={(id) => setRecentResults(prev => prev.filter(r => r.id !== id))} 
         />
         
         {/* Back to Live Button */}
