@@ -14,6 +14,7 @@ import ChartCrosshair from './ChartCrosshair';
 import BackToLiveButton from './BackToLiveButton';
 import { RSIPanel, MACDPanel } from './IndicatorPanel';
 import ActiveTradeMarker from './ActiveTradeMarker';
+import { TradeResultToastContainer, TradeResult } from './TradeResultToast';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 interface CandlestickChartProps {
@@ -79,6 +80,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   
   // Track which trades we've already played sound for
   const playedSoundsRef = useRef<Set<string>>(new Set());
+  
+  // Track shown toast results
+  const shownToastsRef = useRef<Set<string>>(new Set());
+  const [recentResults, setRecentResults] = useState<TradeResult[]>([]);
   
   // Use unified candle engine
   const {
@@ -158,7 +163,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     return trades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
   }, [trades, symbol]);
   
-  // Play sounds for completed trades (no popup/toast)
+  // Play sounds and show popup for completed trades
   useEffect(() => {
     const completedTrades = trades.filter(
       trade => trade.market_symbol === symbol && 
@@ -173,6 +178,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       if (timeSinceClosed < 5000 && !playedSoundsRef.current.has(trade.id)) {
         playedSoundsRef.current.add(trade.id);
         
+        // Play sound
         if (trade.status === 'won') {
           playWinSound();
         } else if (trade.status === 'refund') {
@@ -181,12 +187,34 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           playLossSound();
         }
         
+        // Show toast popup if not already shown
+        if (!shownToastsRef.current.has(trade.id)) {
+          shownToastsRef.current.add(trade.id);
+          
+          const result: TradeResult = {
+            id: trade.id,
+            status: trade.status as 'won' | 'lost' | 'refund',
+            profit: trade.profit || 0,
+            amount: trade.amount,
+            marketSymbol: trade.market_symbol,
+            expiryTime: trade.expiry_time,
+            timestamp: Date.now(),
+          };
+          
+          setRecentResults(prev => [...prev, result]);
+        }
+        
         setTimeout(() => {
           playedSoundsRef.current.delete(trade.id);
         }, 10000);
       }
     });
   }, [trades, symbol, playWinSound, playLossSound, playRefundSound]);
+
+  // Handle toast dismiss
+  const handleDismissResult = useCallback((id: string) => {
+    setRecentResults(prev => prev.filter(r => r.id !== id));
+  }, []);
 
   const timeframes: { label: string; value: TimeframeValue }[] = [
     { label: '5s', value: 5 },
@@ -1207,6 +1235,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           candleGap={candleGap}
         />
       )}
+
+      {/* Trade Result Toast Popup */}
+      <TradeResultToastContainer 
+        results={recentResults} 
+        onDismiss={handleDismissResult} 
+      />
     </div>
   );
 };
