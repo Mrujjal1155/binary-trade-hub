@@ -13,6 +13,7 @@ const ChartOHLCTooltip: React.FC<ChartOHLCTooltipProps> = ({ candle, x, y, visib
 
   const isUp = candle.close >= candle.open;
   const changePercent = ((candle.close - candle.open) / candle.open * 100).toFixed(2);
+  const range = candle.high - candle.low;
   
   const formatPrice = (price: number) => {
     return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
@@ -28,49 +29,67 @@ const ChartOHLCTooltip: React.FC<ChartOHLCTooltipProps> = ({ candle, x, y, visib
     });
   };
 
+  const formatDate = (time: number) => {
+    const date = new Date(time);
+    return date.toLocaleDateString('en-US', { 
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
   const candleTime = candle.time;
 
   return (
     <div 
       className="absolute z-50 pointer-events-none"
       style={{ 
-        left: Math.min(x + 15, window.innerWidth - 180),
-        top: Math.max(y - 100, 10),
+        left: Math.min(x + 15, window.innerWidth - 200),
+        top: Math.max(y - 140, 10),
       }}
     >
-      <div className="bg-card/95 backdrop-blur-md border border-border rounded-lg shadow-xl p-3 min-w-[160px]">
-        {/* Time */}
-        <div className="text-xs text-muted-foreground mb-2 pb-2 border-b border-border">
-          {formatTime(candleTime)}
+      <div className="bg-background/95 backdrop-blur-md border border-border rounded-lg shadow-2xl overflow-hidden min-w-[170px]">
+        {/* Header with time */}
+        <div className="px-3 py-2 bg-secondary/50 border-b border-border">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-foreground">{formatDate(candleTime)}</span>
+            <span className="text-xs font-mono text-muted-foreground">{formatTime(candleTime)}</span>
+          </div>
         </div>
         
         {/* OHLC Values */}
-        <div className="space-y-1.5 text-xs font-mono">
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">O</span>
-            <span className="text-foreground font-medium">{formatPrice(candle.open)}</span>
+        <div className="p-3 space-y-2">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-mono">
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground font-sans">Open</span>
+              <span className="text-foreground font-medium">{formatPrice(candle.open)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground font-sans">High</span>
+              <span className="text-success font-medium">{formatPrice(candle.high)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground font-sans">Low</span>
+              <span className="text-destructive font-medium">{formatPrice(candle.low)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground font-sans">Close</span>
+              <span className={`font-medium ${isUp ? 'text-success' : 'text-destructive'}`}>
+                {formatPrice(candle.close)}
+              </span>
+            </div>
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">H</span>
-            <span className="text-success font-medium">{formatPrice(candle.high)}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">L</span>
-            <span className="text-destructive font-medium">{formatPrice(candle.low)}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">C</span>
-            <span className={`font-medium ${isUp ? 'text-success' : 'text-destructive'}`}>
-              {formatPrice(candle.close)}
-            </span>
-          </div>
-        </div>
 
-        {/* Change */}
-        <div className={`mt-2 pt-2 border-t border-border text-xs font-medium ${
-          isUp ? 'text-success' : 'text-destructive'
-        }`}>
-          {isUp ? '▲' : '▼'} {changePercent}%
+          {/* Range & Change */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
+            <div className="text-muted-foreground">
+              Range: <span className="text-foreground font-mono">{formatPrice(range)}</span>
+            </div>
+            <div className={`font-medium px-1.5 py-0.5 rounded ${
+              isUp ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'
+            }`}>
+              {isUp ? '▲' : '▼'} {changePercent}%
+            </div>
+          </div>
         </div>
       </div>
     </div>
