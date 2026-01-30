@@ -22,7 +22,10 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
   isMobile = false,
 }) => {
   const isCall = trade.direction === 'call';
-  const tradeColor = isCall ? '#22c55e' : '#ef4444';
+  
+  // Different colors for arrow (cyan/magenta) vs candles (green/red)
+  const arrowColor = isCall ? '#00d4ff' : '#ff00d4'; // Cyan for CALL, Magenta for PUT
+  const lineColor = isCall ? '#22c55e' : '#ef4444'; // Keep line same as candle direction
   
   // Bigger arrow sizing for better visibility
   const arrowSize = isMobile ? 20 : 28;
@@ -45,28 +48,33 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         y1={entryY}
         x2={chartWidth}
         y2={entryY}
-        stroke={tradeColor}
+        stroke={lineColor}
         strokeWidth={isMobile ? 2.5 : 3.5}
         strokeDasharray="10 5"
         opacity="0.9"
       />
       
-      {/* Simple Direction Arrow */}
+      {/* Arrow with contrasting outline for visibility */}
       <polygon
         points={isCall 
           ? `${arrowX},${arrowY} ${arrowX - arrowWidth / 2},${arrowY + arrowSize} ${arrowX + arrowWidth / 2},${arrowY + arrowSize}`
           : `${arrowX},${arrowY} ${arrowX - arrowWidth / 2},${arrowY - arrowSize} ${arrowX + arrowWidth / 2},${arrowY - arrowSize}`
         }
-        fill={tradeColor}
-        opacity="0.9"
+        fill={arrowColor}
+        stroke="#000"
+        strokeWidth={2}
+        opacity="1"
+        style={{ filter: `drop-shadow(0 0 4px ${arrowColor})` }}
       />
       
       {/* Small entry dot on the line */}
       <circle 
         cx={arrowX} 
         cy={entryY} 
-        r={isMobile ? 3 : 4} 
-        fill={tradeColor} 
+        r={isMobile ? 4 : 5} 
+        fill={arrowColor}
+        stroke="#000"
+        strokeWidth={1.5}
       />
     </g>
   );
