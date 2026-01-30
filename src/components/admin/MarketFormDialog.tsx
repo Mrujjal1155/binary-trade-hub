@@ -30,7 +30,7 @@ const MarketFormDialog: React.FC<MarketFormDialogProps> = ({ market, isNew, onCl
   const [formData, setFormData] = useState({
     symbol: '',
     name: '',
-    type: 'forex' as 'forex' | 'crypto',
+    type: 'forex' as 'forex' | 'crypto' | 'otc',
     current_price: 0,
     profit_percentage: 85,
     is_active: true,
@@ -101,7 +101,7 @@ const MarketFormDialog: React.FC<MarketFormDialogProps> = ({ market, isNew, onCl
               <Label htmlFor="type">Type *</Label>
               <Select
                 value={formData.type}
-                onValueChange={(value: 'forex' | 'crypto') => setFormData({ ...formData, type: value })}
+                onValueChange={(value: 'forex' | 'crypto' | 'otc') => setFormData({ ...formData, type: value })}
               >
                 <SelectTrigger className="bg-secondary/50">
                   <SelectValue />
@@ -109,6 +109,7 @@ const MarketFormDialog: React.FC<MarketFormDialogProps> = ({ market, isNew, onCl
                 <SelectContent>
                   <SelectItem value="forex">Forex</SelectItem>
                   <SelectItem value="crypto">Crypto</SelectItem>
+                  <SelectItem value="otc">OTC (Simulated)</SelectItem>
                 </SelectContent>
               </Select>
             </div>

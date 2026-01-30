@@ -13,6 +13,11 @@ import TradeHistoryPopup from './TradeHistoryPopup';
 
 // Icon colors for different trading pairs
 const getMarketIconStyle = (symbol: string): { bg: string; text: string } => {
+  // Check for OTC symbols
+  if (symbol.startsWith('OTC-')) {
+    return { bg: 'bg-purple-500/20', text: 'text-purple-400' };
+  }
+  
   const base = symbol.split('/')[0].toUpperCase();
   
   const iconStyles: Record<string, { bg: string; text: string }> = {
@@ -45,7 +50,10 @@ const TradingAssetSelector: React.FC = () => {
   if (!selectedMarket) return null;
 
   const iconStyle = getMarketIconStyle(selectedMarket.symbol);
-  const baseSymbol = selectedMarket.symbol.split('/')[0];
+  const baseSymbol = selectedMarket.symbol.startsWith('OTC-') 
+    ? selectedMarket.symbol.replace('OTC-', '').split('/')[0]
+    : selectedMarket.symbol.split('/')[0];
+  const isOTC = selectedMarket.type === 'otc';
 
   return (
     <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between z-20">
@@ -57,7 +65,12 @@ const TradingAssetSelector: React.FC = () => {
               <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${iconStyle.bg} ${iconStyle.text}`}>
                 {baseSymbol.slice(0, 3)}
               </div>
-              <span className="font-semibold text-sm text-foreground">{selectedMarket.symbol}</span>
+              <div className="flex flex-col items-start">
+                <span className="font-semibold text-sm text-foreground">{selectedMarket.symbol}</span>
+                {isOTC && (
+                  <span className="text-[10px] text-purple-400 font-medium">OTC 24/7</span>
+                )}
+              </div>
             </div>
             <div className="px-2 py-0.5 rounded-full bg-success/20 text-success text-xs font-bold">
               {selectedMarket.profit_percentage}%

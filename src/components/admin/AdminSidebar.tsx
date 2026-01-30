@@ -21,7 +21,8 @@ import {
   FileCheck,
   Bell,
   ExternalLink,
-  Share2
+  Share2,
+  Radio
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -77,6 +78,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: CreditCard, label: 'Payments', path: '/admin/payment-settings', badge: 0 },
     { icon: Share2, label: 'Referral', path: '/admin/referral', badge: 0 },
     { icon: TrendingUp, label: 'Markets', path: '/admin/markets', badge: 0 },
+    { icon: Radio, label: 'OTC Settings', path: '/admin/otc', badge: 0 },
     { icon: BarChart3, label: 'Trades', path: '/admin/trades', badge: 0 },
     { icon: Bell, label: 'Notifications', path: '/admin/notifications', badge: 0 },
     { icon: Users, label: 'Copy Trading', path: '/admin/copy-trading', badge: 0 },

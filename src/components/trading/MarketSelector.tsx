@@ -5,6 +5,11 @@ import { useTrading, Market } from '@/contexts/TradingContext';
 
 // Icon colors for different trading pairs
 const getMarketIconStyle = (symbol: string): { bg: string; text: string } => {
+  // Check for OTC symbols
+  if (symbol.startsWith('OTC-')) {
+    return { bg: 'bg-purple-500/20', text: 'text-purple-400' };
+  }
+  
   const base = symbol.split('/')[0].toUpperCase();
   
   const iconStyles: Record<string, { bg: string; text: string }> = {
@@ -42,7 +47,7 @@ interface MarketSelectorProps {
 const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
   const { markets, selectedMarket, setSelectedMarket } = useTrading();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'forex' | 'crypto'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'forex' | 'crypto' | 'otc'>('all');
 
   const filteredMarkets = markets.filter(market => {
     const matchesSearch = market.symbol.toLowerCase().includes(search.toLowerCase()) ||
@@ -73,17 +78,22 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
 
       {/* Tabs */}
       <div className="flex gap-1 mb-3 p-1 bg-secondary/30 rounded-lg">
-        {(['all', 'forex', 'crypto'] as const).map((tab) => (
+        {(['all', 'forex', 'crypto', 'otc'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`flex-1 px-3 py-2 rounded-md text-sm font-medium transition-all touch-target ${
+            className={`flex-1 px-2 py-2 rounded-md text-xs font-medium transition-all touch-target ${
               activeTab === tab 
                 ? 'bg-primary text-primary-foreground shadow-sm' 
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            {tab === 'all' ? 'All' : tab === 'forex' ? 'Forex' : 'Crypto'}
+            {tab === 'all' ? 'All' : tab === 'forex' ? 'Forex' : tab === 'crypto' ? 'Crypto' : 
+              <span className="flex items-center gap-1 justify-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+                OTC
+              </span>
+            }
           </button>
         ))}
       </div>
@@ -125,7 +135,10 @@ interface MarketItemProps {
 
 const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, variant }) => {
   const iconStyle = getMarketIconStyle(market.symbol);
-  const baseSymbol = market.symbol.split('/')[0];
+  const isOTC = market.type === 'otc';
+  const baseSymbol = isOTC 
+    ? market.symbol.replace('OTC-', '').split('/')[0]
+    : market.symbol.split('/')[0];
   
   if (variant === 'card') {
     return (
@@ -143,7 +156,14 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, v
               {baseSymbol.slice(0, 3)}
             </div>
             <div className="text-left">
-              <p className="font-semibold text-foreground">{market.symbol}</p>
+              <div className="flex items-center gap-2">
+                <p className="font-semibold text-foreground">{market.symbol}</p>
+                {isOTC && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-400">
+                    24/7
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground">{market.profit_percentage}% profit</p>
             </div>
           </div>
@@ -180,8 +200,13 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, v
           {baseSymbol.slice(0, 3)}
         </div>
         <div className="text-left">
-          <p className="font-medium text-sm text-foreground">{market.symbol}</p>
-          <p className="text-xs text-muted-foreground">{market.profit_percentage}% profit</p>
+          <div className="flex items-center gap-1">
+            <p className="font-medium text-sm text-foreground">{market.symbol}</p>
+            {isOTC && (
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">{market.profit_percentage}%</p>
         </div>
       </div>
       <div className="text-right">

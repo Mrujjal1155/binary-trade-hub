@@ -60,7 +60,7 @@ export interface AdminMarket {
   id: string;
   symbol: string;
   name: string;
-  type: 'forex' | 'crypto';
+  type: 'forex' | 'crypto' | 'otc';
   current_price: number | null;
   change_24h: number | null;
   profit_percentage: number | null;
@@ -417,7 +417,7 @@ export function useSaveMarket() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (market: Partial<AdminMarket> & { symbol: string; name: string; type: 'forex' | 'crypto' }) => {
+    mutationFn: async (market: Partial<AdminMarket> & { symbol: string; name: string; type: 'forex' | 'crypto' | 'otc' }) => {
       if (market.id) {
         const { error } = await supabase
           .from('markets')

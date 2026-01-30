@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, ArrowUp, ArrowDown } from 'lucide-react';
 import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceInterval, Candle } from '@/hooks/useBinanceKlines';
 import { isForexSymbol } from '@/hooks/useForexRates';
+import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { TradeResultToastContainer, type TradeResult } from './TradeResultToast';
@@ -116,11 +117,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { label: '15m', value: 900 },
   ];
 
-  // Check if symbol is forex
+  // Check if symbol is forex or OTC
   const isForex = isForexSymbol(symbol);
+  const isOTC = isOTCSymbol(symbol);
 
-  // Check if we can use real Binance data (crypto only)
-  const canUseRealData = !isForex && supportsRealKlines(symbol) && supportsRealTimeframe(selectedTimeframe);
+  // Check if we can use real Binance data (crypto only, not OTC)
+  const canUseRealData = !isForex && !isOTC && supportsRealKlines(symbol) && supportsRealTimeframe(selectedTimeframe);
   const binanceInterval = toBinanceInterval(selectedTimeframe);
 
   // Fetch real data from Binance
@@ -309,13 +311,21 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
         {/* Data Source Indicator */}
         <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium ${
-          isForex
-            ? 'bg-blue-500/20 text-blue-400'
-            : isRealData && canUseRealData
-              ? 'bg-success/20 text-success'
-              : 'bg-warning/20 text-warning'
+          isOTC
+            ? 'bg-purple-500/20 text-purple-400'
+            : isForex
+              ? 'bg-blue-500/20 text-blue-400'
+              : isRealData && canUseRealData
+                ? 'bg-success/20 text-success'
+                : 'bg-warning/20 text-warning'
         }`}>
-          {isForex ? (
+          {isOTC ? (
+            <>
+              <Radio className="w-3 h-3 animate-pulse" />
+              <span className="hidden sm:inline">OTC 24/7</span>
+              <span className="sm:hidden">OTC</span>
+            </>
+          ) : isForex ? (
             <>
               <Radio className="w-3 h-3" />
               <span className="hidden sm:inline">Forex API</span>

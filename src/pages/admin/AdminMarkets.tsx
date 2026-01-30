@@ -22,7 +22,7 @@ import {
 const AdminMarkets: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState<'forex' | 'crypto'>('forex');
+  const [activeTab, setActiveTab] = useState<'forex' | 'crypto' | 'otc'>('forex');
   const [editingMarket, setEditingMarket] = useState<AdminMarket | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [deletingMarket, setDeletingMarket] = useState<AdminMarket | null>(null);
@@ -73,18 +73,26 @@ const AdminMarkets: React.FC = () => {
         
         <main className="p-4 lg:p-6 space-y-6">
           {/* Tabs */}
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button
               variant={activeTab === 'forex' ? 'default' : 'outline'}
               onClick={() => setActiveTab('forex')}
             >
-              Forex Pairs ({markets?.filter(m => m.type === 'forex').length || 0})
+              Forex ({markets?.filter(m => m.type === 'forex').length || 0})
             </Button>
             <Button
               variant={activeTab === 'crypto' ? 'default' : 'outline'}
               onClick={() => setActiveTab('crypto')}
             >
-              Crypto Pairs ({markets?.filter(m => m.type === 'crypto').length || 0})
+              Crypto ({markets?.filter(m => m.type === 'crypto').length || 0})
+            </Button>
+            <Button
+              variant={activeTab === 'otc' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('otc')}
+              className="gap-2"
+            >
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              OTC ({markets?.filter(m => m.type === 'otc').length || 0})
             </Button>
           </div>
 
