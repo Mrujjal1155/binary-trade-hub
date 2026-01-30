@@ -660,20 +660,20 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           </div>
           
           {/* Countdown Timer */}
-          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all duration-300 ${
+          <div className={`flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg border transition-all duration-300 ${
             candleTimeRemaining <= selectedTimeframe * 0.2 
               ? 'bg-destructive/20 border-destructive/50' 
               : candleTimeRemaining <= selectedTimeframe * 0.4
                 ? 'bg-warning/20 border-warning/50'
                 : 'bg-accent/30 border-accent/50'
           }`}>
-            <Timer className={`w-3.5 h-3.5 ${getCountdownColor(candleTimeRemaining, selectedTimeframe)} ${
+            <Timer className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${getCountdownColor(candleTimeRemaining, selectedTimeframe)} ${
               candleTimeRemaining <= 5 ? 'animate-pulse' : ''
             }`} />
-            <span className={`text-sm font-mono font-bold tabular-nums ${getCountdownColor(candleTimeRemaining, selectedTimeframe)}`}>
+            <span className={`text-[10px] sm:text-sm font-mono font-bold tabular-nums ${getCountdownColor(candleTimeRemaining, selectedTimeframe)}`}>
               {formatCountdown(candleTimeRemaining)}
             </span>
-            <div className="w-16 h-2 bg-secondary/50 rounded-full overflow-hidden">
+            <div className="w-10 sm:w-16 h-1.5 sm:h-2 bg-secondary/50 rounded-full overflow-hidden">
               <div 
                 className={`h-full transition-all duration-75 ease-linear rounded-full ${
                   candleTimeRemaining <= selectedTimeframe * 0.2 
