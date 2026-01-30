@@ -1,19 +1,19 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, ArrowUp, ArrowDown } from 'lucide-react';
-import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceInterval, Candle } from '@/hooks/useBinanceKlines';
-import { isForexSymbol } from '@/hooks/useForexRates';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer } from 'lucide-react';
+import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
+import { isForexSymbol } from '@/hooks/useForexRates';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { TradeResultToastContainer, type TradeResult } from './TradeResultToast';
 
 interface CandlestickChartProps {
   currentPrice: number;
-  symbol?: string; // e.g., 'BTC/USDT'
+  symbol?: string;
 }
 
 const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbol = 'BTC/USDT' }) => {
-  const [selectedTimeframe, setSelectedTimeframe] = useState(60); // seconds
+  const [selectedTimeframe, setSelectedTimeframe] = useState<TimeframeValue>(60);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [visibleCandleCount, setVisibleCandleCount] = useState(30);
   const [currentTime, setCurrentTime] = useState(Date.now());
@@ -28,14 +28,27 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const playedSoundsRef = useRef<Set<string>>(new Set());
   const shownToastsRef = useRef<Set<string>>(new Set());
   
-  // Simulated candles for non-supported timeframes/symbols
-  const [simulatedCandles, setSimulatedCandles] = useState<Candle[]>([]);
-  const [simulatedCurrentCandle, setSimulatedCurrentCandle] = useState<Candle | null>(null);
-  
   // Track recently completed trades for toast notifications
   const [recentResults, setRecentResults] = useState<TradeResult[]>([]);
   
-  // Update current time every second for countdown timer
+  // Use unified candle engine
+  const {
+    candles,
+    currentCandle,
+    candleTimeRemaining,
+    candleProgress,
+    isLoading,
+    dataSource,
+    isConnected,
+    resetCandles,
+  } = useCandleEngine({
+    symbol,
+    currentPrice,
+    timeframe: selectedTimeframe,
+    enabled: true,
+  });
+
+  // Update current time every second for trade countdown
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(Date.now());
@@ -45,8 +58,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   
   // Get open trades for the current market symbol
   const openTrades = useMemo(() => {
-    const open = trades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
-    return open;
+    return trades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
   }, [trades, symbol]);
   
   // Track completed trades and show result animation
@@ -57,18 +69,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       trade.closed_at
     );
     
-    // Check for newly completed trades
     completedTrades.forEach(trade => {
       const closedTime = new Date(trade.closed_at!).getTime();
       const timeSinceClosed = Date.now() - closedTime;
       
-      // Only show result for trades closed within last 5 seconds
-      // Use ref to prevent duplicate toasts (state check is async and unreliable)
       if (timeSinceClosed < 5000 && !shownToastsRef.current.has(trade.id)) {
-        // Mark as shown immediately to prevent duplicates
         shownToastsRef.current.add(trade.id);
         
-        // Play sound effect (only once per trade)
         if (!playedSoundsRef.current.has(trade.id)) {
           playedSoundsRef.current.add(trade.id);
           
@@ -80,7 +87,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             playLossSound();
           }
           
-          // Clean up old entries after 10 seconds
           setTimeout(() => {
             playedSoundsRef.current.delete(trade.id);
           }, 10000);
@@ -99,7 +105,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           }
         ]);
         
-        // Remove after 2.5 seconds and clean up ref
         setTimeout(() => {
           setRecentResults(prev => prev.filter(r => r.id !== trade.id));
           shownToastsRef.current.delete(trade.id);
@@ -108,7 +113,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     });
   }, [trades, symbol, playWinSound, playLossSound, playRefundSound]);
 
-  const timeframes = [
+  const timeframes: { label: string; value: TimeframeValue }[] = [
     { label: '5s', value: 5 },
     { label: '15s', value: 15 },
     { label: '30s', value: 30 },
@@ -117,122 +122,15 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { label: '15m', value: 900 },
   ];
 
-  // Check if symbol is forex or OTC
-  const isForex = isForexSymbol(symbol);
-  const isOTC = isOTCSymbol(symbol);
-
-  // Check if we can use real Binance data (crypto only, not OTC)
-  const canUseRealData = !isForex && !isOTC && supportsRealKlines(symbol) && supportsRealTimeframe(selectedTimeframe);
-  const binanceInterval = toBinanceInterval(selectedTimeframe);
-
-  // Fetch real data from Binance
-  const {
-    candles: realCandles,
-    currentCandle: realCurrentCandle,
-    isLoading,
-    isRealData,
-    isConnected,
-  } = useBinanceKlines({
-    symbol,
-    interval: binanceInterval,
-    enabled: canUseRealData,
-  });
-
-  // Initialize simulated candles for non-supported timeframes
-  const initializeSimulatedCandles = useCallback(() => {
-    if (currentPrice <= 0) return;
-    
-    const initialCandles: Candle[] = [];
-    let price = currentPrice;
-    const candleDuration = selectedTimeframe * 1000;
-    
-    for (let i = 60; i >= 0; i--) {
-      const open = price;
-      const change = (Math.random() - 0.48) * (currentPrice * 0.002);
-      const close = open + change;
-      const high = Math.max(open, close) + Math.random() * (currentPrice * 0.001);
-      const low = Math.min(open, close) - Math.random() * (currentPrice * 0.001);
-      
-      initialCandles.push({
-        time: Date.now() - i * candleDuration,
-        open,
-        high,
-        low,
-        close,
-      });
-      
-      price = close;
+  // Format countdown display
+  const formatCountdown = (seconds: number) => {
+    if (seconds >= 60) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
     }
-    
-    setSimulatedCandles(initialCandles);
-    setSimulatedCurrentCandle({
-      time: Date.now(),
-      open: price,
-      high: price,
-      low: price,
-      close: price,
-    });
-  }, [currentPrice, selectedTimeframe]);
-
-  // Track the previous symbol and timeframe to detect changes
-  const prevSymbolRef = useRef(symbol);
-  const prevTimeframeRef = useRef(selectedTimeframe);
-
-  // Initialize simulated candles when needed, symbol changes, or timeframe changes
-  useEffect(() => {
-    if (!canUseRealData && currentPrice > 0) {
-      const symbolChanged = prevSymbolRef.current !== symbol;
-      const timeframeChanged = prevTimeframeRef.current !== selectedTimeframe;
-      
-      prevSymbolRef.current = symbol;
-      prevTimeframeRef.current = selectedTimeframe;
-      
-      // Initialize if no candles exist, symbol changed, OR timeframe changed
-      if (simulatedCandles.length === 0 || symbolChanged || timeframeChanged) {
-        // Reset and reinitialize for the new symbol/timeframe
-        initializeSimulatedCandles();
-      }
-    }
-  }, [selectedTimeframe, canUseRealData, symbol, currentPrice, initializeSimulatedCandles]);
-
-  // Update simulated current candle with live price
-  useEffect(() => {
-    if (canUseRealData || !simulatedCurrentCandle) return;
-
-    setSimulatedCurrentCandle(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        close: currentPrice,
-        high: Math.max(prev.high, currentPrice),
-        low: Math.min(prev.low, currentPrice),
-      };
-    });
-  }, [currentPrice, canUseRealData]);
-
-  // Add new simulated candle based on timeframe
-  useEffect(() => {
-    if (canUseRealData) return;
-
-    const interval = setInterval(() => {
-      if (simulatedCurrentCandle) {
-        setSimulatedCandles(prev => [...prev.slice(-59), simulatedCurrentCandle]);
-        setSimulatedCurrentCandle({
-          time: Date.now(),
-          open: currentPrice,
-          high: currentPrice,
-          low: currentPrice,
-          close: currentPrice,
-        });
-      }
-    }, selectedTimeframe * 1000);
-
-    return () => clearInterval(interval);
-  }, [simulatedCurrentCandle, currentPrice, selectedTimeframe, canUseRealData]);
-
-  // Determine which candles to use
-  const candles = canUseRealData ? realCandles : simulatedCandles;
-  const currentCandle = canUseRealData ? realCurrentCandle : simulatedCurrentCandle;
+    return `${seconds}s`;
+  };
 
   // All candles including current
   const allCandles = useMemo(() => 
@@ -246,22 +144,19 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   }, [allCandles, visibleCandleCount]);
 
   // Zoom handlers
-  const handleZoomIn = () => {
-    setVisibleCandleCount(prev => Math.max(10, prev - 5));
-  };
-
-  const handleZoomOut = () => {
-    setVisibleCandleCount(prev => Math.min(60, prev + 5));
-  };
+  const handleZoomIn = () => setVisibleCandleCount(prev => Math.max(10, prev - 5));
+  const handleZoomOut = () => setVisibleCandleCount(prev => Math.min(60, prev + 5));
 
   const handleReset = () => {
     setVisibleCandleCount(30);
-    if (!canUseRealData) {
-      initializeSimulatedCandles();
-    }
+    resetCandles();
   };
 
-  if (displayCandles.length === 0) {
+  // Check market types
+  const isForex = isForexSymbol(symbol);
+  const isOTC = isOTCSymbol(symbol);
+
+  if (isLoading || displayCandles.length === 0) {
     return (
       <div className="w-full h-full bg-card rounded-lg flex items-center justify-center">
         <div className="text-center">
@@ -292,60 +187,76 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   };
 
   // Price levels for grid
-  const priceLevels = [];
+  const priceLevels: number[] = [];
   const levelCount = 5;
   for (let i = 0; i <= levelCount; i++) {
     const price = chartMin + (chartRange * i) / levelCount;
     priceLevels.push(price);
   }
 
-  const zoomPercentage = Math.round((30 / visibleCandleCount) * 100);
   const displayPrice = currentCandle?.close || currentPrice;
 
   return (
     <div className={`w-full h-full bg-card rounded-lg flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'relative'}`}>
       {/* Toolbar */}
       <div className="flex items-center justify-between p-2 bg-card/80 border-b border-border/50 flex-wrap gap-2">
-        {/* Timeframe Selector */}
-        <div className="flex items-center gap-0.5 p-1 rounded-lg bg-secondary/50">
-          {timeframes.map((tf) => (
-            <button
-              key={tf.value}
-              onClick={() => setSelectedTimeframe(tf.value)}
-              className={`px-2 py-1 rounded text-xs font-medium transition-all ${
-                selectedTimeframe === tf.value
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
-              }`}
-            >
-              {tf.label}
-            </button>
-          ))}
+        {/* Timeframe Selector with Countdown */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0.5 p-1 rounded-lg bg-secondary/50">
+            {timeframes.map((tf) => (
+              <button
+                key={tf.value}
+                onClick={() => setSelectedTimeframe(tf.value)}
+                className={`px-2 py-1 rounded text-xs font-medium transition-all ${
+                  selectedTimeframe === tf.value
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+                }`}
+              >
+                {tf.label}
+              </button>
+            ))}
+          </div>
+          
+          {/* Countdown Timer */}
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-accent/30 border border-accent/50">
+            <Timer className="w-3.5 h-3.5 text-accent-foreground animate-pulse" />
+            <span className="text-sm font-mono font-bold text-accent-foreground">
+              {formatCountdown(candleTimeRemaining)}
+            </span>
+            {/* Progress bar */}
+            <div className="w-12 h-1.5 bg-secondary/50 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-primary transition-all duration-100 ease-linear"
+                style={{ width: `${candleProgress}%` }}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Data Source Indicator */}
         <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium ${
-          isOTC
+          dataSource === 'otc'
             ? 'bg-purple-500/20 text-purple-400'
-            : isForex
+            : dataSource === 'forex'
               ? 'bg-blue-500/20 text-blue-400'
-              : isRealData && canUseRealData
+              : dataSource === 'binance'
                 ? 'bg-success/20 text-success'
                 : 'bg-warning/20 text-warning'
         }`}>
-          {isOTC ? (
+          {dataSource === 'otc' ? (
             <>
               <Radio className="w-3 h-3 animate-pulse" />
               <span className="hidden sm:inline">OTC 24/7</span>
               <span className="sm:hidden">OTC</span>
             </>
-          ) : isForex ? (
+          ) : dataSource === 'forex' ? (
             <>
               <Radio className="w-3 h-3" />
               <span className="hidden sm:inline">Forex API</span>
               <span className="sm:hidden">FX</span>
             </>
-          ) : isRealData && canUseRealData ? (
+          ) : dataSource === 'binance' ? (
             <>
               <Wifi className="w-3 h-3" />
               <span className="hidden sm:inline">Binance Live</span>
@@ -360,9 +271,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           )}
         </div>
 
-        {/* Zoom Controls - Slider Style */}
+        {/* Zoom Controls */}
         <div className="flex items-center gap-2">
-          {/* Zoom Out Button */}
           <button
             onClick={handleZoomOut}
             disabled={visibleCandleCount >= 60}
@@ -372,7 +282,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             −
           </button>
           
-          {/* Zoom Slider */}
           <div className="relative w-24 sm:w-32">
             <input
               type="range"
@@ -385,7 +294,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             />
           </div>
           
-          {/* Zoom In Button */}
           <button
             onClick={handleZoomIn}
             disabled={visibleCandleCount <= 10}
@@ -429,7 +337,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           {displayCandles.length} ক্যান্ডেল • {symbol}
         </div>
         
-        {/* Compact Toast Notifications for Trade Results */}
+        {/* Toast Notifications for Trade Results */}
         <TradeResultToastContainer 
           results={recentResults} 
           onDismiss={(id) => setRecentResults(prev => prev.filter(r => r.id !== id))} 
@@ -492,11 +400,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
             {/* Trade Entry Markers */}
             {openTrades.length > 0 && openTrades.map((trade) => {
-              // Calculate Y position at actual entry price (not clamped)
               const entryY = priceToY(trade.entry_price);
               const isCall = trade.direction === 'call';
-              const tradeColor = isCall ? '#22c55e' : '#ef4444'; // Direct colors for SVG
-              const bgColor = isCall ? 'rgba(34, 197, 94, 0.9)' : 'rgba(239, 68, 68, 0.9)';
+              const tradeColor = isCall ? '#22c55e' : '#ef4444';
               
               // Calculate remaining time
               const createdAt = new Date(trade.created_at).getTime();
@@ -507,20 +413,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const seconds = remainingSeconds % 60;
               const timeDisplay = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
               
-              // Calculate current P/L based on price movement
+              // Calculate current P/L
               const priceDiff = displayPrice - trade.entry_price;
               const isWinning = isCall ? priceDiff > 0 : priceDiff < 0;
-              const potentialProfit = isWinning ? trade.amount * 0.9 : -trade.amount; // 90% payout
+              const potentialProfit = isWinning ? trade.amount * 0.9 : -trade.amount;
               const plDisplay = potentialProfit >= 0 ? `+${potentialProfit.toFixed(2)}` : potentialProfit.toFixed(2);
               
-              // Position the entry marker at right side of chart near current candle
               const markerX = chartWidth - 180;
-              const resultBoxX = markerX - 120;
-              
-              // Clamp only the timer badge when entry is too close to edges
               const clampedTimerY = Math.max(15, Math.min(chartHeight - 15, entryY));
-              
-              // Clamp result box to stay fully visible (box height is 90px, so ±45 from center)
               const clampedResultY = Math.max(50, Math.min(chartHeight - 50, entryY));
               
               return (
@@ -537,7 +437,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     opacity="0.7"
                   />
                   
-                  {/* Vertical Line at entry point */}
+                  {/* Vertical Line at entry */}
                   <line
                     x1={markerX + 20}
                     y1={0}
@@ -549,7 +449,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     opacity="0.5"
                   />
                   
-                  {/* Pulsing Ring Animation at actual entry price */}
+                  {/* Pulsing Ring Animation */}
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
@@ -573,7 +473,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     />
                   </circle>
                   
-                  {/* Second Pulsing Ring (offset) */}
+                  {/* Second Pulsing Ring */}
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
@@ -599,7 +499,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     />
                   </circle>
                   
-                  {/* Arrow Circle Indicator at actual entry price */}
+                  {/* Arrow Circle Indicator */}
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
@@ -609,7 +509,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     strokeWidth="2"
                   />
                   
-                  {/* Arrow Icon (Up or Down) at actual entry price */}
+                  {/* Arrow Icon */}
                   <path
                     d={isCall 
                       ? `M${markerX + 20},${entryY - 6} L${markerX + 14},${entryY + 4} L${markerX + 26},${entryY + 4} Z`
@@ -618,7 +518,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     fill="white"
                   />
                   
-                  {/* Countdown Timer Badge - clamped position for visibility */}
+                  {/* Countdown Timer Badge */}
                   <rect
                     x={markerX + 40}
                     y={clampedTimerY - 12}
@@ -649,191 +549,128 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     rx="4"
                   />
                   <text
-                    x={37}
+                    x={37.5}
                     y={entryY + 5}
                     textAnchor="middle"
-                    fontSize="11"
+                    fontSize="10"
                     fill="white"
-                    fontFamily="monospace"
                     fontWeight="bold"
                   >
-                    {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
+                    {trade.entry_price >= 1000 
+                      ? trade.entry_price.toFixed(2)
+                      : trade.entry_price.toFixed(4)
+                    }
                   </text>
                   
-                  {/* RESULT (P/L) Box - positioned near the arrow */}
-                  <g>
-                    {/* Result Box Background */}
-                    <rect
-                      x={resultBoxX}
-                      y={clampedResultY - 45}
-                      width="110"
-                      height="90"
-                      fill={bgColor}
-                      rx="6"
-                    />
-                    
-                    {/* Pointer/Arrow to marker - points to actual entry price */}
-                    <polygon
-                      points={`${resultBoxX + 110},${entryY} ${resultBoxX + 100},${clampedResultY - 8} ${resultBoxX + 100},${clampedResultY + 8}`}
-                      fill={bgColor}
-                    />
-                    
-                    {/* Direction Badge */}
-                    <rect
-                      x={resultBoxX + 25}
-                      y={clampedResultY - 40}
-                      width="60"
-                      height="18"
-                      fill={isCall ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}
-                      rx="9"
-                    />
-                    <text
-                      x={resultBoxX + 55}
-                      y={clampedResultY - 27}
-                      textAnchor="middle"
-                      fontSize="11"
-                      fill="white"
-                      fontFamily="sans-serif"
-                      fontWeight="bold"
-                    >
-                      {isCall ? '▲ CALL' : '▼ PUT'}
-                    </text>
-                    
-                    {/* Trade Amount Label */}
-                    <text
-                      x={resultBoxX + 55}
-                      y={clampedResultY - 8}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fill="rgba(255,255,255,0.6)"
-                      fontFamily="sans-serif"
-                    >
-                      Amount
-                    </text>
-                    
-                    {/* Trade Amount Value */}
-                    <text
-                      x={resultBoxX + 55}
-                      y={clampedResultY + 7}
-                      textAnchor="middle"
-                      fontSize="13"
-                      fill="white"
-                      fontFamily="monospace"
-                      fontWeight="bold"
-                    >
-                      ${trade.amount.toFixed(2)}
-                    </text>
-                    
-                    {/* RESULT (P/L) Label */}
-                    <text
-                      x={resultBoxX + 55}
-                      y={clampedResultY + 24}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fill="rgba(255,255,255,0.6)"
-                      fontFamily="sans-serif"
-                    >
-                      P/L
-                    </text>
-                    
-                    {/* P/L Amount */}
-                    <text
-                      x={resultBoxX + 55}
-                      y={clampedResultY + 40}
-                      textAnchor="middle"
-                      fontSize="14"
-                      fill="white"
-                      fontFamily="monospace"
-                      fontWeight="bold"
-                    >
-                      {plDisplay} $
-                    </text>
-                  </g>
+                  {/* Trade Info Box */}
+                  <rect
+                    x={markerX - 100}
+                    y={clampedResultY - 40}
+                    width="100"
+                    height="80"
+                    fill="rgba(0,0,0,0.85)"
+                    stroke={tradeColor}
+                    strokeWidth="2"
+                    rx="8"
+                  />
+                  <text
+                    x={markerX - 50}
+                    y={clampedResultY - 20}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="#9ca3af"
+                  >
+                    ${trade.amount.toFixed(2)}
+                  </text>
+                  <text
+                    x={markerX - 50}
+                    y={clampedResultY + 2}
+                    textAnchor="middle"
+                    fontSize="14"
+                    fill={tradeColor}
+                    fontWeight="bold"
+                  >
+                    {isCall ? '📈 CALL' : '📉 PUT'}
+                  </text>
+                  <text
+                    x={markerX - 50}
+                    y={clampedResultY + 25}
+                    textAnchor="middle"
+                    fontSize="13"
+                    fill={isWinning ? '#22c55e' : '#ef4444'}
+                    fontWeight="bold"
+                  >
+                    {plDisplay}
+                  </text>
                 </g>
               );
             })}
 
-            {/* Entry Position Line - Auto shows current entry level */}
-            <g>
-              {/* Entry Line - Full width dashed line */}
-              <line
-                x1="0"
-                y1={priceToY(displayPrice)}
-                x2={chartWidth}
-                y2={priceToY(displayPrice)}
-                stroke="hsl(var(--primary))"
-                strokeWidth="1.5"
-                strokeDasharray="6 3"
-              />
-              
-              {/* Entry Marker Left Side */}
-              <g>
-                {/* Entry Badge Background */}
-                <rect
-                  x="5"
-                  y={priceToY(displayPrice) - 12}
-                  width="55"
-                  height="24"
-                  fill="hsl(var(--primary))"
-                  rx="4"
+            {/* Current Price Line & Potential Entry Indicator */}
+            {currentCandle && (
+              <>
+                {/* Current price horizontal line */}
+                <line
+                  x1="0"
+                  y1={priceToY(displayPrice)}
+                  x2={chartWidth}
+                  y2={priceToY(displayPrice)}
+                  stroke="hsl(var(--primary))"
+                  strokeWidth="1"
+                  strokeDasharray="4 2"
+                  opacity="0.8"
                 />
                 
-                {/* Pulsing dot indicator */}
-                <circle
-                  cx="18"
-                  cy={priceToY(displayPrice)}
-                  r="4"
-                  fill="white"
+                {/* Entry badge on left */}
+                <rect
+                  x="2"
+                  y={priceToY(displayPrice) - 10}
+                  width="40"
+                  height="20"
+                  fill="hsl(var(--primary))"
+                  rx="4"
+                  opacity="0.9"
                 >
                   <animate
                     attributeName="opacity"
-                    values="1;0.4;1"
+                    values="0.9;0.6;0.9"
                     dur="1.5s"
                     repeatCount="indefinite"
                   />
-                </circle>
-                
-                {/* ENTRY text */}
+                </rect>
                 <text
-                  x="42"
+                  x="22"
                   y={priceToY(displayPrice) + 4}
                   textAnchor="middle"
-                  fontSize="10"
-                  fill="hsl(var(--primary-foreground))"
+                  fontSize="9"
+                  fill="white"
                   fontWeight="bold"
                 >
                   ENTRY
                 </text>
-              </g>
-              
-              {/* Current Price Label Right Side */}
-              <rect
-                x={chartWidth - 80}
-                y={priceToY(displayPrice) - 12}
-                width="80"
-                height="24"
-                fill="hsl(var(--primary))"
-                rx="4"
-              />
-              
-              {/* Price Arrow Indicator */}
-              <polygon
-                points={`${chartWidth - 85},${priceToY(displayPrice)} ${chartWidth - 80},${priceToY(displayPrice) - 5} ${chartWidth - 80},${priceToY(displayPrice) + 5}`}
-                fill="hsl(var(--primary))"
-              />
-              
-              <text
-                x={chartWidth - 40}
-                y={priceToY(displayPrice) + 4}
-                textAnchor="middle"
-                fontSize="12"
-                fill="hsl(var(--primary-foreground))"
-                fontFamily="monospace"
-                fontWeight="bold"
-              >
-                {displayPrice >= 1000 ? displayPrice.toFixed(2) : displayPrice.toFixed(4)}
-              </text>
-            </g>
+                
+                {/* Price label on right */}
+                <rect
+                  x={chartWidth - 70}
+                  y={priceToY(displayPrice) - 10}
+                  width="68"
+                  height="20"
+                  fill="hsl(var(--primary))"
+                  rx="4"
+                />
+                <text
+                  x={chartWidth - 36}
+                  y={priceToY(displayPrice) + 4}
+                  textAnchor="middle"
+                  fontSize="10"
+                  fill="white"
+                  fontWeight="bold"
+                  fontFamily="monospace"
+                >
+                  {displayPrice >= 1000 ? displayPrice.toFixed(2) : displayPrice.toFixed(4)}
+                </text>
+              </>
+            )}
           </svg>
         </div>
       </div>
