@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import {
   Sheet,
@@ -9,11 +9,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import MarketSelector from './MarketSelector';
-
-interface TradingAssetSelectorProps {
-  showPendingTrades: boolean;
-  onTogglePendingTrades: () => void;
-}
+import TradeHistoryPopup from './TradeHistoryPopup';
 
 // Icon colors for different trading pairs
 const getMarketIconStyle = (symbol: string): { bg: string; text: string } => {
@@ -42,13 +38,9 @@ const getMarketIconStyle = (symbol: string): { bg: string; text: string } => {
   return iconStyles[base] || { bg: 'bg-primary/20', text: 'text-primary' };
 };
 
-const TradingAssetSelector: React.FC<TradingAssetSelectorProps> = ({
-  showPendingTrades,
-  onTogglePendingTrades,
-}) => {
-  const { selectedMarket, getOpenTrades } = useTrading();
+const TradingAssetSelector: React.FC = () => {
+  const { selectedMarket } = useTrading();
   const [showMarkets, setShowMarkets] = useState(false);
-  const openTradesCount = getOpenTrades().length;
 
   if (!selectedMarket) return null;
 
@@ -81,23 +73,8 @@ const TradingAssetSelector: React.FC<TradingAssetSelectorProps> = ({
         </SheetContent>
       </Sheet>
 
-      {/* Pending Trades Toggle */}
-      <button
-        onClick={onTogglePendingTrades}
-        className={`flex items-center gap-2 px-3 py-2 rounded-xl border shadow-lg transition-colors ${
-          showPendingTrades 
-            ? 'bg-primary/20 border-primary/50 text-primary' 
-            : 'bg-card/90 backdrop-blur-sm border-border/50 text-muted-foreground'
-        }`}
-      >
-        {showPendingTrades ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-        <span className="text-xs font-medium">Trades</span>
-        {openTradesCount > 0 && (
-          <span className="px-1.5 py-0.5 rounded-full bg-warning text-warning-foreground text-[10px] font-bold">
-            {openTradesCount}
-          </span>
-        )}
-      </button>
+      {/* Trade History Popup */}
+      <TradeHistoryPopup />
     </div>
   );
 };

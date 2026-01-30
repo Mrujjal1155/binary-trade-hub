@@ -17,7 +17,6 @@ const Trading: React.FC = () => {
   const { selectedMarket } = useTrading();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [tradeAmount, setTradeAmount] = useState('100');
-  const [showPendingTrades, setShowPendingTrades] = useState(true);
 
   if (isLoading) {
     return (
@@ -62,10 +61,7 @@ const Trading: React.FC = () => {
           )}
           
           {/* Floating Asset Selector */}
-          <TradingAssetSelector 
-            showPendingTrades={showPendingTrades}
-            onTogglePendingTrades={() => setShowPendingTrades(!showPendingTrades)}
-          />
+          <TradingAssetSelector />
         </div>
 
         {/* Trade Controls - Fixed at bottom, above navigation */}
