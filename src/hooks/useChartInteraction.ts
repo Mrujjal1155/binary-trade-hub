@@ -9,6 +9,10 @@ interface UseChartInteractionProps {
   maxHistoryCandles?: number;
 }
 
+// Unlimited zoom - very wide range
+const UNLIMITED_MIN_CANDLES = 2;
+const UNLIMITED_MAX_CANDLES = 500;
+
 interface ChartInteractionState {
   visibleCandleCount: number;
   panOffset: number; // How many candles we've scrolled back from live
@@ -19,10 +23,10 @@ interface ChartInteractionState {
 
 export function useChartInteraction({
   totalCandles,
-  minVisibleCandles = 10,
-  maxVisibleCandles = 80,
-  defaultVisibleCandles = 30,
-  maxHistoryCandles = 200,
+  minVisibleCandles = UNLIMITED_MIN_CANDLES,
+  maxVisibleCandles = UNLIMITED_MAX_CANDLES,
+  defaultVisibleCandles = 15,
+  maxHistoryCandles = 500,
 }: UseChartInteractionProps) {
   const [state, setState] = useState<ChartInteractionState>({
     visibleCandleCount: defaultVisibleCandles,
