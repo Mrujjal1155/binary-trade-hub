@@ -16,11 +16,20 @@ const TradingTopBar: React.FC = () => {
         {/* Left: HOT 5% - Referral */}
         <button
           onClick={() => navigate('/referral')}
-          className="flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 transition-all duration-200 shadow-md shadow-emerald-500/30"
+          className="relative flex items-center transition-all duration-300 ease-out hover:scale-105 active:scale-95"
         >
-          <Gift className="w-3 h-3 text-white" />
-          <span className="text-[9px] font-bold text-white">HOT</span>
-          <span className="text-[9px] font-bold text-yellow-300">5%</span>
+          {/* Glow effect */}
+          <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm" />
+          
+          <div className="relative flex items-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30">
+            <div className="relative">
+              <Gift className="w-3.5 h-3.5 text-white" />
+              <span className="absolute -top-1.5 -right-2.5 px-1 py-0.5 rounded text-[5px] font-bold bg-white text-orange-500 animate-pulse">
+                HOT
+              </span>
+            </div>
+            <span className="text-[10px] font-bold text-white">5%</span>
+          </div>
         </button>
 
         {/* Center: Balance Switcher */}
