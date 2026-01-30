@@ -257,10 +257,21 @@ serve(async (req) => {
       }
 
       // Update wallet balance
+      // Balance was already deducted when trade was placed
+      // Now we add back based on result:
+      // - WON: amount + profit (original investment + earnings)
+      // - REFUND: amount (full refund of original investment)
+      // - LOST: nothing (already deducted)
+      
+      let amountToAdd = 0;
       if (status === 'won') {
-        // Return original amount + profit
-        const totalReturn = amount + profit;
-        
+        amountToAdd = amount + profit; // Return investment + profit
+      } else if (status === 'refund') {
+        amountToAdd = profit; // Return refund amount (usually 100% of investment)
+      }
+      // LOST: amountToAdd stays 0, nothing added back
+      
+      if (amountToAdd > 0) {
         // Get current wallet balance
         const { data: wallet } = await supabase
           .from('wallets')
@@ -274,63 +285,39 @@ serve(async (req) => {
             await supabase
               .from('wallets')
               .update({ 
-                demo_balance: currentBalance + totalReturn,
+                demo_balance: currentBalance + amountToAdd,
                 updated_at: new Date().toISOString()
               })
               .eq('user_id', trade.user_id);
+            console.log(`Demo wallet updated: +${amountToAdd} (status: ${status})`);
           } else {
             const currentBalance = Number(wallet.real_balance) || 0;
             await supabase
               .from('wallets')
               .update({ 
-                real_balance: currentBalance + totalReturn,
+                real_balance: currentBalance + amountToAdd,
                 updated_at: new Date().toISOString()
               })
               .eq('user_id', trade.user_id);
+            console.log(`Real wallet updated: +${amountToAdd} (status: ${status})`);
 
             // Process trade commission for real money wins
-            try {
-              await supabase.rpc('process_trade_commission', {
-                p_user_id: trade.user_id,
-                p_profit_amount: profit,
-                p_trade_id: trade.id
-              });
-            } catch (commissionError) {
-              console.error('Error processing commission:', commissionError);
+            if (status === 'won') {
+              try {
+                await supabase.rpc('process_trade_commission', {
+                  p_user_id: trade.user_id,
+                  p_profit_amount: profit,
+                  p_trade_id: trade.id
+                });
+              } catch (commissionError) {
+                console.error('Error processing commission:', commissionError);
+              }
             }
           }
         }
-      } else if (status === 'refund') {
-        // Return refund amount (the full trade amount for 100% refund)
-        const { data: wallet } = await supabase
-          .from('wallets')
-          .select('demo_balance, real_balance')
-          .eq('user_id', trade.user_id)
-          .single();
-        
-        if (wallet) {
-          if (trade.is_demo) {
-            const currentBalance = Number(wallet.demo_balance) || 0;
-            await supabase
-              .from('wallets')
-              .update({ 
-                demo_balance: currentBalance + profit,
-                updated_at: new Date().toISOString()
-              })
-              .eq('user_id', trade.user_id);
-          } else {
-            const currentBalance = Number(wallet.real_balance) || 0;
-            await supabase
-              .from('wallets')
-              .update({ 
-                real_balance: currentBalance + profit,
-                updated_at: new Date().toISOString()
-              })
-              .eq('user_id', trade.user_id);
-          }
-        }
+      } else {
+        console.log(`Trade ${trade.id}: LOST - no balance update (already deducted)`);
       }
-      // For LOST trades, no balance update (already deducted at trade placement)
 
       processedCount++;
     }
