@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthContext';
 import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
 import { useForexRates } from '@/hooks/useForexRates';
+import { useOTCMarketPrices } from '@/hooks/useOTCMarketPrices';
 
 // Trade placement is handled server-side via Edge Function for accurate pricing
 
@@ -11,7 +12,7 @@ export interface Market {
   id: string;
   symbol: string;
   name: string;
-  type: 'forex' | 'crypto';
+  type: 'forex' | 'crypto' | 'otc';
   current_price: number;
   change_24h: number;
   profit_percentage: number;
@@ -134,6 +135,11 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     .filter(m => m.type === 'forex')
     .map(m => m.symbol);
 
+  // Get OTC markets for simulated prices
+  const otcMarkets = markets
+    .filter(m => m.type === 'otc')
+    .map(m => ({ symbol: m.symbol, current_price: m.current_price }));
+
   // Connect to WebSocket for real-time crypto prices
   useWebSocketPrices({
     symbols: cryptoSymbols,
@@ -146,6 +152,13 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     symbols: forexSymbols,
     onPriceUpdate: handleForexPriceUpdate,
     enabled: forexSymbols.length > 0,
+  });
+
+  // Connect to OTC price engine for simulated prices
+  useOTCMarketPrices({
+    markets: otcMarkets,
+    onPriceUpdate: handlePriceUpdate,
+    enabled: otcMarkets.length > 0,
   });
 
   // Fetch markets from database
@@ -164,7 +177,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
           id: m.id,
           symbol: m.symbol,
           name: m.name,
-          type: m.type as 'forex' | 'crypto',
+          type: m.type as 'forex' | 'crypto' | 'otc',
           current_price: Number(m.current_price),
           change_24h: Number(m.change_24h),
           profit_percentage: Number(m.profit_percentage),

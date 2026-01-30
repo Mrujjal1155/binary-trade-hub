@@ -13,7 +13,7 @@ const TopAssetsWidget: React.FC = () => {
     const perfMap = new Map<string, { 
       symbol: string;
       name: string;
-      type: 'forex' | 'crypto';
+      type: 'forex' | 'crypto' | 'otc';
       trades: number;
       wins: number;
       losses: number;
@@ -89,7 +89,7 @@ const TopAssetsWidget: React.FC = () => {
 
   const hasUserTrades = topAssets.some(a => a.trades > 0);
 
-  const formatPrice = (price: number, type: 'forex' | 'crypto') => {
+  const formatPrice = (price: number, type: 'forex' | 'crypto' | 'otc') => {
     if (type === 'forex') {
       return price.toFixed(4);
     }
