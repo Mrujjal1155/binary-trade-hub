@@ -95,64 +95,30 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         </linearGradient>
       </defs>
       
-      {/* Entry Price Line - EXTENDED with glow effect - ANIMATED PULSING */}
+      {/* Entry Price Line - EXTENDED with glow effect - MUCH THICKER */}
       <g filter={`url(#lineGlow-${trade.id})`}>
-        {/* Outer pulsing glow layer */}
+        {/* Main thick dashed line */}
         <line
-          x1={-30}
+          x1={-20}
           y1={entryY}
-          x2={chartWidth + 30}
-          y2={entryY}
-          stroke={tradeColor}
-          strokeWidth={isMobile ? 10 : 14}
-          strokeDasharray="12 6"
-          opacity="0.15"
-        >
-          <animate attributeName="opacity" values="0.15;0.35;0.15" dur="1.5s" repeatCount="indefinite" />
-          <animate attributeName="stroke-width" values={isMobile ? "10;16;10" : "14;22;14"} dur="1.5s" repeatCount="indefinite" />
-        </line>
-        
-        {/* Middle pulsing glow layer */}
-        <line
-          x1={-30}
-          y1={entryY}
-          x2={chartWidth + 30}
-          y2={entryY}
-          stroke={tradeColor}
-          strokeWidth={isMobile ? 6 : 8}
-          strokeDasharray="12 6"
-          opacity="0.3"
-        >
-          <animate attributeName="opacity" values="0.3;0.5;0.3" dur="1.2s" repeatCount="indefinite" />
-        </line>
-        
-        {/* Main thick dashed line with subtle pulse */}
-        <line
-          x1={-30}
-          y1={entryY}
-          x2={chartWidth + 30}
+          x2={chartWidth + 20}
           y2={entryY}
           stroke={tradeColor}
           strokeWidth={isMobile ? 3 : 4}
           strokeDasharray="12 6"
           opacity="0.9"
-        >
-          <animate attributeName="opacity" values="0.9;1;0.9" dur="0.8s" repeatCount="indefinite" />
-        </line>
-        
-        {/* Animated dash movement effect */}
+        />
+        {/* Secondary glow line */}
         <line
-          x1={-30}
+          x1={-20}
           y1={entryY}
-          x2={chartWidth + 30}
+          x2={chartWidth + 20}
           y2={entryY}
-          stroke="white"
-          strokeWidth={isMobile ? 1.5 : 2}
-          strokeDasharray="4 14"
-          opacity="0.4"
-        >
-          <animate attributeName="stroke-dashoffset" values="0;-18" dur="0.6s" repeatCount="indefinite" />
-        </line>
+          stroke={tradeColor}
+          strokeWidth={isMobile ? 6 : 8}
+          strokeDasharray="12 6"
+          opacity="0.3"
+        />
       </g>
       
       {/* Entry price label on left side - BIGGER */}
