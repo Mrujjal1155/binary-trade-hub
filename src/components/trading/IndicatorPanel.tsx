@@ -1,0 +1,306 @@
+import React from 'react';
+
+interface RSIPanelProps {
+  data: number[];
+  width: number;
+  height: number;
+  candleWidth: number;
+  candleGap: number;
+}
+
+export const RSIPanel: React.FC<RSIPanelProps> = ({ 
+  data, 
+  width, 
+  height, 
+  candleWidth, 
+  candleGap 
+}) => {
+  const padding = 2;
+  const chartHeight = height - padding * 2;
+  
+  // RSI scale is 0-100
+  const valueToY = (value: number) => {
+    return padding + chartHeight - (value / 100) * chartHeight;
+  };
+  
+  // Generate polyline points
+  const points = data.map((val, i) => {
+    if (isNaN(val)) return '';
+    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+    const y = valueToY(val);
+    return `${x},${y}`;
+  }).filter(Boolean).join(' ');
+  
+  // RSI levels
+  const levels = [70, 50, 30];
+  
+  // Current RSI value
+  const currentRSI = data.filter(v => !isNaN(v)).pop();
+  const rsiColor = currentRSI && currentRSI >= 70 
+    ? '#ef4444' // Overbought - red
+    : currentRSI && currentRSI <= 30 
+      ? '#22c55e' // Oversold - green
+      : '#a855f7'; // Neutral - purple
+  
+  return (
+    <div className="w-full border-t border-border/50 bg-card/50">
+      {/* Header */}
+      <div className="flex items-center justify-between px-2 py-1 border-b border-border/30">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-purple-400">RSI (14)</span>
+          {currentRSI !== undefined && (
+            <span 
+              className="text-xs font-bold"
+              style={{ color: rsiColor }}
+            >
+              {currentRSI.toFixed(1)}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 text-[9px] text-muted-foreground">
+          <span className="text-success">30 OS</span>
+          <span className="text-destructive">70 OB</span>
+        </div>
+      </div>
+      
+      {/* Chart */}
+      <div className="relative" style={{ height: height }}>
+        {/* Level labels */}
+        <div className="absolute right-1 top-0 bottom-0 w-8 flex flex-col justify-between text-[8px] text-muted-foreground font-mono z-10 py-1">
+          <span>70</span>
+          <span>50</span>
+          <span>30</span>
+        </div>
+        
+        <div className="w-full h-full pr-9">
+          <svg 
+            viewBox={`0 0 ${width} ${height}`}
+            className="w-full h-full"
+            preserveAspectRatio="none"
+          >
+            {/* Background */}
+            <rect x="0" y="0" width={width} height={height} fill="transparent" />
+            
+            {/* Overbought zone (70-100) */}
+            <rect 
+              x="0" 
+              y={valueToY(100)} 
+              width={width} 
+              height={valueToY(70) - valueToY(100)}
+              fill="rgba(239, 68, 68, 0.08)"
+            />
+            
+            {/* Oversold zone (0-30) */}
+            <rect 
+              x="0" 
+              y={valueToY(30)} 
+              width={width} 
+              height={valueToY(0) - valueToY(30)}
+              fill="rgba(34, 197, 94, 0.08)"
+            />
+            
+            {/* Level lines */}
+            {levels.map(level => (
+              <line
+                key={level}
+                x1="0"
+                y1={valueToY(level)}
+                x2={width}
+                y2={valueToY(level)}
+                stroke={level === 70 ? 'rgba(239, 68, 68, 0.5)' : level === 30 ? 'rgba(34, 197, 94, 0.5)' : 'rgba(255, 255, 255, 0.2)'}
+                strokeWidth="1"
+                strokeDasharray={level === 50 ? '4 4' : '2 2'}
+              />
+            ))}
+            
+            {/* RSI Line */}
+            <polyline
+              fill="none"
+              stroke="#a855f7"
+              strokeWidth="1.5"
+              points={points}
+            />
+            
+            {/* Current value dot */}
+            {currentRSI !== undefined && (
+              <circle
+                cx={data.length * candleWidth + candleWidth / 2 - candleGap}
+                cy={valueToY(currentRSI)}
+                r="3"
+                fill={rsiColor}
+              >
+                <animate
+                  attributeName="r"
+                  values="3;4;3"
+                  dur="1s"
+                  repeatCount="indefinite"
+                />
+              </circle>
+            )}
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface MACDPanelProps {
+  data: {
+    macd: number[];
+    signal: number[];
+    histogram: number[];
+  };
+  width: number;
+  height: number;
+  candleWidth: number;
+  candleGap: number;
+}
+
+export const MACDPanel: React.FC<MACDPanelProps> = ({ 
+  data, 
+  width, 
+  height, 
+  candleWidth, 
+  candleGap 
+}) => {
+  const padding = 2;
+  const chartHeight = height - padding * 2;
+  
+  // Find min/max for scaling
+  const allValues = [
+    ...data.macd.filter(v => !isNaN(v)),
+    ...data.signal.filter(v => !isNaN(v)),
+    ...data.histogram.filter(v => !isNaN(v))
+  ];
+  
+  if (allValues.length === 0) {
+    return (
+      <div className="w-full border-t border-border/50 bg-card/50" style={{ height: height + 24 }}>
+        <div className="flex items-center gap-2 px-2 py-1 border-b border-border/30">
+          <span className="text-xs font-medium text-cyan-400">MACD (12, 26, 9)</span>
+        </div>
+        <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
+          Loading...
+        </div>
+      </div>
+    );
+  }
+  
+  const minVal = Math.min(...allValues);
+  const maxVal = Math.max(...allValues);
+  const range = Math.max(Math.abs(maxVal), Math.abs(minVal)) * 2 || 1;
+  
+  const valueToY = (value: number) => {
+    // Center at 0
+    return padding + chartHeight / 2 - (value / (range / 2)) * (chartHeight / 2);
+  };
+  
+  // Generate polyline points for MACD and Signal
+  const macdPoints = data.macd.map((val, i) => {
+    if (isNaN(val)) return '';
+    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+    const y = valueToY(val);
+    return `${x},${y}`;
+  }).filter(Boolean).join(' ');
+  
+  const signalPoints = data.signal.map((val, i) => {
+    if (isNaN(val)) return '';
+    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+    const y = valueToY(val);
+    return `${x},${y}`;
+  }).filter(Boolean).join(' ');
+  
+  // Current values
+  const currentMACD = data.macd.filter(v => !isNaN(v)).pop();
+  const currentSignal = data.signal.filter(v => !isNaN(v)).pop();
+  const currentHist = data.histogram.filter(v => !isNaN(v)).pop();
+  
+  return (
+    <div className="w-full border-t border-border/50 bg-card/50">
+      {/* Header */}
+      <div className="flex items-center justify-between px-2 py-1 border-b border-border/30">
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium text-cyan-400">MACD (12, 26, 9)</span>
+        </div>
+        <div className="flex items-center gap-3 text-[9px]">
+          {currentMACD !== undefined && (
+            <span className="text-cyan-400">
+              MACD: <span className="font-bold">{currentMACD.toFixed(4)}</span>
+            </span>
+          )}
+          {currentSignal !== undefined && (
+            <span className="text-orange-400">
+              Signal: <span className="font-bold">{currentSignal.toFixed(4)}</span>
+            </span>
+          )}
+          {currentHist !== undefined && (
+            <span className={currentHist >= 0 ? 'text-success' : 'text-destructive'}>
+              Hist: <span className="font-bold">{currentHist.toFixed(4)}</span>
+            </span>
+          )}
+        </div>
+      </div>
+      
+      {/* Chart */}
+      <div className="relative" style={{ height: height }}>
+        <div className="w-full h-full">
+          <svg 
+            viewBox={`0 0 ${width} ${height}`}
+            className="w-full h-full"
+            preserveAspectRatio="none"
+          >
+            {/* Zero line */}
+            <line
+              x1="0"
+              y1={valueToY(0)}
+              x2={width}
+              y2={valueToY(0)}
+              stroke="rgba(255, 255, 255, 0.3)"
+              strokeWidth="1"
+              strokeDasharray="4 4"
+            />
+            
+            {/* Histogram bars */}
+            {data.histogram.map((val, i) => {
+              if (isNaN(val)) return null;
+              const x = (i + 1) * candleWidth - candleGap;
+              const barWidth = Math.max(candleWidth - candleGap * 2, 1);
+              const zeroY = valueToY(0);
+              const valY = valueToY(val);
+              const barHeight = Math.abs(valY - zeroY);
+              const barY = val >= 0 ? valY : zeroY;
+              const color = val >= 0 ? 'rgba(34, 197, 94, 0.6)' : 'rgba(239, 68, 68, 0.6)';
+              
+              return (
+                <rect
+                  key={i}
+                  x={x}
+                  y={barY}
+                  width={barWidth}
+                  height={barHeight}
+                  fill={color}
+                />
+              );
+            })}
+            
+            {/* Signal Line */}
+            <polyline
+              fill="none"
+              stroke="#f97316"
+              strokeWidth="1.5"
+              points={signalPoints}
+            />
+            
+            {/* MACD Line */}
+            <polyline
+              fill="none"
+              stroke="#06b6d4"
+              strokeWidth="1.5"
+              points={macdPoints}
+            />
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -13,6 +13,7 @@ import ChartDrawingRenderer from './ChartDrawingRenderer';
 import ChartOHLCTooltip from './ChartOHLCTooltip';
 import ChartCrosshair from './ChartCrosshair';
 import BackToLiveButton from './BackToLiveButton';
+import { RSIPanel, MACDPanel } from './IndicatorPanel';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -266,7 +267,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { id: 'ma', name: 'MA (20)', description: 'Moving Average', color: '#fbbf24' },
     { id: 'ema', name: 'EMA (12)', description: 'Exponential MA', color: '#8b5cf6' },
     { id: 'bollinger', name: 'Bollinger', description: 'Bollinger Bands', color: '#06b6d4' },
+    { id: 'rsi', name: 'RSI (14)', description: 'Relative Strength Index', color: '#a855f7', panel: true },
+    { id: 'macd', name: 'MACD', description: 'MACD (12, 26, 9)', color: '#06b6d4', panel: true },
   ];
+
+  // Check if panel indicators are enabled
+  const hasRSI = enabledIndicators.includes('rsi');
+  const hasMACD = enabledIndicators.includes('macd');
 
   // === CHART INTERACTION HANDLERS ===
 
@@ -1316,6 +1323,28 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           </svg>
         </div>
       </div>
+
+      {/* RSI Sub-Panel */}
+      {hasRSI && indicators.rsi && (
+        <RSIPanel
+          data={indicators.rsi}
+          width={chartWidth}
+          height={60}
+          candleWidth={candleWidth}
+          candleGap={candleGap}
+        />
+      )}
+
+      {/* MACD Sub-Panel */}
+      {hasMACD && indicators.macd && (
+        <MACDPanel
+          data={indicators.macd}
+          width={chartWidth}
+          height={70}
+          candleWidth={candleWidth}
+          candleGap={candleGap}
+        />
+      )}
     </div>
   );
 };
