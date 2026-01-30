@@ -36,6 +36,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [visibleCandleCount, setVisibleCandleCount] = useState(15);
   const [panOffset, setPanOffset] = useState(0);
   const [isAtLive, setIsAtLive] = useState(true);
+  const [showZoomIndicator, setShowZoomIndicator] = useState(false);
+  const zoomIndicatorTimeout = useRef<NodeJS.Timeout | null>(null);
+  const defaultZoomLevel = 15; // baseline for percentage calculation
   const [isDragging, setIsDragging] = useState(false);
   
   // Crosshair and tooltip state
@@ -280,15 +283,33 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
   // === CHART INTERACTION HANDLERS ===
 
+  // Show zoom indicator temporarily
+  const showZoomLevel = useCallback(() => {
+    setShowZoomIndicator(true);
+    if (zoomIndicatorTimeout.current) {
+      clearTimeout(zoomIndicatorTimeout.current);
+    }
+    zoomIndicatorTimeout.current = setTimeout(() => {
+      setShowZoomIndicator(false);
+    }, 1500);
+  }, []);
+
+  // Calculate zoom percentage (higher = more zoomed in)
+  const zoomPercentage = useMemo(() => {
+    return Math.round((defaultZoomLevel / visibleCandleCount) * 100);
+  }, [visibleCandleCount]);
+
   // Zoom in (show fewer candles) - unlimited zoom, no minimum
   const handleZoomIn = useCallback(() => {
     setVisibleCandleCount(prev => Math.max(1, prev - 5));
-  }, []);
+    if (isMobile) showZoomLevel();
+  }, [isMobile, showZoomLevel]);
 
   // Zoom out (show more candles) - unlimited zoom, no maximum
   const handleZoomOut = useCallback(() => {
     setVisibleCandleCount(prev => prev + 5);
-  }, []);
+    if (isMobile) showZoomLevel();
+  }, [isMobile, showZoomLevel]);
 
   // Go back to live
   const goToLive = useCallback(() => {
@@ -825,6 +846,17 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
       {/* Chart Area */}
       <div className="flex-1 p-2 sm:p-4 relative overflow-hidden">
+        {/* Mobile Zoom Indicator */}
+        {isMobile && showZoomIndicator && (
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-background/90 backdrop-blur-sm border border-border rounded-xl px-4 py-2 shadow-lg">
+              <div className="text-center">
+                <span className="text-2xl font-bold text-foreground tabular-nums">{zoomPercentage}%</span>
+                <p className="text-xs text-muted-foreground mt-0.5">Zoom</p>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Price Labels */}
         <div className="absolute right-1 sm:right-2 top-2 bottom-2 w-14 sm:w-16 flex flex-col justify-between text-[10px] sm:text-xs text-muted-foreground font-mono z-10">
           {[...priceLevels].reverse().map((price, i) => (
