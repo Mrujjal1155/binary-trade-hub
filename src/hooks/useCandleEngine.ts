@@ -194,10 +194,11 @@ export function useCandleEngine({
     const candleStartTime = Math.floor(now / candleDurationMs) * candleDurationMs;
     
     // Generate historical candles - start from a price that leads to current price
+    // Generate more candles for better chart view (100 candles)
     const historicalCandles: Candle[] = [];
     let price = initialPrice * (0.997 + Math.random() * 0.006);
     
-    for (let i = 80; i >= 1; i--) {
+    for (let i = 100; i >= 1; i--) {
       const candleTime = candleStartTime - (i * candleDurationMs);
       const ohlc = generateCandleOHLC(price, volatility);
       
@@ -401,31 +402,41 @@ export function useCandleEngine({
     }
   }, [symbol, timeframe, canUseBinance, enabled, stopEngine, initializeCandles]);
 
-  // === START/STOP ENGINE BASED ON CONDITIONS ===
+  // === START ENGINE FOR OTC/FOREX/SIMULATED ===
   useEffect(() => {
+    // Skip if using Binance live data or disabled
     if (canUseBinance || !enabled) {
       stopEngine();
       return;
     }
     
-    // Start engine if we have candles
-    if (candles.length > 0 && !isEngineRunning) {
-      startEngine();
+    // For OTC/Forex/Simulated: Initialize and start immediately
+    if (!isInitializedRef.current) {
+      initializeCandles();
     }
     
+    // Start engine after a brief delay to ensure candles are set
+    const startTimeout = setTimeout(() => {
+      if (!isEngineRunning && isInitializedRef.current) {
+        startEngine();
+      }
+    }, 100);
+    
     return () => {
+      clearTimeout(startTimeout);
       stopEngine();
     };
-  }, [canUseBinance, enabled, candles.length, isEngineRunning, startEngine, stopEngine]);
-
-  // === INITIALIZE ON FIRST LOAD ===
+  }, [canUseBinance, enabled, symbol, timeframe]);
+  
+  // === ENSURE ENGINE RUNS WHEN CANDLES ARE READY ===
   useEffect(() => {
     if (canUseBinance || !enabled) return;
     
-    if (candles.length === 0 && !isInitializedRef.current) {
-      initializeCandles();
+    // Start engine once candles are initialized
+    if (candles.length > 0 && !isEngineRunning) {
+      startEngine();
     }
-  }, [canUseBinance, enabled, candles.length, initializeCandles]);
+  }, [candles.length, isEngineRunning, canUseBinance, enabled, startEngine]);
 
   // === SYNC EXTERNAL PRICE (for forex/OTC with external data) ===
   useEffect(() => {
