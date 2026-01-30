@@ -7,12 +7,22 @@ interface ChartDrawingRendererProps {
   selectedDrawingId: string | null;
   chartWidth: number;
   chartHeight: number;
+  chartMin: number;
+  chartMax: number;
   onSelectDrawing: (id: string | null) => void;
   onDeleteDrawing: (id: string) => void;
 }
 
-// Fibonacci levels
-const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+// Fibonacci levels with distinct colors
+const FIB_LEVELS = [
+  { level: 0, label: '0%', color: '#787878' },
+  { level: 0.236, label: '23.6%', color: '#f44336' },
+  { level: 0.382, label: '38.2%', color: '#ff9800' },
+  { level: 0.5, label: '50%', color: '#8bc34a' },
+  { level: 0.618, label: '61.8%', color: '#00bcd4' },
+  { level: 0.786, label: '78.6%', color: '#2196f3' },
+  { level: 1, label: '100%', color: '#787878' },
+];
 
 const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
   drawings,
@@ -20,9 +30,25 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
   selectedDrawingId,
   chartWidth,
   chartHeight,
+  chartMin,
+  chartMax,
   onSelectDrawing,
   onDeleteDrawing,
 }) => {
+  // Convert Y coordinate to price
+  const yToPrice = (y: number) => {
+    const chartRange = chartMax - chartMin;
+    return chartMax - (y / chartHeight) * chartRange;
+  };
+
+  // Format price for display
+  const formatPrice = (price: number) => {
+    if (price >= 10000) return price.toFixed(1);
+    if (price >= 1000) return price.toFixed(2);
+    if (price >= 1) return price.toFixed(4);
+    return price.toFixed(6);
+  };
+
   const renderDrawing = (drawing: Drawing, isActive: boolean = false) => {
     const { id, type, points, color, strokeWidth, text } = drawing;
     const isSelected = selectedDrawingId === id;
@@ -38,6 +64,19 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
       case 'trendline':
         return (
           <g key={id} onClick={() => onSelectDrawing(id)} style={{ cursor: 'pointer' }}>
+            {/* Glow effect for selected */}
+            {isSelected && (
+              <line
+                x1={p1.x}
+                y1={p1.y}
+                x2={p2.x}
+                y2={p2.y}
+                stroke={color}
+                strokeWidth={effectiveStrokeWidth + 4}
+                opacity={0.3}
+                strokeLinecap="round"
+              />
+            )}
             <line
               x1={p1.x}
               y1={p1.y}
@@ -46,17 +85,20 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
               stroke={color}
               strokeWidth={effectiveStrokeWidth}
               opacity={opacity}
+              strokeLinecap="round"
             />
+            {/* Control points */}
             {isSelected && (
               <>
-                <circle cx={p1.x} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={1} />
-                <circle cx={p2.x} cy={p2.y} r={5} fill={color} stroke="white" strokeWidth={1} />
+                <circle cx={p1.x} cy={p1.y} r={6} fill={color} stroke="white" strokeWidth={2} className="cursor-move" />
+                <circle cx={p2.x} cy={p2.y} r={6} fill={color} stroke="white" strokeWidth={2} className="cursor-move" />
               </>
             )}
           </g>
         );
         
       case 'horizontal':
+        const hPrice = yToPrice(p1.y);
         return (
           <g key={id} onClick={() => onSelectDrawing(id)} style={{ cursor: 'pointer' }}>
             <line
@@ -69,27 +111,30 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
               strokeDasharray="6 3"
               opacity={opacity}
             />
-            {p1.price && (
-              <g>
-                <rect
-                  x={chartWidth - 60}
-                  y={p1.y - 10}
-                  width={58}
-                  height={20}
-                  fill={color}
-                  rx={3}
-                />
-                <text
-                  x={chartWidth - 31}
-                  y={p1.y + 4}
-                  textAnchor="middle"
-                  fontSize="10"
-                  fill="white"
-                  fontFamily="monospace"
-                >
-                  {p1.price >= 1000 ? p1.price.toFixed(2) : p1.price.toFixed(4)}
-                </text>
-              </g>
+            {/* Price label on right */}
+            <g>
+              <rect
+                x={chartWidth - 65}
+                y={p1.y - 10}
+                width={63}
+                height={20}
+                fill={color}
+                rx={3}
+              />
+              <text
+                x={chartWidth - 33}
+                y={p1.y + 4}
+                textAnchor="middle"
+                fontSize="10"
+                fill="white"
+                fontWeight="600"
+                fontFamily="monospace"
+              >
+                {formatPrice(hPrice)}
+              </text>
+            </g>
+            {isSelected && (
+              <circle cx={50} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={2} />
             )}
           </g>
         );
@@ -107,6 +152,9 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
               strokeDasharray="6 3"
               opacity={opacity}
             />
+            {isSelected && (
+              <circle cx={p1.x} cy={chartHeight / 2} r={5} fill={color} stroke="white" strokeWidth={2} />
+            )}
           </g>
         );
         
@@ -129,7 +177,7 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
               opacity={opacity}
             />
             {isSelected && (
-              <circle cx={p1.x} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={1} />
+              <circle cx={p1.x} cy={p1.y} r={6} fill={color} stroke="white" strokeWidth={2} />
             )}
           </g>
         );
@@ -138,54 +186,115 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
         const fibTop = Math.min(p1.y, p2.y);
         const fibBottom = Math.max(p1.y, p2.y);
         const fibHeight = fibBottom - fibTop;
+        const fibLeft = Math.min(p1.x, p2.x);
+        const fibRight = Math.max(p1.x, p2.x);
+        const fibWidth = fibRight - fibLeft;
+        
+        // Calculate prices at top and bottom
+        const topPrice = yToPrice(fibTop);
+        const bottomPrice = yToPrice(fibBottom);
+        const priceRange = topPrice - bottomPrice;
         
         return (
           <g key={id} onClick={() => onSelectDrawing(id)} style={{ cursor: 'pointer' }}>
-            {FIB_LEVELS.map((level, i) => {
-              const y = fibTop + fibHeight * level;
+            {/* Background fill for main area */}
+            <rect
+              x={fibLeft}
+              y={fibTop}
+              width={fibWidth}
+              height={fibHeight}
+              fill={color}
+              fillOpacity={0.05}
+            />
+            
+            {/* Fibonacci levels */}
+            {FIB_LEVELS.map((fib, i) => {
+              const y = fibTop + fibHeight * fib.level;
+              const levelPrice = topPrice - priceRange * fib.level;
+              const isMainLevel = fib.level === 0 || fib.level === 0.5 || fib.level === 0.618 || fib.level === 1;
+              
               return (
-                <g key={level}>
+                <g key={fib.level}>
+                  {/* Level line */}
                   <line
-                    x1={Math.min(p1.x, p2.x)}
+                    x1={fibLeft}
                     y1={y}
-                    x2={Math.max(p1.x, p2.x)}
+                    x2={fibRight}
                     y2={y}
-                    stroke={color}
-                    strokeWidth={level === 0 || level === 1 ? effectiveStrokeWidth : 1}
-                    strokeDasharray={level === 0.5 ? "4 2" : undefined}
+                    stroke={fib.color}
+                    strokeWidth={isMainLevel ? 1.5 : 1}
+                    strokeDasharray={fib.level === 0.5 ? "4 2" : undefined}
                     opacity={opacity}
                   />
-                  <text
-                    x={Math.min(p1.x, p2.x) + 5}
-                    y={y - 3}
-                    fontSize="9"
-                    fill={color}
-                    opacity={0.9}
-                  >
-                    {(level * 100).toFixed(1)}%
-                  </text>
+                  
+                  {/* Level label with percentage and price */}
+                  <g>
+                    {/* Background for label */}
+                    <rect
+                      x={fibRight + 5}
+                      y={y - 8}
+                      width={85}
+                      height={16}
+                      fill="rgba(0,0,0,0.8)"
+                      rx={2}
+                    />
+                    {/* Percentage */}
+                    <text
+                      x={fibRight + 10}
+                      y={y + 3}
+                      fontSize="9"
+                      fill={fib.color}
+                      fontWeight="600"
+                      fontFamily="monospace"
+                    >
+                      {fib.label}
+                    </text>
+                    {/* Price */}
+                    <text
+                      x={fibRight + 45}
+                      y={y + 3}
+                      fontSize="9"
+                      fill="white"
+                      fontFamily="monospace"
+                    >
+                      {formatPrice(levelPrice)}
+                    </text>
+                  </g>
+                  
+                  {/* Zone fills between levels */}
+                  {i < FIB_LEVELS.length - 1 && (
+                    <rect
+                      x={fibLeft}
+                      y={y}
+                      width={fibWidth}
+                      height={fibHeight * (FIB_LEVELS[i + 1].level - fib.level)}
+                      fill={fib.color}
+                      fillOpacity={0.08}
+                    />
+                  )}
                 </g>
               );
             })}
-            {/* Connecting lines */}
+            
+            {/* Diagonal trend line */}
             <line
-              x1={Math.min(p1.x, p2.x)}
-              y1={fibTop}
-              x2={Math.min(p1.x, p2.x)}
-              y2={fibBottom}
+              x1={p1.x}
+              y1={p1.y}
+              x2={p2.x}
+              y2={p2.y}
               stroke={color}
               strokeWidth={1}
+              strokeDasharray="3 2"
               opacity={0.5}
             />
-            <line
-              x1={Math.max(p1.x, p2.x)}
-              y1={fibTop}
-              x2={Math.max(p1.x, p2.x)}
-              y2={fibBottom}
-              stroke={color}
-              strokeWidth={1}
-              opacity={0.5}
-            />
+            
+            {/* Control points */}
+            {isSelected && (
+              <>
+                <circle cx={p1.x} cy={p1.y} r={6} fill={color} stroke="white" strokeWidth={2} className="cursor-move" />
+                <circle cx={p2.x} cy={p2.y} r={6} fill={color} stroke="white" strokeWidth={2} className="cursor-move" />
+              </>
+            )}
           </g>
         );
         
@@ -210,10 +319,10 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
             />
             {isSelected && (
               <>
-                <circle cx={p1.x} cy={p1.y} r={4} fill={color} stroke="white" strokeWidth={1} />
-                <circle cx={p2.x} cy={p2.y} r={4} fill={color} stroke="white" strokeWidth={1} />
-                <circle cx={p1.x} cy={p2.y} r={4} fill={color} stroke="white" strokeWidth={1} />
-                <circle cx={p2.x} cy={p1.y} r={4} fill={color} stroke="white" strokeWidth={1} />
+                <circle cx={p1.x} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+                <circle cx={p2.x} cy={p2.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+                <circle cx={p1.x} cy={p2.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+                <circle cx={p2.x} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={2} />
               </>
             )}
           </g>
@@ -238,6 +347,12 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
               strokeWidth={effectiveStrokeWidth}
               opacity={opacity}
             />
+            {isSelected && (
+              <>
+                <circle cx={p1.x} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+                <circle cx={p2.x} cy={p2.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+              </>
+            )}
           </g>
         );
         
@@ -269,6 +384,12 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
               fill={color}
               opacity={opacity}
             />
+            {isSelected && (
+              <>
+                <circle cx={p1.x} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+                <circle cx={p2.x} cy={p2.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+              </>
+            )}
           </g>
         );
         
@@ -280,8 +401,8 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
               y={p1.y - 14}
               width={(text?.length || 4) * 8 + 8}
               height={20}
-              fill="rgba(0,0,0,0.7)"
-              rx={3}
+              fill="rgba(0,0,0,0.8)"
+              rx={4}
             />
             <text
               x={p1.x + 2}
@@ -300,7 +421,7 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
                 height={24}
                 fill="none"
                 stroke={color}
-                strokeWidth={1}
+                strokeWidth={2}
                 strokeDasharray="3 2"
               />
             )}
@@ -308,44 +429,60 @@ const ChartDrawingRenderer: React.FC<ChartDrawingRendererProps> = ({
         );
         
       case 'measure':
-        const measureDist = Math.sqrt((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2).toFixed(0);
-        const priceDiff = p1.price && p2.price 
-          ? ((p2.price - p1.price) / p1.price * 100).toFixed(2) 
-          : '0';
+        const measurePrice1 = p1.price || yToPrice(p1.y);
+        const measurePrice2 = p2.price || yToPrice(p2.y);
+        const priceDiff = measurePrice2 - measurePrice1;
+        const pctChange = ((priceDiff / measurePrice1) * 100);
+        const isPositive = priceDiff >= 0;
         
         return (
           <g key={id} onClick={() => onSelectDrawing(id)} style={{ cursor: 'pointer' }}>
+            {/* Connecting line */}
             <line
               x1={p1.x}
               y1={p1.y}
               x2={p2.x}
               y2={p2.y}
-              stroke={color}
+              stroke={isPositive ? '#22c55e' : '#ef4444'}
               strokeWidth={effectiveStrokeWidth}
               strokeDasharray="4 2"
               opacity={opacity}
             />
-            <circle cx={p1.x} cy={p1.y} r={4} fill={color} />
-            <circle cx={p2.x} cy={p2.y} r={4} fill={color} />
+            
+            {/* Endpoints */}
+            <circle cx={p1.x} cy={p1.y} r={5} fill={color} stroke="white" strokeWidth={2} />
+            <circle cx={p2.x} cy={p2.y} r={5} fill={isPositive ? '#22c55e' : '#ef4444'} stroke="white" strokeWidth={2} />
+            
             {/* Measurement label */}
             <g>
               <rect
-                x={(p1.x + p2.x) / 2 - 30}
-                y={(p1.y + p2.y) / 2 - 22}
-                width={60}
-                height={20}
-                fill="rgba(0,0,0,0.8)"
-                rx={3}
+                x={(p1.x + p2.x) / 2 - 40}
+                y={(p1.y + p2.y) / 2 - 28}
+                width={80}
+                height={32}
+                fill="rgba(0,0,0,0.9)"
+                rx={4}
               />
               <text
                 x={(p1.x + p2.x) / 2}
-                y={(p1.y + p2.y) / 2 - 8}
+                y={(p1.y + p2.y) / 2 - 14}
                 textAnchor="middle"
                 fontSize="10"
-                fill={color}
-                fontWeight="500"
+                fill={isPositive ? '#22c55e' : '#ef4444'}
+                fontWeight="600"
+                fontFamily="monospace"
               >
-                {priceDiff}%
+                {isPositive ? '+' : ''}{pctChange.toFixed(2)}%
+              </text>
+              <text
+                x={(p1.x + p2.x) / 2}
+                y={(p1.y + p2.y) / 2 - 1}
+                textAnchor="middle"
+                fontSize="9"
+                fill="white"
+                fontFamily="monospace"
+              >
+                {isPositive ? '+' : ''}{formatPrice(priceDiff)}
               </text>
             </g>
           </g>

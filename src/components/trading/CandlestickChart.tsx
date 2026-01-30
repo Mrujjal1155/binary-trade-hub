@@ -1289,6 +1289,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               selectedDrawingId={selectedDrawingId}
               chartWidth={chartWidth}
               chartHeight={chartHeight}
+              chartMin={chartMin}
+              chartMax={chartMax}
               onSelectDrawing={selectDrawing}
               onDeleteDrawing={deleteDrawing}
             />
