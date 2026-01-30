@@ -1,16 +1,18 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2, Minimize2, Wifi, WifiOff, Radio, Timer, Gauge, BarChart3, TrendingUp, ChevronDown, X, Pencil } from 'lucide-react';
+import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, BarChart3, X, Pencil } from 'lucide-react';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { TradeResultToastContainer, type TradeResult } from './TradeResultToast';
-import { MARKET_SPEED_CONFIGS } from '@/hooks/useOTCSettings';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
 import { useChartDrawings } from '@/hooks/useChartDrawings';
 import ChartDrawingTools from './ChartDrawingTools';
 import ChartDrawingRenderer from './ChartDrawingRenderer';
+import ChartOHLCTooltip from './ChartOHLCTooltip';
+import ChartCrosshair from './ChartCrosshair';
+import BackToLiveButton from './BackToLiveButton';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -20,15 +22,30 @@ interface CandlestickChartProps {
 const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbol = 'BTC/USDT' }) => {
   const [selectedTimeframe, setSelectedTimeframe] = useState<TimeframeValue>(60);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [visibleCandleCount, setVisibleCandleCount] = useState(30);
   const [currentTime, setCurrentTime] = useState(Date.now());
   const [priceFlash, setPriceFlash] = useState<'up' | 'down' | null>(null);
   const [showIndicatorsMenu, setShowIndicatorsMenu] = useState(false);
   const [enabledIndicators, setEnabledIndicators] = useState<string[]>([]);
   const [showDrawingTools, setShowDrawingTools] = useState(false);
-  const [crosshairPos, setCrosshairPos] = useState<{ x: number; y: number } | null>(null);
   
+  // Chart interaction state
+  const [visibleCandleCount, setVisibleCandleCount] = useState(30);
+  const [panOffset, setPanOffset] = useState(0);
+  const [isAtLive, setIsAtLive] = useState(true);
+  const [isDragging, setIsDragging] = useState(false);
+  
+  // Crosshair and tooltip state
+  const [crosshairPos, setCrosshairPos] = useState<{ x: number; y: number } | null>(null);
+  const [hoveredCandle, setHoveredCandle] = useState<{ candle: Candle; x: number; y: number } | null>(null);
+  const [showCrosshair, setShowCrosshair] = useState(false);
+  
+  // Refs
   const svgRef = useRef<SVGSVGElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dragStartX = useRef<number | null>(null);
+  const dragStartOffset = useRef<number>(0);
+  const lastTouchDistance = useRef<number | null>(null);
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   
   // Drawing tools hook
   const {
@@ -80,6 +97,42 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     timeframe: selectedTimeframe,
     enabled: true,
   });
+
+  // Prevent page zoom on chart container
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const preventZoom = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+
+    const preventWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+      }
+    };
+
+    container.addEventListener('touchmove', preventZoom, { passive: false });
+    container.addEventListener('gesturestart', preventGesture);
+    container.addEventListener('gesturechange', preventGesture);
+    container.addEventListener('gestureend', preventGesture);
+    container.addEventListener('wheel', preventWheel, { passive: false });
+
+    return () => {
+      container.removeEventListener('touchmove', preventZoom);
+      container.removeEventListener('gesturestart', preventGesture);
+      container.removeEventListener('gesturechange', preventGesture);
+      container.removeEventListener('gestureend', preventGesture);
+      container.removeEventListener('wheel', preventWheel);
+    };
+  }, []);
 
   // Update current time every second for trade countdown
   useEffect(() => {
@@ -164,7 +217,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { label: '15m', value: 900 },
   ];
 
-  // Format countdown display - more detailed format
+  // Format countdown display
   const formatCountdown = (seconds: number) => {
     if (seconds >= 60) {
       const mins = Math.floor(seconds / 60);
@@ -177,8 +230,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   // Get countdown color based on remaining time
   const getCountdownColor = (seconds: number, total: number) => {
     const ratio = seconds / total;
-    if (ratio <= 0.2) return 'text-destructive'; // Red when < 20%
-    if (ratio <= 0.4) return 'text-warning'; // Yellow when < 40%
+    if (ratio <= 0.2) return 'text-destructive';
+    if (ratio <= 0.4) return 'text-warning';
     return 'text-accent-foreground';
   };
 
@@ -188,10 +241,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     [candles, currentCandle]
   );
 
-  // Get visible candles based on zoom level
+  // Get visible candles based on zoom level and pan offset
   const displayCandles = useMemo(() => {
-    return allCandles.slice(-visibleCandleCount);
-  }, [allCandles, visibleCandleCount]);
+    const totalCandles = allCandles.length;
+    const endIndex = Math.max(0, totalCandles - panOffset);
+    const startIndex = Math.max(0, endIndex - visibleCandleCount);
+    return allCandles.slice(startIndex, endIndex);
+  }, [allCandles, visibleCandleCount, panOffset]);
 
   // Calculate indicators
   const indicators = useChartIndicators(displayCandles, enabledIndicators);
@@ -212,23 +268,187 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { id: 'bollinger', name: 'Bollinger', description: 'Bollinger Bands', color: '#06b6d4' },
   ];
 
-  // Zoom handlers
-  const handleZoomIn = () => setVisibleCandleCount(prev => Math.max(10, prev - 5));
-  const handleZoomOut = () => setVisibleCandleCount(prev => Math.min(60, prev + 5));
+  // === CHART INTERACTION HANDLERS ===
 
-  const handleReset = () => {
+  // Zoom in (show fewer candles)
+  const handleZoomIn = useCallback(() => {
+    setVisibleCandleCount(prev => Math.max(10, prev - 5));
+  }, []);
+
+  // Zoom out (show more candles)
+  const handleZoomOut = useCallback(() => {
+    setVisibleCandleCount(prev => Math.min(80, prev + 5));
+  }, []);
+
+  // Go back to live
+  const goToLive = useCallback(() => {
+    setPanOffset(0);
+    setIsAtLive(true);
+  }, []);
+
+  // Reset chart
+  const handleReset = useCallback(() => {
     setVisibleCandleCount(30);
+    setPanOffset(0);
+    setIsAtLive(true);
     setEnabledIndicators([]);
     resetCandles();
-  };
+  }, [resetCandles]);
 
-  // Check market types
-  const isForex = isForexSymbol(symbol);
-  const isOTC = isOTCSymbol(symbol);
+  // Handle mouse wheel for zoom/pan
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
 
-  // Chart dimensions (constant)
+    if (e.ctrlKey || e.metaKey) {
+      // Zoom
+      if (e.deltaY < 0) {
+        handleZoomIn();
+      } else {
+        handleZoomOut();
+      }
+    } else {
+      // Pan horizontally
+      const panAmount = Math.ceil(Math.abs(e.deltaY) / 30);
+      const maxPan = Math.max(0, allCandles.length - visibleCandleCount);
+      
+      if (e.deltaY > 0) {
+        // Scroll down = pan left (older candles)
+        setPanOffset(prev => {
+          const newOffset = Math.min(maxPan, prev + panAmount);
+          setIsAtLive(newOffset === 0);
+          return newOffset;
+        });
+      } else {
+        // Scroll up = pan right (newer candles)
+        setPanOffset(prev => {
+          const newOffset = Math.max(0, prev - panAmount);
+          setIsAtLive(newOffset === 0);
+          return newOffset;
+        });
+      }
+    }
+  }, [handleZoomIn, handleZoomOut, allCandles.length, visibleCandleCount]);
+
+  // Chart dimensions
   const chartWidth = 800;
   const chartHeight = 350;
+  const candleWidth = chartWidth / (displayCandles.length + 2);
+  const candleGap = 2;
+
+  // Mouse drag handlers
+  const handleChartMouseDown = useCallback((e: React.MouseEvent) => {
+    if (e.button !== 0 || activeTool !== 'none') return;
+    dragStartX.current = e.clientX;
+    dragStartOffset.current = panOffset;
+    setIsDragging(true);
+  }, [panOffset, activeTool]);
+
+  const handleChartMouseMove = useCallback((e: React.MouseEvent) => {
+    // Handle dragging for pan
+    if (isDragging && dragStartX.current !== null && activeTool === 'none') {
+      const deltaX = e.clientX - dragStartX.current;
+      const candlesDelta = Math.round(deltaX / (candleWidth * 0.8));
+      const maxPan = Math.max(0, allCandles.length - visibleCandleCount);
+      const newOffset = Math.max(0, Math.min(maxPan, dragStartOffset.current - candlesDelta));
+
+      setPanOffset(newOffset);
+      setIsAtLive(newOffset === 0);
+    }
+  }, [isDragging, candleWidth, allCandles.length, visibleCandleCount, activeTool]);
+
+  const handleChartMouseUp = useCallback(() => {
+    dragStartX.current = null;
+    setIsDragging(false);
+  }, []);
+
+  // Touch handlers
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (activeTool !== 'none') return;
+    
+    if (e.touches.length === 1) {
+      // Single finger - pan or long press for crosshair
+      dragStartX.current = e.touches[0].clientX;
+      dragStartOffset.current = panOffset;
+      setIsDragging(true);
+      
+      // Long press timer for crosshair
+      longPressTimer.current = setTimeout(() => {
+        setShowCrosshair(true);
+        setIsDragging(false);
+      }, 500);
+    } else if (e.touches.length === 2) {
+      // Two fingers - pinch zoom
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = Math.hypot(
+        touch2.clientX - touch1.clientX,
+        touch2.clientY - touch1.clientY
+      );
+      lastTouchDistance.current = distance;
+      setIsDragging(false);
+      if (longPressTimer.current) {
+        clearTimeout(longPressTimer.current);
+      }
+    }
+  }, [panOffset, activeTool]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+    }
+    
+    if (e.touches.length === 1) {
+      if (showCrosshair) {
+        // Update crosshair position
+        if (svgRef.current) {
+          const rect = svgRef.current.getBoundingClientRect();
+          const x = ((e.touches[0].clientX - rect.left) / rect.width) * chartWidth;
+          const y = ((e.touches[0].clientY - rect.top) / rect.height) * chartHeight;
+          setCrosshairPos({ x, y });
+        }
+      } else if (isDragging && dragStartX.current !== null) {
+        // Pan
+        const deltaX = e.touches[0].clientX - dragStartX.current;
+        const candlesDelta = Math.round(deltaX / (candleWidth * 0.8));
+        const maxPan = Math.max(0, allCandles.length - visibleCandleCount);
+        const newOffset = Math.max(0, Math.min(maxPan, dragStartOffset.current - candlesDelta));
+
+        setPanOffset(newOffset);
+        setIsAtLive(newOffset === 0);
+      }
+    } else if (e.touches.length === 2 && lastTouchDistance.current !== null) {
+      // Pinch zoom
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = Math.hypot(
+        touch2.clientX - touch1.clientX,
+        touch2.clientY - touch1.clientY
+      );
+      
+      const scale = distance / lastTouchDistance.current;
+      
+      if (Math.abs(scale - 1) > 0.05) {
+        if (scale > 1) {
+          handleZoomIn();
+        } else {
+          handleZoomOut();
+        }
+        lastTouchDistance.current = distance;
+      }
+    }
+  }, [showCrosshair, isDragging, candleWidth, allCandles.length, visibleCandleCount, handleZoomIn, handleZoomOut, chartWidth, chartHeight]);
+
+  const handleTouchEnd = useCallback(() => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+    }
+    dragStartX.current = null;
+    lastTouchDistance.current = null;
+    setIsDragging(false);
+    setShowCrosshair(false);
+    setCrosshairPos(null);
+  }, []);
 
   // Calculate price range for coordinate conversion
   const prices = displayCandles.length > 0 ? displayCandles.flatMap(c => [c.high, c.low]) : [currentPrice];
@@ -261,31 +481,54 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     return { x, y, price };
   }, [chartWidth, chartHeight, yToPrice]);
 
-  // Mouse event handlers for drawing
+  // Mouse event handlers for drawing and crosshair
   const handleSvgMouseDown = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
-    const coords = getSvgCoordinates(e);
-    drawingMouseDown(coords.x, coords.y, coords.price);
-  }, [getSvgCoordinates, drawingMouseDown]);
+    if (activeTool !== 'none') {
+      const coords = getSvgCoordinates(e);
+      drawingMouseDown(coords.x, coords.y, coords.price);
+    } else {
+      handleChartMouseDown(e);
+    }
+  }, [getSvgCoordinates, drawingMouseDown, activeTool, handleChartMouseDown]);
 
   const handleSvgMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
     const coords = getSvgCoordinates(e);
     
-    // Update crosshair position
-    if (activeTool === 'crosshair') {
-      setCrosshairPos({ x: coords.x, y: coords.y });
+    // Update crosshair position on hover
+    setCrosshairPos({ x: coords.x, y: coords.y });
+    
+    // Find hovered candle
+    const candleIndex = Math.floor((coords.x / chartWidth) * displayCandles.length) - 1;
+    if (candleIndex >= 0 && candleIndex < displayCandles.length) {
+      setHoveredCandle({
+        candle: displayCandles[candleIndex],
+        x: e.clientX,
+        y: e.clientY
+      });
+    } else {
+      setHoveredCandle(null);
     }
     
-    drawingMouseMove(coords.x, coords.y, coords.price);
-  }, [getSvgCoordinates, drawingMouseMove, activeTool]);
+    if (activeTool !== 'none') {
+      drawingMouseMove(coords.x, coords.y, coords.price);
+    } else if (isDragging) {
+      handleChartMouseMove(e);
+    }
+  }, [getSvgCoordinates, drawingMouseMove, activeTool, isDragging, handleChartMouseMove, chartWidth, displayCandles]);
 
   const handleSvgMouseUp = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
-    const coords = getSvgCoordinates(e);
-    drawingMouseUp(coords.x, coords.y, coords.price);
-  }, [getSvgCoordinates, drawingMouseUp]);
+    if (activeTool !== 'none') {
+      const coords = getSvgCoordinates(e);
+      drawingMouseUp(coords.x, coords.y, coords.price);
+    }
+    handleChartMouseUp();
+  }, [getSvgCoordinates, drawingMouseUp, activeTool, handleChartMouseUp]);
 
   const handleSvgMouseLeave = useCallback(() => {
     setCrosshairPos(null);
-  }, []);
+    setHoveredCandle(null);
+    handleChartMouseUp();
+  }, [handleChartMouseUp]);
 
   if (isLoading || displayCandles.length === 0) {
     return (
@@ -298,9 +541,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     );
   }
 
-  const candleWidth = chartWidth / (displayCandles.length + 2);
-  const candleGap = 2;
-
   // Price levels for grid
   const priceLevels: number[] = [];
   const levelCount = 5;
@@ -310,9 +550,24 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   }
 
   const displayPrice = currentCandle?.close || currentPrice;
+  
+  // Format time for crosshair
+  const formatCrosshairTime = (x: number) => {
+    const candleIndex = Math.floor((x / chartWidth) * displayCandles.length);
+    if (candleIndex >= 0 && candleIndex < displayCandles.length) {
+      const candle = displayCandles[candleIndex];
+      const date = new Date(candle.time);
+      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+    return '';
+  };
 
   return (
-    <div className={`w-full h-full bg-card rounded-lg flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'relative'}`}>
+    <div 
+      ref={containerRef}
+      className={`w-full h-full bg-card rounded-lg flex flex-col select-none touch-none ${isFullscreen ? 'fixed inset-0 z-50' : 'relative'}`}
+      style={{ touchAction: 'none' }}
+    >
       {/* Toolbar */}
       <div className="flex items-center justify-between p-2 bg-card/80 border-b border-border/50 flex-wrap gap-2">
         {/* Timeframe Selector with Countdown */}
@@ -333,7 +588,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             ))}
           </div>
           
-          {/* Countdown Timer - Enhanced */}
+          {/* Countdown Timer */}
           <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all duration-300 ${
             candleTimeRemaining <= selectedTimeframe * 0.2 
               ? 'bg-destructive/20 border-destructive/50' 
@@ -347,7 +602,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             <span className={`text-sm font-mono font-bold tabular-nums ${getCountdownColor(candleTimeRemaining, selectedTimeframe)}`}>
               {formatCountdown(candleTimeRemaining)}
             </span>
-            {/* Progress bar */}
             <div className="w-16 h-2 bg-secondary/50 rounded-full overflow-hidden">
               <div 
                 className={`h-full transition-all duration-75 ease-linear rounded-full ${
@@ -376,7 +630,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           {dataSource === 'otc' ? (
             <>
               <Radio className="w-3 h-3 animate-pulse" />
-              <span className="hidden sm:inline">OTC · 24/7 · Simulated</span>
+              <span className="hidden sm:inline">OTC · 24/7</span>
               <span className="sm:hidden">OTC</span>
             </>
           ) : dataSource === 'forex' ? (
@@ -400,26 +654,27 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           )}
         </div>
 
-        {/* Zoom Controls */}
+        {/* Controls */}
         <div className="flex items-center gap-2">
+          {/* Zoom Controls */}
           <button
             onClick={handleZoomOut}
-            disabled={visibleCandleCount >= 60}
+            disabled={visibleCandleCount >= 80}
             className="w-7 h-7 rounded-full bg-secondary/80 hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center text-foreground font-bold text-lg"
             title="Zoom Out"
           >
             −
           </button>
           
-          <div className="relative w-24 sm:w-32">
+          <div className="relative w-20 sm:w-28">
             <input
               type="range"
               min="10"
-              max="60"
+              max="80"
               step="5"
-              value={60 - visibleCandleCount + 10}
-              onChange={(e) => setVisibleCandleCount(60 - parseInt(e.target.value) + 10)}
-              className="w-full h-2 bg-secondary/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:border-0"
+              value={80 - visibleCandleCount + 10}
+              onChange={(e) => setVisibleCandleCount(80 - parseInt(e.target.value) + 10)}
+              className="w-full h-2 bg-secondary/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md"
             />
           </div>
           
@@ -451,7 +706,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               )}
             </button>
             
-            {/* Indicators Dropdown */}
             {showIndicatorsMenu && (
               <div className="absolute top-full right-0 mt-1 w-48 bg-card border border-border rounded-lg shadow-xl z-50 py-2">
                 <div className="px-3 py-1.5 border-b border-border flex items-center justify-between">
@@ -560,7 +814,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       )}
 
       {/* Chart Area */}
-      <div className="flex-1 p-2 sm:p-4 relative">
+      <div className="flex-1 p-2 sm:p-4 relative overflow-hidden">
         {/* Price Labels */}
         <div className="absolute right-1 sm:right-2 top-2 bottom-2 w-14 sm:w-16 flex flex-col justify-between text-[10px] sm:text-xs text-muted-foreground font-mono z-10">
           {[...priceLevels].reverse().map((price, i) => (
@@ -573,23 +827,38 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           {displayCandles.length} ক্যান্ডেল • {symbol}
         </div>
         
+        {/* OHLC Tooltip */}
+        <ChartOHLCTooltip
+          candle={hoveredCandle?.candle || null}
+          x={hoveredCandle?.x || 0}
+          y={hoveredCandle?.y || 0}
+          visible={!!hoveredCandle && !isDragging}
+        />
+        
         {/* Toast Notifications for Trade Results */}
         <TradeResultToastContainer 
           results={recentResults} 
           onDismiss={(id) => setRecentResults(prev => prev.filter(r => r.id !== id))} 
         />
+        
+        {/* Back to Live Button */}
+        <BackToLiveButton visible={!isAtLive} onClick={goToLive} />
 
         {/* Chart SVG */}
         <div className="w-full h-full pr-14 sm:pr-20">
           <svg 
             ref={svgRef}
             viewBox={`0 0 ${chartWidth} ${chartHeight}`} 
-            className={`w-full h-full ${activeTool !== 'none' ? 'cursor-crosshair' : ''}`}
+            className={`w-full h-full ${activeTool !== 'none' ? 'cursor-crosshair' : isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
             preserveAspectRatio="none"
             onMouseDown={handleSvgMouseDown}
             onMouseMove={handleSvgMouseMove}
             onMouseUp={handleSvgMouseUp}
             onMouseLeave={handleSvgMouseLeave}
+            onWheel={handleWheel}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
           >
             {/* Grid Lines */}
             {priceLevels.map((price, i) => (
@@ -605,10 +874,23 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               />
             ))}
 
+            {/* Current Time Vertical Line */}
+            {isAtLive && (
+              <line
+                x1={chartWidth - candleWidth}
+                y1={0}
+                x2={chartWidth - candleWidth}
+                y2={chartHeight}
+                stroke="hsl(var(--primary))"
+                strokeWidth="1"
+                strokeDasharray="2 2"
+                opacity="0.3"
+              />
+            )}
+
             {/* Bollinger Bands */}
             {indicators.bollinger && (
               <>
-                {/* Upper Band */}
                 <polyline
                   fill="none"
                   stroke="#06b6d4"
@@ -621,7 +903,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     return `${x},${priceToY(val)}`;
                   }).filter(Boolean).join(' ')}
                 />
-                {/* Lower Band */}
                 <polyline
                   fill="none"
                   stroke="#06b6d4"
@@ -634,7 +915,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     return `${x},${priceToY(val)}`;
                   }).filter(Boolean).join(' ')}
                 />
-                {/* Middle Band (SMA) */}
                 <polyline
                   fill="none"
                   stroke="#06b6d4"
@@ -686,7 +966,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const x = (i + 1) * candleWidth;
               const isUp = candle.close >= candle.open;
               const color = isUp ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
-              const isActiveCandle = i === displayCandles.length - 1 && currentCandle;
+              const isActiveCandle = i === displayCandles.length - 1 && currentCandle && isAtLive;
               
               const bodyTop = Math.min(priceToY(candle.open), priceToY(candle.close));
               const bodyBottom = Math.max(priceToY(candle.open), priceToY(candle.close));
@@ -764,7 +1044,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const isCall = trade.direction === 'call';
               const tradeColor = isCall ? '#22c55e' : '#ef4444';
               
-              // Calculate remaining time
               const createdAt = new Date(trade.created_at).getTime();
               const expiryAt = createdAt + trade.expiry_time * 1000;
               const remainingMs = Math.max(0, expiryAt - currentTime);
@@ -773,7 +1052,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               const seconds = remainingSeconds % 60;
               const timeDisplay = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
               
-              // Calculate current P/L
               const priceDiff = displayPrice - trade.entry_price;
               const isWinning = isCall ? priceDiff > 0 : priceDiff < 0;
               const potentialProfit = isWinning ? trade.amount * 0.9 : -trade.amount;
@@ -785,7 +1063,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               
               return (
                 <g key={trade.id}>
-                  {/* Horizontal Entry Price Line */}
                   <line
                     x1="0"
                     y1={entryY}
@@ -797,7 +1074,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     opacity="0.7"
                   />
                   
-                  {/* Vertical Line at entry */}
                   <line
                     x1={markerX + 20}
                     y1={0}
@@ -809,7 +1085,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     opacity="0.5"
                   />
                   
-                  {/* Pulsing Ring Animation */}
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
@@ -833,33 +1108,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     />
                   </circle>
                   
-                  {/* Second Pulsing Ring */}
-                  <circle
-                    cx={markerX + 20}
-                    cy={entryY}
-                    r="14"
-                    fill="none"
-                    stroke={tradeColor}
-                    strokeWidth="2"
-                    opacity="0.5"
-                  >
-                    <animate
-                      attributeName="r"
-                      values="14;24;14"
-                      dur="1.5s"
-                      begin="0.5s"
-                      repeatCount="indefinite"
-                    />
-                    <animate
-                      attributeName="opacity"
-                      values="0.5;0;0.5"
-                      dur="1.5s"
-                      begin="0.5s"
-                      repeatCount="indefinite"
-                    />
-                  </circle>
-                  
-                  {/* Arrow Circle Indicator */}
                   <circle
                     cx={markerX + 20}
                     cy={entryY}
@@ -869,7 +1117,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     strokeWidth="2"
                   />
                   
-                  {/* Arrow Icon */}
                   <path
                     d={isCall 
                       ? `M${markerX + 20},${entryY - 6} L${markerX + 14},${entryY + 4} L${markerX + 26},${entryY + 4} Z`
@@ -878,7 +1125,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     fill="white"
                   />
                   
-                  {/* Countdown Timer Badge */}
                   <rect
                     x={markerX + 40}
                     y={clampedTimerY - 12}
@@ -899,7 +1145,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     {timeDisplay}
                   </text>
                   
-                  {/* Entry Price Label */}
                   <rect
                     x={0}
                     y={entryY - 12}
@@ -922,7 +1167,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     }
                   </text>
                   
-                  {/* Trade Info Box */}
                   <rect
                     x={markerX - 100}
                     y={clampedResultY - 40}
@@ -966,10 +1210,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               );
             })}
 
-            {/* Current Price Line & Potential Entry Indicator */}
-            {currentCandle && (
+            {/* Current Price Line */}
+            {currentCandle && isAtLive && (
               <>
-                {/* Current price horizontal line */}
                 <line
                   x1="0"
                   y1={priceToY(displayPrice)}
@@ -982,7 +1225,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   className="transition-colors duration-150"
                 />
                 
-                {/* Entry badge on left */}
                 <rect
                   x="2"
                   y={priceToY(displayPrice) - 10}
@@ -1010,7 +1252,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   ENTRY
                 </text>
                 
-                {/* Price label on right with flash effect */}
                 <rect
                   x={chartWidth - 70}
                   y={priceToY(displayPrice) - 10}
@@ -1045,52 +1286,32 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               onDeleteDrawing={deleteDrawing}
             />
 
-            {/* Crosshair Overlay */}
-            {activeTool === 'crosshair' && crosshairPos && (
-              <g>
-                <line
-                  x1={0}
-                  y1={crosshairPos.y}
-                  x2={chartWidth}
-                  y2={crosshairPos.y}
-                  stroke={drawingColor}
-                  strokeWidth="1"
-                  strokeDasharray="4 2"
-                  opacity="0.7"
-                />
-                <line
-                  x1={crosshairPos.x}
-                  y1={0}
-                  x2={crosshairPos.x}
-                  y2={chartHeight}
-                  stroke={drawingColor}
-                  strokeWidth="1"
-                  strokeDasharray="4 2"
-                  opacity="0.7"
-                />
-                {/* Price label at crosshair */}
-                <rect
-                  x={chartWidth - 60}
-                  y={crosshairPos.y - 10}
-                  width={58}
-                  height={20}
-                  fill={drawingColor}
-                  rx={3}
-                />
-                <text
-                  x={chartWidth - 31}
-                  y={crosshairPos.y + 4}
-                  textAnchor="middle"
-                  fontSize="9"
-                  fill="white"
-                  fontFamily="monospace"
-                >
-                  {yToPrice(crosshairPos.y) >= 1000 
-                    ? yToPrice(crosshairPos.y).toFixed(2) 
-                    : yToPrice(crosshairPos.y).toFixed(4)
-                  }
-                </text>
-              </g>
+            {/* Crosshair on hover (desktop only) */}
+            {crosshairPos && !isDragging && activeTool === 'none' && (
+              <ChartCrosshair
+                x={crosshairPos.x}
+                y={crosshairPos.y}
+                chartWidth={chartWidth}
+                chartHeight={chartHeight}
+                price={yToPrice(crosshairPos.y)}
+                time={formatCrosshairTime(crosshairPos.x)}
+                visible={true}
+                color="#6366f1"
+              />
+            )}
+
+            {/* Mobile Long Press Crosshair */}
+            {showCrosshair && crosshairPos && (
+              <ChartCrosshair
+                x={crosshairPos.x}
+                y={crosshairPos.y}
+                chartWidth={chartWidth}
+                chartHeight={chartHeight}
+                price={yToPrice(crosshairPos.y)}
+                time={formatCrosshairTime(crosshairPos.x)}
+                visible={true}
+                color="#f59e0b"
+              />
             )}
           </svg>
         </div>
