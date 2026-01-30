@@ -10,7 +10,7 @@ interface TradingActionButtonsProps {
 }
 
 const TradingActionButtons: React.FC<TradingActionButtonsProps> = ({ amount }) => {
-  const { selectedMarket, isDemo, placeTrade } = useTrading();
+  const { selectedMarket, isDemo, selectedExpiry, placeTrade } = useTrading();
   const { wallet } = useAuth();
   const { playTradeOpenSound } = useTradeSounds();
 
@@ -37,7 +37,16 @@ const TradingActionButtons: React.FC<TradingActionButtonsProps> = ({ amount }) =
     try {
       await placeTrade(tradeAmount, direction);
       playTradeOpenSound();
-      toast.success(`${direction === 'call' ? 'UP' : 'DOWN'} trade placed for $${tradeAmount}`);
+      const directionEmoji = direction === 'call' ? '📈' : '📉';
+      const directionText = direction === 'call' ? 'UP' : 'DOWN';
+      const expiryText = selectedExpiry?.label || '1m';
+      toast.success(
+        `${directionEmoji} ${directionText} Trade Opened!`,
+        {
+          description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${expiryText}`,
+          duration: 3000,
+        }
+      );
     } catch (error: any) {
       toast.error(error.message || 'Failed to place trade');
     }

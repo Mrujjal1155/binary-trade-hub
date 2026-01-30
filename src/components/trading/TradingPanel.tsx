@@ -61,7 +61,16 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
 
     try {
       await placeTrade(tradeAmount, direction);
-      toast.success(`${direction.toUpperCase()} trade placed for $${tradeAmount}`);
+      const directionEmoji = direction === 'call' ? '📈' : '📉';
+      const directionText = direction === 'call' ? 'UP' : 'DOWN';
+      const expiryText = selectedExpiry.label;
+      toast.success(
+        `${directionEmoji} ${directionText} Trade Opened!`,
+        {
+          description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${expiryText}`,
+          duration: 3000,
+        }
+      );
     } catch (error: any) {
       toast.error(error.message || 'Failed to place trade');
     }
