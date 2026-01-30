@@ -74,6 +74,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [selectedExpiry, setSelectedExpiry] = useState<ExpiryOption>(expiryOptions[2]);
   const [isLoading, setIsLoading] = useState(true);
   const basePricesRef = useRef<Record<string, number>>({});
+  const skipNextWalletRefreshRef = useRef(false);
 
   // Handle real-time price updates from WebSocket
   const handlePriceUpdate = useCallback((update: { symbol: string; price: number }) => {
@@ -255,7 +256,12 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       const interval = setInterval(async () => {
         await closeExpiredTrades();
         await fetchTrades();
-        await refreshWallet(); // Always sync wallet to reflect balance changes
+        // Only refresh wallet if not skipped (skip after placing trade to prevent balance flicker)
+        if (!skipNextWalletRefreshRef.current) {
+          await refreshWallet();
+        } else {
+          skipNextWalletRefreshRef.current = false; // Reset flag after skipping once
+        }
       }, 3000);
       
       return () => clearInterval(interval);
@@ -284,23 +290,14 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       throw new Error('Insufficient balance');
     }
 
-    const newTrade = {
-      user_id: user.id,
-      market_id: selectedMarket.id,
-      market_symbol: selectedMarket.symbol,
-      amount,
-      direction,
-      entry_price: selectedMarket.current_price,
-      expiry_time: selectedExpiry.value,
-      status: 'open' as const,
-      is_demo: isDemo,
-    };
+    // Skip next wallet refresh to prevent balance flicker
+    skipNextWalletRefreshRef.current = true;
+
+    const balanceColumn = isDemo ? 'demo_balance' : 'real_balance';
+    const newBalance = balance - amount;
 
     try {
       // First, deduct balance from database immediately
-      const balanceColumn = isDemo ? 'demo_balance' : 'real_balance';
-      const newBalance = balance - amount;
-      
       const { error: walletError } = await supabase
         .from('wallets')
         .update({ 
@@ -311,11 +308,24 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
 
       if (walletError) {
         console.error('Error deducting balance:', walletError);
+        skipNextWalletRefreshRef.current = false;
         throw new Error('Failed to deduct balance');
       }
 
-      // Update local state immediately
+      // Update local state immediately after successful DB update
       updateBalance(-amount, isDemo);
+
+      const newTrade = {
+        user_id: user.id,
+        market_id: selectedMarket.id,
+        market_symbol: selectedMarket.symbol,
+        amount,
+        direction,
+        entry_price: selectedMarket.current_price,
+        expiry_time: selectedExpiry.value,
+        status: 'open' as const,
+        is_demo: isDemo,
+      };
 
       // Then create the trade
       const { data, error } = await supabase
@@ -334,6 +344,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
           })
           .eq('user_id', user.id);
         updateBalance(amount, isDemo); // Restore local state
+        skipNextWalletRefreshRef.current = false;
         throw error;
       }
 
