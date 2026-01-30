@@ -56,7 +56,7 @@ const PaymentSuccess: React.FC = () => {
             if (data.success && data.status === 'approved') {
               setStatus('success');
               setAmount(data.amount);
-              setMessage(`৳${data.amount?.toFixed(2) || 0} has been added to your balance!`);
+              setMessage(`BDT ${data.amount?.toFixed(2) || 0} has been added to your balance!`);
               await refreshWallet();
               toast.success('Payment successful!');
             } else {

@@ -33,7 +33,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [showDrawingTools, setShowDrawingTools] = useState(false);
   
   // Chart interaction state
-  const [visibleCandleCount, setVisibleCandleCount] = useState(30);
+  const [visibleCandleCount, setVisibleCandleCount] = useState(15);
   const [panOffset, setPanOffset] = useState(0);
   const [isAtLive, setIsAtLive] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
@@ -545,7 +545,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       <div className="w-full h-full bg-card rounded-lg flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-2" />
-          <p className="text-muted-foreground text-sm">লোড হচ্ছে...</p>
+          <p className="text-muted-foreground text-sm">Loading...</p>
         </div>
       </div>
     );

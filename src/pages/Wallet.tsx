@@ -134,12 +134,12 @@ const WalletPage: React.FC = () => {
     const maxDeposit = nagadSettings?.max_deposit || 50000;
 
     if (isNaN(amount) || amount < minDeposit) {
-      toast.error(`Minimum deposit is ৳${minDeposit}`);
+      toast.error(`Minimum deposit is BDT ${minDeposit}`);
       return;
     }
 
     if (amount > maxDeposit) {
-      toast.error(`Maximum deposit is ৳${maxDeposit}`);
+      toast.error(`Maximum deposit is BDT ${maxDeposit}`);
       return;
     }
 
@@ -411,7 +411,7 @@ const WalletPage: React.FC = () => {
                   />
                   <p className="text-xs text-muted-foreground mt-1">
                     {depositMethod === 'nagad' 
-                      ? `Min: ৳${nagadSettings?.min_deposit || 100} • Max: ৳${nagadSettings?.max_deposit || 50000}`
+                      ? `Min: BDT ${nagadSettings?.min_deposit || 100} • Max: BDT ${nagadSettings?.max_deposit || 50000}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>

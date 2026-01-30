@@ -83,7 +83,7 @@ export function useChartDrawings(): UseChartDrawingsReturn {
     
     // For text, prompt for text input
     if (activeTool === 'text') {
-      const text = prompt('টেক্সট লিখুন:', 'Note');
+      const text = prompt('Enter text:', 'Note');
       if (!text) {
         isDrawingRef.current = false;
         return;
