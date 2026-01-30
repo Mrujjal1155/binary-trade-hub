@@ -1046,18 +1046,34 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               );
             })}
 
-            {/* Open Trade Markers - Compact Professional Design */}
-            {openTrades.map((trade) => (
-              <ActiveTradeMarker
-                key={trade.id}
-                trade={trade}
-                entryY={priceToY(trade.entry_price)}
-                chartWidth={chartWidth}
-                chartHeight={chartHeight}
-                displayPrice={displayPrice}
-                currentTime={currentTime}
-              />
-            ))}
+            {/* Open Trade Markers - Arrow-Based Visualization */}
+            {openTrades.map((trade, index) => {
+              // Calculate X position based on trade creation time relative to candles
+              const tradeTime = new Date(trade.created_at).getTime();
+              const candleIndex = displayCandles.findIndex((candle) => {
+                const candleStart = candle.time;
+                const candleEnd = candleStart + selectedTimeframe * 1000;
+                return tradeTime >= candleStart && tradeTime < candleEnd;
+              });
+              
+              // Default to latest candle if not found
+              const xIndex = candleIndex >= 0 ? candleIndex : displayCandles.length - 1;
+              const candleX = (xIndex + 1) * candleWidth + candleWidth / 2 - candleGap;
+              
+              return (
+                <ActiveTradeMarker
+                  key={trade.id}
+                  trade={trade}
+                  entryY={priceToY(trade.entry_price)}
+                  candleX={candleX}
+                  chartWidth={chartWidth}
+                  chartHeight={chartHeight}
+                  displayPrice={displayPrice}
+                  currentTime={currentTime}
+                  index={index}
+                />
+              );
+            })}
 
             {/* Current Price Line */}
             {currentCandle && isAtLive && (
