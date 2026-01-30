@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { ArrowLeft } from 'lucide-react';
+import TradingBottomNav from '@/components/trading/TradingBottomNav';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -94,6 +96,7 @@ const CopyTrading: React.FC = () => {
   const { isAuthenticated, isLoading: authLoading, wallet, user, refreshWallet } = useAuth();
   const { isDemo } = useTrading();
   const { plans, investments, isLoading, createInvestment, fetchInvestments } = useCopyTrading();
+  const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<CopyTradingPlan | null>(null);
   const [investAmount, setInvestAmount] = useState('');
@@ -233,25 +236,32 @@ const CopyTrading: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppSidebar 
-        collapsed={sidebarCollapsed} 
-        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-      />
-      
-      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-4 lg:p-6 space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Copy Trading</h1>
-            <p className="text-muted-foreground">Follow expert traders and earn profits automatically</p>
-          </div>
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:block">
+        <AppSidebar 
+          collapsed={sidebarCollapsed} 
+          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+        />
+      </div>
 
+      {/* Mobile Header */}
+      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
+            <ArrowLeft className="w-5 h-5 text-foreground" />
+          </button>
+          <h1 className="text-lg font-bold text-foreground">Copy Trading</h1>
+        </div>
+      </header>
+
+      {/* Mobile Layout */}
+      <div className="lg:hidden pb-20">
+        <main className="p-4 space-y-4">
           <Tabs defaultValue="traders">
-            <TabsList className="mb-4">
-              <TabsTrigger value="traders">Master Traders</TabsTrigger>
-              <TabsTrigger value="active">
-                Active ({activeInvestments.length})
-              </TabsTrigger>
-              <TabsTrigger value="history">History</TabsTrigger>
+            <TabsList className="w-full bg-secondary/50 mb-4">
+              <TabsTrigger value="traders" className="flex-1">Traders</TabsTrigger>
+              <TabsTrigger value="active" className="flex-1">Active ({activeInvestments.length})</TabsTrigger>
+              <TabsTrigger value="history" className="flex-1">History</TabsTrigger>
             </TabsList>
 
             <TabsContent value="traders" className="space-y-4">
@@ -478,6 +488,217 @@ const CopyTrading: React.FC = () => {
                     No completed investments yet
                   </CardContent>
                 </Card>
+              )}
+            </TabsContent>
+          </Tabs>
+        </main>
+        <TradingBottomNav />
+      </div>
+
+      {/* Desktop Layout */}
+      <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-6 space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Copy Trading</h1>
+            <p className="text-muted-foreground">Follow expert traders and earn profits automatically</p>
+          </div>
+
+          <Tabs defaultValue="traders">
+            <TabsList className="mb-4">
+              <TabsTrigger value="traders">Master Traders</TabsTrigger>
+              <TabsTrigger value="active">Active ({activeInvestments.length})</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="traders" className="space-y-4">
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {plans.filter(p => p.is_active).map((plan) => (
+                  <Card key={plan.id} className="overflow-hidden hover:border-primary/50 transition-colors">
+                    <CardContent className="p-0">
+                      <div className="p-4 border-b border-border">
+                        <div className="flex items-center gap-3">
+                          <div className="relative">
+                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-xl font-bold overflow-hidden">
+                              {plan.profile_image_url ? (
+                                <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} />
+                              ) : (
+                                plan.trader_name.charAt(0)
+                              )}
+                            </div>
+                            <span className="absolute -bottom-1 -right-1 text-lg">
+                              {countryFlags[plan.country_code] || '🌐'}
+                            </span>
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <h3 className="font-semibold">{plan.trader_name}</h3>
+                              {getRiskIcon(plan.risk_level)}
+                            </div>
+                            <p className="text-sm text-muted-foreground">ID: {plan.trader_id}</p>
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                              <Users className="w-3 h-3" />
+                              {plan.followers_count.toLocaleString()} followers
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-0 border-b border-border">
+                        <div className="p-3 text-center border-r border-border">
+                          <p className="text-xs text-muted-foreground">7D PnL</p>
+                          <p className={`font-semibold ${plan.pnl_7d >= 0 ? 'text-success' : 'text-destructive'}`}>
+                            {plan.pnl_7d >= 0 ? '+' : ''}{plan.pnl_7d}%
+                          </p>
+                        </div>
+                        <div className="p-3 text-center border-r border-border">
+                          <p className="text-xs text-muted-foreground">ROI</p>
+                          <p className={`font-semibold ${plan.roi_percentage >= 0 ? 'text-success' : 'text-destructive'}`}>
+                            {plan.roi_percentage >= 0 ? '+' : ''}{plan.roi_percentage}%
+                          </p>
+                        </div>
+                        <div className="p-3 text-center">
+                          <p className="text-xs text-muted-foreground">MDD</p>
+                          <p className="font-semibold text-warning">
+                            {plan.mdd_percentage}%
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="px-4 py-2 border-b border-border">
+                        <p className="text-xs text-muted-foreground mb-1">30D Performance</p>
+                        <MiniPerformanceChart 
+                          planId={plan.id} 
+                          roi={plan.roi_percentage}
+                          performanceData={plan.performance_data}
+                        />
+                      </div>
+
+                      <div className="p-4 space-y-3">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">Expected Profit</span>
+                          <span className="text-success font-medium">
+                            {plan.profit_type === 'fixed' 
+                              ? `${plan.fixed_profit_percentage}%`
+                              : `${plan.random_profit_min}% - ${plan.random_profit_max}%`
+                            }
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">Duration</span>
+                          <span className="flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {formatDuration(plan.duration_seconds)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">Investment</span>
+                          <span>${plan.min_investment} - ${plan.max_investment}</span>
+                        </div>
+                      </div>
+
+                      <div className="p-4 pt-0">
+                        <Button className="w-full" onClick={() => handleCopy(plan)}>
+                          Copy Trader
+                          <ChevronRight className="w-4 h-4 ml-1" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="active" className="space-y-4">
+              {activeInvestments.length === 0 ? (
+                <Card>
+                  <CardContent className="p-8 text-center text-muted-foreground">
+                    No active investments
+                  </CardContent>
+                </Card>
+              ) : (
+                activeInvestments.map((inv) => (
+                  <Card key={inv.id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="w-10 h-10">
+                            <AvatarImage src={inv.plan?.profile_image_url || ''} alt={inv.plan?.trader_name} />
+                            <AvatarFallback className="bg-primary/20 font-bold">
+                              {inv.plan?.trader_name?.charAt(0) || '?'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-semibold">{inv.plan?.trader_name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              ${inv.amount.toFixed(2)} • {inv.is_demo ? 'Demo' : 'Real'}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge className="bg-primary/20 text-primary">
+                          <Timer className="w-3 h-3 mr-1" />
+                          {getTimeRemaining(inv.ends_at)}
+                        </Badge>
+                      </div>
+                      <Progress 
+                        value={Math.max(0, Math.min(100, 
+                          ((new Date().getTime() - new Date(inv.started_at).getTime()) / 
+                          (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime())) * 100
+                        ))} 
+                      />
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </TabsContent>
+
+            <TabsContent value="history" className="space-y-4">
+              {completedInvestments.length === 0 ? (
+                <Card>
+                  <CardContent className="p-8 text-center text-muted-foreground">
+                    No completed investments
+                  </CardContent>
+                </Card>
+              ) : (
+                completedInvestments.map((inv) => (
+                  <Card 
+                    key={inv.id} 
+                    className="cursor-pointer hover:border-primary/50 transition-colors"
+                    onClick={() => {
+                      setSelectedInvestment(inv);
+                      setDetailsDialogOpen(true);
+                    }}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                            inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'
+                          }`}>
+                            <CheckCircle2 className={`w-5 h-5 ${
+                              inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
+                            }`} />
+                          </div>
+                          <div>
+                            <p className="font-semibold">{inv.plan?.trader_name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              ${inv.amount.toFixed(2)} • {inv.is_demo ? 'Demo' : 'Real'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className={`font-semibold ${
+                            inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
+                          }`}>
+                            {inv.profit && inv.profit >= 0 ? '+' : ''}${inv.profit?.toFixed(2) || '0.00'}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {inv.profit_percentage?.toFixed(1)}%
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
               )}
             </TabsContent>
           </Tabs>
