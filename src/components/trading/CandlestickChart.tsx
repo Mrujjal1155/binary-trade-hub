@@ -122,14 +122,22 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { label: '15m', value: 900 },
   ];
 
-  // Format countdown display
+  // Format countdown display - more detailed format
   const formatCountdown = (seconds: number) => {
     if (seconds >= 60) {
       const mins = Math.floor(seconds / 60);
       const secs = seconds % 60;
       return `${mins}:${secs.toString().padStart(2, '0')}`;
     }
-    return `${seconds}s`;
+    return `00:${seconds.toString().padStart(2, '0')}`;
+  };
+
+  // Get countdown color based on remaining time
+  const getCountdownColor = (seconds: number, total: number) => {
+    const ratio = seconds / total;
+    if (ratio <= 0.2) return 'text-destructive'; // Red when < 20%
+    if (ratio <= 0.4) return 'text-warning'; // Yellow when < 40%
+    return 'text-accent-foreground';
   };
 
   // All candles including current
@@ -218,17 +226,31 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             ))}
           </div>
           
-          {/* Countdown Timer */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-accent/30 border border-accent/50">
-            <Timer className="w-3.5 h-3.5 text-accent-foreground animate-pulse" />
-            <span className="text-sm font-mono font-bold text-accent-foreground">
+          {/* Countdown Timer - Enhanced */}
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all duration-300 ${
+            candleTimeRemaining <= selectedTimeframe * 0.2 
+              ? 'bg-destructive/20 border-destructive/50' 
+              : candleTimeRemaining <= selectedTimeframe * 0.4
+                ? 'bg-warning/20 border-warning/50'
+                : 'bg-accent/30 border-accent/50'
+          }`}>
+            <Timer className={`w-3.5 h-3.5 ${getCountdownColor(candleTimeRemaining, selectedTimeframe)} ${
+              candleTimeRemaining <= 5 ? 'animate-pulse' : ''
+            }`} />
+            <span className={`text-sm font-mono font-bold tabular-nums ${getCountdownColor(candleTimeRemaining, selectedTimeframe)}`}>
               {formatCountdown(candleTimeRemaining)}
             </span>
             {/* Progress bar */}
-            <div className="w-12 h-1.5 bg-secondary/50 rounded-full overflow-hidden">
+            <div className="w-16 h-2 bg-secondary/50 rounded-full overflow-hidden">
               <div 
-                className="h-full bg-primary transition-all duration-100 ease-linear"
-                style={{ width: `${candleProgress}%` }}
+                className={`h-full transition-all duration-75 ease-linear rounded-full ${
+                  candleTimeRemaining <= selectedTimeframe * 0.2 
+                    ? 'bg-destructive' 
+                    : candleTimeRemaining <= selectedTimeframe * 0.4
+                      ? 'bg-warning'
+                      : 'bg-primary'
+                }`}
+                style={{ width: `${100 - candleProgress}%` }}
               />
             </div>
           </div>
@@ -237,23 +259,23 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
         {/* Data Source Indicator */}
         <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium ${
           dataSource === 'otc'
-            ? 'bg-purple-500/20 text-purple-400'
+            ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
             : dataSource === 'forex'
-              ? 'bg-blue-500/20 text-blue-400'
+              ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
               : dataSource === 'binance'
-                ? 'bg-success/20 text-success'
-                : 'bg-warning/20 text-warning'
+                ? 'bg-success/20 text-success border border-success/30'
+                : 'bg-warning/20 text-warning border border-warning/30'
         }`}>
           {dataSource === 'otc' ? (
             <>
               <Radio className="w-3 h-3 animate-pulse" />
-              <span className="hidden sm:inline">OTC 24/7</span>
+              <span className="hidden sm:inline">OTC · 24/7 · Simulated</span>
               <span className="sm:hidden">OTC</span>
             </>
           ) : dataSource === 'forex' ? (
             <>
-              <Radio className="w-3 h-3" />
-              <span className="hidden sm:inline">Forex API</span>
+              <Radio className="w-3 h-3 animate-pulse" />
+              <span className="hidden sm:inline">Forex Live</span>
               <span className="sm:hidden">FX</span>
             </>
           ) : dataSource === 'binance' ? (
@@ -264,7 +286,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             </>
           ) : (
             <>
-              <WifiOff className="w-3 h-3" />
+              <Radio className="w-3 h-3 animate-pulse" />
               <span className="hidden sm:inline">Simulated</span>
               <span className="sm:hidden">Sim</span>
             </>
