@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { DrawingTool } from '@/hooks/useChartDrawings';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface ChartDrawingToolsProps {
   activeTool: DrawingTool;
@@ -96,6 +97,7 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   isLocked = false,
   onToggleLock,
 }) => {
+  const isMobile = useIsMobile();
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   const handleToolClick = (toolId: DrawingTool) => {
@@ -104,38 +106,38 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-1.5 p-1.5 bg-card/80 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg">
+    <div className="flex items-center gap-1 sm:gap-1.5 p-1 sm:p-1.5 bg-card/80 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg flex-wrap">
       {/* Select Tool */}
       <button
         onClick={() => setActiveTool('none')}
-        className={`p-2 rounded-md transition-all ${
+        className={`p-1.5 sm:p-2 rounded-md transition-all ${
           activeTool === 'none'
             ? 'bg-primary text-primary-foreground shadow-md'
             : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
         }`}
         title="Select (V)"
       >
-        <MousePointer className="w-4 h-4" />
+        <MousePointer className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
       </button>
 
-      <div className="w-px h-6 bg-border/50" />
+      <div className="w-px h-5 sm:h-6 bg-border/50" />
 
       {/* Tool Categories */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5 sm:gap-1">
         {TOOL_CATEGORIES.map(category => (
           <div key={category.name} className="relative">
             {category.tools.length === 1 ? (
               // Single tool - direct button
               <button
                 onClick={() => handleToolClick(category.tools[0].id)}
-                className={`p-2 rounded-md transition-all flex items-center gap-1 ${
+                className={`p-1.5 sm:p-2 rounded-md transition-all flex items-center gap-1 ${
                   activeTool === category.tools[0].id
                     ? 'bg-primary text-primary-foreground shadow-md'
                     : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
                 }`}
                 title={`${category.tools[0].label}${category.tools[0].shortcut ? ` (${category.tools[0].shortcut})` : ''}`}
               >
-                {category.tools[0].icon}
+                <span className="[&>svg]:w-3.5 [&>svg]:h-3.5 sm:[&>svg]:w-4 sm:[&>svg]:h-4">{category.tools[0].icon}</span>
               </button>
             ) : (
               // Multiple tools - dropdown
@@ -145,15 +147,17 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
               >
                 <CollapsibleTrigger asChild>
                   <button
-                    className={`p-2 rounded-md transition-all flex items-center gap-0.5 ${
+                    className={`p-1.5 sm:p-2 rounded-md transition-all flex items-center gap-0.5 ${
                       category.tools.some(t => t.id === activeTool)
                         ? 'bg-primary text-primary-foreground shadow-md'
                         : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
                     }`}
                     title={category.name}
                   >
-                    {category.tools.find(t => t.id === activeTool)?.icon || category.tools[0].icon}
-                    <ChevronDown className="w-3 h-3 opacity-60" />
+                    <span className="[&>svg]:w-3.5 [&>svg]:h-3.5 sm:[&>svg]:w-4 sm:[&>svg]:h-4">
+                      {category.tools.find(t => t.id === activeTool)?.icon || category.tools[0].icon}
+                    </span>
+                    <ChevronDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 opacity-60" />
                   </button>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="absolute top-full left-0 mt-1 z-50">
@@ -185,15 +189,15 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
         ))}
       </div>
 
-      <div className="w-px h-6 bg-border/50" />
+      <div className="w-px h-5 sm:h-6 bg-border/50" />
 
-      {/* Color Picker */}
+      {/* Color Picker - Show fewer on mobile */}
       <div className="flex items-center gap-0.5">
-        {DRAWING_COLORS.slice(0, 6).map(color => (
+        {DRAWING_COLORS.slice(0, isMobile ? 4 : 6).map(color => (
           <button
             key={color}
             onClick={() => setDrawingColor(color)}
-            className={`w-5 h-5 rounded-full border-2 transition-all hover:scale-110 ${
+            className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 transition-all hover:scale-110 ${
               drawingColor === color 
                 ? 'border-foreground scale-110 shadow-md' 
                 : 'border-transparent hover:border-foreground/30'
@@ -204,20 +208,20 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
         ))}
       </div>
 
-      <div className="w-px h-6 bg-border/50" />
+      <div className="w-px h-5 sm:h-6 bg-border/50" />
 
       {/* Lock Mode Toggle */}
       {onToggleLock && (
         <button
           onClick={onToggleLock}
-          className={`p-2 rounded-md transition-all ${
+          className={`p-1.5 sm:p-2 rounded-md transition-all ${
             isLocked
               ? 'bg-warning/20 text-warning border border-warning/30'
               : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
           }`}
           title={isLocked ? 'Unlock Drawing Mode' : 'Lock Drawing Mode'}
         >
-          {isLocked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+          {isLocked ? <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Unlock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
         </button>
       )}
 
@@ -225,19 +229,19 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
       <button
         onClick={onUndo}
         disabled={!hasDrawings}
-        className="p-2 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        className="p-1.5 sm:p-2 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         title="Undo (Ctrl+Z)"
       >
-        <Undo2 className="w-4 h-4" />
+        <Undo2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
       </button>
 
       <button
         onClick={onClearAll}
         disabled={!hasDrawings}
-        className="p-2 rounded-md hover:bg-destructive/20 text-muted-foreground hover:text-destructive disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        className="p-1.5 sm:p-2 rounded-md hover:bg-destructive/20 text-muted-foreground hover:text-destructive disabled:opacity-40 disabled:cursor-not-allowed transition-all"
         title="Clear All"
       >
-        <Trash2 className="w-4 h-4" />
+        <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
       </button>
     </div>
   );

@@ -31,6 +31,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [showIndicatorsMenu, setShowIndicatorsMenu] = useState(false);
   const [enabledIndicators, setEnabledIndicators] = useState<string[]>([]);
   const [showDrawingTools, setShowDrawingTools] = useState(false);
+  const [chartType, setChartType] = useState<'candles' | 'line' | 'area'>('candles');
   
   // Chart interaction state
   const [visibleCandleCount, setVisibleCandleCount] = useState(15);
@@ -609,13 +610,29 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               <button
                 key={tf.value}
                 onClick={() => setSelectedTimeframe(tf.value)}
-                className={`px-2 py-1 rounded text-xs font-medium transition-all ${
+                className={`px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-xs font-medium transition-all ${
                   selectedTimeframe === tf.value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                 }`}
               >
                 {tf.label}
+              </button>
+            ))}
+            {/* Chart Type Selector */}
+            <div className="w-px h-4 bg-border/50 mx-0.5" />
+            {(['candles', 'line', 'area'] as const).map((type) => (
+              <button
+                key={type}
+                onClick={() => setChartType(type)}
+                className={`px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-xs font-medium transition-all ${
+                  chartType === type
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+                }`}
+                title={type === 'candles' ? 'Candlestick Chart' : type === 'line' ? 'Line Chart' : 'Area Chart'}
+              >
+                {type === 'candles' ? '📊' : type === 'line' ? '📈' : '📉'}
               </button>
             ))}
           </div>
@@ -687,39 +704,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
         </div>
 
         {/* Controls */}
-        <div className="flex items-center gap-2">
-          {/* Zoom Controls */}
-          <button
-            onClick={handleZoomOut}
-            disabled={visibleCandleCount >= 80}
-            className="w-7 h-7 rounded-full bg-secondary/80 hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center text-foreground font-bold text-lg"
-            title="Zoom Out"
-          >
-            −
-          </button>
-          
-          <div className="relative w-20 sm:w-28">
-            <input
-              type="range"
-              min="10"
-              max="80"
-              step="5"
-              value={80 - visibleCandleCount + 10}
-              onChange={(e) => setVisibleCandleCount(80 - parseInt(e.target.value) + 10)}
-              className="w-full h-2 bg-secondary/50 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md"
-            />
-          </div>
-          
-          <button
-            onClick={handleZoomIn}
-            disabled={visibleCandleCount <= 10}
-            className="w-7 h-7 rounded-full bg-secondary/80 hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center text-foreground font-bold text-lg"
-            title="Zoom In"
-          >
-            +
-          </button>
-
-          <div className="w-px h-6 bg-border/50 mx-1" />
+        <div className="flex items-center gap-1 sm:gap-2">
 
           {/* Indicators Button */}
           <div className="relative">
@@ -998,82 +983,162 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               />
             )}
 
-            {/* Candles */}
-            {displayCandles.map((candle, i) => {
-              const x = (i + 1) * candleWidth;
-              const isUp = candle.close >= candle.open;
-              const color = isUp ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
-              const isActiveCandle = i === displayCandles.length - 1 && currentCandle && isAtLive;
-              
-              const bodyTop = Math.min(priceToY(candle.open), priceToY(candle.close));
-              const bodyBottom = Math.max(priceToY(candle.open), priceToY(candle.close));
-              const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
+            {/* Chart Visualization based on chartType */}
+            {chartType === 'candles' ? (
+              /* Candlestick Chart */
+              displayCandles.map((candle, i) => {
+                const x = (i + 1) * candleWidth;
+                const isUp = candle.close >= candle.open;
+                const color = isUp ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
+                const isActiveCandle = i === displayCandles.length - 1 && currentCandle && isAtLive;
+                
+                const bodyTop = Math.min(priceToY(candle.open), priceToY(candle.close));
+                const bodyBottom = Math.max(priceToY(candle.open), priceToY(candle.close));
+                const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
 
-              return (
-                <g key={i}>
-                  {/* Glow effect for active candle */}
-                  {isActiveCandle && (
-                    <>
-                      <rect
-                        x={x - 2}
-                        y={bodyTop - 2}
-                        width={Math.max(candleWidth - candleGap * 2, 2) + 4}
-                        height={bodyHeight + 4}
-                        fill="none"
-                        stroke={color}
-                        strokeWidth="2"
-                        rx="2"
-                        opacity="0.4"
-                      >
-                        <animate
-                          attributeName="opacity"
-                          values="0.4;0.2;0.4"
-                          dur="1s"
-                          repeatCount="indefinite"
-                        />
-                      </rect>
-                      <rect
-                        x={x - 4}
-                        y={bodyTop - 4}
-                        width={Math.max(candleWidth - candleGap * 2, 2) + 8}
-                        height={bodyHeight + 8}
-                        fill="none"
-                        stroke={color}
-                        strokeWidth="1"
-                        rx="3"
-                        opacity="0.2"
-                      >
-                        <animate
-                          attributeName="opacity"
-                          values="0.2;0.05;0.2"
-                          dur="1.5s"
-                          repeatCount="indefinite"
-                        />
-                      </rect>
-                    </>
-                  )}
-                  {/* Wick */}
-                  <line
-                    x1={x + candleWidth / 2 - candleGap}
-                    y1={priceToY(candle.high)}
-                    x2={x + candleWidth / 2 - candleGap}
-                    y2={priceToY(candle.low)}
-                    stroke={color}
-                    strokeWidth={isActiveCandle ? "1.5" : "1"}
-                  />
-                  {/* Body */}
-                  <rect
-                    x={x}
-                    y={bodyTop}
-                    width={Math.max(candleWidth - candleGap * 2, 2)}
-                    height={bodyHeight}
-                    fill={color}
-                    rx="1"
-                    className={isActiveCandle ? 'transition-all duration-150' : ''}
-                  />
-                </g>
-              );
-            })}
+                return (
+                  <g key={i}>
+                    {/* Glow effect for active candle */}
+                    {isActiveCandle && (
+                      <>
+                        <rect
+                          x={x - 2}
+                          y={bodyTop - 2}
+                          width={Math.max(candleWidth - candleGap * 2, 2) + 4}
+                          height={bodyHeight + 4}
+                          fill="none"
+                          stroke={color}
+                          strokeWidth="2"
+                          rx="2"
+                          opacity="0.4"
+                        >
+                          <animate
+                            attributeName="opacity"
+                            values="0.4;0.2;0.4"
+                            dur="1s"
+                            repeatCount="indefinite"
+                          />
+                        </rect>
+                        <rect
+                          x={x - 4}
+                          y={bodyTop - 4}
+                          width={Math.max(candleWidth - candleGap * 2, 2) + 8}
+                          height={bodyHeight + 8}
+                          fill="none"
+                          stroke={color}
+                          strokeWidth="1"
+                          rx="3"
+                          opacity="0.2"
+                        >
+                          <animate
+                            attributeName="opacity"
+                            values="0.2;0.05;0.2"
+                            dur="1.5s"
+                            repeatCount="indefinite"
+                          />
+                        </rect>
+                      </>
+                    )}
+                    {/* Wick */}
+                    <line
+                      x1={x + candleWidth / 2 - candleGap}
+                      y1={priceToY(candle.high)}
+                      x2={x + candleWidth / 2 - candleGap}
+                      y2={priceToY(candle.low)}
+                      stroke={color}
+                      strokeWidth={isActiveCandle ? "1.5" : "1"}
+                    />
+                    {/* Body */}
+                    <rect
+                      x={x}
+                      y={bodyTop}
+                      width={Math.max(candleWidth - candleGap * 2, 2)}
+                      height={bodyHeight}
+                      fill={color}
+                      rx="1"
+                      className={isActiveCandle ? 'transition-all duration-150' : ''}
+                    />
+                  </g>
+                );
+              })
+            ) : chartType === 'area' ? (
+              /* Area Chart */
+              <>
+                <defs>
+                  <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0.05" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d={`M ${candleWidth + candleWidth / 2 - candleGap} ${chartHeight} ` +
+                    displayCandles.map((candle, i) => {
+                      const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                      return `L ${x} ${priceToY(candle.close)}`;
+                    }).join(' ') +
+                    ` L ${(displayCandles.length) * candleWidth + candleWidth / 2 - candleGap} ${chartHeight} Z`}
+                  fill="url(#areaGradient)"
+                />
+                <polyline
+                  fill="none"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  points={displayCandles.map((candle, i) => {
+                    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                    return `${x},${priceToY(candle.close)}`;
+                  }).join(' ')}
+                />
+                {/* Current price dot */}
+                {displayCandles.length > 0 && isAtLive && (
+                  <circle
+                    cx={(displayCandles.length) * candleWidth + candleWidth / 2 - candleGap}
+                    cy={priceToY(displayCandles[displayCandles.length - 1].close)}
+                    r="5"
+                    fill="hsl(var(--primary))"
+                  >
+                    <animate
+                      attributeName="r"
+                      values="4;6;4"
+                      dur="1s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                )}
+              </>
+            ) : (
+              /* Line Chart */
+              <>
+                <polyline
+                  fill="none"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  points={displayCandles.map((candle, i) => {
+                    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+                    return `${x},${priceToY(candle.close)}`;
+                  }).join(' ')}
+                />
+                {/* Current price dot */}
+                {displayCandles.length > 0 && isAtLive && (
+                  <circle
+                    cx={(displayCandles.length) * candleWidth + candleWidth / 2 - candleGap}
+                    cy={priceToY(displayCandles[displayCandles.length - 1].close)}
+                    r="5"
+                    fill="hsl(var(--primary))"
+                  >
+                    <animate
+                      attributeName="r"
+                      values="4;6;4"
+                      dur="1s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                )}
+              </>
+            )}
 
             {/* Open Trade Markers - Arrow-Based Visualization */}
             {openTrades.map((trade, index) => {
