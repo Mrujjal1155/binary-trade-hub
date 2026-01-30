@@ -46,9 +46,9 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         x2={chartWidth}
         y2={entryY}
         stroke={tradeColor}
-        strokeWidth={isMobile ? 1.5 : 2}
-        strokeDasharray="8 4"
-        opacity="0.8"
+        strokeWidth={isMobile ? 2.5 : 3.5}
+        strokeDasharray="10 5"
+        opacity="0.9"
       />
       
       {/* Simple Direction Arrow */}
