@@ -74,12 +74,12 @@ const AdminKYC: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-kyc-submissions'] });
-      toast.success('KYC status আপডেট হয়েছে');
+      toast.success('KYC status updated successfully');
       setSelectedSubmission(null);
       setAdminNote('');
     },
     onError: (error: any) => {
-      toast.error(error.message || 'আপডেট করতে সমস্যা হয়েছে');
+      toast.error(error.message || 'Failed to update status');
     }
   });
 
@@ -134,7 +134,7 @@ const AdminKYC: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold text-foreground">KYC Verification</h1>
-              <p className="text-muted-foreground">ইউজারদের KYC সাবমিশন রিভিউ করুন</p>
+              <p className="text-muted-foreground">Review user KYC submissions</p>
             </div>
             {pendingCount > 0 && (
               <Badge className="bg-accent/30 text-accent-foreground px-3 py-1">
@@ -214,7 +214,7 @@ const AdminKYC: React.FC = () => {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    placeholder="নাম বা ডকুমেন্ট নম্বর..."
+                    placeholder="Search name or document..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9 w-full md:w-64"
@@ -229,17 +229,17 @@ const AdminKYC: React.FC = () => {
                 </div>
               ) : filteredSubmissions.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  কোনো সাবমিশন পাওয়া যায়নি
+                  No submissions found
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>নাম</TableHead>
-                        <TableHead>ডকুমেন্ট</TableHead>
-                        <TableHead>নম্বর</TableHead>
-                        <TableHead>তারিখ</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Document</TableHead>
+                        <TableHead>Number</TableHead>
+                        <TableHead>Date</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Action</TableHead>
                       </TableRow>
@@ -291,24 +291,24 @@ const AdminKYC: React.FC = () => {
               {/* User Info */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm text-muted-foreground">পূর্ণ নাম</p>
+                  <p className="text-sm text-muted-foreground">Full Name</p>
                   <p className="font-medium">{selectedSubmission.full_name}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">ডকুমেন্ট টাইপ</p>
+                  <p className="text-sm text-muted-foreground">Document Type</p>
                   <p className="font-medium">{getDocumentTypeLabel(selectedSubmission.document_type)}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">ডকুমেন্ট নম্বর</p>
+                  <p className="text-sm text-muted-foreground">Document Number</p>
                   <p className="font-medium font-mono">{selectedSubmission.document_number}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">জন্ম তারিখ</p>
+                  <p className="text-sm text-muted-foreground">Date of Birth</p>
                   <p className="font-medium">{selectedSubmission.date_of_birth || '-'}</p>
                 </div>
                 {selectedSubmission.address && (
                   <div className="col-span-2">
-                    <p className="text-sm text-muted-foreground">ঠিকানা</p>
+                    <p className="text-sm text-muted-foreground">Address</p>
                     <p className="font-medium">{selectedSubmission.address}</p>
                   </div>
                 )}
@@ -316,10 +316,10 @@ const AdminKYC: React.FC = () => {
 
               {/* Document Images */}
               <div className="space-y-4">
-                <h4 className="font-semibold">ডকুমেন্ট ছবি</h4>
+                <h4 className="font-semibold">Document Images</h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <p className="text-sm text-muted-foreground mb-2">সামনের দিক</p>
+                    <p className="text-sm text-muted-foreground mb-2">Front Side</p>
                     <img
                       src={selectedSubmission.front_image_url}
                       alt="Front"
@@ -328,7 +328,7 @@ const AdminKYC: React.FC = () => {
                   </div>
                   {selectedSubmission.back_image_url && (
                     <div>
-                      <p className="text-sm text-muted-foreground mb-2">পিছনের দিক</p>
+                      <p className="text-sm text-muted-foreground mb-2">Back Side</p>
                       <img
                         src={selectedSubmission.back_image_url}
                         alt="Back"
@@ -338,7 +338,7 @@ const AdminKYC: React.FC = () => {
                   )}
                   {selectedSubmission.selfie_url && (
                     <div>
-                      <p className="text-sm text-muted-foreground mb-2">সেলফি</p>
+                      <p className="text-sm text-muted-foreground mb-2">Selfie</p>
                       <img
                         src={selectedSubmission.selfie_url}
                         alt="Selfie"
@@ -351,11 +351,11 @@ const AdminKYC: React.FC = () => {
 
               {/* Admin Note */}
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Admin মন্তব্য</p>
+                <p className="text-sm text-muted-foreground">Admin Note</p>
                 <Textarea
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
-                  placeholder="রিজেক্ট করলে কারণ লিখুন..."
+                  placeholder="Enter rejection reason if applicable..."
                   rows={3}
                 />
               </div>
