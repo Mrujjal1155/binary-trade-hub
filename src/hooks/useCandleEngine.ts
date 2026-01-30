@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceInterval, Candle } from './useBinanceKlines';
 import { isForexSymbol } from './useForexRates';
 import { isOTCSymbol } from './useOTCMarketPrices';
-import { useOTCSettings } from './useOTCSettings';
+import { useOTCSettings, MARKET_SPEED_CONFIGS, MarketSpeed } from './useOTCSettings';
 
 export type { Candle };
 
@@ -24,11 +24,16 @@ export interface CandleEngineReturn {
   candleTimeRemaining: number; // seconds remaining in current candle
   candleProgress: number; // 0-100 percentage
   
+  // Price tick info
+  priceDirection: 'up' | 'down' | 'neutral';
+  lastTickTime: number;
+  
   // Status
   isLoading: boolean;
   isLiveData: boolean;
   dataSource: 'binance' | 'forex' | 'otc' | 'simulated';
   isConnected: boolean;
+  marketSpeed: MarketSpeed;
   
   // Actions
   resetCandles: () => void;
@@ -73,12 +78,15 @@ export function useCandleEngine({
   const [candleTimeRemaining, setCandleTimeRemaining] = useState<number>(timeframe);
   const [candleProgress, setCandleProgress] = useState<number>(0);
   const [isEngineRunning, setIsEngineRunning] = useState(false);
+  const [priceDirection, setPriceDirection] = useState<'up' | 'down' | 'neutral'>('neutral');
+  const [lastTickTime, setLastTickTime] = useState<number>(Date.now());
   
   // === REFS FOR TIMER MANAGEMENT ===
   const tickIntervalRef = useRef<number | null>(null);
   const countdownIntervalRef = useRef<number | null>(null);
   const candleStartTimeRef = useRef<number>(0);
   const lastPriceRef = useRef<number>(0);
+  const previousPriceRef = useRef<number>(0);
   const symbolRef = useRef<string>(symbol);
   const timeframeRef = useRef<TimeframeValue>(timeframe);
   const isInitializedRef = useRef(false);
@@ -87,6 +95,8 @@ export function useCandleEngine({
   // === OTC SETTINGS ===
   const { data: otcSettings } = useOTCSettings();
   const volatility = otcSettings?.volatility_level || 'medium';
+  const marketSpeed = otcSettings?.market_speed || 'normal';
+  const speedConfig = MARKET_SPEED_CONFIGS[marketSpeed];
   
   // === DATA SOURCE DETECTION ===
   const isForex = isForexSymbol(symbol);
@@ -257,11 +267,18 @@ export function useCandleEngine({
 
   // === PRICE TICK UPDATE ===
   const updatePriceTick = useCallback(() => {
-    const settings = VOLATILITY_SETTINGS[volatility];
-    const tickVolatility = settings.max / 5; // Smaller movements per tick
+    // Use speed config volatility if available, else fallback to OTC settings
+    const tickVolatility = speedConfig.volatility / 5;
     
+    previousPriceRef.current = lastPriceRef.current;
     const newPrice = generatePriceTick(lastPriceRef.current, tickVolatility);
     lastPriceRef.current = newPrice;
+    
+    // Determine price direction for animation
+    const direction = newPrice > previousPriceRef.current ? 'up' : 
+                     newPrice < previousPriceRef.current ? 'down' : 'neutral';
+    setPriceDirection(direction);
+    setLastTickTime(Date.now());
     
     setCurrentCandle(prev => {
       if (!prev) return null;
@@ -272,7 +289,7 @@ export function useCandleEngine({
         close: newPrice,
       };
     });
-  }, [volatility, generatePriceTick]);
+  }, [speedConfig.volatility, generatePriceTick]);
 
   // === COUNTDOWN UPDATE ===
   const updateCountdown = useCallback(() => {
@@ -307,11 +324,11 @@ export function useCandleEngine({
       initializeCandles();
     }
     
-    // Start tick updates (every 80ms for smooth movement)
+    // Start tick updates based on market speed setting
     tickIntervalRef.current = window.setInterval(() => {
       if (engineIdRef.current !== currentEngineId) return;
       updatePriceTick();
-    }, 80);
+    }, speedConfig.tickInterval);
     
     // Start countdown updates (every 50ms for smooth countdown)
     countdownIntervalRef.current = window.setInterval(() => {
@@ -320,7 +337,7 @@ export function useCandleEngine({
     }, 50);
     
     setIsEngineRunning(true);
-  }, [isEngineRunning, candles.length, clearAllIntervals, initializeCandles, updatePriceTick, updateCountdown]);
+  }, [isEngineRunning, candles.length, clearAllIntervals, initializeCandles, updatePriceTick, updateCountdown, speedConfig.tickInterval]);
 
   // === STOP ENGINE ===
   const stopEngine = useCallback(() => {
@@ -404,6 +421,12 @@ export function useCandleEngine({
     // Update last price reference with external price if it's significantly different
     const priceDiff = Math.abs(currentPrice - lastPriceRef.current) / lastPriceRef.current;
     if (priceDiff > 0.001) { // Only sync if > 0.1% difference
+      // Track direction for flash effect
+      const direction = currentPrice > lastPriceRef.current ? 'up' : 
+                       currentPrice < lastPriceRef.current ? 'down' : 'neutral';
+      setPriceDirection(direction);
+      setLastTickTime(Date.now());
+      previousPriceRef.current = lastPriceRef.current;
       lastPriceRef.current = currentPrice;
       
       setCurrentCandle(prev => {
@@ -457,10 +480,13 @@ export function useCandleEngine({
     currentCandle: finalCurrentCandle,
     candleTimeRemaining,
     candleProgress,
+    priceDirection,
+    lastTickTime,
     isLoading,
     isLiveData: canUseBinance && isRealData,
     dataSource,
     isConnected: canUseBinance ? isConnected : isEngineRunning,
+    marketSpeed,
     resetCandles,
   };
 }
