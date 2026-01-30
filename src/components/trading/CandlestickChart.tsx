@@ -14,6 +14,7 @@ import ChartOHLCTooltip from './ChartOHLCTooltip';
 import ChartCrosshair from './ChartCrosshair';
 import BackToLiveButton from './BackToLiveButton';
 import { RSIPanel, MACDPanel } from './IndicatorPanel';
+import ActiveTradeMarker from './ActiveTradeMarker';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -1045,177 +1046,18 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               );
             })}
 
-            {/* Trade Entry Markers */}
-            {openTrades.length > 0 && openTrades.map((trade) => {
-              const entryY = priceToY(trade.entry_price);
-              const isCall = trade.direction === 'call';
-              const tradeColor = isCall ? '#22c55e' : '#ef4444';
-              
-              const createdAt = new Date(trade.created_at).getTime();
-              const expiryAt = createdAt + trade.expiry_time * 1000;
-              const remainingMs = Math.max(0, expiryAt - currentTime);
-              const remainingSeconds = Math.ceil(remainingMs / 1000);
-              const minutes = Math.floor(remainingSeconds / 60);
-              const seconds = remainingSeconds % 60;
-              const timeDisplay = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-              
-              const priceDiff = displayPrice - trade.entry_price;
-              const isWinning = isCall ? priceDiff > 0 : priceDiff < 0;
-              const potentialProfit = isWinning ? trade.amount * 0.9 : -trade.amount;
-              const plDisplay = potentialProfit >= 0 ? `+${potentialProfit.toFixed(2)}` : potentialProfit.toFixed(2);
-              
-              const markerX = chartWidth - 180;
-              const clampedTimerY = Math.max(15, Math.min(chartHeight - 15, entryY));
-              const clampedResultY = Math.max(50, Math.min(chartHeight - 50, entryY));
-              
-              return (
-                <g key={trade.id}>
-                  <line
-                    x1="0"
-                    y1={entryY}
-                    x2={chartWidth}
-                    y2={entryY}
-                    stroke={tradeColor}
-                    strokeWidth="2"
-                    strokeDasharray="6 4"
-                    opacity="0.7"
-                  />
-                  
-                  <line
-                    x1={markerX + 20}
-                    y1={0}
-                    x2={markerX + 20}
-                    y2={chartHeight}
-                    stroke="#888888"
-                    strokeWidth="1"
-                    strokeDasharray="4 4"
-                    opacity="0.5"
-                  />
-                  
-                  <circle
-                    cx={markerX + 20}
-                    cy={entryY}
-                    r="14"
-                    fill="none"
-                    stroke={tradeColor}
-                    strokeWidth="3"
-                    opacity="0.8"
-                  >
-                    <animate
-                      attributeName="r"
-                      values="14;28;14"
-                      dur="1.5s"
-                      repeatCount="indefinite"
-                    />
-                    <animate
-                      attributeName="opacity"
-                      values="0.8;0;0.8"
-                      dur="1.5s"
-                      repeatCount="indefinite"
-                    />
-                  </circle>
-                  
-                  <circle
-                    cx={markerX + 20}
-                    cy={entryY}
-                    r="14"
-                    fill={tradeColor}
-                    stroke="white"
-                    strokeWidth="2"
-                  />
-                  
-                  <path
-                    d={isCall 
-                      ? `M${markerX + 20},${entryY - 6} L${markerX + 14},${entryY + 4} L${markerX + 26},${entryY + 4} Z`
-                      : `M${markerX + 20},${entryY + 6} L${markerX + 14},${entryY - 4} L${markerX + 26},${entryY - 4} Z`
-                    }
-                    fill="white"
-                  />
-                  
-                  <rect
-                    x={markerX + 40}
-                    y={clampedTimerY - 12}
-                    width="50"
-                    height="24"
-                    fill="#374151"
-                    rx="4"
-                  />
-                  <text
-                    x={markerX + 65}
-                    y={clampedTimerY + 5}
-                    textAnchor="middle"
-                    fontSize="12"
-                    fill="white"
-                    fontFamily="monospace"
-                    fontWeight="bold"
-                  >
-                    {timeDisplay}
-                  </text>
-                  
-                  <rect
-                    x={0}
-                    y={entryY - 12}
-                    width="75"
-                    height="24"
-                    fill={tradeColor}
-                    rx="4"
-                  />
-                  <text
-                    x={37.5}
-                    y={entryY + 5}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fill="white"
-                    fontWeight="bold"
-                  >
-                    {trade.entry_price >= 1000 
-                      ? trade.entry_price.toFixed(2)
-                      : trade.entry_price.toFixed(4)
-                    }
-                  </text>
-                  
-                  <rect
-                    x={markerX - 100}
-                    y={clampedResultY - 40}
-                    width="100"
-                    height="80"
-                    fill="rgba(0,0,0,0.85)"
-                    stroke={tradeColor}
-                    strokeWidth="2"
-                    rx="8"
-                  />
-                  <text
-                    x={markerX - 50}
-                    y={clampedResultY - 20}
-                    textAnchor="middle"
-                    fontSize="11"
-                    fill="#9ca3af"
-                  >
-                    ${trade.amount.toFixed(2)}
-                  </text>
-                  <text
-                    x={markerX - 50}
-                    y={clampedResultY + 2}
-                    textAnchor="middle"
-                    fontSize="14"
-                    fill={tradeColor}
-                    fontWeight="bold"
-                  >
-                    {isCall ? '📈 CALL' : '📉 PUT'}
-                  </text>
-                  <text
-                    x={markerX - 50}
-                    y={clampedResultY + 25}
-                    textAnchor="middle"
-                    fontSize="13"
-                    fill={isWinning ? '#22c55e' : '#ef4444'}
-                    fontWeight="bold"
-                  >
-                    {plDisplay}
-                  </text>
-                </g>
-              );
-            })}
+            {/* Open Trade Markers - Compact Professional Design */}
+            {openTrades.map((trade) => (
+              <ActiveTradeMarker
+                key={trade.id}
+                trade={trade}
+                entryY={priceToY(trade.entry_price)}
+                chartWidth={chartWidth}
+                chartHeight={chartHeight}
+                displayPrice={displayPrice}
+                currentTime={currentTime}
+              />
+            ))}
 
             {/* Current Price Line */}
             {currentCandle && isAtLive && (
