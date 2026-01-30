@@ -174,20 +174,22 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     });
   }, [currentPrice, selectedTimeframe]);
 
-  // Initialize simulated candles when needed
-  useEffect(() => {
-    if (!canUseRealData && currentPrice > 0 && simulatedCandles.length === 0) {
-      initializeSimulatedCandles();
-    }
-  }, [selectedTimeframe, canUseRealData, symbol, currentPrice, simulatedCandles.length, initializeSimulatedCandles]);
-  
-  // Re-initialize when symbol changes (for OTC markets)
+  // Track the previous symbol to detect changes
+  const prevSymbolRef = useRef(symbol);
+
+  // Initialize simulated candles when needed or when symbol changes
   useEffect(() => {
     if (!canUseRealData && currentPrice > 0) {
-      // Reset simulated candles when switching to a new symbol
-      setSimulatedCandles([]);
+      const symbolChanged = prevSymbolRef.current !== symbol;
+      prevSymbolRef.current = symbol;
+      
+      // Initialize if no candles exist OR if symbol changed
+      if (simulatedCandles.length === 0 || symbolChanged) {
+        // Reset and reinitialize for the new symbol
+        initializeSimulatedCandles();
+      }
     }
-  }, [symbol, canUseRealData]);
+  }, [selectedTimeframe, canUseRealData, symbol, currentPrice, initializeSimulatedCandles]);
 
   // Update simulated current candle with live price
   useEffect(() => {
