@@ -484,11 +484,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   }, []);
 
   // Calculate price range for coordinate conversion
-  const prices = displayCandles.length > 0 ? displayCandles.flatMap(c => [c.high, c.low]) : [currentPrice];
-  const minPrice = Math.min(...prices);
-  const maxPrice = Math.max(...prices);
+  // Include open trade entry prices in the range calculation
+  const candlePrices = displayCandles.length > 0 ? displayCandles.flatMap(c => [c.high, c.low]) : [currentPrice];
+  const tradePrices = openTrades.map(t => t.entry_price);
+  const allPrices = [...candlePrices, ...tradePrices];
+  const minPrice = Math.min(...allPrices);
+  const maxPrice = Math.max(...allPrices);
   const priceRange = maxPrice - minPrice || 1;
-  const padding = priceRange * 0.1;
+  const padding = priceRange * 0.15; // Increased padding to ensure trade lines are visible
   const chartMin = minPrice - padding;
   const chartMax = maxPrice + padding;
   const chartRange = chartMax - chartMin;
