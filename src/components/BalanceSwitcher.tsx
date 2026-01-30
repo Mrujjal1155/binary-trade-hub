@@ -68,7 +68,7 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
           />
           
           {/* Dropdown Content */}
-          <div className="absolute right-0 top-full mt-2 z-[110] w-72 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="absolute left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-0 top-full mt-2 z-[110] w-[calc(100vw-24px)] sm:w-72 max-w-80 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
             {/* Header */}
             <div className="px-4 py-3 bg-secondary/30 border-b border-border/50">
               <p className="text-xs font-medium text-muted-foreground">Select Account</p>
