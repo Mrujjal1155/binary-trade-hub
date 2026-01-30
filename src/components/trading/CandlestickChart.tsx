@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, BarChart3, X, Pencil } from 'lucide-react';
+import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, BarChart3, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart } from 'lucide-react';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
@@ -604,13 +604,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       {/* Toolbar */}
       <div className="flex items-center justify-between p-2 bg-card/80 border-b border-border/50 flex-wrap gap-2">
         {/* Timeframe Selector with Countdown */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-0.5 p-1 rounded-lg bg-secondary/50">
+        <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+          {/* Timeframe Selector */}
+          <div className="flex items-center gap-0.5 p-0.5 sm:p-1 rounded-lg bg-secondary/50">
             {timeframes.map((tf) => (
               <button
                 key={tf.value}
                 onClick={() => setSelectedTimeframe(tf.value)}
-                className={`px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-xs font-medium transition-all ${
+                className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded text-[9px] sm:text-xs font-medium transition-all ${
                   selectedTimeframe === tf.value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
@@ -619,22 +620,43 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                 {tf.label}
               </button>
             ))}
-            {/* Chart Type Selector */}
-            <div className="w-px h-4 bg-border/50 mx-0.5" />
-            {(['candles', 'line', 'area'] as const).map((type) => (
-              <button
-                key={type}
-                onClick={() => setChartType(type)}
-                className={`px-1.5 sm:px-2 py-1 rounded text-[10px] sm:text-xs font-medium transition-all ${
-                  chartType === type
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
-                }`}
-                title={type === 'candles' ? 'Candlestick Chart' : type === 'line' ? 'Line Chart' : 'Area Chart'}
-              >
-                {type === 'candles' ? '📊' : type === 'line' ? '📈' : '📉'}
-              </button>
-            ))}
+          </div>
+          
+          {/* Chart Type Selector */}
+          <div className="flex items-center gap-0.5 p-0.5 sm:p-1 rounded-lg bg-secondary/50">
+            <button
+              onClick={() => setChartType('candles')}
+              className={`p-1 sm:p-1.5 rounded transition-all ${
+                chartType === 'candles'
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+              }`}
+              title="Candlestick Chart"
+            >
+              <CandlestickIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+            <button
+              onClick={() => setChartType('line')}
+              className={`p-1 sm:p-1.5 rounded transition-all ${
+                chartType === 'line'
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+              }`}
+              title="Line Chart"
+            >
+              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+            <button
+              onClick={() => setChartType('area')}
+              className={`p-1 sm:p-1.5 rounded transition-all ${
+                chartType === 'area'
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+              }`}
+              title="Area Chart"
+            >
+              <AreaChart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
           </div>
           
           {/* Countdown Timer */}
