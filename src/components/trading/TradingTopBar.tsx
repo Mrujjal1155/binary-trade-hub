@@ -12,8 +12,11 @@ const TradingTopBar: React.FC = () => {
     <div className="bg-card border-b border-border/50">
       {/* Main Top Bar */}
       <div className="flex items-center justify-between px-3 py-2">
-        {/* Left: Balance Switcher */}
-        <div className="flex items-center">
+        {/* Left: Empty for balance */}
+        <div className="w-20" />
+
+        {/* Center: Balance Switcher */}
+        <div className="flex items-center justify-center">
           <BalanceSwitcher />
         </div>
 
