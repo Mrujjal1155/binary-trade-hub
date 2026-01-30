@@ -33,7 +33,7 @@ interface AppSidebarProps {
 const menuItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
   { icon: TrendingUp, label: 'Trade', path: '/trading' },
-  { icon: BarChart3, label: 'Markets', path: '/markets' },
+  { icon: BarChart3, label: 'Markets', path: '/market' },
   { icon: Wallet, label: 'Wallet', path: '/wallet' },
   { icon: Users, label: 'Copy Trading', path: '/copy-trading' },
   { icon: Share2, label: 'Referral', path: '/referral' },
