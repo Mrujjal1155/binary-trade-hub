@@ -52,7 +52,11 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarke
   
   // Price update loop
   useEffect(() => {
-    if (!enabled || markets.length === 0 || !settings?.is_enabled) {
+    // Only disable if settings explicitly says is_enabled = false
+    // If settings not loaded yet, assume enabled (default is true)
+    const isOTCEnabled = settings?.is_enabled ?? true;
+    
+    if (!enabled || markets.length === 0 || !isOTCEnabled) {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
