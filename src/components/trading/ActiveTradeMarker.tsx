@@ -4,12 +4,13 @@ import { Trade } from '@/contexts/TradingContext';
 interface ActiveTradeMarkerProps {
   trade: Trade;
   entryY: number;
-  candleX: number; // X position of the entry candle
+  candleX: number;
   chartWidth: number;
   chartHeight: number;
   displayPrice: number;
   currentTime: number;
-  index?: number; // For stacking multiple trades
+  index?: number;
+  isMobile?: boolean;
 }
 
 const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
@@ -21,6 +22,7 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
   displayPrice,
   currentTime,
   index = 0,
+  isMobile = false,
 }) => {
   const isCall = trade.direction === 'call';
   const tradeColor = isCall ? '#22c55e' : '#ef4444';
@@ -41,49 +43,56 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
   const potentialProfit = isWinning ? trade.amount * 0.9 : -trade.amount;
   const plDisplay = potentialProfit >= 0 ? `+$${potentialProfit.toFixed(0)}` : `-$${Math.abs(potentialProfit).toFixed(0)}`;
   
+  // Responsive sizing
+  const arrowSize = isMobile ? 14 : 18;
+  const labelWidth = isMobile ? 60 : 76;
+  const labelHeight = isMobile ? 34 : 42;
+  const fontSize = {
+    badge: isMobile ? 7 : 8,
+    timer: isMobile ? 8 : 9,
+    amount: isMobile ? 9 : 10,
+    pl: isMobile ? 9 : 10,
+  };
+  
   // Arrow position - attach to the candle position, offset for stacking
-  const arrowX = Math.min(Math.max(candleX, 60), chartWidth - 100);
-  const stackOffset = index * 45; // Vertical offset for multiple trades
+  const stackOffset = index * (isMobile ? 35 : 45);
+  const arrowX = Math.min(Math.max(candleX, isMobile ? 40 : 60), chartWidth - (isMobile ? 70 : 100));
   
   // Arrow pointing direction
-  const arrowSize = 18;
   const arrowTip = isCall 
-    ? entryY - arrowSize - 8 - stackOffset
-    : entryY + arrowSize + 8 + stackOffset;
+    ? entryY - arrowSize - 6 - stackOffset
+    : entryY + arrowSize + 6 + stackOffset;
   
   // Clamp arrow position within chart bounds
-  const clampedArrowTip = Math.max(30, Math.min(chartHeight - 30, arrowTip));
+  const clampedArrowTip = Math.max(25, Math.min(chartHeight - 25, arrowTip));
   const arrowBase = isCall ? clampedArrowTip + arrowSize : clampedArrowTip - arrowSize;
   
   // Label position
-  const labelY = isCall ? clampedArrowTip - 25 : clampedArrowTip + 25;
-  const clampedLabelY = Math.max(20, Math.min(chartHeight - 40, labelY));
+  const labelY = isCall ? clampedArrowTip - (isMobile ? 20 : 25) : clampedArrowTip + (isMobile ? 20 : 25);
+  const clampedLabelY = Math.max(18, Math.min(chartHeight - (isMobile ? 30 : 40), labelY));
   
   return (
     <g className="active-trade-marker">
-      {/* SVG Definitions for gradients and filters */}
+      {/* SVG Definitions */}
       <defs>
-        {/* Glow filter */}
         <filter id={`arrowGlow-${trade.id}`} x="-100%" y="-100%" width="300%" height="300%">
-          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feGaussianBlur stdDeviation="3" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        
-        {/* Arrow gradient */}
         <linearGradient id={`arrowGrad-${trade.id}`} x1="0%" y1={isCall ? "100%" : "0%"} x2="0%" y2={isCall ? "0%" : "100%"}>
           <stop offset="0%" stopColor={tradeColor} stopOpacity="1" />
           <stop offset="100%" stopColor={isCall ? '#16a34a' : '#dc2626'} stopOpacity="0.8" />
         </linearGradient>
       </defs>
       
-      {/* Entry Price Horizontal Line - Subtle */}
+      {/* Entry Price Line - Subtle */}
       <line
-        x1={arrowX - 30}
+        x1={arrowX - (isMobile ? 20 : 30)}
         y1={entryY}
-        x2={arrowX + 30}
+        x2={arrowX + (isMobile ? 20 : 30)}
         y2={entryY}
         stroke={tradeColor}
         strokeWidth="1"
@@ -98,126 +107,114 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         x2={arrowX}
         y2={arrowBase}
         stroke={tradeColor}
-        strokeWidth="1.5"
+        strokeWidth={isMobile ? 1 : 1.5}
         strokeDasharray="2 2"
         opacity="0.6"
       />
       
-      {/* Pulsing ring at entry point */}
+      {/* Entry point dot */}
+      <circle cx={arrowX} cy={entryY} r={isMobile ? 3 : 4} fill={tradeColor} />
+      
+      {/* Pulsing ring */}
       <circle
         cx={arrowX}
         cy={entryY}
-        r="4"
-        fill={tradeColor}
-      />
-      <circle
-        cx={arrowX}
-        cy={entryY}
-        r="4"
+        r={isMobile ? 3 : 4}
         fill="none"
         stroke={tradeColor}
         strokeWidth="2"
         opacity="0.7"
       >
-        <animate
-          attributeName="r"
-          values="4;12;4"
-          dur="1.5s"
-          repeatCount="indefinite"
-        />
-        <animate
-          attributeName="opacity"
-          values="0.7;0;0.7"
-          dur="1.5s"
-          repeatCount="indefinite"
-        />
+        <animate attributeName="r" values={isMobile ? "3;10;3" : "4;12;4"} dur="1.5s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.7;0;0.7" dur="1.5s" repeatCount="indefinite" />
       </circle>
       
       {/* Main Directional Arrow */}
       <g filter={`url(#arrowGlow-${trade.id})`}>
-        {/* Arrow body */}
         <path
           d={isCall 
             ? `M${arrowX},${clampedArrowTip} 
-               L${arrowX - 10},${clampedArrowTip + 12} 
-               L${arrowX - 4},${clampedArrowTip + 12} 
-               L${arrowX - 4},${arrowBase} 
-               L${arrowX + 4},${arrowBase} 
-               L${arrowX + 4},${clampedArrowTip + 12} 
-               L${arrowX + 10},${clampedArrowTip + 12} Z`
+               L${arrowX - (isMobile ? 7 : 10)},${clampedArrowTip + (isMobile ? 9 : 12)} 
+               L${arrowX - 3},${clampedArrowTip + (isMobile ? 9 : 12)} 
+               L${arrowX - 3},${arrowBase} 
+               L${arrowX + 3},${arrowBase} 
+               L${arrowX + 3},${clampedArrowTip + (isMobile ? 9 : 12)} 
+               L${arrowX + (isMobile ? 7 : 10)},${clampedArrowTip + (isMobile ? 9 : 12)} Z`
             : `M${arrowX},${clampedArrowTip} 
-               L${arrowX - 10},${clampedArrowTip - 12} 
-               L${arrowX - 4},${clampedArrowTip - 12} 
-               L${arrowX - 4},${arrowBase} 
-               L${arrowX + 4},${arrowBase} 
-               L${arrowX + 4},${clampedArrowTip - 12} 
-               L${arrowX + 10},${clampedArrowTip - 12} Z`
+               L${arrowX - (isMobile ? 7 : 10)},${clampedArrowTip - (isMobile ? 9 : 12)} 
+               L${arrowX - 3},${clampedArrowTip - (isMobile ? 9 : 12)} 
+               L${arrowX - 3},${arrowBase} 
+               L${arrowX + 3},${arrowBase} 
+               L${arrowX + 3},${clampedArrowTip - (isMobile ? 9 : 12)} 
+               L${arrowX + (isMobile ? 7 : 10)},${clampedArrowTip - (isMobile ? 9 : 12)} Z`
           }
           fill={`url(#arrowGrad-${trade.id})`}
           stroke="rgba(255,255,255,0.3)"
           strokeWidth="1"
         />
         
-        {/* Arrow shine effect */}
+        {/* Arrow shine */}
         <path
           d={isCall 
-            ? `M${arrowX - 2},${clampedArrowTip + 6} L${arrowX - 2},${arrowBase - 2}`
-            : `M${arrowX - 2},${clampedArrowTip - 6} L${arrowX - 2},${arrowBase + 2}`
+            ? `M${arrowX - 1.5},${clampedArrowTip + 5} L${arrowX - 1.5},${arrowBase - 2}`
+            : `M${arrowX - 1.5},${clampedArrowTip - 5} L${arrowX - 1.5},${arrowBase + 2}`
           }
           stroke="rgba(255,255,255,0.4)"
-          strokeWidth="2"
+          strokeWidth={isMobile ? 1.5 : 2}
           strokeLinecap="round"
         />
       </g>
       
-      {/* Animated timer dots around arrow */}
-      <g opacity="0.8">
-        {[0, 1, 2].map((i) => (
-          <circle
-            key={i}
-            cx={arrowX + Math.cos((i * 120 + Date.now() / 20) * Math.PI / 180) * 16}
-            cy={(isCall ? clampedArrowTip + 8 : clampedArrowTip - 8) + Math.sin((i * 120 + Date.now() / 20) * Math.PI / 180) * 8}
-            r="2"
-            fill={tradeColor}
-          >
-            <animate
-              attributeName="opacity"
-              values="0.8;0.2;0.8"
-              dur={`${0.8 + i * 0.2}s`}
-              repeatCount="indefinite"
-            />
-          </circle>
-        ))}
-      </g>
+      {/* Animated timer dots */}
+      {!isMobile && (
+        <g opacity="0.8">
+          {[0, 1, 2].map((i) => (
+            <circle
+              key={i}
+              cx={arrowX + Math.cos((i * 120) * Math.PI / 180) * 14}
+              cy={(isCall ? clampedArrowTip + 6 : clampedArrowTip - 6) + Math.sin((i * 120) * Math.PI / 180) * 7}
+              r="2"
+              fill={tradeColor}
+            >
+              <animate
+                attributeName="opacity"
+                values="0.8;0.2;0.8"
+                dur={`${0.8 + i * 0.2}s`}
+                repeatCount="indefinite"
+              />
+            </circle>
+          ))}
+        </g>
+      )}
       
-      {/* Compact Label - Glassmorphism style */}
+      {/* Compact Label */}
       <g>
         {/* Label background */}
         <rect
-          x={arrowX - 38}
-          y={clampedLabelY - 11}
-          width="76"
-          height="42"
-          rx="6"
-          fill="rgba(10, 10, 20, 0.85)"
+          x={arrowX - labelWidth / 2}
+          y={clampedLabelY - labelHeight / 2 + 2}
+          width={labelWidth}
+          height={labelHeight}
+          rx={isMobile ? 4 : 6}
+          fill="rgba(10, 10, 20, 0.9)"
           stroke={glowColor}
           strokeWidth="1"
         />
         
         {/* Direction badge */}
         <rect
-          x={arrowX - 34}
-          y={clampedLabelY - 7}
-          width="32"
-          height="14"
+          x={arrowX - labelWidth / 2 + 3}
+          y={clampedLabelY - labelHeight / 2 + 6}
+          width={isMobile ? 24 : 32}
+          height={isMobile ? 11 : 14}
           rx="3"
           fill={tradeColor}
           opacity="0.9"
         />
         <text
-          x={arrowX - 18}
-          y={clampedLabelY + 4}
-          fontSize="8"
+          x={arrowX - labelWidth / 2 + (isMobile ? 15 : 19)}
+          y={clampedLabelY - labelHeight / 2 + (isMobile ? 14 : 17)}
+          fontSize={fontSize.badge}
           fill="white"
           fontWeight="bold"
           textAnchor="middle"
@@ -225,11 +222,11 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
           {isCall ? '▲ UP' : '▼ DN'}
         </text>
         
-        {/* Timer display */}
+        {/* Timer */}
         <text
-          x={arrowX + 18}
-          y={clampedLabelY + 4}
-          fontSize="9"
+          x={arrowX + labelWidth / 2 - (isMobile ? 10 : 14)}
+          y={clampedLabelY - labelHeight / 2 + (isMobile ? 14 : 17)}
+          fontSize={fontSize.timer}
           fill="#9ca3af"
           fontWeight="bold"
           fontFamily="monospace"
@@ -238,11 +235,11 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
           {timeDisplay}
         </text>
         
-        {/* Amount */}
+        {/* Amount and P/L row */}
         <text
-          x={arrowX - 18}
-          y={clampedLabelY + 20}
-          fontSize="10"
+          x={arrowX - (isMobile ? 10 : 14)}
+          y={clampedLabelY + (isMobile ? 8 : 10)}
+          fontSize={fontSize.amount}
           fill="white"
           fontWeight="600"
           fontFamily="monospace"
@@ -251,11 +248,10 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
           ${trade.amount.toFixed(0)}
         </text>
         
-        {/* P/L indicator */}
         <text
-          x={arrowX + 18}
-          y={clampedLabelY + 20}
-          fontSize="10"
+          x={arrowX + (isMobile ? 14 : 18)}
+          y={clampedLabelY + (isMobile ? 8 : 10)}
+          fontSize={fontSize.pl}
           fill={isWinning ? '#22c55e' : '#ef4444'}
           fontWeight="bold"
           fontFamily="monospace"
@@ -266,20 +262,15 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         
         {/* Bottom indicator bar */}
         <rect
-          x={arrowX - 30}
-          y={clampedLabelY + 26}
-          width="60"
+          x={arrowX - labelWidth / 2 + 6}
+          y={clampedLabelY + labelHeight / 2 - (isMobile ? 3 : 4)}
+          width={labelWidth - 12}
           height="2"
           rx="1"
           fill={isWinning ? '#22c55e' : '#ef4444'}
           opacity="0.6"
         >
-          <animate
-            attributeName="opacity"
-            values="0.6;0.3;0.6"
-            dur="1s"
-            repeatCount="indefinite"
-          />
+          <animate attributeName="opacity" values="0.6;0.3;0.6" dur="1s" repeatCount="indefinite" />
         </rect>
       </g>
     </g>

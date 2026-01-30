@@ -15,6 +15,7 @@ import ChartCrosshair from './ChartCrosshair';
 import BackToLiveButton from './BackToLiveButton';
 import { RSIPanel, MACDPanel } from './IndicatorPanel';
 import ActiveTradeMarker from './ActiveTradeMarker';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface CandlestickChartProps {
   currentPrice: number;
@@ -22,6 +23,7 @@ interface CandlestickChartProps {
 }
 
 const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbol = 'BTC/USDT' }) => {
+  const isMobile = useIsMobile();
   const [selectedTimeframe, setSelectedTimeframe] = useState<TimeframeValue>(60);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentTime, setCurrentTime] = useState(Date.now());
@@ -832,7 +834,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
         {/* Info overlay */}
         <div className="absolute top-2 left-2 px-2 py-1 rounded bg-secondary/70 text-muted-foreground text-[10px] font-medium z-10">
-          {displayCandles.length} ক্যান্ডেল • {symbol}
+          {displayCandles.length} candles • {symbol}
         </div>
         
         {/* OHLC Tooltip */}
@@ -1071,6 +1073,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   displayPrice={displayPrice}
                   currentTime={currentTime}
                   index={index}
+                  isMobile={isMobile}
                 />
               );
             })}
