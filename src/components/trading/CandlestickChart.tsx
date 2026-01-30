@@ -33,13 +33,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [showDrawingTools, setShowDrawingTools] = useState(false);
   const [chartType, setChartType] = useState<'candles' | 'line' | 'area'>('candles');
   
-  // Chart interaction state
-  const [visibleCandleCount, setVisibleCandleCount] = useState(15);
+  // Chart interaction state - show more candles by default for better view
+  const [visibleCandleCount, setVisibleCandleCount] = useState(isMobile ? 25 : 40);
   const [panOffset, setPanOffset] = useState(0);
   const [isAtLive, setIsAtLive] = useState(true);
   const [showZoomIndicator, setShowZoomIndicator] = useState(false);
   const zoomIndicatorTimeout = useRef<NodeJS.Timeout | null>(null);
-  const defaultZoomLevel = 15; // baseline for percentage calculation
+  const defaultZoomLevel = isMobile ? 25 : 40; // baseline for percentage calculation
   const [isDragging, setIsDragging] = useState(false);
   
   // Crosshair and tooltip state
@@ -321,12 +321,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
   // Reset chart
   const handleReset = useCallback(() => {
-    setVisibleCandleCount(30);
+    setVisibleCandleCount(isMobile ? 25 : 40);
     setPanOffset(0);
     setIsAtLive(true);
     setEnabledIndicators([]);
     resetCandles();
-  }, [resetCandles]);
+  }, [resetCandles, isMobile]);
 
   // Handle mouse wheel for zoom/pan
   const handleWheel = useCallback((e: React.WheelEvent) => {
@@ -874,7 +874,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
         {/* Info overlay */}
         <div className="absolute top-2 left-2 px-2 py-1 rounded bg-secondary/70 text-muted-foreground text-[10px] font-medium z-10">
-          {displayCandles.length} candles • {symbol}
+          {allCandles.length} candles • {symbol} • {timeframes.find(t => t.value === selectedTimeframe)?.label}
         </div>
         
         {/* OHLC Tooltip */}
