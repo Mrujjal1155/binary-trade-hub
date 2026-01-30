@@ -3,7 +3,7 @@ import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
 import NotificationPanel from '@/components/notifications/NotificationPanel';
-import { Flame, Gift } from 'lucide-react';
+import { Gift } from 'lucide-react';
 
 const TradingTopBar: React.FC = () => {
   const { data: featureToggles } = useFeatureToggles();
@@ -13,28 +13,15 @@ const TradingTopBar: React.FC = () => {
     <div className="bg-card border-b border-border/50">
       {/* Main Top Bar */}
       <div className="flex items-center justify-between px-3 py-2">
-        {/* Left: HOT Badges */}
-        <div className="flex items-center gap-1.5">
-          {/* HOT 70% - Copy Trading */}
-          <button
-            onClick={() => navigate('/copy-trading')}
-            className="flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 transition-all duration-200 shadow-md shadow-orange-500/30"
-          >
-            <Flame className="w-3 h-3 text-white animate-pulse" />
-            <span className="text-[9px] font-bold text-white">HOT</span>
-            <span className="text-[9px] font-bold text-yellow-300">70%</span>
-          </button>
-          
-          {/* HOT 5% - Referral */}
-          <button
-            onClick={() => navigate('/referral')}
-            className="flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 transition-all duration-200 shadow-md shadow-emerald-500/30"
-          >
-            <Gift className="w-3 h-3 text-white" />
-            <span className="text-[9px] font-bold text-white">HOT</span>
-            <span className="text-[9px] font-bold text-yellow-300">5%</span>
-          </button>
-        </div>
+        {/* Left: HOT 5% - Referral */}
+        <button
+          onClick={() => navigate('/referral')}
+          className="flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 transition-all duration-200 shadow-md shadow-emerald-500/30"
+        >
+          <Gift className="w-3 h-3 text-white" />
+          <span className="text-[9px] font-bold text-white">HOT</span>
+          <span className="text-[9px] font-bold text-yellow-300">5%</span>
+        </button>
 
         {/* Center: Balance Switcher */}
         <div className="flex items-center justify-center">
