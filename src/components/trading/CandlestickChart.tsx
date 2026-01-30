@@ -23,8 +23,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   // Sound effects
   const { playWinSound, playLossSound, playRefundSound } = useTradeSounds();
   
-  // Track which trades we've already played sound for
+  // Track which trades we've already played sound for and shown toast
   const playedSoundsRef = useRef<Set<string>>(new Set());
+  const shownToastsRef = useRef<Set<string>>(new Set());
   
   // Simulated candles for non-supported timeframes/symbols
   const [simulatedCandles, setSimulatedCandles] = useState<Candle[]>([]);
@@ -61,7 +62,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       const timeSinceClosed = Date.now() - closedTime;
       
       // Only show result for trades closed within last 5 seconds
-      if (timeSinceClosed < 5000 && !recentResults.find(r => r.id === trade.id)) {
+      // Use ref to prevent duplicate toasts (state check is async and unreliable)
+      if (timeSinceClosed < 5000 && !shownToastsRef.current.has(trade.id)) {
+        // Mark as shown immediately to prevent duplicates
+        shownToastsRef.current.add(trade.id);
+        
         // Play sound effect (only once per trade)
         if (!playedSoundsRef.current.has(trade.id)) {
           playedSoundsRef.current.add(trade.id);
@@ -93,9 +98,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           }
         ]);
         
-        // Remove after 2.5 seconds (auto-dismiss is 2s + 0.3s animation + buffer)
+        // Remove after 2.5 seconds and clean up ref
         setTimeout(() => {
           setRecentResults(prev => prev.filter(r => r.id !== trade.id));
+          shownToastsRef.current.delete(trade.id);
         }, 2500);
       }
     });
