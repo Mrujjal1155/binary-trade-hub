@@ -484,14 +484,33 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   }, []);
 
   // Calculate price range for coordinate conversion
-  // Include open trade entry prices in the range calculation
+  // CRITICAL: Include open trade entry prices in the range to ensure lines are visible
   const candlePrices = displayCandles.length > 0 ? displayCandles.flatMap(c => [c.high, c.low]) : [currentPrice];
-  const tradePrices = openTrades.map(t => t.entry_price);
+  
+  // Add trade entry prices with extra weight to ensure they're always visible
+  const tradePrices = openTrades.map(t => t.entry_price).filter(p => p > 0);
+  
+  // Combine all prices for range calculation
   const allPrices = [...candlePrices, ...tradePrices];
   const minPrice = Math.min(...allPrices);
   const maxPrice = Math.max(...allPrices);
   const priceRange = maxPrice - minPrice || 1;
-  const padding = priceRange * 0.15; // Increased padding to ensure trade lines are visible
+  
+  // Dynamic padding: increase if trade prices are near edges
+  let padding = priceRange * 0.12;
+  
+  // Extra padding if trades exist to ensure entry lines are well within view
+  if (tradePrices.length > 0) {
+    const tradeMin = Math.min(...tradePrices);
+    const tradeMax = Math.max(...tradePrices);
+    const tradeNearEdge = 
+      (tradeMin - minPrice) < priceRange * 0.1 || 
+      (maxPrice - tradeMax) < priceRange * 0.1;
+    if (tradeNearEdge) {
+      padding = priceRange * 0.2;
+    }
+  }
+  
   const chartMin = minPrice - padding;
   const chartMax = maxPrice + padding;
   const chartRange = chartMax - chartMin;
@@ -1169,21 +1188,35 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             {openTrades.map((trade, index) => {
               // Calculate X position based on trade creation time relative to candles
               const tradeTime = new Date(trade.created_at).getTime();
-              const candleIndex = displayCandles.findIndex((candle) => {
-                const candleStart = candle.time;
-                const candleEnd = candleStart + selectedTimeframe * 1000;
-                return tradeTime >= candleStart && tradeTime < candleEnd;
-              });
               
-              // Default to latest candle if not found
+              // Find the candle that contains the trade entry time
+              let candleIndex = -1;
+              for (let i = 0; i < displayCandles.length; i++) {
+                const candleStart = displayCandles[i].time;
+                const candleEnd = candleStart + selectedTimeframe * 1000;
+                if (tradeTime >= candleStart && tradeTime < candleEnd) {
+                  candleIndex = i;
+                  break;
+                }
+              }
+              
+              // If not found in visible candles, use the latest candle (trade is recent)
               const xIndex = candleIndex >= 0 ? candleIndex : displayCandles.length - 1;
               const candleX = (xIndex + 1) * candleWidth + candleWidth / 2 - candleGap;
+              
+              // CRITICAL: Calculate Y position using the SAME price range as candles
+              // Make sure entry price is within visible chart bounds
+              const entryPrice = trade.entry_price;
+              
+              // Clamp entry price to chart bounds for Y calculation
+              const clampedEntryPrice = Math.max(chartMin, Math.min(chartMax, entryPrice));
+              const entryY = chartHeight - ((clampedEntryPrice - chartMin) / chartRange) * chartHeight;
               
               return (
                 <ActiveTradeMarker
                   key={trade.id}
                   trade={trade}
-                  entryY={priceToY(trade.entry_price)}
+                  entryY={entryY}
                   candleX={candleX}
                   chartWidth={chartWidth}
                   chartHeight={chartHeight}
