@@ -88,17 +88,68 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         </linearGradient>
       </defs>
       
-      {/* Entry Price Line - Subtle */}
+      {/* Entry Price Line - Extended across full chart */}
       <line
-        x1={arrowX - (isMobile ? 20 : 30)}
+        x1={0}
         y1={entryY}
-        x2={arrowX + (isMobile ? 20 : 30)}
+        x2={chartWidth}
         y2={entryY}
         stroke={tradeColor}
-        strokeWidth="1"
-        strokeDasharray="3 2"
-        opacity="0.5"
+        strokeWidth={isMobile ? 1.5 : 2}
+        strokeDasharray="8 4"
+        opacity="0.7"
       />
+      
+      {/* Entry price label on left side */}
+      <g>
+        <rect
+          x={2}
+          y={entryY - (isMobile ? 8 : 10)}
+          width={isMobile ? 45 : 55}
+          height={isMobile ? 16 : 20}
+          rx="3"
+          fill={tradeColor}
+          opacity="0.9"
+        />
+        <text
+          x={isMobile ? 24 : 30}
+          y={entryY + (isMobile ? 3 : 4)}
+          fontSize={isMobile ? 8 : 10}
+          fill="white"
+          fontWeight="bold"
+          textAnchor="middle"
+          fontFamily="monospace"
+        >
+          ENTRY
+        </text>
+      </g>
+      
+      {/* Entry price value on right side */}
+      <g>
+        <rect
+          x={chartWidth - (isMobile ? 52 : 65)}
+          y={entryY - (isMobile ? 8 : 10)}
+          width={isMobile ? 50 : 63}
+          height={isMobile ? 16 : 20}
+          rx="3"
+          fill="rgba(10, 10, 20, 0.85)"
+          stroke={tradeColor}
+          strokeWidth="1"
+        />
+        <text
+          x={chartWidth - (isMobile ? 27 : 33)}
+          y={entryY + (isMobile ? 3 : 4)}
+          fontSize={isMobile ? 8 : 10}
+          fill={tradeColor}
+          fontWeight="bold"
+          textAnchor="middle"
+          fontFamily="monospace"
+        >
+          {trade.entry_price >= 1000 
+            ? trade.entry_price.toFixed(2) 
+            : trade.entry_price.toFixed(5)}
+        </text>
+      </g>
       
       {/* Connection line from entry to arrow */}
       <line
