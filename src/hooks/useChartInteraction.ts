@@ -3,15 +3,9 @@ import { Candle } from './useCandleEngine';
 
 interface UseChartInteractionProps {
   totalCandles: number;
-  minVisibleCandles?: number;
-  maxVisibleCandles?: number;
   defaultVisibleCandles?: number;
   maxHistoryCandles?: number;
 }
-
-// Unlimited zoom - very wide range
-const UNLIMITED_MIN_CANDLES = 2;
-const UNLIMITED_MAX_CANDLES = 500;
 
 interface ChartInteractionState {
   visibleCandleCount: number;
@@ -23,8 +17,6 @@ interface ChartInteractionState {
 
 export function useChartInteraction({
   totalCandles,
-  minVisibleCandles = UNLIMITED_MIN_CANDLES,
-  maxVisibleCandles = UNLIMITED_MAX_CANDLES,
   defaultVisibleCandles = 15,
   maxHistoryCandles = 500,
 }: UseChartInteractionProps) {
@@ -77,29 +69,29 @@ export function useChartInteraction({
     return { startIndex, endIndex };
   }, [totalCandles, state.panOffset, state.visibleCandleCount]);
 
-  // Zoom in (show fewer candles)
+  // Zoom in (show fewer candles) - no limit
   const zoomIn = useCallback(() => {
     setState(prev => ({
       ...prev,
-      visibleCandleCount: Math.max(minVisibleCandles, prev.visibleCandleCount - 5),
+      visibleCandleCount: Math.max(1, prev.visibleCandleCount - 5),
     }));
-  }, [minVisibleCandles]);
+  }, []);
 
-  // Zoom out (show more candles)
+  // Zoom out (show more candles) - no limit
   const zoomOut = useCallback(() => {
     setState(prev => ({
       ...prev,
-      visibleCandleCount: Math.min(maxVisibleCandles, prev.visibleCandleCount + 5),
+      visibleCandleCount: prev.visibleCandleCount + 5,
     }));
-  }, [maxVisibleCandles]);
+  }, []);
 
-  // Set specific zoom level
+  // Set specific zoom level - no limits
   const setZoom = useCallback((count: number) => {
     setState(prev => ({
       ...prev,
-      visibleCandleCount: Math.max(minVisibleCandles, Math.min(maxVisibleCandles, count)),
+      visibleCandleCount: Math.max(1, count),
     }));
-  }, [minVisibleCandles, maxVisibleCandles]);
+  }, []);
 
   // Pan left (view older candles)
   const panLeft = useCallback((amount: number = 5) => {
