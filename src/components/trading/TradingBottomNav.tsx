@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, MessageCircleQuestion, User, MoreHorizontal } from 'lucide-react';
+import { Home, MessageCircleQuestion, User, MoreHorizontal, Users } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
 
 interface NavItem {
@@ -17,6 +17,7 @@ const TradingBottomNav: React.FC = () => {
 
   const navItems: NavItem[] = [
     { icon: <Home className="w-5 h-5" />, label: 'Home', path: '/dashboard' },
+    { icon: <Users className="w-5 h-5" />, label: 'Copy', path: '/copy-trading' },
     { icon: <MessageCircleQuestion className="w-5 h-5" />, label: 'Help', path: '/support' },
     { icon: <User className="w-5 h-5" />, label: 'Profile', path: '/profile' },
     { icon: <MoreHorizontal className="w-5 h-5" />, label: 'More', action: 'more' },
