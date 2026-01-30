@@ -888,7 +888,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "user"
       kyc_status: "none" | "pending" | "verified" | "rejected"
-      market_type: "forex" | "crypto"
+      market_type: "forex" | "crypto" | "otc"
       trade_direction: "call" | "put"
       trade_status: "open" | "won" | "lost" | "refund"
       transaction_status: "pending" | "approved" | "rejected"
@@ -1022,7 +1022,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "user"],
       kyc_status: ["none", "pending", "verified", "rejected"],
-      market_type: ["forex", "crypto"],
+      market_type: ["forex", "crypto", "otc"],
       trade_direction: ["call", "put"],
       trade_status: ["open", "won", "lost", "refund"],
       transaction_status: ["pending", "approved", "rejected"],
