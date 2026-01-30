@@ -24,9 +24,9 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
   const isCall = trade.direction === 'call';
   const tradeColor = isCall ? '#22c55e' : '#ef4444';
   
-  // Simple arrow sizing
-  const arrowSize = isMobile ? 12 : 16;
-  const arrowWidth = isMobile ? 8 : 10;
+  // Bigger arrow sizing for better visibility
+  const arrowSize = isMobile ? 20 : 28;
+  const arrowWidth = isMobile ? 14 : 18;
   
   // Arrow position - directly on the candle
   const arrowX = Math.min(Math.max(candleX, 20), chartWidth - 20);
