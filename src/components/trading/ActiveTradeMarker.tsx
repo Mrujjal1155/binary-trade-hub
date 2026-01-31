@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Trade } from '@/contexts/TradingContext';
 
 interface ActiveTradeMarkerProps {
@@ -11,6 +11,7 @@ interface ActiveTradeMarkerProps {
   currentTime: number;
   index?: number;
   isMobile?: boolean;
+  profitPercentage?: number; // Market's profit percentage for this asset
 }
 
 const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
@@ -18,8 +19,10 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
   entryY,
   candleX,
   chartWidth,
+  displayPrice,
   index = 0,
   isMobile = false,
+  profitPercentage = 80,
 }) => {
   const [remainingTime, setRemainingTime] = useState<number>(0);
   
@@ -39,6 +42,36 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
     return () => clearInterval(interval);
   }, [trade.created_at, trade.expiry_time]);
   
+  // Calculate real-time profit/loss based on current price
+  const { isWinning, profitLossAmount, profitLossPercent } = useMemo(() => {
+    const entryPrice = trade.entry_price;
+    const currentPrice = displayPrice;
+    const isCall = trade.direction === 'call';
+    
+    // Determine if currently winning
+    const priceUp = currentPrice > entryPrice;
+    const priceDown = currentPrice < entryPrice;
+    const winning = isCall ? priceUp : priceDown;
+    
+    // Calculate potential profit/loss
+    // If winning: profit = amount * profitPercentage
+    // If losing: loss = -amount (full loss)
+    // If tie: it's a refund scenario (no profit/loss yet)
+    const amount = trade.amount;
+    
+    if (Math.abs(currentPrice - entryPrice) < 0.0001 * entryPrice) {
+      // Price too close - potential refund
+      return { isWinning: null, profitLossAmount: 0, profitLossPercent: 0 };
+    }
+    
+    if (winning) {
+      const profit = amount * (profitPercentage / 100);
+      return { isWinning: true, profitLossAmount: profit, profitLossPercent: profitPercentage };
+    } else {
+      return { isWinning: false, profitLossAmount: -amount, profitLossPercent: -100 };
+    }
+  }, [trade.entry_price, trade.direction, trade.amount, displayPrice, profitPercentage]);
+  
   // Format remaining time
   const formatTime = (seconds: number): string => {
     if (seconds >= 60) {
@@ -49,11 +82,23 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
     return `${seconds}s`;
   };
   
+  // Format profit/loss amount
+  const formatPL = (amount: number): string => {
+    if (amount >= 0) {
+      return `+$${amount.toFixed(0)}`;
+    }
+    return `-$${Math.abs(amount).toFixed(0)}`;
+  };
+  
   const isCall = trade.direction === 'call';
   
   // Different colors for arrow (cyan/magenta) vs candles (green/red)
   const arrowColor = isCall ? '#00d4ff' : '#ff00d4'; // Cyan for CALL, Magenta for PUT
   const lineColor = isCall ? '#22c55e' : '#ef4444'; // Keep line same as candle direction
+  
+  // Profit/Loss badge colors
+  const plBgColor = isWinning === null ? '#6b7280' : isWinning ? '#22c55e' : '#ef4444';
+  const plTextColor = '#fff';
   
   // Bigger arrow sizing for better visibility
   const arrowSize = isMobile ? 20 : 28;
@@ -72,11 +117,20 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
   const timerBadgeX = arrowX + (isMobile ? 25 : 35);
   const timerBadgeY = arrowY + (isCall ? arrowSize / 2 : -arrowSize / 2);
   
+  // Profit/Loss badge position - further right of timer
+  const plBadgeX = timerBadgeX + (isMobile ? 42 : 55);
+  const plBadgeY = timerBadgeY;
+  
   // Calculate timer badge dimensions
   const timerText = formatTime(remainingTime);
   const badgeWidth = isMobile ? 38 : 48;
   const badgeHeight = isMobile ? 16 : 20;
   const fontSize = isMobile ? 10 : 12;
+  
+  // P/L badge dimensions
+  const plText = formatPL(profitLossAmount);
+  const plBadgeWidth = isMobile ? 42 : 52;
+  const plBadgeHeight = isMobile ? 16 : 20;
   
   return (
     <g className="active-trade-marker">
@@ -144,6 +198,39 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
             fontFamily="monospace"
           >
             {timerText}
+          </text>
+        </g>
+      )}
+      
+      {/* Real-time Profit/Loss Badge */}
+      {remainingTime > 0 && (
+        <g>
+          {/* P/L Badge background */}
+          <rect
+            x={plBadgeX - plBadgeWidth / 2}
+            y={plBadgeY - plBadgeHeight / 2}
+            width={plBadgeWidth}
+            height={plBadgeHeight}
+            rx={plBadgeHeight / 2}
+            fill={plBgColor}
+            stroke="#000"
+            strokeWidth={1}
+            opacity="0.95"
+            style={{ filter: `drop-shadow(0 0 3px ${plBgColor})` }}
+          />
+          
+          {/* P/L text */}
+          <text
+            x={plBadgeX}
+            y={plBadgeY}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill={plTextColor}
+            fontSize={fontSize}
+            fontWeight="bold"
+            fontFamily="monospace"
+          >
+            {plText}
           </text>
         </g>
       )}

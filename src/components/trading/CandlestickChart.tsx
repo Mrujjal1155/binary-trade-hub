@@ -1224,6 +1224,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   currentTime={currentTime}
                   index={index}
                   isMobile={isMobile}
+                  profitPercentage={selectedMarket?.profit_percentage || 80}
                 />
               );
             })}
