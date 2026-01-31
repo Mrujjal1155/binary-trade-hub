@@ -224,10 +224,15 @@ export function useCandleEngine({
     const historicalCandles: Candle[] = [];
     let price = initialPrice * (0.997 + Math.random() * 0.006);
     
+    // Calculate candle size scaling based on timeframe
+    // Shorter timeframes = smaller candles, longer = bigger
+    const tfScale = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
+    
     for (let i = 100; i >= 1; i--) {
       const candleTime = candleStartTime - (i * candleDurationMs);
       const ohlc = generateCandleOHLC(price, volatility, timeframe);
       
+      // Each historical candle has unique timestamp
       historicalCandles.push({
         time: candleTime,
         ...ohlc,
@@ -244,6 +249,7 @@ export function useCandleEngine({
       lastHistorical.low = Math.min(lastHistorical.low, initialPrice);
     }
     
+    // Set all state in one batch
     setCandles(historicalCandles);
     
     // Initialize current candle - ALWAYS starts from initial price for continuity
@@ -251,13 +257,14 @@ export function useCandleEngine({
     lastPriceRef.current = initialPrice;
     previousPriceRef.current = initialPrice;
     
-    setCurrentCandle({
+    const newCurrentCandle = {
       time: candleStartTime,
       open: initialPrice,
       high: initialPrice,
       low: initialPrice,
       close: initialPrice,
-    });
+    };
+    setCurrentCandle(newCurrentCandle);
     
     // Calculate initial countdown based on aligned time
     const elapsed = (now - candleStartTime) / 1000;
@@ -272,9 +279,17 @@ export function useCandleEngine({
   const closeAndStartNewCandle = useCallback(() => {
     if (!currentCandle) return;
     
-    // Add closed candle to history
+    // Get a snapshot of the candle to close
+    const candleToClose = { ...currentCandle };
+    
+    // Add closed candle to history - use functional update
     setCandles(prev => {
-      const updated = [...prev, currentCandle];
+      // Prevent adding duplicate candles (same time)
+      const lastCandle = prev[prev.length - 1];
+      if (lastCandle && lastCandle.time === candleToClose.time) {
+        return prev; // Skip duplicate
+      }
+      const updated = [...prev, candleToClose];
       return updated.slice(-150); // Keep last 150 candles
     });
     
@@ -283,12 +298,17 @@ export function useCandleEngine({
     const candleDurationMs = timeframe * 1000;
     const newCandleStart = Math.floor(now / candleDurationMs) * candleDurationMs;
     
-    candleStartTimeRef.current = newCandleStart;
+    // Ensure new candle has different time than old one
+    const finalStart = newCandleStart <= candleToClose.time 
+      ? candleToClose.time + candleDurationMs 
+      : newCandleStart;
+    
+    candleStartTimeRef.current = finalStart;
     
     // Start new candle with current price
-    const openPrice = lastPriceRef.current;
+    const openPrice = lastPriceRef.current > 0 ? lastPriceRef.current : candleToClose.close;
     setCurrentCandle({
-      time: newCandleStart,
+      time: finalStart,
       open: openPrice,
       high: openPrice,
       low: openPrice,
@@ -296,10 +316,10 @@ export function useCandleEngine({
     });
     
     // Reset countdown
-    const elapsed = (now - newCandleStart) / 1000;
+    const elapsed = (now - finalStart) / 1000;
     const remaining = Math.max(0, timeframe - elapsed);
     setCandleTimeRemaining(Math.ceil(remaining));
-    setCandleProgress((elapsed / timeframe) * 100);
+    setCandleProgress(Math.max(0, (elapsed / timeframe) * 100));
   }, [currentCandle, timeframe]);
 
   // === PRICE TICK UPDATE ===
@@ -408,22 +428,35 @@ export function useCandleEngine({
     
     if (symbolChanged || timeframeChanged) {
       // Preserve current price for continuity when only timeframe changes
-      const preservedPrice = !symbolChanged && timeframeChanged ? lastPriceRef.current : undefined;
+      const preservedPrice = !symbolChanged && timeframeChanged && lastPriceRef.current > 0 
+        ? lastPriceRef.current 
+        : undefined;
       
       symbolRef.current = symbol;
       timeframeRef.current = timeframe;
       
-      // Full reset on change
+      // Increment engine ID to invalidate old callbacks
+      engineIdRef.current += 1;
+      
+      // Full reset on change - clear everything properly
       stopEngine();
       isInitializedRef.current = false;
       setCandles([]);
       setCurrentCandle(null);
+      setCandleTimeRemaining(timeframe);
+      setCandleProgress(0);
+      lastPriceRef.current = 0;
+      previousPriceRef.current = 0;
+      candleStartTimeRef.current = 0;
       
       // Reinitialize for simulated sources with preserved price
       if (!canUseBinance && enabled) {
+        // Use longer delay for complete state reset
         setTimeout(() => {
-          initializeCandles(preservedPrice);
-        }, 30);
+          if (symbolRef.current === symbol && timeframeRef.current === timeframe) {
+            initializeCandles(preservedPrice);
+          }
+        }, 100);
       }
     }
   }, [symbol, timeframe, canUseBinance, enabled, stopEngine, initializeCandles]);
