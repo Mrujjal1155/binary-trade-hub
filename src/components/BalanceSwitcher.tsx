@@ -63,14 +63,14 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
         <>
           {/* Backdrop */}
           <div 
-            className="fixed inset-0 z-[100] bg-black/20" 
+            className="fixed inset-0 z-[9998] bg-black/50" 
             onClick={() => setShowDropdown(false)} 
           />
           
           {/* Dropdown Content - Fixed center for mobile, absolute for desktop */}
-          <div className="fixed inset-x-3 top-1/2 -translate-y-1/2 z-[110] sm:absolute sm:inset-x-auto sm:top-full sm:translate-y-0 sm:right-0 sm:mt-2 sm:w-72 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="fixed left-3 right-3 top-1/2 -translate-y-1/2 z-[9999] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:translate-y-0 sm:mt-2 sm:w-72 bg-background border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="px-4 py-3 bg-secondary/30 border-b border-border/50">
+            <div className="px-4 py-3 bg-muted border-b border-border">
               <p className="text-sm font-medium text-muted-foreground">Select Account</p>
             </div>
 
@@ -165,7 +165,7 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
             )}
 
             {/* Footer hint */}
-            <div className="px-4 py-3 bg-secondary/20 border-t border-border/50">
+            <div className="px-4 py-3 bg-muted border-t border-border">
               <p className="text-xs text-muted-foreground text-center">
                 {isDemo 
                   ? '🎮 Demo mode - Practice with virtual money' 
