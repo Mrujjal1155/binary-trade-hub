@@ -43,21 +43,27 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
     ? trade.exit_price - trade.entry_price // Keep sign for direction
     : 0;
   
-  // Determine point multiplier based on asset type
-  // Crypto (BTC/USDT etc): 1 point = 0.01 (2 decimal places)
-  // Forex (EUR/USD etc): 1 point = 0.00001 (5 decimal places / pipette)
-  // OTC: depends on the asset
+  // Determine point multiplier based on asset type and price
+  // Points should represent meaningful price movements
   const getPointMultiplier = (symbol: string, entryPrice: number) => {
-    // High-value assets like BTC, ETH - 1 point = 0.01
+    // Very high-value assets like BTC ($10,000+) - 1 point = $1
+    if (entryPrice >= 10000) {
+      return 1;
+    }
+    // High-value assets like ETH, Gold ($1000-$10000) - 1 point = $0.1
+    if (entryPrice >= 1000) {
+      return 10;
+    }
+    // Medium-value assets ($100-$1000) - 1 point = $0.01
     if (entryPrice >= 100) {
-      return 100; // 2 decimal places
+      return 100;
     }
-    // Medium value assets like EUR/USD, Gold in OTC - 1 point = 0.0001
-    if (entryPrice >= 1 && entryPrice < 100) {
-      return 10000; // 4 decimal places
+    // Forex pairs and low-value assets ($1-$100) - 1 point = $0.0001 (pip)
+    if (entryPrice >= 1) {
+      return 10000;
     }
-    // Low value forex pairs - 1 point = 0.00001
-    return 100000; // 5 decimal places
+    // Very low value pairs (< $1) - 1 point = $0.00001 (pipette)
+    return 100000;
   };
   
   const pointMultiplier = getPointMultiplier(trade.market_symbol, trade.entry_price);
