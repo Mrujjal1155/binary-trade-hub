@@ -8,7 +8,8 @@ import {
   ZoomIn,
   ZoomOut,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,6 +50,9 @@ interface ChartToolbarProps {
   canPanRight?: boolean;
   onPanLeft?: () => void;
   onPanRight?: () => void;
+  // Trades button
+  openTradesCount?: number;
+  onTradesClick?: () => void;
 }
 
 const ChartToolbar: React.FC<ChartToolbarProps> = ({
@@ -67,6 +71,8 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
   canPanRight,
   onPanLeft,
   onPanRight,
+  openTradesCount = 0,
+  onTradesClick,
 }) => {
   const activeIndicators = indicators.filter(i => i.enabled);
 
@@ -128,6 +134,24 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* Trades Button */}
+      {onTradesClick && (
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="gap-1 text-xs h-7 sm:h-8 px-2 flex-shrink-0 relative"
+          onClick={onTradesClick}
+        >
+          <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span className="hidden sm:inline">Trades</span>
+          {openTradesCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-success text-success-foreground text-[10px] font-bold flex items-center justify-center animate-pulse">
+              {openTradesCount}
+            </span>
+          )}
+        </Button>
+      )}
 
       {/* Active Indicators Pills */}
       {activeIndicators.length > 0 && (
