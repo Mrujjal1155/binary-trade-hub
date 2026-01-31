@@ -63,18 +63,21 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
         <>
           {/* Backdrop */}
           <div 
-            className="fixed inset-0 z-[9998] bg-black/50" 
+            className="fixed inset-0 z-[9998] bg-black/60" 
             onClick={() => setShowDropdown(false)} 
           />
           
           {/* Dropdown Content - Fixed center for mobile, absolute for desktop */}
-          <div className="fixed left-3 right-3 top-1/2 -translate-y-1/2 z-[9999] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:translate-y-0 sm:mt-2 sm:w-72 bg-background border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div 
+            className="fixed left-4 right-4 top-1/2 -translate-y-1/2 z-[9999] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:translate-y-0 sm:mt-2 sm:w-80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+            style={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+          >
             {/* Header */}
-            <div className="px-4 py-3 bg-muted border-b border-border">
+            <div className="px-4 py-3 border-b" style={{ backgroundColor: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
               <p className="text-sm font-medium text-muted-foreground">Select Account</p>
             </div>
 
-            <div className="p-3 space-y-2">
+            <div className="p-3 space-y-2" style={{ backgroundColor: 'hsl(var(--background))' }}>
               {/* Demo Account Option */}
               <button
                 onClick={() => { setIsDemo(true); setShowDropdown(false); }}
@@ -165,7 +168,7 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
             )}
 
             {/* Footer hint */}
-            <div className="px-4 py-3 bg-muted border-t border-border">
+            <div className="px-4 py-3 border-t" style={{ backgroundColor: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
               <p className="text-xs text-muted-foreground text-center">
                 {isDemo 
                   ? '🎮 Demo mode - Practice with virtual money' 
