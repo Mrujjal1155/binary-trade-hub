@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Wallet, CircleDollarSign, Sparkles } from 'lucide-react';
+import { ChevronDown, CircleDollarSign, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
 import { useNavigate } from 'react-router-dom';
@@ -63,50 +63,50 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
         <>
           {/* Backdrop */}
           <div 
-            className="fixed inset-0 z-[100]" 
+            className="fixed inset-0 z-[100] bg-black/20" 
             onClick={() => setShowDropdown(false)} 
           />
           
-          {/* Dropdown Content */}
-          <div className="absolute left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-0 top-full mt-2 z-[110] w-[calc(100vw-24px)] sm:w-72 max-w-80 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+          {/* Dropdown Content - Fixed center for mobile, absolute for desktop */}
+          <div className="fixed inset-x-3 top-1/2 -translate-y-1/2 z-[110] sm:absolute sm:inset-x-auto sm:top-full sm:translate-y-0 sm:right-0 sm:mt-2 sm:w-72 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Header */}
             <div className="px-4 py-3 bg-secondary/30 border-b border-border/50">
-              <p className="text-xs font-medium text-muted-foreground">Select Account</p>
+              <p className="text-sm font-medium text-muted-foreground">Select Account</p>
             </div>
 
-            <div className="p-2 space-y-1">
+            <div className="p-3 space-y-2">
               {/* Demo Account Option */}
               <button
                 onClick={() => { setIsDemo(true); setShowDropdown(false); }}
-                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 ${
+                className={`w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all duration-200 touch-manipulation ${
                   isDemo 
                     ? 'bg-primary/10 border-2 border-primary/40' 
-                    : 'hover:bg-secondary/50 border-2 border-transparent'
+                    : 'hover:bg-secondary/50 active:bg-secondary/70 border-2 border-transparent'
                 }`}
               >
                 {/* Icon */}
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
                   isDemo ? 'bg-primary text-primary-foreground' : 'bg-primary/20 text-primary'
                 }`}>
-                  <Sparkles className="w-5 h-5" />
+                  <Sparkles className="w-6 h-6" />
                 </div>
 
                 {/* Account Info */}
-                <div className="flex-1 text-left">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">Demo Account</span>
+                <div className="flex-1 text-left min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-base font-semibold text-foreground">Demo Account</span>
                     {isDemo && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary text-primary-foreground">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary text-primary-foreground">
                         ACTIVE
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">Practice trading • Risk free</p>
+                  <p className="text-sm text-muted-foreground">Practice trading • Risk free</p>
                 </div>
 
                 {/* Balance */}
-                <div className="text-right">
-                  <span className="font-mono text-sm font-bold text-primary">
+                <div className="text-right flex-shrink-0">
+                  <span className="font-mono text-base font-bold text-primary">
                     ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
@@ -115,37 +115,37 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
               {/* Real Account Option */}
               <button
                 onClick={() => { setIsDemo(false); setShowDropdown(false); }}
-                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 ${
+                className={`w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all duration-200 touch-manipulation ${
                   !isDemo 
                     ? 'bg-success/10 border-2 border-success/40' 
-                    : 'hover:bg-secondary/50 border-2 border-transparent'
+                    : 'hover:bg-secondary/50 active:bg-secondary/70 border-2 border-transparent'
                 }`}
               >
                 {/* Icon */}
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
                   !isDemo ? 'bg-success text-success-foreground' : 'bg-success/20 text-success'
                 }`}>
-                  <CircleDollarSign className="w-5 h-5" />
+                  <CircleDollarSign className="w-6 h-6" />
                 </div>
 
                 {/* Account Info */}
-                <div className="flex-1 text-left">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">Live Account</span>
+                <div className="flex-1 text-left min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-base font-semibold text-foreground">Live Account</span>
                     {!isDemo && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-success text-success-foreground">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-success text-success-foreground">
                         ACTIVE
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {realBalance > 0 ? 'Real money trading' : 'Deposit required to trade'}
                   </p>
                 </div>
 
                 {/* Balance */}
-                <div className="text-right">
-                  <span className={`font-mono text-sm font-bold ${realBalance > 0 ? 'text-success' : 'text-warning'}`}>
+                <div className="text-right flex-shrink-0">
+                  <span className={`font-mono text-base font-bold ${realBalance > 0 ? 'text-success' : 'text-warning'}`}>
                     ${realBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
@@ -157,7 +157,7 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
               <div className="px-3 pb-3">
                 <button
                   onClick={() => { navigate('/wallet'); setShowDropdown(false); }}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-success to-success/80 text-white font-semibold text-sm hover:opacity-90 transition-opacity"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-success to-success/80 text-white font-semibold text-base hover:opacity-90 active:opacity-80 transition-opacity touch-manipulation"
                 >
                   💰 Deposit Now to Start Trading
                 </button>
@@ -165,8 +165,8 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
             )}
 
             {/* Footer hint */}
-            <div className="px-4 py-2.5 bg-secondary/20 border-t border-border/50">
-              <p className="text-[11px] text-muted-foreground text-center">
+            <div className="px-4 py-3 bg-secondary/20 border-t border-border/50">
+              <p className="text-xs text-muted-foreground text-center">
                 {isDemo 
                   ? '🎮 Demo mode - Practice with virtual money' 
                   : '💵 Live mode - Trade with real balance'}
