@@ -39,11 +39,21 @@ export interface CandleEngineReturn {
   resetCandles: () => void;
 }
 
-// Volatility settings for OTC/simulated markets
+// Volatility settings for OTC/simulated markets - increased for more visible movement
 const VOLATILITY_SETTINGS = {
-  low: { min: -0.03, max: 0.03 },
-  medium: { min: -0.08, max: 0.08 },
-  high: { min: -0.20, max: 0.20 },
+  low: { min: -0.06, max: 0.06 },
+  medium: { min: -0.15, max: 0.15 },
+  high: { min: -0.35, max: 0.35 },
+};
+
+// Timeframe-specific volatility multipliers for natural candle behavior
+const TIMEFRAME_VOLATILITY: Record<TimeframeValue, number> = {
+  5: 0.4,    // 5s candles: smaller, faster movements
+  15: 0.6,   // 15s candles: slightly larger
+  30: 0.8,   // 30s candles: balanced
+  60: 1.0,   // 1m candles: normal
+  300: 1.4,  // 5m candles: larger movements
+  900: 1.8,  // 15m candles: largest movements
 };
 
 // Fallback prices for OTC markets
@@ -131,40 +141,56 @@ export function useCandleEngine({
     return FALLBACK_PRICES[symbol] || 100;
   }, [currentPrice, symbol]);
 
-  // === HELPER: Generate smooth random price movement ===
+  // === HELPER: Generate smooth random price movement with timeframe awareness ===
   const generatePriceTick = useCallback((price: number, tickVolatility: number): number => {
     // Use Gaussian-like distribution for more realistic price movements
     const u1 = Math.random();
     const u2 = Math.random();
     const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
     
-    // Scale by volatility
-    const change = gaussian * (tickVolatility / 100) * 0.3;
+    // Apply timeframe-specific volatility multiplier
+    const timeframeMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
+    
+    // Add some randomness to direction changes (momentum simulation)
+    const momentumBias = (Math.random() > 0.5 ? 1 : -1) * 0.2;
+    
+    // Scale by volatility with timeframe adjustment
+    const change = (gaussian + momentumBias) * (tickVolatility / 100) * 0.4 * timeframeMultiplier;
     const newPrice = price * (1 + change);
     
-    // Prevent extreme movements
-    const maxChange = tickVolatility / 100;
+    // Prevent extreme movements - scaled by timeframe
+    const maxChange = (tickVolatility / 100) * timeframeMultiplier;
     const clampedPrice = Math.max(
       price * (1 - maxChange),
       Math.min(price * (1 + maxChange), newPrice)
     );
     
     return clampedPrice;
-  }, []);
+  }, [timeframe]);
 
-  // === HELPER: Generate OHLC for a candle ===
-  const generateCandleOHLC = useCallback((open: number, vol: 'low' | 'medium' | 'high' = 'medium') => {
+  // === HELPER: Generate OHLC for a candle with timeframe awareness ===
+  const generateCandleOHLC = useCallback((open: number, vol: 'low' | 'medium' | 'high' = 'medium', tf: TimeframeValue = 60) => {
     const settings = VOLATILITY_SETTINGS[vol];
-    const percentChange = settings.min + Math.random() * (settings.max - settings.min);
+    const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
+    
+    // Apply timeframe-based volatility scaling
+    const scaledMin = settings.min * tfMultiplier;
+    const scaledMax = settings.max * tfMultiplier;
+    const percentChange = scaledMin + Math.random() * (scaledMax - scaledMin);
     const close = open * (1 + percentChange / 100);
     
+    // Generate more realistic wicks - larger for longer timeframes
     const range = Math.abs(close - open);
-    const wickMultiplier = 0.3 + Math.random() * 0.4;
-    const upperWick = range * wickMultiplier * Math.random();
-    const lowerWick = range * wickMultiplier * Math.random();
+    const wickMultiplier = (0.3 + Math.random() * 0.5) * tfMultiplier;
     
-    const high = Math.max(open, close) + upperWick + (open * 0.0001);
-    const low = Math.min(open, close) - lowerWick - (open * 0.0001);
+    // Add random wick behavior - sometimes larger upper, sometimes larger lower
+    const upperBias = Math.random();
+    const lowerBias = 1 - upperBias;
+    const upperWick = range * wickMultiplier * upperBias + (open * 0.0002 * tfMultiplier);
+    const lowerWick = range * wickMultiplier * lowerBias + (open * 0.0002 * tfMultiplier);
+    
+    const high = Math.max(open, close) + upperWick;
+    const low = Math.min(open, close) - lowerWick;
     
     return { open, high, low, close };
   }, []);
@@ -200,7 +226,7 @@ export function useCandleEngine({
     
     for (let i = 100; i >= 1; i--) {
       const candleTime = candleStartTime - (i * candleDurationMs);
-      const ohlc = generateCandleOHLC(price, volatility);
+      const ohlc = generateCandleOHLC(price, volatility, timeframe);
       
       historicalCandles.push({
         time: candleTime,
