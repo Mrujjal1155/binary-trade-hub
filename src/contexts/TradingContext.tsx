@@ -4,8 +4,10 @@ import { useAuth } from './AuthContext';
 import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
 import { useForexRates } from '@/hooks/useForexRates';
 import { useOTCMarketPrices } from '@/hooks/useOTCMarketPrices';
+import { otcPriceStore } from '@/stores/otcPriceStore';
 
 // Trade placement is handled server-side via Edge Function for accurate pricing
+// OTC prices are now synced via otcPriceStore for exact entry price matching
 
 
 export interface Market {
@@ -330,9 +332,22 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         throw new Error('Not authenticated');
       }
 
+      // CRITICAL: Get the EXACT current tick price for OTC/Forex markets
+      // This ensures entry price matches what's displayed on the chart
+      let entryPrice = selectedMarket.current_price;
+      
+      const isOTCOrForex = selectedMarket.type === 'otc' || selectedMarket.type === 'forex';
+      if (isOTCOrForex) {
+        const liveTickPrice = otcPriceStore.getPrice(selectedMarket.symbol);
+        if (liveTickPrice && otcPriceStore.isPriceFresh(selectedMarket.symbol, 2000)) {
+          entryPrice = liveTickPrice;
+          console.log(`[Trade] Using live tick price from store: $${liveTickPrice}`);
+        } else {
+          console.log(`[Trade] Store price stale/missing, using market price: $${entryPrice}`);
+        }
+      }
+
       // Call Edge Function for trade placement with accurate pricing
-      // IMPORTANT: For OTC/Forex markets, send current_price from frontend
-      // because database price doesn't update in real-time like the chart
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/place-trade`,
         {
@@ -349,8 +364,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             direction,
             expiry_time: selectedExpiry.value,
             is_demo: isDemo,
-            // Send real-time price from frontend for OTC/Forex
-            current_price: selectedMarket.current_price,
+            // Send the exact live tick price for OTC/Forex
+            current_price: entryPrice,
           }),
         }
       );
