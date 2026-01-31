@@ -135,24 +135,6 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Trades Button */}
-      {onTradesClick && (
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="gap-1 text-xs h-7 sm:h-8 px-2 flex-shrink-0 relative"
-          onClick={onTradesClick}
-        >
-          <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span className="hidden sm:inline">Trades</span>
-          {openTradesCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-success text-success-foreground text-[10px] font-bold flex items-center justify-center animate-pulse">
-              {openTradesCount}
-            </span>
-          )}
-        </Button>
-      )}
-
       {/* Active Indicators Pills */}
       {activeIndicators.length > 0 && (
         <div className="hidden lg:flex items-center gap-1 flex-shrink-0">
@@ -223,6 +205,27 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
             </Button>
           </div>
           <div className="h-4 w-px bg-border/50 flex-shrink-0" />
+        </>
+      )}
+
+      {/* Trades Button - Right Side */}
+      {onTradesClick && (
+        <>
+          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="gap-1 text-xs h-7 sm:h-8 px-2 flex-shrink-0 relative"
+            onClick={onTradesClick}
+          >
+            <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="hidden sm:inline">Trades</span>
+            {openTradesCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-success text-success-foreground text-[10px] font-bold flex items-center justify-center animate-pulse">
+                {openTradesCount}
+              </span>
+            )}
+          </Button>
         </>
       )}
 

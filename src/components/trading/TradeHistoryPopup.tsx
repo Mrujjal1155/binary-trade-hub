@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Eye, Clock, TrendingUp, TrendingDown, X, RefreshCw } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Eye, Clock, TrendingUp, TrendingDown, X, RefreshCw, BarChart3, Wallet, Target } from 'lucide-react';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import {
@@ -33,6 +33,36 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
 
   const openTrades = getOpenTrades();
   const closedTrades = getClosedTrades().slice(0, 10); // Last 10 closed trades
+  const allClosedTrades = getClosedTrades();
+  
+  // Calculate summary stats
+  const summaryStats = useMemo(() => {
+    const wonTrades = allClosedTrades.filter(t => t.status === 'won');
+    const lostTrades = allClosedTrades.filter(t => t.status === 'lost');
+    const refundTrades = allClosedTrades.filter(t => t.status === 'refund');
+    
+    // Win rate excludes refunds
+    const totalDecided = wonTrades.length + lostTrades.length;
+    const winRate = totalDecided > 0 ? (wonTrades.length / totalDecided) * 100 : 0;
+    
+    // Net P/L calculation
+    const totalProfit = wonTrades.reduce((sum, t) => sum + (t.profit || 0), 0);
+    const totalLoss = lostTrades.reduce((sum, t) => sum + t.amount, 0);
+    const netPL = totalProfit - totalLoss;
+    
+    // Total volume
+    const totalVolume = allClosedTrades.reduce((sum, t) => sum + t.amount, 0);
+    
+    return {
+      totalTrades: allClosedTrades.length,
+      wonTrades: wonTrades.length,
+      lostTrades: lostTrades.length,
+      refundTrades: refundTrades.length,
+      winRate,
+      netPL,
+      totalVolume
+    };
+  }, [allClosedTrades]);
 
   const handleTradeClick = (trade: Trade) => {
     setSelectedTrade(trade);
@@ -92,6 +122,59 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
           </DrawerHeader>
           
           <div className="overflow-y-auto max-h-[70vh] px-4 pb-6">
+            {/* Summary Stats Panel */}
+            {allClosedTrades.length > 0 && (
+              <div className="mb-4 mt-2 p-3 rounded-xl bg-secondary/50 border border-border/50">
+                <div className="grid grid-cols-3 gap-3">
+                  {/* Win Rate */}
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Target className="w-3.5 h-3.5 text-primary" />
+                      <span className="text-[10px] text-muted-foreground">Win Rate</span>
+                    </div>
+                    <p className={`text-lg font-bold ${
+                      summaryStats.winRate >= 50 ? 'text-success' : 'text-destructive'
+                    }`}>
+                      {summaryStats.winRate.toFixed(1)}%
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {summaryStats.wonTrades}W / {summaryStats.lostTrades}L
+                    </p>
+                  </div>
+                  
+                  {/* Net P/L */}
+                  <div className="text-center border-x border-border/50">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <Wallet className="w-3.5 h-3.5 text-primary" />
+                      <span className="text-[10px] text-muted-foreground">Net P/L</span>
+                    </div>
+                    <p className={`text-lg font-bold ${
+                      summaryStats.netPL >= 0 ? 'text-success' : 'text-destructive'
+                    }`}>
+                      {summaryStats.netPL >= 0 ? '+' : ''}{summaryStats.netPL.toFixed(2)}$
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {summaryStats.totalTrades} trades
+                    </p>
+                  </div>
+                  
+                  {/* Volume */}
+                  <div className="text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <BarChart3 className="w-3.5 h-3.5 text-primary" />
+                      <span className="text-[10px] text-muted-foreground">Volume</span>
+                    </div>
+                    <p className="text-lg font-bold text-foreground">
+                      ${summaryStats.totalVolume.toFixed(0)}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {summaryStats.refundTrades > 0 ? `${summaryStats.refundTrades} refunds` : 'total'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+            
             {/* Running Trades Section */}
             {openTrades.length > 0 && (
               <div className="mb-4">
