@@ -258,6 +258,11 @@ export function useCandleEngine({
     lastPriceRef.current = initialPrice;
     previousPriceRef.current = initialPrice;
     
+    // CRITICAL: Immediately set price in store so trades have correct entry price
+    // This ensures even the first trade uses the correct initialized price
+    otcPriceStore.setPrice(symbol, initialPrice);
+    console.log(`[CandleEngine] Initialized price store for ${symbol}: $${initialPrice}`);
+    
     const newCurrentCandle = {
       time: candleStartTime,
       open: initialPrice,
@@ -436,6 +441,11 @@ export function useCandleEngine({
       const preservedPrice = !symbolChanged && timeframeChanged && lastPriceRef.current > 0 
         ? lastPriceRef.current 
         : undefined;
+      
+      // CRITICAL: Clear old symbol's price from store on symbol change
+      if (symbolChanged) {
+        otcPriceStore.clearPrice(symbolRef.current);
+      }
       
       symbolRef.current = symbol;
       timeframeRef.current = timeframe;
