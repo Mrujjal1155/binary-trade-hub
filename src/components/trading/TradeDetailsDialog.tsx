@@ -38,11 +38,35 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
         ? trade.amount
         : 0;
 
-  // Calculate price difference in points
+  // Calculate price difference in points based on asset type
   const priceDiff = trade.exit_price 
-    ? Math.abs(trade.exit_price - trade.entry_price) 
+    ? trade.exit_price - trade.entry_price // Keep sign for direction
     : 0;
-  const pointsDiff = Math.round(priceDiff * 100000); // 5 decimal places = 100000
+  
+  // Determine point multiplier based on asset type
+  // Crypto (BTC/USDT etc): 1 point = 0.01 (2 decimal places)
+  // Forex (EUR/USD etc): 1 point = 0.00001 (5 decimal places / pipette)
+  // OTC: depends on the asset
+  const getPointMultiplier = (symbol: string, entryPrice: number) => {
+    // High-value assets like BTC, ETH - 1 point = 0.01
+    if (entryPrice >= 100) {
+      return 100; // 2 decimal places
+    }
+    // Medium value assets like EUR/USD, Gold in OTC - 1 point = 0.0001
+    if (entryPrice >= 1 && entryPrice < 100) {
+      return 10000; // 4 decimal places
+    }
+    // Low value forex pairs - 1 point = 0.00001
+    return 100000; // 5 decimal places
+  };
+  
+  const pointMultiplier = getPointMultiplier(trade.market_symbol, trade.entry_price);
+  const pointsDiff = Math.abs(Math.round(priceDiff * pointMultiplier));
+  
+  // Determine if the price moved in favor of the trade
+  const priceMovedUp = priceDiff > 0;
+  const isCall = trade.direction === 'call';
+  const tradedInFavor = isCall ? priceMovedUp : !priceMovedUp;
 
   const formatPrice = (price: number) => {
     return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
@@ -67,17 +91,63 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Generate mini chart data
+  // Generate realistic chart path based on actual trade data
   const generateChartPath = () => {
-    const entryY = 60;
-    const exitY = isWin ? 40 : 80;
-    const midY1 = 30 + Math.random() * 40;
-    const midY2 = 50 + Math.random() * 30;
+    const entryY = 50; // Entry always at middle
     
-    return `M 20 ${entryY} 
-            Q 80 ${midY1}, 140 ${midY2} 
-            Q 200 ${isWin ? 35 : 75}, 260 ${midY1 + 10} 
-            Q 320 ${midY2 - 10}, 380 ${exitY}`;
+    // Calculate exit Y based on actual price movement
+    // Map price difference to Y position (inverted: up = lower Y)
+    const maxYMove = 35; // Maximum Y movement from center
+    
+    let exitY: number;
+    if (isRefund || Math.abs(priceDiff) < 0.0001) {
+      exitY = 50; // Same level for refund
+    } else if (tradedInFavor) {
+      // Trade won - exit should be above entry for CALL, below for PUT (visually winning)
+      exitY = isCall ? 25 : 75;
+    } else {
+      // Trade lost - exit should be below entry for CALL, above for PUT (visually losing)
+      exitY = isCall ? 75 : 25;
+    }
+    
+    // Generate intermediate points that trend toward the exit
+    const numPoints = 6;
+    const points: { x: number; y: number }[] = [];
+    
+    points.push({ x: 20, y: entryY }); // Start at entry
+    
+    for (let i = 1; i < numPoints - 1; i++) {
+      const progress = i / (numPoints - 1);
+      const x = 20 + (360 * progress);
+      
+      // Create natural movement that trends toward exit with some noise
+      const baseY = entryY + (exitY - entryY) * progress;
+      const noise = (Math.sin(i * 2.5) * 12) * (1 - progress * 0.7); // Less noise near end
+      const y = Math.max(15, Math.min(85, baseY + noise));
+      
+      points.push({ x, y });
+    }
+    
+    points.push({ x: 380, y: exitY }); // End at exit
+    
+    // Create smooth curve through points
+    let path = `M ${points[0].x} ${points[0].y}`;
+    for (let i = 1; i < points.length; i++) {
+      const prev = points[i - 1];
+      const curr = points[i];
+      const cpx = (prev.x + curr.x) / 2;
+      path += ` Q ${cpx} ${prev.y}, ${curr.x} ${curr.y}`;
+    }
+    
+    return path;
+  };
+  
+  // Calculate exit Y for the exit point circle
+  const getExitY = () => {
+    if (isRefund) return 50;
+    if (isWin) return isCall ? 25 : 75;
+    if (isLoss) return isCall ? 75 : 25;
+    return 50;
   };
 
   return (
@@ -179,12 +249,12 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
               <line x1="200" y1="0" x2="200" y2="100" stroke="currentColor" strokeOpacity="0.1" />
               <line x1="300" y1="0" x2="300" y2="100" stroke="currentColor" strokeOpacity="0.1" />
               
-              {/* Entry/Exit line */}
+              {/* Entry/Exit line (horizontal baseline at entry) */}
               <line 
                 x1="20" 
-                y1="60" 
+                y1="50" 
                 x2="380" 
-                y2="60" 
+                y2="50" 
                 stroke={isWin ? 'hsl(var(--success))' : isLoss ? 'hsl(var(--destructive))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--primary))'}
                 strokeWidth="1"
                 strokeDasharray="4"
@@ -200,13 +270,13 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
               />
               
               {/* Entry point */}
-              <circle cx="20" cy="60" r="4" fill="hsl(var(--primary))" />
+              <circle cx="20" cy="50" r="4" fill="hsl(var(--primary))" />
               
               {/* Exit point */}
               {trade.closed_at && (
                 <circle 
                   cx="380" 
-                  cy={isWin ? 40 : isRefund ? 60 : 80} 
+                  cy={getExitY()} 
                   r="4" 
                   fill={isWin ? 'hsl(var(--success))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--destructive))'}
                 />
