@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Activity, 
   Maximize2, 
@@ -9,17 +9,25 @@ import {
   ZoomOut,
   ChevronLeft,
   ChevronRight,
-  History
+  History,
+  Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '@/components/ui/drawer';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export interface TimeframeOption {
   label: string;
@@ -74,7 +82,54 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
   openTradesCount = 0,
   onTradesClick,
 }) => {
+  const isMobile = useIsMobile();
+  const [indicatorDrawerOpen, setIndicatorDrawerOpen] = useState(false);
   const activeIndicators = indicators.filter(i => i.enabled);
+
+  // Indicator Button Component
+  const IndicatorButton = (
+    <Button 
+      variant="ghost" 
+      size="sm" 
+      className="gap-1 text-xs h-7 sm:h-8 px-2 flex-shrink-0"
+    >
+      <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+      <span className="hidden sm:inline">Indicators</span>
+      {activeIndicators.length > 0 && (
+        <span className="px-1 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-bold">
+          {activeIndicators.length}
+        </span>
+      )}
+      <ChevronDown className="w-3 h-3" />
+    </Button>
+  );
+
+  // Indicator List Component (shared between Drawer and Dropdown)
+  const IndicatorList = () => (
+    <div className="space-y-1">
+      {indicators.map((indicator) => (
+        <button
+          key={indicator.id}
+          onClick={() => onIndicatorToggle(indicator.id)}
+          className="w-full flex items-center justify-between px-4 py-3 rounded-lg hover:bg-secondary/50 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+              indicator.enabled 
+                ? 'bg-primary border-primary' 
+                : 'border-muted-foreground/50'
+            }`}>
+              {indicator.enabled && <Check className="w-3 h-3 text-primary-foreground" />}
+            </div>
+            <span className="text-sm font-medium">{indicator.label}</span>
+          </div>
+          <span className="text-xs text-muted-foreground px-2 py-0.5 rounded bg-secondary">
+            {indicator.shortLabel}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="flex items-center gap-1 sm:gap-2 p-2 bg-card/50 backdrop-blur-sm border-b border-border/50 overflow-x-auto">
@@ -97,43 +152,49 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
 
       <div className="h-4 w-px bg-border/50 flex-shrink-0 hidden sm:block" />
 
-      {/* Indicators Dropdown */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="gap-1 text-xs h-7 sm:h-8 px-2 flex-shrink-0"
-          >
-            <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">Indicators</span>
-            {activeIndicators.length > 0 && (
-              <span className="px-1 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-bold">
-                {activeIndicators.length}
-              </span>
-            )}
-            <ChevronDown className="w-3 h-3" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-            Technical Indicators
-          </div>
-          <DropdownMenuSeparator />
-          {indicators.map((indicator) => (
-            <DropdownMenuCheckboxItem
-              key={indicator.id}
-              checked={indicator.enabled}
-              onCheckedChange={() => onIndicatorToggle(indicator.id)}
-            >
-              <span className="flex-1">{indicator.label}</span>
-              <span className="text-[10px] text-muted-foreground ml-2">
-                {indicator.shortLabel}
-              </span>
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {/* Indicators - Drawer for Mobile, Dropdown for Desktop */}
+      {isMobile ? (
+        <Drawer open={indicatorDrawerOpen} onOpenChange={setIndicatorDrawerOpen}>
+          <DrawerTrigger asChild>
+            {IndicatorButton}
+          </DrawerTrigger>
+          <DrawerContent className="bg-card border-border">
+            <DrawerHeader className="border-b border-border/50">
+              <DrawerTitle className="flex items-center gap-2">
+                <Activity className="w-5 h-5 text-primary" />
+                Technical Indicators
+              </DrawerTitle>
+            </DrawerHeader>
+            <div className="p-4 max-h-[60vh] overflow-y-auto">
+              <IndicatorList />
+            </div>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            {IndicatorButton}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48 bg-popover border-border z-50">
+            <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+              Technical Indicators
+            </div>
+            <DropdownMenuSeparator />
+            {indicators.map((indicator) => (
+              <DropdownMenuCheckboxItem
+                key={indicator.id}
+                checked={indicator.enabled}
+                onCheckedChange={() => onIndicatorToggle(indicator.id)}
+              >
+                <span className="flex-1">{indicator.label}</span>
+                <span className="text-[10px] text-muted-foreground ml-2">
+                  {indicator.shortLabel}
+                </span>
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       {/* Active Indicators Pills */}
       {activeIndicators.length > 0 && (
@@ -152,84 +213,77 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
       {/* Spacer */}
       <div className="flex-1 min-w-2" />
 
-      {/* Pan Controls - Only show if pan handlers provided */}
+      {/* Pan Controls - Hidden on mobile for cleaner UI */}
       {onPanLeft && onPanRight && (
-        <>
-          <div className="flex items-center gap-0.5 flex-shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 sm:h-8 sm:w-8"
-              onClick={onPanLeft}
-              disabled={!canPanLeft}
-              title="Previous Data"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 sm:h-8 sm:w-8"
-              onClick={onPanRight}
-              disabled={!canPanRight}
-              title="Next Data"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
-          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
-        </>
-      )}
-
-      {/* Zoom Controls - Unlimited zoom, no limits */}
-      {onZoomIn && onZoomOut && (
-        <>
-          <div className="flex items-center gap-0.5 flex-shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 sm:h-8 sm:w-8"
-              onClick={onZoomOut}
-              title="Zoom Out"
-            >
-              <ZoomOut className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 sm:h-8 sm:w-8"
-              onClick={onZoomIn}
-              title="Zoom In"
-            >
-              <ZoomIn className="w-4 h-4" />
-            </Button>
-          </div>
-          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
-        </>
-      )}
-
-      {/* Trades Button - Right Side */}
-      {onTradesClick && (
-        <>
-          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="gap-1 text-xs h-7 sm:h-8 px-2 flex-shrink-0 relative"
-            onClick={onTradesClick}
+        <div className="hidden sm:flex items-center gap-0.5 flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 sm:h-8 sm:w-8"
+            onClick={onPanLeft}
+            disabled={!canPanLeft}
+            title="Previous Data"
           >
-            <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">Trades</span>
-            {openTradesCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-success text-success-foreground text-[10px] font-bold flex items-center justify-center animate-pulse">
-                {openTradesCount}
-              </span>
-            )}
+            <ChevronLeft className="w-4 h-4" />
           </Button>
-        </>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 sm:h-8 sm:w-8"
+            onClick={onPanRight}
+            disabled={!canPanRight}
+            title="Next Data"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
+        </div>
       )}
 
-      <div className="h-4 w-px bg-border/50 flex-shrink-0" />
+      {/* Zoom Controls - Hidden on mobile (use pinch gesture) */}
+      {onZoomIn && onZoomOut && (
+        <div className="hidden sm:flex items-center gap-0.5 flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 sm:h-8 sm:w-8"
+            onClick={onZoomOut}
+            title="Zoom Out"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 sm:h-8 sm:w-8"
+            onClick={onZoomIn}
+            title="Zoom In"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </Button>
+          <div className="h-4 w-px bg-border/50 flex-shrink-0" />
+        </div>
+      )}
+
+      {/* Trades Button - Always visible, right side */}
+      {onTradesClick && (
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="gap-1 text-xs h-7 sm:h-8 px-2 flex-shrink-0 relative"
+          onClick={onTradesClick}
+        >
+          <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span className="hidden sm:inline">Trades</span>
+          {openTradesCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-success text-success-foreground text-[10px] font-bold flex items-center justify-center animate-pulse">
+              {openTradesCount}
+            </span>
+          )}
+        </Button>
+      )}
+
+      <div className="h-4 w-px bg-border/50 flex-shrink-0 hidden sm:block" />
 
       {/* Chart Controls */}
       <div className="flex items-center gap-0.5 flex-shrink-0">
@@ -245,7 +299,7 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 sm:h-8 sm:w-8"
+          className="h-7 w-7 sm:h-8 sm:w-8 hidden sm:flex"
           onClick={onFullscreenToggle}
           title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
         >
