@@ -1,8 +1,8 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.93.1'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
 interface PaymentRequest {
@@ -12,7 +12,7 @@ interface PaymentRequest {
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
+    return new Response('ok', { headers: corsHeaders })
   }
 
   try {
@@ -25,25 +25,26 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Initialize Supabase client
+    // Initialize Supabase client with user's auth
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_ANON_KEY')!,
       { global: { headers: { Authorization: authHeader } } }
     )
 
-    // Verify JWT and get user
-    const token = authHeader.replace('Bearer ', '')
-    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token)
-    if (claimsError || !claimsData?.claims) {
+    // Get the authenticated user
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    
+    if (userError || !user) {
+      console.error('Auth error:', userError)
       return new Response(
         JSON.stringify({ error: 'Invalid token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    const userId = claimsData.claims.sub as string
-    const userEmail = claimsData.claims.email as string
+    const userId = user.id
+    const userEmail = user.email || ''
 
     // Get user profile for name
     const { data: profile } = await supabase
@@ -63,8 +64,13 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Get payment gateway settings
-    const { data: settings } = await supabase
+    // Get payment gateway settings using service role for reading settings
+    const adminClient = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    )
+
+    const { data: settings } = await adminClient
       .from('platform_settings')
       .select('value')
       .eq('key', 'payment_gateway')
@@ -89,8 +95,8 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Create pending transaction in database
-    const { data: transaction, error: txError } = await supabase
+    // Create pending transaction in database using service role
+    const { data: transaction, error: txError } = await adminClient
       .from('transactions')
       .insert({
         user_id: userId,
@@ -122,7 +128,7 @@ Deno.serve(async (req) => {
     if (!apiKey || !secretKey || !brandKey) {
       console.error('NowPayBD API keys not configured')
       return new Response(
-        JSON.stringify({ error: 'Payment gateway not configured' }),
+        JSON.stringify({ error: 'Payment gateway not configured. Please contact admin.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -154,7 +160,7 @@ Deno.serve(async (req) => {
       console.error('NowPayBD API error:', paymentData)
       
       // Mark transaction as failed
-      await supabase
+      await adminClient
         .from('transactions')
         .update({ status: 'rejected', admin_note: 'Payment gateway error' })
         .eq('id', transaction.id)
