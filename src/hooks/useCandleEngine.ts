@@ -3,6 +3,7 @@ import { useBinanceKlines, supportsRealKlines, supportsRealTimeframe, toBinanceI
 import { isForexSymbol } from './useForexRates';
 import { isOTCSymbol } from './useOTCMarketPrices';
 import { useOTCSettings, MARKET_SPEED_CONFIGS, MarketSpeed } from './useOTCSettings';
+import { otcPriceStore } from '@/stores/otcPriceStore';
 
 export type { Candle };
 
@@ -331,6 +332,10 @@ export function useCandleEngine({
     const newPrice = generatePriceTick(lastPriceRef.current, tickVolatility);
     lastPriceRef.current = newPrice;
     
+    // CRITICAL: Update global price store so trade placement uses exact tick price
+    // This ensures entry price matches what's displayed on the chart
+    otcPriceStore.setPrice(symbol, newPrice);
+    
     // Determine price direction for animation
     const direction = newPrice > previousPriceRef.current ? 'up' : 
                      newPrice < previousPriceRef.current ? 'down' : 'neutral';
@@ -346,7 +351,7 @@ export function useCandleEngine({
         close: newPrice,
       };
     });
-  }, [speedConfig.volatility, generatePriceTick]);
+  }, [speedConfig.volatility, generatePriceTick, symbol]);
 
   // === COUNTDOWN UPDATE ===
   const updateCountdown = useCallback(() => {
@@ -550,8 +555,10 @@ export function useCandleEngine({
     return () => {
       clearAllIntervals();
       engineIdRef.current += 1;
+      // Clear price from store when unmounting
+      otcPriceStore.clearPrice(symbol);
     };
-  }, [clearAllIntervals]);
+  }, [clearAllIntervals, symbol]);
 
   // === RETURN DATA ===
   const finalCandles = canUseBinance ? binanceCandles : candles;
