@@ -81,6 +81,69 @@ const AdminDeposits: React.FC = () => {
     }
   };
 
+  // Mobile Deposit Card Component
+  const DepositCard = ({ deposit }: { deposit: AdminTransaction }) => (
+    <div className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center">
+            <DollarSign className="w-5 h-5 text-success" />
+          </div>
+          <div>
+            <p className="font-medium text-foreground">{deposit.user?.full_name || 'Unknown'}</p>
+            <p className="text-xs text-muted-foreground truncate max-w-[150px]">{deposit.user?.email}</p>
+          </div>
+        </div>
+        <div className="text-right">
+          <p className="font-mono font-bold text-success">${deposit.amount.toLocaleString()}</p>
+        </div>
+      </div>
+      
+      <div className="flex items-center gap-2 text-sm">
+        <Badge variant={(deposit as any).payment_method === 'nowpaybd' ? 'default' : 'secondary'}>
+          {(deposit as any).payment_method === 'nowpaybd' ? 'NowPayBD' : 
+           (deposit as any).payment_method === 'nagad' ? 'Nagad' : 'Crypto'}
+        </Badge>
+        <span className="text-xs text-muted-foreground truncate">
+          {deposit.network || (deposit as any).external_transaction_id || 'N/A'}
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {getStatusBadge(deposit.status)}
+          <span className="text-xs text-muted-foreground">
+            {deposit.created_at ? new Date(deposit.created_at).toLocaleDateString() : 'N/A'}
+          </span>
+        </div>
+        {deposit.status === 'pending' ? (
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="bg-success/10 text-success hover:bg-success/20 border-success/20 h-8 w-8 p-0"
+              onClick={() => openProcessDialog(deposit, 'approve')}
+            >
+              <CheckCircle className="w-4 h-4" />
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="bg-destructive/10 text-destructive hover:bg-destructive/20 border-destructive/20 h-8 w-8 p-0"
+              onClick={() => openProcessDialog(deposit, 'reject')}
+            >
+              <XCircle className="w-4 h-4" />
+            </Button>
+          </div>
+        ) : (
+          <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+            <Eye className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <AdminSidebar 
@@ -89,6 +152,7 @@ const AdminDeposits: React.FC = () => {
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        {/* Desktop Header */}
         <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} className="lg:hidden">
@@ -100,11 +164,20 @@ const AdminDeposits: React.FC = () => {
             </div>
           </div>
         </header>
+
+        {/* Mobile Header Info */}
+        <div className="lg:hidden px-4 pt-4 pb-2">
+          <div className="flex items-center gap-2 mb-2">
+            <DollarSign className="w-5 h-5 text-success" />
+            <h1 className="text-lg font-bold text-foreground">Deposit Management</h1>
+          </div>
+          <p className="text-sm text-muted-foreground">{deposits?.length || 0} total deposits</p>
+        </div>
         
-        <main className="p-4 lg:p-6 space-y-6">
+        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
           {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
+          <div className="flex flex-col gap-3">
+            <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search by user or wallet address..."
@@ -113,13 +186,14 @@ const AdminDeposits: React.FC = () => {
                 className="pl-9 bg-secondary/50 border-border/50"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {(['all', 'pending', 'approved', 'rejected'] as const).map((status) => (
                 <Button
                   key={status}
                   variant={statusFilter === status ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setStatusFilter(status)}
+                  className="whitespace-nowrap"
                 >
                   {status.charAt(0).toUpperCase() + status.slice(1)}
                 </Button>
@@ -127,8 +201,29 @@ const AdminDeposits: React.FC = () => {
             </div>
           </div>
 
-          {/* Deposits Table */}
-          <div className="glass-card overflow-hidden">
+          {/* Mobile Card View */}
+          <div className="lg:hidden space-y-3">
+            {isLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="p-4 rounded-xl bg-card border border-border/50">
+                  <Skeleton className="h-10 w-full mb-3" />
+                  <Skeleton className="h-6 w-full mb-3" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ))
+            ) : filteredDeposits.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                No deposits found
+              </div>
+            ) : (
+              filteredDeposits.map((deposit) => (
+                <DepositCard key={deposit.id} deposit={deposit} />
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden lg:block glass-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -182,7 +277,8 @@ const AdminDeposits: React.FC = () => {
                         </td>
                         <td className="p-4">
                           <Badge variant={(deposit as any).payment_method === 'nowpaybd' ? 'default' : 'secondary'}>
-                            {(deposit as any).payment_method === 'nowpaybd' ? 'NowPayBD' : 'Crypto'}
+                            {(deposit as any).payment_method === 'nowpaybd' ? 'NowPayBD' : 
+                             (deposit as any).payment_method === 'nagad' ? 'Nagad' : 'Crypto'}
                           </Badge>
                         </td>
                         <td className="p-4">
@@ -237,7 +333,7 @@ const AdminDeposits: React.FC = () => {
         setSelectedTransaction(null);
         setActionType(null);
       }}>
-        <DialogContent>
+        <DialogContent className="max-w-[90vw] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {actionType === 'approve' ? 'Approve Deposit' : 'Reject Deposit'}
@@ -268,17 +364,18 @@ const AdminDeposits: React.FC = () => {
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
             <Button variant="outline" onClick={() => {
               setSelectedTransaction(null);
               setActionType(null);
-            }}>
+            }} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button
               variant={actionType === 'approve' ? 'default' : 'destructive'}
               onClick={handleProcess}
               disabled={processTransaction.isPending}
+              className="w-full sm:w-auto"
             >
               {processTransaction.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {actionType === 'approve' ? 'Approve Deposit' : 'Reject Deposit'}
