@@ -58,7 +58,7 @@ serve(async (req) => {
     }
 
     // Parse request body
-    const { market_id, market_symbol, market_type, amount, direction, expiry_time, is_demo } = await req.json();
+    const { market_id, market_symbol, market_type, amount, direction, expiry_time, is_demo, current_price } = await req.json();
 
     if (!market_id || !market_symbol || !amount || !direction || !expiry_time) {
       return new Response(
@@ -89,7 +89,8 @@ serve(async (req) => {
       );
     }
 
-    // Fetch live entry price from Binance for crypto, otherwise use market price
+    // Fetch live entry price
+    // Priority: 1. Live Binance (crypto) 2. Frontend current_price (OTC/Forex) 3. DB fallback
     let entryPrice: number;
     if (market_type === 'crypto') {
       const livePrice = await fetchBinancePrice(market_symbol);
@@ -104,10 +105,26 @@ serve(async (req) => {
           .eq('id', market_id)
           .single();
         entryPrice = market ? Number(market.current_price) : 0;
-        console.log(`Fallback to market price: $${entryPrice}`);
+        console.log(`Fallback to DB market price: $${entryPrice}`);
+      }
+    } else if (market_type === 'otc' || market_type === 'forex') {
+      // For OTC and Forex: Use frontend's real-time price
+      // This is the price shown on the chart at the moment user clicks
+      if (current_price && current_price > 0) {
+        entryPrice = current_price;
+        console.log(`Using frontend real-time price for ${market_symbol}: $${entryPrice}`);
+      } else {
+        // Fallback to DB (less accurate but works)
+        const { data: market } = await supabase
+          .from('markets')
+          .select('current_price')
+          .eq('id', market_id)
+          .single();
+        entryPrice = market ? Number(market.current_price) : 0;
+        console.log(`Fallback to DB price for ${market_type}: $${entryPrice}`);
       }
     } else {
-      // For forex, use market current_price
+      // Default: Use DB price
       const { data: market } = await supabase
         .from('markets')
         .select('current_price')

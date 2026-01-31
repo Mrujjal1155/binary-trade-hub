@@ -331,6 +331,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
 
       // Call Edge Function for trade placement with accurate pricing
+      // IMPORTANT: For OTC/Forex markets, send current_price from frontend
+      // because database price doesn't update in real-time like the chart
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/place-trade`,
         {
@@ -347,6 +349,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             direction,
             expiry_time: selectedExpiry.value,
             is_demo: isDemo,
+            // Send real-time price from frontend for OTC/Forex
+            current_price: selectedMarket.current_price,
           }),
         }
       );
