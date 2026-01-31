@@ -11,11 +11,25 @@ import {
   DrawerClose,
 } from '@/components/ui/drawer';
 
-const TradeHistoryPopup: React.FC = () => {
+interface TradeHistoryPopupProps {
+  externalOpen?: boolean;
+  onExternalOpenChange?: (open: boolean) => void;
+  hideButton?: boolean;
+}
+
+const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({ 
+  externalOpen, 
+  onExternalOpenChange,
+  hideButton = false 
+}) => {
   const { trades, getOpenTrades, getClosedTrades, isDemo } = useTrading();
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  
+  // Use external control if provided, otherwise internal
+  const drawerOpen = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setDrawerOpen = onExternalOpenChange || setInternalOpen;
 
   const openTrades = getOpenTrades();
   const closedTrades = getClosedTrades().slice(0, 10); // Last 10 closed trades
@@ -51,17 +65,19 @@ const TradeHistoryPopup: React.FC = () => {
   return (
     <>
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DrawerTrigger asChild>
-          <button className="relative flex items-center gap-1.5 px-3 py-2 rounded-full bg-secondary/80 backdrop-blur-sm border border-border/50 text-sm font-medium text-foreground hover:bg-secondary transition-all">
-            <Eye className="w-4 h-4" />
-            <span>Trades</span>
-            {openTrades.length > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 flex items-center justify-center px-1 rounded-full bg-warning text-warning-foreground text-xs font-bold animate-pulse">
-                {openTrades.length}
-              </span>
-            )}
-          </button>
-        </DrawerTrigger>
+        {!hideButton && (
+          <DrawerTrigger asChild>
+            <button className="relative flex items-center gap-1.5 px-3 py-2 rounded-full bg-secondary/80 backdrop-blur-sm border border-border/50 text-sm font-medium text-foreground hover:bg-secondary transition-all">
+              <Eye className="w-4 h-4" />
+              <span>Trades</span>
+              {openTrades.length > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 flex items-center justify-center px-1 rounded-full bg-warning text-warning-foreground text-xs font-bold animate-pulse">
+                  {openTrades.length}
+                </span>
+              )}
+            </button>
+          </DrawerTrigger>
+        )}
         
         <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="border-b border-border pb-3">

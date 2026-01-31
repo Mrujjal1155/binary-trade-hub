@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useTrading } from '@/contexts/TradingContext';
 import ChartToolbar, { TimeframeOption, IndicatorOption } from './ChartToolbar';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
+import TradeHistoryPopup from './TradeHistoryPopup';
 
 interface Candle {
   time: number;
@@ -47,6 +48,7 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
   const [selectedTimeframe, setSelectedTimeframe] = useState<TimeframeOption>(timeframeOptions[3]);
   const [indicators, setIndicators] = useState<IndicatorOption[]>(defaultIndicators);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [tradesPopupOpen, setTradesPopupOpen] = useState(false);
   
   // Zoom & Pan state
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -388,6 +390,15 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
         canPanRight={canPanRight}
         onPanLeft={handlePanLeft}
         onPanRight={handlePanRight}
+        openTradesCount={openTrades.length}
+        onTradesClick={() => setTradesPopupOpen(true)}
+      />
+      
+      {/* Trades History Popup (controlled by toolbar) */}
+      <TradeHistoryPopup 
+        externalOpen={tradesPopupOpen} 
+        onExternalOpenChange={setTradesPopupOpen}
+        hideButton={true}
       />
 
       {/* Chart Area with Touch Gestures */}
