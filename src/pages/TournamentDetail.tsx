@@ -267,8 +267,8 @@ const TournamentDetailPage: React.FC = () => {
               </div>
             )}
             
-            {/* Join Button (if not joined) */}
-            {!hasJoined && tournament.status === 'upcoming' && (
+            {/* Join Button (if not joined) - for both upcoming and active tournaments */}
+            {!hasJoined && (tournament.status === 'upcoming' || tournament.status === 'active') && (
               <div className="mt-6">
                 <Button 
                   size="lg" 
@@ -278,10 +278,29 @@ const TournamentDetailPage: React.FC = () => {
                 >
                   {joinMutation.isPending ? (
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : tournament.status === 'active' ? (
+                    <TrendingUp className="w-4 h-4 mr-2" />
                   ) : (
                     <Trophy className="w-4 h-4 mr-2" />
                   )}
-                  {tournament.is_free ? 'Join Tournament (Free)' : `Join Tournament ($${tournament.entry_fee})`}
+                  {tournament.status === 'active' 
+                    ? (tournament.is_free ? 'Join & Start Trading' : `Join & Trade ($${tournament.entry_fee})`)
+                    : (tournament.is_free ? 'Join Tournament (Free)' : `Join Tournament ($${tournament.entry_fee})`)
+                  }
+                </Button>
+              </div>
+            )}
+            
+            {/* Start Trading Button - for joined users in active tournament (when position card is hidden) */}
+            {hasJoined && tournament.status === 'active' && !myParticipation && (
+              <div className="mt-6">
+                <Button 
+                  size="lg" 
+                  className="w-full lg:w-auto bg-success hover:bg-success/90"
+                  onClick={() => navigate(`/tournament/${id}/trade`)}
+                >
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  Start Trading
                 </Button>
               </div>
             )}
