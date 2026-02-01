@@ -696,6 +696,256 @@ export type Database = {
           },
         ]
       }
+      tournament_participants: {
+        Row: {
+          current_rank: number | null
+          disqualification_reason: string | null
+          final_rank: number | null
+          id: string
+          initial_balance: number
+          is_disqualified: boolean
+          joined_at: string
+          last_trade_at: string | null
+          losing_trades: number
+          prize_credited: boolean | null
+          prize_credited_at: string | null
+          prize_won: number | null
+          total_profit: number
+          total_trades: number
+          tournament_balance: number
+          tournament_id: string
+          user_id: string
+          winning_trades: number
+        }
+        Insert: {
+          current_rank?: number | null
+          disqualification_reason?: string | null
+          final_rank?: number | null
+          id?: string
+          initial_balance?: number
+          is_disqualified?: boolean
+          joined_at?: string
+          last_trade_at?: string | null
+          losing_trades?: number
+          prize_credited?: boolean | null
+          prize_credited_at?: string | null
+          prize_won?: number | null
+          total_profit?: number
+          total_trades?: number
+          tournament_balance?: number
+          tournament_id: string
+          user_id: string
+          winning_trades?: number
+        }
+        Update: {
+          current_rank?: number | null
+          disqualification_reason?: string | null
+          final_rank?: number | null
+          id?: string
+          initial_balance?: number
+          is_disqualified?: boolean
+          joined_at?: string
+          last_trade_at?: string | null
+          losing_trades?: number
+          prize_credited?: boolean | null
+          prize_credited_at?: string | null
+          prize_won?: number | null
+          total_profit?: number
+          total_trades?: number
+          tournament_balance?: number
+          tournament_id?: string
+          user_id?: string
+          winning_trades?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_participants_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournament_prizes: {
+        Row: {
+          created_at: string
+          id: string
+          prize_amount: number
+          prize_type: string
+          rank_from: number
+          rank_to: number
+          tournament_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          prize_amount: number
+          prize_type?: string
+          rank_from: number
+          rank_to: number
+          tournament_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          prize_amount?: number
+          prize_type?: string
+          rank_from?: number
+          rank_to?: number
+          tournament_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_prizes_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournament_trades: {
+        Row: {
+          amount: number
+          closed_at: string | null
+          created_at: string
+          direction: Database["public"]["Enums"]["trade_direction"]
+          entry_price: number
+          exit_price: number | null
+          expiry_time: number
+          id: string
+          market_symbol: string
+          participant_id: string
+          profit: number | null
+          status: Database["public"]["Enums"]["trade_status"]
+          tournament_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          closed_at?: string | null
+          created_at?: string
+          direction: Database["public"]["Enums"]["trade_direction"]
+          entry_price: number
+          exit_price?: number | null
+          expiry_time: number
+          id?: string
+          market_symbol: string
+          participant_id: string
+          profit?: number | null
+          status?: Database["public"]["Enums"]["trade_status"]
+          tournament_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          closed_at?: string | null
+          created_at?: string
+          direction?: Database["public"]["Enums"]["trade_direction"]
+          entry_price?: number
+          exit_price?: number | null
+          expiry_time?: number
+          id?: string
+          market_symbol?: string
+          participant_id?: string
+          profit?: number | null
+          status?: Database["public"]["Enums"]["trade_status"]
+          tournament_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tournament_trades_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "tournament_participants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tournament_trades_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tournaments: {
+        Row: {
+          allowed_assets: string[] | null
+          allowed_expiry_times: number[] | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          end_time: string
+          entry_fee: number
+          fixed_payout_percentage: number
+          hide_usernames: boolean
+          id: string
+          initial_balance: number
+          is_free: boolean | null
+          is_visible: boolean
+          max_participants: number | null
+          min_trades_required: number | null
+          name: string
+          prize_pool: number
+          registration_deadline: string | null
+          show_leaderboard: boolean
+          start_time: string
+          status: Database["public"]["Enums"]["tournament_status"]
+          updated_at: string
+        }
+        Insert: {
+          allowed_assets?: string[] | null
+          allowed_expiry_times?: number[] | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_time: string
+          entry_fee?: number
+          fixed_payout_percentage?: number
+          hide_usernames?: boolean
+          id?: string
+          initial_balance?: number
+          is_free?: boolean | null
+          is_visible?: boolean
+          max_participants?: number | null
+          min_trades_required?: number | null
+          name: string
+          prize_pool?: number
+          registration_deadline?: string | null
+          show_leaderboard?: boolean
+          start_time: string
+          status?: Database["public"]["Enums"]["tournament_status"]
+          updated_at?: string
+        }
+        Update: {
+          allowed_assets?: string[] | null
+          allowed_expiry_times?: number[] | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_time?: string
+          entry_fee?: number
+          fixed_payout_percentage?: number
+          hide_usernames?: boolean
+          id?: string
+          initial_balance?: number
+          is_free?: boolean | null
+          is_visible?: boolean
+          max_participants?: number | null
+          min_trades_required?: number | null
+          name?: string
+          prize_pool?: number
+          registration_deadline?: string | null
+          show_leaderboard?: boolean
+          start_time?: string
+          status?: Database["public"]["Enums"]["tournament_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       trades: {
         Row: {
           amount: number
@@ -886,6 +1136,10 @@ export type Database = {
     }
     Functions: {
       close_expired_trades: { Args: never; Returns: undefined }
+      close_tournament_trade: {
+        Args: { p_exit_price: number; p_trade_id: string }
+        Returns: undefined
+      }
       create_copy_investment: {
         Args: {
           p_amount: number
@@ -900,6 +1154,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      finalize_tournament: {
+        Args: { p_tournament_id: string }
+        Returns: undefined
+      }
       generate_referral_code: { Args: never; Returns: string }
       has_role: {
         Args: {
@@ -909,6 +1167,22 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      join_tournament: {
+        Args: { p_tournament_id: string; p_user_id: string }
+        Returns: string
+      }
+      place_tournament_trade: {
+        Args: {
+          p_amount: number
+          p_direction: Database["public"]["Enums"]["trade_direction"]
+          p_entry_price: number
+          p_expiry_time: number
+          p_market_symbol: string
+          p_tournament_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       process_copy_investment_completion: { Args: never; Returns: undefined }
       process_deposit_commission: {
         Args: {
@@ -931,6 +1205,12 @@ export type Database = {
       app_role: "admin" | "user"
       kyc_status: "none" | "pending" | "verified" | "rejected"
       market_type: "forex" | "crypto" | "otc"
+      tournament_status:
+        | "draft"
+        | "upcoming"
+        | "active"
+        | "finished"
+        | "cancelled"
       trade_direction: "call" | "put"
       trade_status: "open" | "won" | "lost" | "refund"
       transaction_status: "pending" | "approved" | "rejected"
@@ -1065,6 +1345,13 @@ export const Constants = {
       app_role: ["admin", "user"],
       kyc_status: ["none", "pending", "verified", "rejected"],
       market_type: ["forex", "crypto", "otc"],
+      tournament_status: [
+        "draft",
+        "upcoming",
+        "active",
+        "finished",
+        "cancelled",
+      ],
       trade_direction: ["call", "put"],
       trade_status: ["open", "won", "lost", "refund"],
       transaction_status: ["pending", "approved", "rejected"],
