@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
         pay_currency: payCurrency || undefined,
         order_id: transaction.id,
         order_description: `Deposit for user ${userEmail}`,
-        ipn_callback_url: `${supabaseUrl}/functions/v1/nowpayments-ipn-callback`,
+        ipn_callback_url: 'https://binoexchange.com/ipn/now-payments-checkout',
         success_url: `${origin}/payment/success?transactionId=${transaction.id}`,
         cancel_url: `${origin}/payment/cancel?transactionId=${transaction.id}`,
       }),
