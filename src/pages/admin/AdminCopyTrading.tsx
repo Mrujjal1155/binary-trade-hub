@@ -227,8 +227,8 @@ const AdminCopyTrading: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="min-h-screen admin-layout flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-admin-primary border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -409,19 +409,19 @@ const AdminCopyTrading: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen admin-layout flex">
       <AdminSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       
       <div className={`flex-1 transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <div className="p-4 lg:p-6 space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Copy Trading Plans</h1>
-              <p className="text-muted-foreground">Manage master traders and copy trading plans</p>
+              <h1 className="text-2xl font-bold admin-gradient-text">Copy Trading Plans</h1>
+              <p className="text-admin-muted-foreground">Manage master traders and copy trading plans</p>
             </div>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
-                <Button onClick={() => handleOpenDialog()}>
+                <Button onClick={() => handleOpenDialog()} className="admin-primary-btn">
                   <Plus className="w-4 h-4 mr-2" />
                   Add Plan
                 </Button>

@@ -121,35 +121,35 @@ const AdminReferral: React.FC = () => {
 
   if (authLoading || isLoading) {
     return (
-      <div className="flex min-h-screen bg-[#0a0a1a]">
+      <div className="flex min-h-screen admin-layout">
         <AdminSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
         <div className={`flex-1 flex items-center justify-center pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-          <div className="animate-spin w-8 h-8 border-4 border-violet-500 border-t-transparent rounded-full" />
+          <div className="animate-spin w-8 h-8 border-4 border-admin-primary border-t-transparent rounded-full" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0a0a1a]">
+    <div className="flex min-h-screen admin-layout">
       <AdminSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       <div className={`flex-1 overflow-auto transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <div className="p-4 lg:p-6 space-y-6">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-violet-500/20 flex items-center justify-center">
-                <Users className="w-6 h-6 text-violet-400" />
+              <div className="w-12 h-12 rounded-xl bg-admin-primary/20 flex items-center justify-center">
+                <Users className="w-6 h-6 text-admin-primary" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-white">Referral Management</h1>
-                <p className="text-gray-400 text-sm">Configure multi-level referral commissions</p>
+                <h1 className="text-2xl font-bold admin-gradient-text">Referral Management</h1>
+                <p className="text-admin-muted-foreground text-sm">Configure multi-level referral commissions</p>
               </div>
             </div>
             <Button 
               variant="outline" 
               onClick={refreshData}
-              className="border-violet-500/50 text-violet-400 hover:bg-violet-500/10"
+              className="border-admin-border text-admin-foreground hover:bg-admin-sidebar-accent"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh

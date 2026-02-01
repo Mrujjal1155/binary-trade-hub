@@ -85,8 +85,8 @@ const AdminKYC: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="min-h-screen admin-layout flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-admin-primary border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -125,7 +125,7 @@ const AdminKYC: React.FC = () => {
   const pendingCount = submissions.filter(s => s.status === 'pending').length;
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen admin-layout flex">
       <AdminSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       
       <main className={`flex-1 p-6 overflow-auto transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'} pt-20 lg:pt-6`}>
@@ -133,8 +133,8 @@ const AdminKYC: React.FC = () => {
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">KYC Verification</h1>
-              <p className="text-muted-foreground">Review user KYC submissions</p>
+              <h1 className="text-2xl font-bold admin-gradient-text">KYC Verification</h1>
+              <p className="text-admin-muted-foreground">Review user KYC submissions</p>
             </div>
             {pendingCount > 0 && (
               <Badge className="bg-accent/30 text-accent-foreground px-3 py-1">

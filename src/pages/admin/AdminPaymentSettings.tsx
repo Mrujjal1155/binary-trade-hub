@@ -302,26 +302,25 @@ const AdminPaymentSettings: React.FC = () => {
   const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
+        <header className="hidden lg:flex h-16 admin-header items-center justify-between px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} className="lg:hidden">
               <Menu className="w-5 h-5" />
             </Button>
             <div className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-primary" />
-              <h1 className="text-xl font-bold text-foreground">Payment Gateway Settings</h1>
+              <CreditCard className="w-5 h-5 text-admin-primary" />
+              <h1 className="text-xl font-bold admin-gradient-text">Payment Gateway Settings</h1>
             </div>
           </div>
           <Button 
-            variant="hero" 
-            className="gap-2" 
+            className="gap-2 admin-primary-btn" 
             onClick={handleSaveAll}
             disabled={isSaving}
           >

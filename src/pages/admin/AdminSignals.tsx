@@ -139,18 +139,18 @@ const AdminSignals: React.FC = () => {
   const isExpired = (expiresAt: string) => new Date(expiresAt) < new Date();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
-          <h1 className="text-xl font-bold text-foreground">Signals Management</h1>
+        <header className="hidden lg:flex h-16 admin-header items-center justify-between px-6">
+          <h1 className="text-xl font-bold admin-gradient-text">Signals Management</h1>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2">
+              <Button className="gap-2 admin-primary-btn">
                 <Plus className="w-4 h-4" />
                 Create Signal
               </Button>

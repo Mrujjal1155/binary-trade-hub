@@ -259,7 +259,7 @@ const AdminNotifications: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       
       <main className={`transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'} pt-16 lg:pt-0`}>
@@ -267,15 +267,15 @@ const AdminNotifications: React.FC = () => {
           {/* Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/20">
-                <Bell className="w-6 h-6 text-primary" />
+              <div className="p-2 rounded-lg bg-admin-primary/20">
+                <Bell className="w-6 h-6 text-admin-primary" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
-                <p className="text-muted-foreground text-sm">Manage platform notifications</p>
+                <h1 className="text-2xl font-bold admin-gradient-text">Notifications</h1>
+                <p className="text-admin-muted-foreground text-sm">Manage platform notifications</p>
               </div>
             </div>
-            <Button onClick={handleOpenCreate} className="gap-2">
+            <Button onClick={handleOpenCreate} className="gap-2 admin-primary-btn">
               <Plus className="w-4 h-4" />
               Create Notification
             </Button>

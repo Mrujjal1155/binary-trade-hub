@@ -24,34 +24,36 @@ import { useTrading } from '@/contexts/TradingContext';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
-
+import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 
 interface AppSidebarProps {
   collapsed: boolean;
   onToggle: () => void;
 }
 
-const menuItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
-  { icon: TrendingUp, label: 'Trade', path: '/trading' },
-  { icon: BarChart3, label: 'Markets', path: '/market' },
-  { icon: Wallet, label: 'Wallet', path: '/wallet' },
-  { icon: Trophy, label: 'Tournaments', path: '/tournaments' },
-  { icon: Users, label: 'Copy Trading', path: '/copy-trading' },
-  { icon: Share2, label: 'Referral', path: '/referral' },
-  { icon: History, label: 'History', path: '/history' },
-  { icon: User, label: 'Profile', path: '/profile' },
-  { icon: Settings, label: 'Settings', path: '/settings' },
-];
-
 const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
   const { profile, user, logout, wallet } = useAuth();
   const { isDemo, setIsDemo } = useTrading();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: features } = useFeatureToggles();
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
+
+  // Filter menu items based on feature toggles
+  const menuItems = [
+    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard', enabled: true },
+    { icon: TrendingUp, label: 'Trade', path: '/trading', enabled: true },
+    { icon: BarChart3, label: 'Markets', path: '/market', enabled: features?.market !== false },
+    { icon: Wallet, label: 'Wallet', path: '/wallet', enabled: true },
+    { icon: Trophy, label: 'Tournaments', path: '/tournaments', enabled: features?.tournaments_enabled !== false },
+    { icon: Users, label: 'Copy Trading', path: '/copy-trading', enabled: features?.copy_trading_enabled !== false },
+    { icon: Share2, label: 'Referral', path: '/referral', enabled: true },
+    { icon: History, label: 'History', path: '/history', enabled: true },
+    { icon: User, label: 'Profile', path: '/profile', enabled: true },
+    { icon: Settings, label: 'Settings', path: '/settings', enabled: true },
+  ].filter(item => item.enabled);
 
   const NavContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <div className="flex flex-col h-full">

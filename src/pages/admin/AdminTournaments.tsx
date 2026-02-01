@@ -159,8 +159,8 @@ const AdminTournamentsPage: React.FC = () => {
   
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="min-h-screen admin-layout flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-admin-primary border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -286,7 +286,7 @@ const AdminTournamentsPage: React.FC = () => {
   };
   
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
@@ -297,45 +297,45 @@ const AdminTournamentsPage: React.FC = () => {
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-                <Trophy className="w-7 h-7 text-primary" />
+              <h1 className="text-2xl font-bold admin-gradient-text flex items-center gap-2">
+                <Trophy className="w-7 h-7 text-admin-primary" />
                 Tournament Management
               </h1>
-              <p className="text-muted-foreground">Create and manage trading competitions</p>
+              <p className="text-admin-muted-foreground">Create and manage trading competitions</p>
             </div>
-            <Button onClick={handleOpenCreate}>
+            <Button onClick={handleOpenCreate} className="admin-primary-btn">
               <Plus className="w-4 h-4 mr-2" />
               Create Tournament
             </Button>
           </div>
           
           {/* Tournaments List */}
-          <div className="glass-card">
+          <div className="admin-card">
             {loadingTournaments ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <Loader2 className="w-8 h-8 animate-spin text-admin-primary" />
               </div>
             ) : tournaments?.length === 0 ? (
               <div className="text-center py-12">
-                <Trophy className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
-                <p className="text-muted-foreground">No tournaments created yet</p>
-                <Button className="mt-4" onClick={handleOpenCreate}>
+                <Trophy className="w-16 h-16 mx-auto text-admin-muted-foreground/30 mb-4" />
+                <p className="text-admin-muted-foreground">No tournaments created yet</p>
+                <Button className="mt-4 admin-primary-btn" onClick={handleOpenCreate}>
                   <Plus className="w-4 h-4 mr-2" />
                   Create First Tournament
                 </Button>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full admin-table">
                   <thead>
-                    <tr className="border-b border-border text-left">
-                      <th className="p-4 text-muted-foreground font-medium">Tournament</th>
-                      <th className="p-4 text-muted-foreground font-medium">Status</th>
-                      <th className="p-4 text-muted-foreground font-medium">Entry</th>
-                      <th className="p-4 text-muted-foreground font-medium">Prize Pool</th>
-                      <th className="p-4 text-muted-foreground font-medium">Participants</th>
-                      <th className="p-4 text-muted-foreground font-medium">Schedule</th>
-                      <th className="p-4 text-muted-foreground font-medium text-right">Actions</th>
+                    <tr className="border-b border-admin-border text-left">
+                      <th className="p-4 text-admin-muted-foreground font-medium">Tournament</th>
+                      <th className="p-4 text-admin-muted-foreground font-medium">Status</th>
+                      <th className="p-4 text-admin-muted-foreground font-medium">Entry</th>
+                      <th className="p-4 text-admin-muted-foreground font-medium">Prize Pool</th>
+                      <th className="p-4 text-admin-muted-foreground font-medium">Participants</th>
+                      <th className="p-4 text-admin-muted-foreground font-medium">Schedule</th>
+                      <th className="p-4 text-admin-muted-foreground font-medium text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>

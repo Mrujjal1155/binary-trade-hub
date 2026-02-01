@@ -33,6 +33,9 @@ interface FeatureToggles {
   // Refund settings
   refund_enabled: boolean;
   refund_percentage: number;
+  // Tournament & Copy Trading
+  tournaments_enabled: boolean;
+  copy_trading_enabled: boolean;
 }
 
 const defaultToggles: FeatureToggles = {
@@ -57,6 +60,9 @@ const defaultToggles: FeatureToggles = {
   // Refund settings
   refund_enabled: true,
   refund_percentage: 100,
+  // Tournament & Copy Trading
+  tournaments_enabled: true,
+  copy_trading_enabled: true,
 };
 
 const AdminFeatures: React.FC = () => {
@@ -144,6 +150,8 @@ const AdminFeatures: React.FC = () => {
     { key: 'withdrawal' as const, label: 'Withdrawal', description: 'User withdrawal requests' },
     { key: 'transactions' as const, label: 'Transactions', description: 'Transaction history view' },
     { key: 'trades' as const, label: 'Trades', description: 'Trade history and open positions' },
+    { key: 'tournaments_enabled' as const, label: 'Tournaments', description: 'Trading tournaments and competitions' },
+    { key: 'copy_trading_enabled' as const, label: 'Copy Trading', description: 'Copy professional traders' },
   ];
 
   const settingsFeatureItems = [
@@ -156,19 +164,19 @@ const AdminFeatures: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
-          <h1 className="text-xl font-bold text-foreground">Feature Management</h1>
+        <header className="hidden lg:flex h-16 admin-header items-center justify-between px-6">
+          <h1 className="text-xl font-bold admin-gradient-text">Feature Management</h1>
           <Button 
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="gap-2"
+            className="admin-primary-btn gap-2"
           >
             {saveMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -181,14 +189,14 @@ const AdminFeatures: React.FC = () => {
         
         <main className="p-4 lg:p-6 space-y-6 max-w-4xl">
           {/* Feature Toggles */}
-          <div className="glass-card p-6">
+          <div className="admin-card p-6">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <ToggleLeft className="w-5 h-5 text-primary" />
+              <div className="w-10 h-10 rounded-xl bg-admin-primary/10 flex items-center justify-center">
+                <ToggleLeft className="w-5 h-5 text-admin-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-foreground">User Features</h2>
-                <p className="text-sm text-muted-foreground">Enable or disable features for all users</p>
+                <h2 className="text-lg font-semibold text-admin-foreground">User Features</h2>
+                <p className="text-sm text-admin-muted-foreground">Enable or disable features for all users</p>
               </div>
             </div>
 
@@ -196,14 +204,14 @@ const AdminFeatures: React.FC = () => {
               {featureItems.map((item) => (
                 <div 
                   key={item.key}
-                  className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50"
+                  className="flex items-center justify-between p-4 rounded-xl bg-admin-muted/30 border border-admin-border/50"
                 >
                   <div>
-                    <p className="font-medium text-foreground">{item.label}</p>
-                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                    <p className="font-medium text-admin-foreground">{item.label}</p>
+                    <p className="text-sm text-admin-muted-foreground">{item.description}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={`text-sm font-medium ${toggles[item.key] ? 'text-success' : 'text-muted-foreground'}`}>
+                    <span className={`text-sm font-medium ${toggles[item.key] ? 'text-success' : 'text-admin-muted-foreground'}`}>
                       {toggles[item.key] ? 'Enabled' : 'Disabled'}
                     </span>
                     <Switch
