@@ -865,20 +865,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             </div>
           )}
 
-          {/* Trades Button */}
-          <button
-            onClick={() => setTradesPopupOpen(true)}
-            className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors relative"
-            title="Trades"
-          >
-            <History className="w-4 h-4" />
-            {allOpenTrades.length > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-success text-success-foreground text-[9px] font-bold flex items-center justify-center animate-pulse">
-                {allOpenTrades.length}
-              </span>
-            )}
-          </button>
-
           {/* Drawing Tools Button */}
           <button
             onClick={() => setShowDrawingTools(!showDrawingTools)}
