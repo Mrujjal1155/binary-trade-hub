@@ -119,7 +119,10 @@ const TournamentCard: React.FC<{
           <>
             <Button 
               className="flex-1"
-              onClick={onView}
+              onClick={() => tournament.status === 'active' 
+                ? onView() // Will navigate to tournament detail, which has trade button
+                : onView()
+              }
             >
               <PlayCircle className="w-4 h-4 mr-2" />
               {tournament.status === 'active' ? 'Trade Now' : 'View Details'}
@@ -201,6 +204,12 @@ const TournamentsPage: React.FC = () => {
       joinMutation.mutate(selectedTournament.id, {
         onSuccess: () => {
           setJoinDialogOpen(false);
+          // If tournament is active, redirect to trading page
+          if (selectedTournament.status === 'active') {
+            navigate(`/tournament/${selectedTournament.id}/trade`);
+          } else {
+            navigate(`/tournament/${selectedTournament.id}`);
+          }
           setSelectedTournament(null);
         },
       });

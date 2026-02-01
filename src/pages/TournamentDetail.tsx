@@ -32,7 +32,8 @@ import {
   Award,
   Wifi,
   WifiOff,
-  PartyPopper
+  PartyPopper,
+  PlayCircle
 } from 'lucide-react';
 import { format, differenceInSeconds } from 'date-fns';
 
@@ -229,24 +230,38 @@ const TournamentDetailPage: React.FC = () => {
               </div>
             </div>
             
-            {/* My Position (if joined) */}
+            {/* Start Trading Button - Prominent button for joined users in active tournament */}
+            {hasJoined && tournament.status === 'active' && (
+              <div className="mt-6">
+                <Button 
+                  size="lg" 
+                  className="w-full lg:w-auto bg-success hover:bg-success/90 text-white h-14 text-lg"
+                  onClick={() => navigate(`/tournament/${id}/trade`)}
+                >
+                  <PlayCircle className="w-5 h-5 mr-2" />
+                  Start Trading
+                </Button>
+              </div>
+            )}
+            
+            {/* My Position (if joined and has participation data) */}
             {hasJoined && myParticipation && (
               <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-primary/20 to-accent/20 border border-primary/30">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Your Position</p>
-                    <div className="flex items-center gap-4 mt-1">
+                    <div className="flex items-center gap-4 mt-1 flex-wrap">
                       <span className="text-3xl font-bold text-foreground">
                         #{myRank >= 0 ? myRank + 1 : '-'}
                       </span>
-                      <div className="h-8 w-px bg-border" />
+                      <div className="h-8 w-px bg-border hidden lg:block" />
                       <div>
                         <p className="text-sm text-muted-foreground">Tournament Balance</p>
                         <p className="text-lg font-bold text-foreground">
                           ${myParticipation.tournament_balance.toLocaleString()}
                         </p>
                       </div>
-                      <div className="h-8 w-px bg-border" />
+                      <div className="h-8 w-px bg-border hidden lg:block" />
                       <div>
                         <p className="text-sm text-muted-foreground">Profit/Loss</p>
                         <p className={`text-lg font-bold ${myParticipation.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
@@ -255,14 +270,6 @@ const TournamentDetailPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  {tournament.status === 'active' && (
-                    <Button 
-                      size="lg"
-                      onClick={() => navigate(`/tournament/${id}/trade`)}
-                    >
-                      Trade Now
-                    </Button>
-                  )}
                 </div>
               </div>
             )}
@@ -287,20 +294,6 @@ const TournamentDetailPage: React.FC = () => {
                     ? (tournament.is_free ? 'Join & Start Trading' : `Join & Trade ($${tournament.entry_fee})`)
                     : (tournament.is_free ? 'Join Tournament (Free)' : `Join Tournament ($${tournament.entry_fee})`)
                   }
-                </Button>
-              </div>
-            )}
-            
-            {/* Start Trading Button - for joined users in active tournament (when position card is hidden) */}
-            {hasJoined && tournament.status === 'active' && !myParticipation && (
-              <div className="mt-6">
-                <Button 
-                  size="lg" 
-                  className="w-full lg:w-auto bg-success hover:bg-success/90"
-                  onClick={() => navigate(`/tournament/${id}/trade`)}
-                >
-                  <TrendingUp className="w-4 h-4 mr-2" />
-                  Start Trading
                 </Button>
               </div>
             )}
