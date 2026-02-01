@@ -334,23 +334,29 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
 
       // CRITICAL: Get the EXACT current tick price for OTC/Forex markets
       // This ensures entry price matches what's displayed on the chart
+      // Priority: 1. otcPriceStore (real-time tick) 2. market.current_price (fallback)
       let entryPrice = selectedMarket.current_price;
       
       const isOTCOrForex = selectedMarket.type === 'otc' || selectedMarket.type === 'forex';
       if (isOTCOrForex) {
         const liveTickPrice = otcPriceStore.getPrice(selectedMarket.symbol);
-        const isFresh = otcPriceStore.isPriceFresh(selectedMarket.symbol, 2000);
+        // Use a generous 5 second freshness window - the chart updates every 150-500ms
+        // so prices should always be fresh during normal operation
+        const isFresh = otcPriceStore.isPriceFresh(selectedMarket.symbol, 5000);
         const staleAge = otcPriceStore.getLastUpdateAge(selectedMarket.symbol);
         
-        console.log(`[Trade Debug] Symbol: ${selectedMarket.symbol}`);
-        console.log(`[Trade Debug] Store price: $${liveTickPrice}, Fresh: ${isFresh}, Age: ${staleAge}ms`);
-        console.log(`[Trade Debug] Market price: $${selectedMarket.current_price}`);
+        console.log(`[Trade] OTC Price Debug - Symbol: ${selectedMarket.symbol}`);
+        console.log(`[Trade] Store: $${liveTickPrice?.toFixed(6)}, Age: ${staleAge}ms, Fresh: ${isFresh}`);
+        console.log(`[Trade] Market fallback: $${selectedMarket.current_price}`);
         
-        if (liveTickPrice && isFresh) {
+        // ALWAYS prefer the store price if it exists - even if slightly stale
+        // This is the tick price from the chart which is what the user sees
+        if (liveTickPrice && liveTickPrice > 0) {
           entryPrice = liveTickPrice;
-          console.log(`[Trade] ✓ Using live tick price from store: $${liveTickPrice}`);
+          console.log(`[Trade] ✓ Using OTC store tick price: $${liveTickPrice.toFixed(6)}`);
         } else {
-          console.log(`[Trade] ✗ Store price stale/missing (age: ${staleAge}ms), using market price: $${entryPrice}`);
+          // Only use market price if store has no price at all
+          console.log(`[Trade] ⚠ No store price, using market fallback: $${entryPrice}`);
         }
       }
 

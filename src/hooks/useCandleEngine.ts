@@ -416,6 +416,11 @@ export function useCandleEngine({
       initializeCandles();
     }
     
+    // CRITICAL: Generate an immediate first tick right after initialization
+    // This ensures otcPriceStore has a real tick price, not just the candle open
+    // Without this, trades placed immediately after chart load use wrong entry price
+    updatePriceTick();
+    
     // Get tick interval based on timeframe (faster for shorter candles)
     // This ensures each candle has enough ticks for visible movement
     const timeframeTick = TIMEFRAME_TICK_RATE[timeframe] || 300;
@@ -435,7 +440,7 @@ export function useCandleEngine({
     }, 50);
     
     setIsEngineRunning(true);
-    console.log(`[CandleEngine] Started for ${symbol} @ ${timeframe}s, tick interval: ${effectiveTickInterval}ms`);
+    console.log(`[CandleEngine] Started for ${symbol} @ ${timeframe}s, tick interval: ${effectiveTickInterval}ms (immediate tick applied)`);
   }, [isEngineRunning, candles.length, clearAllIntervals, initializeCandles, updatePriceTick, updateCountdown, speedConfig.tickInterval, timeframe, symbol]);
 
   // === STOP ENGINE ===
