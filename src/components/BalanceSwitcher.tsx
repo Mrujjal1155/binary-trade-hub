@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, CircleDollarSign, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
@@ -16,6 +17,169 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const realBalance = wallet?.real_balance || 0;
+
+  const dropdownContent = showDropdown ? (
+    <>
+      {/* Backdrop */}
+      <div 
+        className="fixed inset-0"
+        style={{ 
+          zIndex: 99998, 
+          backgroundColor: 'rgba(0, 0, 0, 0.7)' 
+        }}
+        onClick={() => setShowDropdown(false)} 
+      />
+      
+      {/* Dropdown Content */}
+      <div 
+        className="fixed left-4 right-4 rounded-2xl shadow-2xl overflow-hidden"
+        style={{ 
+          zIndex: 99999,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          backgroundColor: '#1a1a2e',
+          border: '1px solid #2d2d44'
+        }}
+      >
+        {/* Header */}
+        <div 
+          className="px-4 py-3"
+          style={{ 
+            backgroundColor: '#252540',
+            borderBottom: '1px solid #2d2d44'
+          }}
+        >
+          <p className="text-sm font-medium" style={{ color: '#a0a0b0' }}>Select Account</p>
+        </div>
+
+        <div className="p-3 space-y-2" style={{ backgroundColor: '#1a1a2e' }}>
+          {/* Demo Account Option */}
+          <button
+            onClick={() => { setIsDemo(true); setShowDropdown(false); }}
+            className="w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all duration-200 touch-manipulation"
+            style={{
+              backgroundColor: isDemo ? 'rgba(139, 92, 246, 0.15)' : 'transparent',
+              border: isDemo ? '2px solid rgba(139, 92, 246, 0.4)' : '2px solid transparent'
+            }}
+          >
+            {/* Icon */}
+            <div 
+              className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0"
+              style={{
+                backgroundColor: isDemo ? '#8b5cf6' : 'rgba(139, 92, 246, 0.2)',
+                color: isDemo ? '#fff' : '#8b5cf6'
+              }}
+            >
+              <Sparkles className="w-6 h-6" />
+            </div>
+
+            {/* Account Info */}
+            <div className="flex-1 text-left min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-base font-semibold" style={{ color: '#ffffff' }}>Demo Account</span>
+                {isDemo && (
+                  <span 
+                    className="px-2 py-0.5 rounded text-[10px] font-bold"
+                    style={{ backgroundColor: '#8b5cf6', color: '#fff' }}
+                  >
+                    ACTIVE
+                  </span>
+                )}
+              </div>
+              <p className="text-sm" style={{ color: '#a0a0b0' }}>Practice trading • Risk free</p>
+            </div>
+
+            {/* Balance */}
+            <div className="text-right flex-shrink-0">
+              <span className="font-mono text-base font-bold" style={{ color: '#8b5cf6' }}>
+                ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </button>
+
+          {/* Real Account Option */}
+          <button
+            onClick={() => { setIsDemo(false); setShowDropdown(false); }}
+            className="w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all duration-200 touch-manipulation"
+            style={{
+              backgroundColor: !isDemo ? 'rgba(34, 197, 94, 0.15)' : 'transparent',
+              border: !isDemo ? '2px solid rgba(34, 197, 94, 0.4)' : '2px solid transparent'
+            }}
+          >
+            {/* Icon */}
+            <div 
+              className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0"
+              style={{
+                backgroundColor: !isDemo ? '#22c55e' : 'rgba(34, 197, 94, 0.2)',
+                color: !isDemo ? '#fff' : '#22c55e'
+              }}
+            >
+              <CircleDollarSign className="w-6 h-6" />
+            </div>
+
+            {/* Account Info */}
+            <div className="flex-1 text-left min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-base font-semibold" style={{ color: '#ffffff' }}>Live Account</span>
+                {!isDemo && (
+                  <span 
+                    className="px-2 py-0.5 rounded text-[10px] font-bold"
+                    style={{ backgroundColor: '#22c55e', color: '#fff' }}
+                  >
+                    ACTIVE
+                  </span>
+                )}
+              </div>
+              <p className="text-sm" style={{ color: '#a0a0b0' }}>
+                {realBalance > 0 ? 'Real money trading' : 'Deposit required to trade'}
+              </p>
+            </div>
+
+            {/* Balance */}
+            <div className="text-right flex-shrink-0">
+              <span 
+                className="font-mono text-base font-bold"
+                style={{ color: realBalance > 0 ? '#22c55e' : '#f59e0b' }}
+              >
+                ${realBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+          </button>
+        </div>
+
+        {/* Deposit CTA for Real Account with 0 balance */}
+        {!isDemo && realBalance === 0 && (
+          <div className="px-3 pb-3" style={{ backgroundColor: '#1a1a2e' }}>
+            <button
+              onClick={() => { navigate('/wallet'); setShowDropdown(false); }}
+              className="w-full py-3 rounded-xl font-semibold text-base transition-opacity touch-manipulation"
+              style={{
+                background: 'linear-gradient(to right, #22c55e, #16a34a)',
+                color: '#fff'
+              }}
+            >
+              💰 Deposit Now to Start Trading
+            </button>
+          </div>
+        )}
+
+        {/* Footer hint */}
+        <div 
+          className="px-4 py-3"
+          style={{ 
+            backgroundColor: '#252540',
+            borderTop: '1px solid #2d2d44'
+          }}
+        >
+          <p className="text-xs text-center" style={{ color: '#a0a0b0' }}>
+            {isDemo 
+              ? '🎮 Demo mode - Practice with virtual money' 
+              : '💵 Live mode - Trade with real balance'}
+          </p>
+        </div>
+      </div>
+    </>
+  ) : null;
 
   return (
     <div className="relative">
@@ -58,126 +222,8 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
         } ${isDemo ? 'text-primary' : 'text-success'}`} />
       </button>
 
-      {/* Dropdown Menu */}
-      {showDropdown && (
-        <>
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 z-[9998] bg-black/60" 
-            onClick={() => setShowDropdown(false)} 
-          />
-          
-          {/* Dropdown Content - Fixed center for mobile, absolute for desktop */}
-          <div 
-            className="fixed left-4 right-4 top-1/2 -translate-y-1/2 z-[9999] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:translate-y-0 sm:mt-2 sm:w-80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
-            style={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
-          >
-            {/* Header */}
-            <div className="px-4 py-3 border-b" style={{ backgroundColor: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
-              <p className="text-sm font-medium text-muted-foreground">Select Account</p>
-            </div>
-
-            <div className="p-3 space-y-2" style={{ backgroundColor: 'hsl(var(--background))' }}>
-              {/* Demo Account Option */}
-              <button
-                onClick={() => { setIsDemo(true); setShowDropdown(false); }}
-                className={`w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all duration-200 touch-manipulation ${
-                  isDemo 
-                    ? 'bg-primary/10 border-2 border-primary/40' 
-                    : 'hover:bg-secondary/50 active:bg-secondary/70 border-2 border-transparent'
-                }`}
-              >
-                {/* Icon */}
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  isDemo ? 'bg-primary text-primary-foreground' : 'bg-primary/20 text-primary'
-                }`}>
-                  <Sparkles className="w-6 h-6" />
-                </div>
-
-                {/* Account Info */}
-                <div className="flex-1 text-left min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-base font-semibold text-foreground">Demo Account</span>
-                    {isDemo && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary text-primary-foreground">
-                        ACTIVE
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground">Practice trading • Risk free</p>
-                </div>
-
-                {/* Balance */}
-                <div className="text-right flex-shrink-0">
-                  <span className="font-mono text-base font-bold text-primary">
-                    ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-              </button>
-
-              {/* Real Account Option */}
-              <button
-                onClick={() => { setIsDemo(false); setShowDropdown(false); }}
-                className={`w-full flex items-center gap-3 px-4 py-4 rounded-xl transition-all duration-200 touch-manipulation ${
-                  !isDemo 
-                    ? 'bg-success/10 border-2 border-success/40' 
-                    : 'hover:bg-secondary/50 active:bg-secondary/70 border-2 border-transparent'
-                }`}
-              >
-                {/* Icon */}
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  !isDemo ? 'bg-success text-success-foreground' : 'bg-success/20 text-success'
-                }`}>
-                  <CircleDollarSign className="w-6 h-6" />
-                </div>
-
-                {/* Account Info */}
-                <div className="flex-1 text-left min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-base font-semibold text-foreground">Live Account</span>
-                    {!isDemo && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-success text-success-foreground">
-                        ACTIVE
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {realBalance > 0 ? 'Real money trading' : 'Deposit required to trade'}
-                  </p>
-                </div>
-
-                {/* Balance */}
-                <div className="text-right flex-shrink-0">
-                  <span className={`font-mono text-base font-bold ${realBalance > 0 ? 'text-success' : 'text-warning'}`}>
-                    ${realBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-              </button>
-            </div>
-
-            {/* Deposit CTA for Real Account with 0 balance */}
-            {!isDemo && realBalance === 0 && (
-              <div className="px-3 pb-3">
-                <button
-                  onClick={() => { navigate('/wallet'); setShowDropdown(false); }}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-success to-success/80 text-white font-semibold text-base hover:opacity-90 active:opacity-80 transition-opacity touch-manipulation"
-                >
-                  💰 Deposit Now to Start Trading
-                </button>
-              </div>
-            )}
-
-            {/* Footer hint */}
-            <div className="px-4 py-3 border-t" style={{ backgroundColor: 'hsl(var(--muted))', borderColor: 'hsl(var(--border))' }}>
-              <p className="text-xs text-muted-foreground text-center">
-                {isDemo 
-                  ? '🎮 Demo mode - Practice with virtual money' 
-                  : '💵 Live mode - Trade with real balance'}
-              </p>
-            </div>
-          </div>
-        </>
-      )}
+      {/* Portal for Dropdown */}
+      {typeof document !== 'undefined' && createPortal(dropdownContent, document.body)}
     </div>
   );
 };
