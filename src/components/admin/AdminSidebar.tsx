@@ -22,7 +22,8 @@ import {
   Bell,
   ExternalLink,
   Share2,
-  Radio
+  Radio,
+  MessageSquareQuote
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -82,6 +83,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: BarChart3, label: 'Trades', path: '/admin/trades', badge: 0 },
     { icon: Bell, label: 'Notifications', path: '/admin/notifications', badge: 0 },
     { icon: Users, label: 'Copy Trading', path: '/admin/copy-trading', badge: 0 },
+    { icon: MessageSquareQuote, label: 'Testimonials', path: '/admin/testimonials', badge: 0 },
     { icon: MessageCircle, label: 'Support', path: '/admin/support', badge: pendingTickets || 0 },
     { icon: ToggleLeft, label: 'Features', path: '/admin/features', badge: 0 },
     { icon: Zap, label: 'Signals', path: '/admin/signals', badge: 0 },

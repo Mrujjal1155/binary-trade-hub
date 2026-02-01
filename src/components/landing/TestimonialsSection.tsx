@@ -1,58 +1,34 @@
 import React from 'react';
 import { Star, Quote } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const testimonials = [
-  {
-    name: 'Michael Chen',
-    role: 'Day Trader',
-    location: 'Singapore',
-    avatar: 'MC',
-    rating: 5,
-    review: 'The platform is incredibly fast and reliable. I\'ve been trading for 2 years now and the execution speed is unmatched. Withdrawals are always processed within 24 hours.',
-  },
-  {
-    name: 'Sarah Johnson',
-    role: 'Part-time Trader',
-    location: 'United Kingdom',
-    avatar: 'SJ',
-    rating: 5,
-    review: 'Started with the demo account and learned so much. Now I\'m making consistent profits. The 95% payout rate is one of the best in the industry!',
-  },
-  {
-    name: 'Ahmed Hassan',
-    role: 'Professional Trader',
-    location: 'UAE',
-    avatar: 'AH',
-    rating: 5,
-    review: 'Excellent customer support and a clean interface. The mobile experience is just as good as desktop. Highly recommend for both beginners and pros.',
-  },
-  {
-    name: 'Elena Rodriguez',
-    role: 'Forex Trader',
-    location: 'Spain',
-    avatar: 'ER',
-    rating: 4,
-    review: 'Great variety of assets to trade. The charts are professional grade and the indicators help me make better decisions. Very satisfied with my experience.',
-  },
-  {
-    name: 'James Wilson',
-    role: 'Crypto Enthusiast',
-    location: 'Australia',
-    avatar: 'JW',
-    rating: 5,
-    review: 'Finally a platform that offers crypto trading with proper tools. The OTC markets are available 24/7 which is perfect for my schedule.',
-  },
-  {
-    name: 'Priya Sharma',
-    role: 'New Trader',
-    location: 'India',
-    avatar: 'PS',
-    rating: 5,
-    review: 'As a beginner, I found this platform very easy to use. The signals feature helped me learn trading strategies. Already made my first withdrawal!',
-  },
-];
+interface Testimonial {
+  id: string;
+  name: string;
+  role: string;
+  location: string;
+  avatar_initials: string;
+  rating: number;
+  review: string;
+}
 
 const TestimonialsSection: React.FC = () => {
+  const { data: testimonials, isLoading } = useQuery({
+    queryKey: ['testimonials'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('testimonials')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+      
+      if (error) throw error;
+      return data as Testimonial[];
+    },
+  });
+
   return (
     <section className="py-24 relative bg-secondary/30">
       <div className="container mx-auto px-4">
@@ -66,49 +42,74 @@ const TestimonialsSection: React.FC = () => {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {testimonials.map((testimonial, index) => (
-            <div
-              key={index}
-              className="glass-card p-6 hover:border-primary/30 transition-all duration-300 relative group"
-            >
-              {/* Quote icon */}
-              <Quote className="absolute top-4 right-4 w-8 h-8 text-primary/20 group-hover:text-primary/40 transition-colors" />
-              
-              {/* Rating stars */}
-              <div className="flex gap-1 mb-4">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`w-4 h-4 ${
-                      i < testimonial.rating
-                        ? 'text-warning fill-warning'
-                        : 'text-muted-foreground/30'
-                    }`}
-                  />
-                ))}
-              </div>
-
-              {/* Review text */}
-              <p className="text-muted-foreground text-sm leading-relaxed mb-6">
-                "{testimonial.review}"
-              </p>
-
-              {/* User info */}
-              <div className="flex items-center gap-3">
-                {/* Avatar */}
-                <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold">
-                  {testimonial.avatar}
+          {isLoading ? (
+            // Loading skeletons
+            [...Array(6)].map((_, index) => (
+              <div key={index} className="glass-card p-6">
+                <div className="flex gap-1 mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Skeleton key={i} className="w-4 h-4 rounded" />
+                  ))}
                 </div>
+                <Skeleton className="h-20 mb-6" />
+                <div className="flex items-center gap-3">
+                  <Skeleton className="w-12 h-12 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-3 w-32" />
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : testimonials && testimonials.length > 0 ? (
+            testimonials.map((testimonial) => (
+              <div
+                key={testimonial.id}
+                className="glass-card p-6 hover:border-primary/30 transition-all duration-300 relative group"
+              >
+                {/* Quote icon */}
+                <Quote className="absolute top-4 right-4 w-8 h-8 text-primary/20 group-hover:text-primary/40 transition-colors" />
                 
-                <div>
-                  <h4 className="font-semibold text-foreground">{testimonial.name}</h4>
-                  <p className="text-xs text-muted-foreground">
-                    {testimonial.role} • {testimonial.location}
-                  </p>
+                {/* Rating stars */}
+                <div className="flex gap-1 mb-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`w-4 h-4 ${
+                        i < testimonial.rating
+                          ? 'text-warning fill-warning'
+                          : 'text-muted-foreground/30'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Review text */}
+                <p className="text-muted-foreground text-sm leading-relaxed mb-6">
+                  "{testimonial.review}"
+                </p>
+
+                {/* User info */}
+                <div className="flex items-center gap-3">
+                  {/* Avatar */}
+                  <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold">
+                    {testimonial.avatar_initials}
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold text-foreground">{testimonial.name}</h4>
+                    <p className="text-xs text-muted-foreground">
+                      {testimonial.role} • {testimonial.location}
+                    </p>
+                  </div>
                 </div>
               </div>
+            ))
+          ) : (
+            <div className="col-span-full text-center py-12 text-muted-foreground">
+              No reviews available yet.
             </div>
-          ))}
+          )}
         </div>
 
         {/* Trust indicators */}

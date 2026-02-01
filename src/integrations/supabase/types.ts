@@ -613,6 +613,48 @@ export type Database = {
         }
         Relationships: []
       }
+      testimonials: {
+        Row: {
+          avatar_initials: string
+          created_at: string
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          location: string
+          name: string
+          rating: number
+          review: string
+          role: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_initials?: string
+          created_at?: string
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          location?: string
+          name: string
+          rating?: number
+          review: string
+          role?: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_initials?: string
+          created_at?: string
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          location?: string
+          name?: string
+          rating?: number
+          review?: string
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ticket_replies: {
         Row: {
           attachment_name: string | null
