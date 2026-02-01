@@ -67,67 +67,6 @@ export const DEFAULT_CHART_SETTINGS: ChartSettings = {
   },
 };
 
-// Theme presets for quick styling
-export interface ChartThemePreset {
-  id: string;
-  name: string;
-  description: string;
-  bullish: string;
-  bearish: string;
-  icon: 'moon' | 'sun' | 'briefcase';
-}
-
-export const CHART_THEME_PRESETS: ChartThemePreset[] = [
-  {
-    id: 'dark',
-    name: 'Dark',
-    description: 'Classic dark theme with green/red',
-    bullish: '#22c55e',
-    bearish: '#ef4444',
-    icon: 'moon',
-  },
-  {
-    id: 'light',
-    name: 'Light',
-    description: 'Soft colors for light backgrounds',
-    bullish: '#16a34a',
-    bearish: '#dc2626',
-    icon: 'sun',
-  },
-  {
-    id: 'professional',
-    name: 'Professional',
-    description: 'Bloomberg-style blue/orange',
-    bullish: '#3b82f6',
-    bearish: '#f97316',
-    icon: 'briefcase',
-  },
-  {
-    id: 'ocean',
-    name: 'Ocean',
-    description: 'Cool teal and coral tones',
-    bullish: '#14b8a6',
-    bearish: '#f43f5e',
-    icon: 'moon',
-  },
-  {
-    id: 'neon',
-    name: 'Neon',
-    description: 'Vibrant cyan and magenta',
-    bullish: '#06b6d4',
-    bearish: '#ec4899',
-    icon: 'moon',
-  },
-  {
-    id: 'classic',
-    name: 'Classic',
-    description: 'Traditional trading colors',
-    bullish: '#10b981',
-    bearish: '#f97316',
-    icon: 'briefcase',
-  },
-];
-
 // Preset color options for candles
 export const BULLISH_COLOR_PRESETS = [
   '#22c55e', // Green (default)

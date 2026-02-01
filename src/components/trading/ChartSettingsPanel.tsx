@@ -11,10 +11,7 @@ import {
   Sliders,
   BarChart3,
   Search,
-  Clock,
-  Moon,
-  Sun,
-  Briefcase
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -31,8 +28,6 @@ import {
   ChartSettings,
   BULLISH_COLOR_PRESETS,
   BEARISH_COLOR_PRESETS,
-  CHART_THEME_PRESETS,
-  ChartThemePreset,
   TIMEZONE_OPTIONS,
   TimezoneOption,
 } from '@/types/chartSettings';
@@ -346,74 +341,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
           {/* Colors Section */}
           <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
             <div className="p-3 sm:p-4 space-y-4 sm:space-y-6 pb-20 sm:pb-24">
-              {/* Theme Presets */}
-              <div className="space-y-2 sm:space-y-3">
-                <h3 className="text-xs sm:text-sm font-semibold text-foreground">Quick Themes</h3>
-                <p className="text-[10px] sm:text-xs text-muted-foreground">
-                  Select a preset theme for your chart
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-                  {CHART_THEME_PRESETS.map((theme) => {
-                    const isActive = settings.candleColors.bullish === theme.bullish && 
-                                    settings.candleColors.bearish === theme.bearish;
-                    const ThemeIcon = theme.icon === 'moon' ? Moon : theme.icon === 'sun' ? Sun : Briefcase;
-                    
-                    return (
-                      <button
-                        key={theme.id}
-                        onClick={() => {
-                          onBullishColorChange(theme.bullish);
-                          onBearishColorChange(theme.bearish);
-                        }}
-                        className={cn(
-                          'flex flex-col items-start p-2.5 sm:p-3 rounded-lg sm:rounded-xl border-2 transition-all',
-                          isActive
-                            ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                            : 'border-border/50 bg-secondary/30 hover:bg-secondary/50 hover:border-border'
-                        )}
-                      >
-                        <div className="flex items-center gap-1.5 sm:gap-2 mb-2">
-                          <ThemeIcon className={cn(
-                            'w-3.5 h-3.5 sm:w-4 sm:h-4',
-                            isActive ? 'text-primary' : 'text-muted-foreground'
-                          )} />
-                          <span className={cn(
-                            'text-xs sm:text-sm font-medium',
-                            isActive ? 'text-primary' : 'text-foreground'
-                          )}>
-                            {theme.name}
-                          </span>
-                          {isActive && (
-                            <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary ml-auto" />
-                          )}
-                        </div>
-                        <p className="text-[9px] sm:text-[10px] text-muted-foreground text-left line-clamp-1 mb-2">
-                          {theme.description}
-                        </p>
-                        {/* Color preview */}
-                        <div className="flex items-center gap-1 w-full">
-                          <div 
-                            className="flex-1 h-1.5 sm:h-2 rounded-full" 
-                            style={{ backgroundColor: theme.bullish }}
-                          />
-                          <div 
-                            className="flex-1 h-1.5 sm:h-2 rounded-full" 
-                            style={{ backgroundColor: theme.bearish }}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Divider */}
-              <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-border/50" />
-                <span className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">Or customize</span>
-                <div className="flex-1 h-px bg-border/50" />
-              </div>
-
               {/* Bullish (Up) Candle Color */}
               <div className="space-y-2 sm:space-y-3">
                 <div className="flex items-center gap-2">
