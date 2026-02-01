@@ -129,7 +129,7 @@ const TournamentCard: React.FC<{
               Joined
             </Badge>
           </>
-        ) : tournament.status === 'upcoming' ? (
+        ) : (tournament.status === 'upcoming' || tournament.status === 'active') ? (
           <Button 
             className="flex-1"
             onClick={onJoin}
@@ -137,12 +137,10 @@ const TournamentCard: React.FC<{
           >
             {isJoining ? (
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : null}
-            Join Tournament
-          </Button>
-        ) : tournament.status === 'active' ? (
-          <Button variant="secondary" className="flex-1" disabled>
-            Registration Closed
+            ) : (
+              <PlayCircle className="w-4 h-4 mr-2" />
+            )}
+            {tournament.status === 'active' ? 'Join & Trade' : 'Join Tournament'}
           </Button>
         ) : (
           <Button 
