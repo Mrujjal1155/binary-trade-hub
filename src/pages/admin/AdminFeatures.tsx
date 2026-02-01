@@ -20,6 +20,7 @@ interface FeatureToggles {
   withdrawal: boolean;
   transactions: boolean;
   trades: boolean;
+  tournaments: boolean;
   bonus_enabled: boolean;
   bonus_text: string;
   bonus_percentage: number;
@@ -44,6 +45,7 @@ const defaultToggles: FeatureToggles = {
   withdrawal: true,
   transactions: true,
   trades: true,
+  tournaments: true,
   bonus_enabled: true,
   bonus_text: "Get a 70% bonus on your first deposit!",
   bonus_percentage: 70,
@@ -140,6 +142,7 @@ const AdminFeatures: React.FC = () => {
     { key: 'analytics' as const, label: 'Analytics', description: 'User trading statistics and charts' },
     { key: 'top' as const, label: 'TOP / Leaderboard', description: 'Trading leaderboard and rankings' },
     { key: 'signals' as const, label: 'Signals', description: 'AI-powered trading signals' },
+    { key: 'tournaments' as const, label: 'Tournaments', description: 'Trading tournaments and competitions' },
     { key: 'deposit' as const, label: 'Deposit', description: 'User deposit functionality' },
     { key: 'withdrawal' as const, label: 'Withdrawal', description: 'User withdrawal requests' },
     { key: 'transactions' as const, label: 'Transactions', description: 'Transaction history view' },
