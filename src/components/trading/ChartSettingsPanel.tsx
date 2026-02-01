@@ -110,16 +110,8 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     setActiveSection(sectionId);
   }, []);
 
-  // Swipe gesture handlers - only trigger on the slide container edges, not content
+  // Swipe gesture handlers
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    // Don't start swipe if touching interactive elements
-    const target = e.target as HTMLElement;
-    const isInteractive = target.closest('button, input, [role="slider"], .scroll-area-viewport, [data-radix-scroll-area-viewport]');
-    if (isInteractive) {
-      setTouchStart(null);
-      return;
-    }
-    
     const touch = e.touches[0];
     setTouchStart({ x: touch.clientX, y: touch.clientY });
     setTouchCurrent(touch.clientX);
@@ -133,9 +125,8 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     const deltaX = touch.clientX - touchStart.x;
     const deltaY = touch.clientY - touchStart.y;
     
-    // Only start horizontal swipe if horizontal movement > vertical movement significantly
-    // and we haven't started vertical scrolling
-    if (!isSwiping && Math.abs(deltaX) > Math.abs(deltaY) * 1.5 && Math.abs(deltaX) > 20) {
+    // Only start horizontal swipe if horizontal movement > vertical movement
+    if (!isSwiping && Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
       setIsSwiping(true);
     }
     
@@ -146,7 +137,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   }, [touchStart, isSwiping]);
 
   const handleTouchEnd = useCallback(() => {
-    if (!touchStart || touchCurrent === null || !isSwiping) {
+    if (!touchStart || touchCurrent === null) {
       setTouchStart(null);
       setTouchCurrent(null);
       setIsSwiping(false);
@@ -154,7 +145,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     }
 
     const deltaX = touchCurrent - touchStart.x;
-    const threshold = 60; // Minimum swipe distance (increased for better UX)
+    const threshold = 50; // Minimum swipe distance
 
     if (Math.abs(deltaX) > threshold) {
       if (deltaX < 0 && activeSectionIndex < sections.length - 1) {
@@ -169,7 +160,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     setTouchStart(null);
     setTouchCurrent(null);
     setIsSwiping(false);
-  }, [touchStart, touchCurrent, activeSectionIndex, isSwiping]);
+  }, [touchStart, touchCurrent, activeSectionIndex]);
 
   // Calculate swipe offset for visual feedback
   const swipeOffset = useMemo(() => {
@@ -571,29 +562,19 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                       {/* Action buttons */}
                       <div className="absolute bottom-2 sm:bottom-3 left-2 sm:left-3 right-2 sm:right-3 flex gap-2">
                         <Button
-                          type="button"
                           size="sm"
                           variant="secondary"
                           className="flex-1 h-8 sm:h-9 text-xs"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            fileInputRef.current?.click();
-                          }}
+                          onClick={() => fileInputRef.current?.click()}
                         >
                           <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5 mr-1" />
                           Change
                         </Button>
                         <Button
-                          type="button"
                           size="sm"
                           variant="destructive"
                           className="h-8 sm:h-9 w-8 sm:w-9 p-0"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            handleRemoveBackground();
-                          }}
+                          onClick={handleRemoveBackground}
                         >
                           <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </Button>
@@ -621,12 +602,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                   </div>
                 ) : (
                   <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      fileInputRef.current?.click();
-                    }}
+                    onClick={() => fileInputRef.current?.click()}
                     className="w-full h-28 sm:h-36 rounded-lg sm:rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center justify-center gap-1.5 sm:gap-2 text-muted-foreground hover:text-foreground"
                   >
                     <Upload className="w-6 h-6 sm:w-8 sm:h-8" />
@@ -680,10 +656,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                         {filteredTimezones.map((tz) => (
                           <button
                             key={tz.value}
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
+                            onClick={() => {
                               onTimezoneChange(tz.value);
                               setTimezoneSearch('');
                             }}
