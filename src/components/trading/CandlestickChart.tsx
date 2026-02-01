@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, BarChart3, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, History, Check } from 'lucide-react';
+import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, BarChart3, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, History, Check, Settings } from 'lucide-react';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
@@ -7,11 +7,13 @@ import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
 import { useChartDrawings } from '@/hooks/useChartDrawings';
+import { useChartSettings } from '@/hooks/useChartSettings';
 import ChartDrawingTools from './ChartDrawingTools';
 import ChartDrawingRenderer from './ChartDrawingRenderer';
 import ChartOHLCTooltip from './ChartOHLCTooltip';
 import ChartCrosshair from './ChartCrosshair';
 import BackToLiveButton from './BackToLiveButton';
+import ChartSettingsPanel from './ChartSettingsPanel';
 import { RSIPanel, MACDPanel } from './IndicatorPanel';
 import ActiveTradeMarker from './ActiveTradeMarker';
 import { TradeResultToastContainer, TradeResult } from './TradeResultToast';
@@ -41,6 +43,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   const [showDrawingTools, setShowDrawingTools] = useState(false);
   const [chartType, setChartType] = useState<'candles' | 'line' | 'area'>('candles');
   const [tradesPopupOpen, setTradesPopupOpen] = useState(false);
+  const [settingsPanelOpen, setSettingsPanelOpen] = useState(false);
   
   // Chart interaction state - show more candles by default for better view
   const [visibleCandleCount, setVisibleCandleCount] = useState(isMobile ? 25 : 40);
@@ -81,6 +84,24 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     clearAllDrawings,
     undoLastDrawing,
   } = useChartDrawings();
+  
+  // Chart settings
+  const {
+    settings: chartSettings,
+    setBullishColor,
+    setBearishColor,
+    setBackgroundImage,
+    setBackgroundOpacity,
+    setTimezone,
+    setShowGrid,
+    setShowPriceScale,
+    setShowTimeScale,
+    setSmoothAnimations,
+    setCandleSpacing,
+    setCandleThickness,
+    resetToDefaults: resetChartSettings,
+    formatTimeInTimezone,
+  } = useChartSettings();
   
   // Get open trades for this market
   const { trades, selectedMarket, getOpenTrades } = useTrading();
@@ -376,8 +397,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   // Chart dimensions
   const chartWidth = 800;
   const chartHeight = 350;
+  // Apply candle appearance settings
+  const baseGap = 2;
+  const candleGap = baseGap + (chartSettings.candleAppearance.spacing - 5) * 0.3;
   const candleWidth = chartWidth / (displayCandles.length + 2);
-  const candleGap = 2;
+  const candleBodyWidth = Math.max(
+    2,
+    (candleWidth - candleGap * 2) * (0.6 + chartSettings.candleAppearance.thickness * 0.04)
+  );
 
   // Mouse drag handlers
   const handleChartMouseDown = useCallback((e: React.MouseEvent) => {
@@ -595,6 +622,16 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     handleChartMouseUp();
   }, [handleChartMouseUp]);
 
+  // Format time for crosshair - use timezone settings (must be before early return)
+  const formatCrosshairTime = useCallback((x: number) => {
+    const candleIndex = Math.floor((x / chartWidth) * displayCandles.length);
+    if (candleIndex >= 0 && candleIndex < displayCandles.length) {
+      const candle = displayCandles[candleIndex];
+      return formatTimeInTimezone(candle.time);
+    }
+    return '';
+  }, [chartWidth, displayCandles, formatTimeInTimezone]);
+
   if (isLoading || displayCandles.length === 0) {
     return (
       <div className="w-full h-full bg-card rounded-lg flex items-center justify-center">
@@ -615,17 +652,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
   }
 
   const displayPrice = currentCandle?.close || currentPrice;
-  
-  // Format time for crosshair
-  const formatCrosshairTime = (x: number) => {
-    const candleIndex = Math.floor((x / chartWidth) * displayCandles.length);
-    if (candleIndex >= 0 && candleIndex < displayCandles.length) {
-      const candle = displayCandles[candleIndex];
-      const date = new Date(candle.time);
-      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-    }
-    return '';
-  };
 
   return (
     <div 
@@ -895,6 +921,15 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             )}
           </button>
 
+          {/* Settings Button */}
+          <button
+            onClick={() => setSettingsPanelOpen(true)}
+            className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
+            title="Chart Settings"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+
           <button
             onClick={handleReset}
             className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
@@ -914,6 +949,25 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           )}
         </div>
       </div>
+
+      {/* Chart Settings Panel */}
+      <ChartSettingsPanel
+        settings={chartSettings}
+        onBullishColorChange={setBullishColor}
+        onBearishColorChange={setBearishColor}
+        onBackgroundImageChange={setBackgroundImage}
+        onBackgroundOpacityChange={setBackgroundOpacity}
+        onTimezoneChange={setTimezone}
+        onShowGridChange={setShowGrid}
+        onShowPriceScaleChange={setShowPriceScale}
+        onShowTimeScaleChange={setShowTimeScale}
+        onSmoothAnimationsChange={setSmoothAnimations}
+        onCandleSpacingChange={setCandleSpacing}
+        onCandleThicknessChange={setCandleThickness}
+        onReset={resetChartSettings}
+        onClose={() => setSettingsPanelOpen(false)}
+        isOpen={settingsPanelOpen}
+      />
 
       {/* Trade History Popup */}
       <TradeHistoryPopup 
@@ -961,6 +1015,17 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
       {/* Chart Area */}
       <div className="flex-1 p-2 sm:p-4 relative overflow-hidden">
+        {/* Custom Background Image */}
+        {chartSettings.background.imageUrl && (
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none transition-opacity duration-300"
+            style={{
+              backgroundImage: `url(${chartSettings.background.imageUrl})`,
+              opacity: chartSettings.background.opacity / 100,
+            }}
+          />
+        )}
+        
         {/* Mobile Zoom Indicator */}
         {isMobile && showZoomIndicator && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
@@ -972,12 +1037,15 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             </div>
           </div>
         )}
+        
         {/* Price Labels */}
-        <div className="absolute right-1 sm:right-2 top-2 bottom-2 w-14 sm:w-16 flex flex-col justify-between text-[10px] sm:text-xs text-muted-foreground font-mono z-10">
-          {[...priceLevels].reverse().map((price, i) => (
-            <span key={i} className="text-right">{price >= 1000 ? price.toFixed(2) : price.toFixed(4)}</span>
-          ))}
-        </div>
+        {chartSettings.behavior.showPriceScale && (
+          <div className="absolute right-1 sm:right-2 top-2 bottom-2 w-14 sm:w-16 flex flex-col justify-between text-[10px] sm:text-xs text-muted-foreground font-mono z-10">
+            {[...priceLevels].reverse().map((price, i) => (
+              <span key={i} className="text-right">{price >= 1000 ? price.toFixed(2) : price.toFixed(4)}</span>
+            ))}
+          </div>
+        )}
 
         {/* Info overlay */}
         <div className="absolute top-2 left-2 px-2 py-1 rounded bg-secondary/70 text-muted-foreground text-[10px] font-medium z-10">
@@ -1012,7 +1080,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             onTouchEnd={handleTouchEnd}
           >
             {/* Grid Lines */}
-            {priceLevels.map((price, i) => (
+            {chartSettings.behavior.showGrid && priceLevels.map((price, i) => (
               <line
                 key={i}
                 x1="0"
@@ -1118,22 +1186,26 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               displayCandles.map((candle, i) => {
                 const x = (i + 1) * candleWidth;
                 const isUp = candle.close >= candle.open;
-                const color = isUp ? 'hsl(var(--success))' : 'hsl(var(--destructive))';
+                // Use custom colors from settings
+                const color = isUp ? chartSettings.candleColors.bullish : chartSettings.candleColors.bearish;
                 const isActiveCandle = i === displayCandles.length - 1 && currentCandle && isAtLive;
                 
                 const bodyTop = Math.min(priceToY(candle.open), priceToY(candle.close));
                 const bodyBottom = Math.max(priceToY(candle.open), priceToY(candle.close));
                 const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
+                
+                // Apply candle thickness from settings
+                const adjustedBodyWidth = candleBodyWidth;
 
                 return (
-                  <g key={i}>
+                  <g key={i} className={chartSettings.behavior.smoothAnimations ? 'transition-all duration-150' : ''}>
                     {/* Glow effect for active candle */}
-                    {isActiveCandle && (
+                    {isActiveCandle && chartSettings.behavior.smoothAnimations && (
                       <>
                         <rect
                           x={x - 2}
                           y={bodyTop - 2}
-                          width={Math.max(candleWidth - candleGap * 2, 2) + 4}
+                          width={adjustedBodyWidth + 4}
                           height={bodyHeight + 4}
                           fill="none"
                           stroke={color}
@@ -1151,7 +1223,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                         <rect
                           x={x - 4}
                           y={bodyTop - 4}
-                          width={Math.max(candleWidth - candleGap * 2, 2) + 8}
+                          width={adjustedBodyWidth + 8}
                           height={bodyHeight + 8}
                           fill="none"
                           stroke={color}
@@ -1179,13 +1251,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                     />
                     {/* Body */}
                     <rect
-                      x={x}
+                      x={x + (candleWidth - candleGap * 2 - adjustedBodyWidth) / 2}
                       y={bodyTop}
-                      width={Math.max(candleWidth - candleGap * 2, 2)}
+                      width={adjustedBodyWidth}
                       height={bodyHeight}
                       fill={color}
                       rx="1"
-                      className={isActiveCandle ? 'transition-all duration-150' : ''}
                     />
                   </g>
                 );
