@@ -55,6 +55,7 @@ import AdminTournaments from "./pages/admin/AdminTournaments";
 import CopyTrading from "./pages/CopyTrading";
 import Tournaments from "./pages/Tournaments";
 import TournamentDetail from "./pages/TournamentDetail";
+import TournamentTrading from "./pages/TournamentTrading";
 
 const queryClient = new QueryClient();
 
@@ -99,7 +100,7 @@ function App() {
                   <Route path="/copy-trading" element={<CopyTrading />} />
                   <Route path="/tournaments" element={<Tournaments />} />
                   <Route path="/tournament/:id" element={<TournamentDetail />} />
-                  <Route path="/tournaments" element={<Tournaments />} />
+                  <Route path="/tournament/:id/trade" element={<TournamentTrading />} />
                   <Route path="/more" element={<Settings />} />
                   
                   {/* Payment Routes */}
