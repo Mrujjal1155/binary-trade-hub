@@ -245,9 +245,12 @@ const CopyTrading: React.FC = () => {
       </div>
 
       {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
+      <header className="lg:hidden sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border/50 safe-area-inset-top">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
+          <button 
+            onClick={() => navigate(-1)} 
+            className="p-2 -ml-2 rounded-lg hover:bg-secondary/50 active:scale-95 transition-transform min-w-[44px] min-h-[44px] flex items-center justify-center"
+          >
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </button>
           <h1 className="text-lg font-bold text-foreground">Copy Trading</h1>
@@ -256,73 +259,83 @@ const CopyTrading: React.FC = () => {
 
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20">
-        <main className="p-4 space-y-4">
-          <Tabs defaultValue="traders">
-            <TabsList className="w-full bg-secondary/50 mb-4">
-              <TabsTrigger value="traders" className="flex-1">Traders</TabsTrigger>
-              <TabsTrigger value="active" className="flex-1">Active ({activeInvestments.length})</TabsTrigger>
-              <TabsTrigger value="history" className="flex-1">History</TabsTrigger>
+        <main className="px-3 py-4 space-y-4">
+          <Tabs defaultValue="traders" className="w-full">
+            <TabsList className="w-full bg-secondary/50 mb-4 h-11 p-1 grid grid-cols-3">
+              <TabsTrigger value="traders" className="text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground min-h-[36px]">
+                Traders
+              </TabsTrigger>
+              <TabsTrigger value="active" className="text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground min-h-[36px]">
+                Active ({activeInvestments.length})
+              </TabsTrigger>
+              <TabsTrigger value="history" className="text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground min-h-[36px]">
+                History
+              </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="traders" className="space-y-4">
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <TabsContent value="traders" className="space-y-3 mt-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {plans.filter(p => p.is_active).map((plan) => (
-                  <Card key={plan.id} className="overflow-hidden hover:border-primary/50 transition-colors">
+                  <Card 
+                    key={plan.id} 
+                    className="overflow-hidden border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation"
+                  >
                     <CardContent className="p-0">
-                      {/* Header */}
-                      <div className="p-4 border-b border-border">
+                      {/* Compact Header */}
+                      <div className="p-3 border-b border-border/50">
                         <div className="flex items-center gap-3">
-                          <div className="relative">
-                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-xl font-bold overflow-hidden">
+                          <div className="relative flex-shrink-0">
+                            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-lg font-bold overflow-hidden">
                               {plan.profile_image_url ? (
-                                <img src={plan.profile_image_url} className="w-full h-full object-cover" />
+                                <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} />
                               ) : (
                                 plan.trader_name.charAt(0)
                               )}
                             </div>
-                            <span className="absolute -bottom-1 -right-1 text-lg">
+                            <span className="absolute -bottom-0.5 -right-0.5 text-sm">
                               {countryFlags[plan.country_code] || '🌐'}
                             </span>
                           </div>
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <h3 className="font-semibold">{plan.trader_name}</h3>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="font-semibold text-sm truncate">{plan.trader_name}</h3>
                               {getRiskIcon(plan.risk_level)}
                             </div>
-                            <p className="text-sm text-muted-foreground">ID: {plan.trader_id}</p>
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <p className="text-xs text-muted-foreground truncate">ID: {plan.trader_id}</p>
+                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
                               <Users className="w-3 h-3" />
-                              {plan.followers_count.toLocaleString()} followers
+                              {plan.followers_count.toLocaleString()}
                             </div>
+                          </div>
+                          {/* Quick ROI Badge */}
+                          <div className={`px-2 py-1 rounded-md text-xs font-bold ${
+                            plan.roi_percentage >= 0 ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'
+                          }`}>
+                            {plan.roi_percentage >= 0 ? '+' : ''}{plan.roi_percentage}%
                           </div>
                         </div>
                       </div>
 
-                      {/* Stats */}
-                      <div className="grid grid-cols-3 gap-0 border-b border-border">
-                        <div className="p-3 text-center border-r border-border">
-                          <p className="text-xs text-muted-foreground">7D PnL</p>
-                          <p className={`font-semibold ${plan.pnl_7d >= 0 ? 'text-success' : 'text-destructive'}`}>
+                      {/* Compact Stats Row */}
+                      <div className="grid grid-cols-3 gap-0 border-b border-border/50 bg-muted/20">
+                        <div className="p-2 text-center border-r border-border/50">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">7D</p>
+                          <p className={`text-xs font-semibold ${plan.pnl_7d >= 0 ? 'text-success' : 'text-destructive'}`}>
                             {plan.pnl_7d >= 0 ? '+' : ''}{plan.pnl_7d}%
                           </p>
                         </div>
-                        <div className="p-3 text-center border-r border-border">
-                          <p className="text-xs text-muted-foreground">ROI</p>
-                          <p className={`font-semibold ${plan.roi_percentage >= 0 ? 'text-success' : 'text-destructive'}`}>
-                            {plan.roi_percentage >= 0 ? '+' : ''}{plan.roi_percentage}%
-                          </p>
+                        <div className="p-2 text-center border-r border-border/50">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">MDD</p>
+                          <p className="text-xs font-semibold text-amber-500">{plan.mdd_percentage}%</p>
                         </div>
-                        <div className="p-3 text-center">
-                          <p className="text-xs text-muted-foreground">MDD</p>
-                          <p className="font-semibold text-amber-500">
-                            {plan.mdd_percentage}%
-                          </p>
+                        <div className="p-2 text-center">
+                          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Duration</p>
+                          <p className="text-xs font-semibold">{formatDuration(plan.duration_seconds)}</p>
                         </div>
                       </div>
 
-                      {/* Performance Chart */}
-                      <div className="px-4 py-2 border-b border-border">
-                        <p className="text-xs text-muted-foreground mb-1">30D Performance</p>
+                      {/* Mini Chart */}
+                      <div className="px-3 py-2 border-b border-border/50">
                         <MiniPerformanceChart 
                           planId={plan.id} 
                           roi={plan.roi_percentage}
@@ -330,34 +343,23 @@ const CopyTrading: React.FC = () => {
                         />
                       </div>
 
-                      {/* Profit Info */}
-                      <div className="p-4 space-y-3">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Expected Profit</span>
+                      {/* Compact Info + Action */}
+                      <div className="p-3 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Profit</span>
                           <span className="text-success font-medium">
                             {plan.profit_type === 'fixed' 
                               ? `${plan.fixed_profit_percentage}%`
-                              : `${plan.random_profit_min}% - ${plan.random_profit_max}%`
+                              : `${plan.random_profit_min}%-${plan.random_profit_max}%`
                             }
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Duration</span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {formatDuration(plan.duration_seconds)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">Investment</span>
-                          <span>${plan.min_investment} - ${plan.max_investment}</span>
+                          <span className="font-medium">${plan.min_investment} - ${plan.max_investment}</span>
                         </div>
-                      </div>
-
-                      {/* Action */}
-                      <div className="p-4 pt-0">
                         <Button 
-                          className="w-full" 
+                          className="w-full h-10 text-sm mt-2" 
                           onClick={() => handleCopy(plan)}
                         >
                           Copy Trader
@@ -370,7 +372,7 @@ const CopyTrading: React.FC = () => {
 
                 {plans.filter(p => p.is_active).length === 0 && (
                   <Card className="col-span-full">
-                    <CardContent className="p-8 text-center text-muted-foreground">
+                    <CardContent className="p-6 text-center text-muted-foreground text-sm">
                       No master traders available at the moment
                     </CardContent>
                   </Card>
@@ -378,32 +380,32 @@ const CopyTrading: React.FC = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="active" className="space-y-4">
+            <TabsContent value="active" className="space-y-3 mt-0">
               {activeInvestments.map((inv) => (
-                <Card key={inv.id}>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="w-10 h-10">
+                <Card key={inv.id} className="border-border/50 overflow-hidden">
+                  <CardContent className="p-3">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar className="w-9 h-9">
                           <AvatarImage src={inv.plan?.profile_image_url || ''} alt={inv.plan?.trader_name} />
-                          <AvatarFallback className="bg-primary/20 font-bold">
+                          <AvatarFallback className="bg-primary/20 font-bold text-sm">
                             {inv.plan?.trader_name?.charAt(0) || '?'}
                           </AvatarFallback>
                         </Avatar>
-                        <div>
-                          <p className="font-semibold">{inv.plan?.trader_name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            ${inv.amount.toFixed(2)} • {inv.is_demo ? 'Demo' : 'Real'}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm truncate">{inv.plan?.trader_name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            ${inv.amount.toFixed(2)} • <span className={inv.is_demo ? 'text-amber-500' : 'text-success'}>{inv.is_demo ? 'Demo' : 'Real'}</span>
                           </p>
                         </div>
                       </div>
                       {getTimeRemaining(inv.ends_at) === 'Completed' ? (
-                        <Badge className="bg-success/20 text-success">
+                        <Badge className="bg-success/20 text-success text-xs px-2 py-1">
                           <CheckCircle2 className="w-3 h-3 mr-1" />
-                          Completed
+                          Done
                         </Badge>
                       ) : (
-                        <Badge className="bg-primary/20 text-primary">
+                        <Badge className="bg-primary/20 text-primary text-xs px-2 py-1 animate-pulse">
                           <Timer className="w-3 h-3 mr-1" />
                           {getTimeRemaining(inv.ends_at)}
                         </Badge>
@@ -411,70 +413,75 @@ const CopyTrading: React.FC = () => {
                     </div>
                     
                     <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
+                      <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">Expected Profit</span>
-                        <span className="text-success">
+                        <span className="text-success font-medium">
                           {inv.plan?.profit_type === 'fixed' 
                             ? `+${inv.plan.fixed_profit_percentage}%`
                             : `+${inv.plan?.random_profit_min}% - +${inv.plan?.random_profit_max}%`
                           }
                         </span>
                       </div>
-                      <Progress value={
-                        Math.min(100, Math.max(0, 
+                      <Progress 
+                        value={Math.min(100, Math.max(0, 
                           ((new Date().getTime() - new Date(inv.started_at).getTime()) / 
                           (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime())) * 100
-                        ))
-                      } />
+                        ))} 
+                        className="h-2"
+                      />
                     </div>
                   </CardContent>
                 </Card>
               ))}
 
               {activeInvestments.length === 0 && (
-                <Card>
-                  <CardContent className="p-8 text-center text-muted-foreground">
-                    No active copy investments. Start copying a trader!
+                <Card className="border-border/50">
+                  <CardContent className="p-6 text-center text-muted-foreground text-sm">
+                    <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
+                      <TrendingUp className="w-6 h-6 text-muted-foreground/50" />
+                    </div>
+                    No active investments. Start copying a trader!
                   </CardContent>
                 </Card>
               )}
             </TabsContent>
 
-            <TabsContent value="history" className="space-y-4">
+            <TabsContent value="history" className="space-y-3 mt-0">
               {completedInvestments.map((inv) => (
                 <Card 
                   key={inv.id} 
-                  className="cursor-pointer hover:border-primary/50 transition-colors"
+                  className="cursor-pointer border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation"
                   onClick={() => {
                     setSelectedInvestment(inv);
                     setDetailsDialogOpen(true);
                   }}
                 >
-                  <CardContent className="p-4">
+                  <CardContent className="p-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      <div className="flex items-center gap-2.5">
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
                           inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'
                         }`}>
-                          <CheckCircle2 className={`w-5 h-5 ${
+                          <CheckCircle2 className={`w-4 h-4 ${
                             inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
                           }`} />
                         </div>
-                        <div>
-                          <p className="font-semibold">{inv.plan?.trader_name}</p>
-                          <p className="text-sm text-muted-foreground">
-                            ${inv.amount.toFixed(2)} • {inv.is_demo ? 'Demo' : 'Real'}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm truncate">{inv.plan?.trader_name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            ${inv.amount.toFixed(2)} • <span className={inv.is_demo ? 'text-amber-500' : 'text-success'}>{inv.is_demo ? 'D' : 'R'}</span>
                           </p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className={`font-semibold ${
+                      <div className="text-right flex-shrink-0">
+                        <p className={`font-bold text-sm ${
                           inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
                         }`}>
                           {inv.profit && inv.profit >= 0 ? '+' : ''}${inv.profit?.toFixed(2) || '0.00'}
                         </p>
-                        <p className="text-sm text-muted-foreground">
-                          {inv.profit_percentage?.toFixed(1)}% • Tap for details
+                        <p className="text-[10px] text-muted-foreground flex items-center justify-end gap-1">
+                          {inv.profit_percentage?.toFixed(1)}%
+                          <ChevronRight className="w-3 h-3" />
                         </p>
                       </div>
                     </div>
@@ -483,8 +490,11 @@ const CopyTrading: React.FC = () => {
               ))}
 
               {completedInvestments.length === 0 && (
-                <Card>
-                  <CardContent className="p-8 text-center text-muted-foreground">
+                <Card className="border-border/50">
+                  <CardContent className="p-6 text-center text-muted-foreground text-sm">
+                    <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
+                      <Clock className="w-6 h-6 text-muted-foreground/50" />
+                    </div>
                     No completed investments yet
                   </CardContent>
                 </Card>
