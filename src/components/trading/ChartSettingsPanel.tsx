@@ -83,6 +83,12 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   const [timezoneSearch, setTimezoneSearch] = useState('');
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
   const slideContainerRef = useRef<HTMLDivElement>(null);
+  const swipeContainerRef = useRef<HTMLDivElement>(null);
+  
+  // Swipe gesture state
+  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
+  const [touchCurrent, setTouchCurrent] = useState<number | null>(null);
+  const [isSwiping, setIsSwiping] = useState(false);
   
   // Preview image using object URL (separate from saved)
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
@@ -98,6 +104,73 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   const handleSectionChange = useCallback((sectionId: string) => {
     setActiveSection(sectionId);
   }, []);
+
+  // Swipe gesture handlers
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    setTouchStart({ x: touch.clientX, y: touch.clientY });
+    setTouchCurrent(touch.clientX);
+    setIsSwiping(false);
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!touchStart) return;
+    
+    const touch = e.touches[0];
+    const deltaX = touch.clientX - touchStart.x;
+    const deltaY = touch.clientY - touchStart.y;
+    
+    // Only start horizontal swipe if horizontal movement > vertical movement
+    if (!isSwiping && Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+      setIsSwiping(true);
+    }
+    
+    if (isSwiping) {
+      e.preventDefault(); // Prevent vertical scrolling during horizontal swipe
+      setTouchCurrent(touch.clientX);
+    }
+  }, [touchStart, isSwiping]);
+
+  const handleTouchEnd = useCallback(() => {
+    if (!touchStart || touchCurrent === null) {
+      setTouchStart(null);
+      setTouchCurrent(null);
+      setIsSwiping(false);
+      return;
+    }
+
+    const deltaX = touchCurrent - touchStart.x;
+    const threshold = 50; // Minimum swipe distance
+
+    if (Math.abs(deltaX) > threshold) {
+      if (deltaX < 0 && activeSectionIndex < sections.length - 1) {
+        // Swipe left - go to next section
+        setActiveSection(sections[activeSectionIndex + 1].id);
+      } else if (deltaX > 0 && activeSectionIndex > 0) {
+        // Swipe right - go to previous section
+        setActiveSection(sections[activeSectionIndex - 1].id);
+      }
+    }
+
+    setTouchStart(null);
+    setTouchCurrent(null);
+    setIsSwiping(false);
+  }, [touchStart, touchCurrent, activeSectionIndex]);
+
+  // Calculate swipe offset for visual feedback
+  const swipeOffset = useMemo(() => {
+    if (!isSwiping || !touchStart || touchCurrent === null) return 0;
+    const delta = touchCurrent - touchStart.x;
+    // Limit the swipe offset and add resistance at edges
+    const maxOffset = 100;
+    const atStart = activeSectionIndex === 0 && delta > 0;
+    const atEnd = activeSectionIndex === sections.length - 1 && delta < 0;
+    
+    if (atStart || atEnd) {
+      return delta * 0.3; // Resistance at edges
+    }
+    return Math.max(-maxOffset, Math.min(maxOffset, delta));
+  }, [isSwiping, touchStart, touchCurrent, activeSectionIndex]);
   
   // Sync preview state with settings
   useEffect(() => {
@@ -225,20 +298,28 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
         </div>
       </div>
 
-      {/* Sliding Content Area with momentum scrolling */}
+      {/* Sliding Content Area with momentum scrolling and swipe gestures */}
       <div 
-        className="flex-1 overflow-hidden relative"
+        ref={swipeContainerRef}
+        className="flex-1 overflow-hidden relative touch-pan-y"
         style={{ 
           WebkitOverflowScrolling: 'touch',
         }}
+        onTouchStart={isMobile ? handleTouchStart : undefined}
+        onTouchMove={isMobile ? handleTouchMove : undefined}
+        onTouchEnd={isMobile ? handleTouchEnd : undefined}
+        onTouchCancel={isMobile ? handleTouchEnd : undefined}
       >
         {/* Horizontal slide container */}
         <div 
           ref={slideContainerRef}
-          className="flex h-full transition-transform duration-300 ease-out"
+          className={cn(
+            "flex h-full",
+            !isSwiping && "transition-transform duration-300 ease-out"
+          )}
           style={{ 
             width: `${sections.length * 100}%`,
-            transform: `translateX(-${activeSectionIndex * (100 / sections.length)}%)`,
+            transform: `translateX(calc(-${activeSectionIndex * (100 / sections.length)}% + ${swipeOffset}px))`,
           }}
         >
           {/* Colors Section */}
