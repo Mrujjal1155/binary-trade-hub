@@ -40,21 +40,34 @@ export interface CandleEngineReturn {
   resetCandles: () => void;
 }
 
-// Volatility settings for OTC/simulated markets - increased for more visible movement
+// Volatility settings for OTC/simulated markets - MORE VISIBLE movement
 const VOLATILITY_SETTINGS = {
-  low: { min: -0.06, max: 0.06 },
-  medium: { min: -0.15, max: 0.15 },
-  high: { min: -0.35, max: 0.35 },
+  low: { min: -0.10, max: 0.10 },
+  medium: { min: -0.25, max: 0.25 },
+  high: { min: -0.50, max: 0.50 },
 };
 
 // Timeframe-specific volatility multipliers for natural candle behavior
+// Shorter timeframes = faster but smaller per-tick, accumulates over candle
+// Longer timeframes = larger per-tick movements for visible candle bodies
 const TIMEFRAME_VOLATILITY: Record<TimeframeValue, number> = {
-  5: 0.4,    // 5s candles: smaller, faster movements
-  15: 0.6,   // 15s candles: slightly larger
-  30: 0.8,   // 30s candles: balanced
+  5: 0.6,    // 5s candles: fast ticks, smaller bodies
+  15: 0.75,  // 15s candles: slightly larger
+  30: 0.9,   // 30s candles: balanced
   60: 1.0,   // 1m candles: normal
-  300: 1.4,  // 5m candles: larger movements
-  900: 1.8,  // 15m candles: largest movements
+  300: 1.3,  // 5m candles: larger movements
+  900: 1.6,  // 15m candles: largest movements
+};
+
+// Tick rate adjustment per timeframe (ms between ticks)
+// Shorter candles need faster ticks for more movement within the candle
+const TIMEFRAME_TICK_RATE: Record<TimeframeValue, number> = {
+  5: 150,    // 5s candles: ~33 ticks per candle
+  15: 200,   // 15s candles: ~75 ticks per candle
+  30: 250,   // 30s candles: ~120 ticks per candle
+  60: 300,   // 1m candles: ~200 ticks per candle
+  300: 400,  // 5m candles: ~750 ticks per candle
+  900: 500,  // 15m candles: ~1800 ticks per candle
 };
 
 // Fallback prices for OTC markets
@@ -142,6 +155,10 @@ export function useCandleEngine({
     return FALLBACK_PRICES[symbol] || 100;
   }, [currentPrice, symbol]);
 
+  // Momentum state for trending behavior
+  const momentumRef = useRef<number>(0);
+  const trendStrengthRef = useRef<number>(0);
+  
   // === HELPER: Generate smooth random price movement with timeframe awareness ===
   const generatePriceTick = useCallback((price: number, tickVolatility: number): number => {
     // Use Gaussian-like distribution for more realistic price movements
@@ -152,15 +169,23 @@ export function useCandleEngine({
     // Apply timeframe-specific volatility multiplier
     const timeframeMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
     
-    // Add some randomness to direction changes (momentum simulation)
-    const momentumBias = (Math.random() > 0.5 ? 1 : -1) * 0.2;
+    // Momentum-based trending: prices tend to continue in direction
+    // with occasional reversals (more realistic than pure random)
+    if (Math.random() < 0.15) {
+      // 15% chance to change trend direction
+      momentumRef.current = (Math.random() - 0.5) * 2;
+      trendStrengthRef.current = 0.3 + Math.random() * 0.4;
+    }
     
-    // Scale by volatility with timeframe adjustment
-    const change = (gaussian + momentumBias) * (tickVolatility / 100) * 0.4 * timeframeMultiplier;
-    const newPrice = price * (1 + change);
+    // Combine Gaussian with momentum for natural trending behavior
+    const momentumComponent = momentumRef.current * trendStrengthRef.current * 0.5;
+    const randomComponent = gaussian * 0.8;
+    const combinedChange = (momentumComponent + randomComponent) * (tickVolatility / 100) * 0.5 * timeframeMultiplier;
+    
+    const newPrice = price * (1 + combinedChange);
     
     // Prevent extreme movements - scaled by timeframe
-    const maxChange = (tickVolatility / 100) * timeframeMultiplier;
+    const maxChange = (tickVolatility / 100) * timeframeMultiplier * 1.5;
     const clampedPrice = Math.max(
       price * (1 - maxChange),
       Math.min(price * (1 + maxChange), newPrice)
@@ -391,11 +416,17 @@ export function useCandleEngine({
       initializeCandles();
     }
     
-    // Start tick updates based on market speed setting
+    // Get tick interval based on timeframe (faster for shorter candles)
+    // This ensures each candle has enough ticks for visible movement
+    const timeframeTick = TIMEFRAME_TICK_RATE[timeframe] || 300;
+    // Use the faster of: speed config or timeframe-based tick rate
+    const effectiveTickInterval = Math.min(speedConfig.tickInterval, timeframeTick);
+    
+    // Start tick updates with timeframe-aware rate
     tickIntervalRef.current = window.setInterval(() => {
       if (engineIdRef.current !== currentEngineId) return;
       updatePriceTick();
-    }, speedConfig.tickInterval);
+    }, effectiveTickInterval);
     
     // Start countdown updates (every 50ms for smooth countdown)
     countdownIntervalRef.current = window.setInterval(() => {
@@ -404,7 +435,8 @@ export function useCandleEngine({
     }, 50);
     
     setIsEngineRunning(true);
-  }, [isEngineRunning, candles.length, clearAllIntervals, initializeCandles, updatePriceTick, updateCountdown, speedConfig.tickInterval]);
+    console.log(`[CandleEngine] Started for ${symbol} @ ${timeframe}s, tick interval: ${effectiveTickInterval}ms`);
+  }, [isEngineRunning, candles.length, clearAllIntervals, initializeCandles, updatePriceTick, updateCountdown, speedConfig.tickInterval, timeframe, symbol]);
 
   // === STOP ENGINE ===
   const stopEngine = useCallback(() => {
@@ -437,6 +469,8 @@ export function useCandleEngine({
     const timeframeChanged = timeframeRef.current !== timeframe;
     
     if (symbolChanged || timeframeChanged) {
+      console.log(`[CandleEngine] Change detected: symbol=${symbolChanged}, timeframe=${timeframeChanged}`);
+      
       // Preserve current price for continuity when only timeframe changes
       const preservedPrice = !symbolChanged && timeframeChanged && lastPriceRef.current > 0 
         ? lastPriceRef.current 
@@ -464,17 +498,24 @@ export function useCandleEngine({
       previousPriceRef.current = 0;
       candleStartTimeRef.current = 0;
       
+      // Reset momentum for fresh trending behavior
+      momentumRef.current = 0;
+      trendStrengthRef.current = 0;
+      
       // Reinitialize for simulated sources with preserved price
       if (!canUseBinance && enabled) {
-        // Use longer delay for complete state reset
+        // Use shorter delay for faster rebuild
         setTimeout(() => {
           if (symbolRef.current === symbol && timeframeRef.current === timeframe) {
+            console.log(`[CandleEngine] Rebuilding candles for ${symbol} @ ${timeframe}s, preserved price: ${preservedPrice}`);
             initializeCandles(preservedPrice);
+            // Immediately start engine after init
+            setTimeout(() => startEngine(), 50);
           }
-        }, 100);
+        }, 50);
       }
     }
-  }, [symbol, timeframe, canUseBinance, enabled, stopEngine, initializeCandles]);
+  }, [symbol, timeframe, canUseBinance, enabled, stopEngine, initializeCandles, startEngine]);
 
   // === START ENGINE FOR OTC/FOREX/SIMULATED ===
   useEffect(() => {
