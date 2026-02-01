@@ -361,29 +361,21 @@ export const TournamentTradingProvider: React.FC<TournamentTradingProviderProps>
     initData();
   }, [fetchTournamentInfo]);
 
-  // Fetch participant info as soon as tournament is loaded (don't wait for markets)
-  useEffect(() => {
-    if (tournament && user) {
-      fetchParticipantInfo();
-    }
-  }, [tournament, user, fetchParticipantInfo]);
-
   // Fetch markets after tournament info is loaded
   useEffect(() => {
     if (tournament) {
-      fetchMarkets().finally(() => {
-        // Set loading false even if markets fail
-        setIsLoading(false);
-      });
+      fetchMarkets();
     }
   }, [tournament, fetchMarkets]);
 
-  // Fetch trades after markets are loaded
+  // Fetch participant and trades after markets are loaded
   useEffect(() => {
     if (user && markets.length > 0) {
+      fetchParticipantInfo();
       fetchTrades();
+      setIsLoading(false);
     }
-  }, [user, markets.length, fetchTrades]);
+  }, [user, markets.length, fetchParticipantInfo, fetchTrades]);
 
   // Realtime subscription for instant updates
   useEffect(() => {

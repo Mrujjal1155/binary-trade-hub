@@ -30,10 +30,10 @@ const TournamentMobileControls: React.FC<TournamentMobileControlsProps> = ({
   } = useTournamentTrading();
   const [isExpiryOpen, setIsExpiryOpen] = useState(false);
 
-  // Use tournament initial balance as fallback if participant data not loaded yet
-  const balance = participant?.tournament_balance ?? tournament?.initial_balance ?? 0;
-  const payoutPercentage = tournament?.fixed_payout_percentage ?? 85;
-  const profitAmount = parseFloat(amount || '0') * payoutPercentage / 100;
+  const balance = participant?.tournament_balance || 0;
+  const profitAmount = tournament 
+    ? parseFloat(amount) * tournament.fixed_payout_percentage / 100 
+    : 0;
 
   const quickAmounts = [10, 25, 50, 100, 250, 500];
 
