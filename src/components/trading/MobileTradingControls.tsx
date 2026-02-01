@@ -1,10 +1,11 @@
 import React from 'react';
-import { Minus, Plus, TrendingUp, TrendingDown, Wallet, Sparkles, CircleDollarSign } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Sparkles, CircleDollarSign } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import TimeTimerSelector from './TimeTimerSelector';
+import AmountSelector from './AmountSelector';
 
 interface MobileTradingControlsProps {
   amount: string;
@@ -27,11 +28,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
   const canTrade = isDemo || balance > 0;
   const insufficientRealBalance = !isDemo && balance === 0;
 
-  const adjustAmount = (delta: number) => {
-    const current = parseFloat(amount) || 0;
-    const newAmount = Math.max(1, current + delta);
-    onAmountChange(newAmount.toString());
-  };
+  // Amount adjustment is now handled by AmountSelector component
 
   const handleTrade = async (direction: 'call' | 'put') => {
     if (insufficientRealBalance) {
@@ -123,27 +120,11 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
           <div className="flex items-center gap-1 text-[10px] text-muted-foreground mb-1">
             <span>Amount</span>
           </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => adjustAmount(-10)}
-              disabled={!canTrade}
-              className="w-8 h-9 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95 disabled:opacity-50"
-            >
-              <Minus className="w-3 h-3" />
-            </button>
-            <div className="flex-1 h-9 px-2 rounded-lg bg-secondary/50 flex items-center justify-center">
-              <span className="font-mono font-bold text-sm text-foreground">
-                ${parseFloat(amount).toFixed(0)}
-              </span>
-            </div>
-            <button
-              onClick={() => adjustAmount(10)}
-              disabled={!canTrade}
-              className="w-8 h-9 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95 disabled:opacity-50"
-            >
-              <Plus className="w-3 h-3" />
-            </button>
-          </div>
+          <AmountSelector
+            amount={amount}
+            onAmountChange={onAmountChange}
+            disabled={!canTrade}
+          />
         </div>
 
         {/* Payout Display */}
