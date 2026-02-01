@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo, useEffect } from 'react';
+import React, { useRef, useState, useMemo, useEffect, useCallback } from 'react';
 import { 
   X, 
   Check, 
@@ -52,6 +52,14 @@ interface ChartSettingsPanelProps {
   isOpen: boolean;
 }
 
+const sections = [
+  { id: 'colors', label: 'Colors', icon: Palette },
+  { id: 'background', label: 'Background', icon: Image },
+  { id: 'timezone', label: 'Time Zone', icon: Globe },
+  { id: 'behavior', label: 'Behavior', icon: Sliders },
+  { id: 'candles', label: 'Candles', icon: BarChart3 },
+];
+
 const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   settings,
   onBullishColorChange,
@@ -74,10 +82,22 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   const [activeSection, setActiveSection] = useState<string>('colors');
   const [timezoneSearch, setTimezoneSearch] = useState('');
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
+  const slideContainerRef = useRef<HTMLDivElement>(null);
   
   // Preview image using object URL (separate from saved)
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [previewOpacity, setPreviewOpacity] = useState<number>(settings.background.opacity);
+  
+  // Get current section index for slide animation
+  const activeSectionIndex = useMemo(() => 
+    sections.findIndex(s => s.id === activeSection), 
+    [activeSection]
+  );
+
+  // Handle section change with smooth slide
+  const handleSectionChange = useCallback((sectionId: string) => {
+    setActiveSection(sectionId);
+  }, []);
   
   // Sync preview state with settings
   useEffect(() => {
@@ -181,24 +201,16 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     };
   }, []);
 
-  const sections = [
-    { id: 'colors', label: 'Colors', icon: Palette },
-    { id: 'background', label: 'Background', icon: Image },
-    { id: 'timezone', label: 'Time Zone', icon: Globe },
-    { id: 'behavior', label: 'Behavior', icon: Sliders },
-    { id: 'candles', label: 'Candles', icon: BarChart3 },
-  ];
-
   // Content component shared between mobile drawer and desktop panel
   const SettingsContent = () => (
-    <div className="flex flex-col h-full">
-      {/* Section Tabs - Scrollable horizontal */}
-      <div className="flex-shrink-0 border-b border-border/50">
+    <div className="flex flex-col h-full overflow-hidden">
+      {/* Section Tabs - Fixed header with horizontal scroll */}
+      <div className="flex-shrink-0 border-b border-border/50 bg-card/95 backdrop-blur-sm sticky top-0 z-10">
         <div className="flex items-center gap-1 p-2 overflow-x-auto scrollbar-hide">
           {sections.map((section) => (
             <button
               key={section.id}
-              onClick={() => setActiveSection(section.id)}
+              onClick={() => handleSectionChange(section.id)}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex-shrink-0',
                 activeSection === section.id
@@ -213,12 +225,25 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
         </div>
       </div>
 
-      {/* Scrollable Content Area */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-4 space-y-6 pb-24">
-          {/* === COLORS SECTION === */}
-          {activeSection === 'colors' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
+      {/* Sliding Content Area with momentum scrolling */}
+      <div 
+        className="flex-1 overflow-hidden relative"
+        style={{ 
+          WebkitOverflowScrolling: 'touch',
+        }}
+      >
+        {/* Horizontal slide container */}
+        <div 
+          ref={slideContainerRef}
+          className="flex h-full transition-transform duration-300 ease-out"
+          style={{ 
+            width: `${sections.length * 100}%`,
+            transform: `translateX(-${activeSectionIndex * (100 / sections.length)}%)`,
+          }}
+        >
+          {/* Colors Section */}
+          <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
+            <div className="p-4 space-y-6 pb-24">
               {/* Bullish (Up) Candle Color */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
@@ -328,12 +353,11 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 </div>
               </div>
             </div>
-          )}
+          </div>
 
-          {/* === BACKGROUND SECTION === */}
-          {activeSection === 'background' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
-              {/* Background Image */}
+          {/* Background Section */}
+          <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
+            <div className="p-4 space-y-6 pb-24">
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-foreground">Background Image</h3>
                 <p className="text-xs text-muted-foreground">
@@ -417,11 +441,11 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 )}
               </div>
             </div>
-          )}
+          </div>
 
-          {/* === TIMEZONE SECTION === */}
-          {activeSection === 'timezone' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
+          {/* Timezone Section */}
+          <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
+            <div className="p-4 space-y-6 pb-24">
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-foreground">Chart Time Zone</h3>
                 <p className="text-xs text-muted-foreground">
@@ -492,11 +516,11 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 </div>
               </div>
             </div>
-          )}
+          </div>
 
-          {/* === BEHAVIOR SECTION === */}
-          {activeSection === 'behavior' && (
-            <div className="space-y-4 animate-in fade-in-50 duration-200">
+          {/* Behavior Section */}
+          <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
+            <div className="p-4 space-y-4 pb-24">
               <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors">
                 <div>
                   <p className="text-sm font-medium text-foreground">Show Grid Lines</p>
@@ -541,11 +565,11 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 />
               </div>
             </div>
-          )}
+          </div>
 
-          {/* === CANDLES SECTION === */}
-          {activeSection === 'candles' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
+          {/* Candles Section */}
+          <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
+            <div className="p-4 space-y-6 pb-24">
               {/* Candle Spacing */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -607,7 +631,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
 
