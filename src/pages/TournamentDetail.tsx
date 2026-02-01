@@ -10,6 +10,10 @@ import {
   useJoinTournament 
 } from '@/hooks/useTournaments';
 import { useRealtimeLeaderboard, useRealtimeTournamentStatus } from '@/hooks/useRealtimeLeaderboard';
+import TournamentWinnersPodium from '@/components/tournament/TournamentWinnersPodium';
+import TournamentPrizeBreakdown from '@/components/tournament/TournamentPrizeBreakdown';
+import TournamentMyResult from '@/components/tournament/TournamentMyResult';
+import TournamentFinalLeaderboard from '@/components/tournament/TournamentFinalLeaderboard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -27,7 +31,8 @@ import {
   Crown,
   Award,
   Wifi,
-  WifiOff
+  WifiOff,
+  PartyPopper
 } from 'lucide-react';
 import { format, differenceInSeconds } from 'date-fns';
 
@@ -282,163 +287,213 @@ const TournamentDetailPage: React.FC = () => {
             )}
           </div>
           
-          {/* Leaderboard */}
-          <div className="glass-card">
-            <div className="p-4 border-b border-border flex items-center justify-between">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-primary" />
-                Live Leaderboard
-              </h2>
-              {/* Real-time connection indicator */}
-              {tournament.status === 'active' && (
-                <div className="flex items-center gap-2">
-                  {isConnected ? (
-                    <Badge variant="outline" className="bg-success/10 text-success border-success/30 flex items-center gap-1.5">
-                      <Wifi className="w-3 h-3" />
-                      <span className="animate-pulse">● Live</span>
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="bg-muted text-muted-foreground flex items-center gap-1.5">
-                      <WifiOff className="w-3 h-3" />
-                      Connecting...
-                    </Badge>
-                  )}
-                  {lastUpdate && (
-                    <span className="text-xs text-muted-foreground hidden sm:inline">
-                      Updated {format(lastUpdate, 'HH:mm:ss')}
-                    </span>
-                  )}
+          {/* ==================== FINISHED TOURNAMENT: WINNER UI ==================== */}
+          {tournament.status === 'finished' && (
+            <div className="space-y-6">
+              {/* Winners Podium */}
+              {participants && participants.length > 0 && (
+                <div className="glass-card p-6">
+                  <TournamentWinnersPodium 
+                    participants={participants}
+                    hideUsernames={tournament.hide_usernames}
+                    currentUserId={user?.id}
+                  />
                 </div>
               )}
+
+              {/* My Result (if participated) */}
+              {hasJoined && myParticipation && (
+                <TournamentMyResult 
+                  participant={myParticipation}
+                  tournament={tournament}
+                  totalParticipants={participants?.length || 0}
+                />
+              )}
+
+              {/* Prize Distribution Breakdown */}
+              {prizes && prizes.length > 0 && participants && (
+                <TournamentPrizeBreakdown 
+                  prizes={prizes}
+                  participants={participants}
+                  totalPrizePool={tournament.prize_pool}
+                  currentUserId={user?.id}
+                />
+              )}
+
+              {/* Final Leaderboard */}
+              {participants && participants.length > 0 && prizes && (
+                <TournamentFinalLeaderboard 
+                  participants={participants}
+                  prizes={prizes}
+                  hideUsernames={tournament.hide_usernames}
+                  currentUserId={user?.id}
+                />
+              )}
             </div>
-            
-            {loadingParticipants ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              </div>
-            ) : participants?.length === 0 ? (
-              <div className="text-center py-12">
-                <Users className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
-                <p className="text-muted-foreground">No participants yet</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border text-left">
-                      <th className="p-4 text-muted-foreground font-medium">Rank</th>
-                      <th className="p-4 text-muted-foreground font-medium">Trader</th>
-                      <th className="p-4 text-muted-foreground font-medium text-center">Trades</th>
-                      <th className="p-4 text-muted-foreground font-medium text-center">Win Rate</th>
-                      <th className="p-4 text-muted-foreground font-medium text-right">Profit/Loss</th>
-                      <th className="p-4 text-muted-foreground font-medium text-right">Balance</th>
-                      <th className="p-4 text-muted-foreground font-medium text-right">Prize</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {participants?.map((participant, index) => {
-                      const winRate = participant.total_trades > 0 
-                        ? (participant.winning_trades / participant.total_trades * 100).toFixed(1) 
-                        : '0.0';
-                      const isMe = participant.user_id === user?.id;
-                      const prize = getPrizeForRank(index);
-                      
-                      return (
-                        <tr 
-                          key={participant.id} 
-                          className={`border-b border-border/50 ${isMe ? 'bg-primary/10' : 'hover:bg-secondary/50'}`}
-                        >
-                          <td className="p-4">
-                            <div className="flex items-center gap-2">
-                              {getRankIcon(index)}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold">
-                                {tournament.hide_usernames 
-                                  ? '?' 
-                                  : (participant.user_profile?.full_name?.[0] || 'U')}
-                              </div>
-                              <span className={`font-medium ${isMe ? 'text-primary' : 'text-foreground'}`}>
-                                {tournament.hide_usernames 
-                                  ? `Trader #${index + 1}` 
-                                  : (participant.user_profile?.full_name || 'Anonymous')}
-                                {isMe && <Badge variant="outline" className="ml-2 text-xs">You</Badge>}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="p-4 text-center">{participant.total_trades}</td>
-                          <td className="p-4 text-center">
-                            <span className={parseFloat(winRate) >= 50 ? 'text-success' : 'text-muted-foreground'}>
-                              {winRate}%
-                            </span>
-                          </td>
-                          <td className="p-4 text-right">
-                            <span className={`flex items-center justify-end gap-1 ${participant.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
-                              {participant.total_profit >= 0 ? (
-                                <TrendingUp className="w-4 h-4" />
-                              ) : (
-                                <TrendingDown className="w-4 h-4" />
-                              )}
-                              {participant.total_profit >= 0 ? '+' : ''}${participant.total_profit.toLocaleString()}
-                            </span>
-                          </td>
-                          <td className="p-4 text-right font-mono font-medium">
-                            ${participant.tournament_balance.toLocaleString()}
-                          </td>
-                          <td className="p-4 text-right">
-                            {prize > 0 ? (
-                              <span className="text-success font-semibold">${prize.toLocaleString()}</span>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          )}
           
-          {/* Prize Structure */}
-          {prizes && prizes.length > 0 && (
-            <div className="glass-card p-6">
-              <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
-                <Award className="w-5 h-5 text-warning" />
-                Prize Structure
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {prizes.map((prize, index) => (
-                  <div 
-                    key={prize.id}
-                    className={`p-4 rounded-xl border ${
-                      index === 0 
-                        ? 'bg-yellow-500/10 border-yellow-500/30' 
-                        : index === 1 
-                        ? 'bg-gray-400/10 border-gray-400/30'
-                        : index === 2
-                        ? 'bg-amber-600/10 border-amber-600/30'
-                        : 'bg-secondary/50 border-border'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 mb-2">
-                      {index === 0 && <Crown className="w-5 h-5 text-yellow-500" />}
-                      {index === 1 && <Medal className="w-5 h-5 text-gray-400" />}
-                      {index === 2 && <Award className="w-5 h-5 text-amber-600" />}
-                      <span className="font-medium">
-                        {prize.rank_from === prize.rank_to 
-                          ? `Rank #${prize.rank_from}`
-                          : `Rank #${prize.rank_from} - #${prize.rank_to}`}
-                      </span>
+          {/* ==================== ACTIVE/UPCOMING TOURNAMENT: LIVE LEADERBOARD ==================== */}
+          {tournament.status !== 'finished' && (
+            <>
+              {/* Leaderboard */}
+              <div className="glass-card">
+                <div className="p-4 border-b border-border flex items-center justify-between">
+                  <h2 className="text-lg font-semibold flex items-center gap-2">
+                    <Trophy className="w-5 h-5 text-primary" />
+                    {tournament.status === 'active' ? 'Live Leaderboard' : 'Registered Participants'}
+                  </h2>
+                  {/* Real-time connection indicator */}
+                  {tournament.status === 'active' && (
+                    <div className="flex items-center gap-2">
+                      {isConnected ? (
+                        <Badge variant="outline" className="bg-success/10 text-success border-success/30 flex items-center gap-1.5">
+                          <Wifi className="w-3 h-3" />
+                          <span className="animate-pulse">● Live</span>
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="bg-muted text-muted-foreground flex items-center gap-1.5">
+                          <WifiOff className="w-3 h-3" />
+                          Connecting...
+                        </Badge>
+                      )}
+                      {lastUpdate && (
+                        <span className="text-xs text-muted-foreground hidden sm:inline">
+                          Updated {format(lastUpdate, 'HH:mm:ss')}
+                        </span>
+                      )}
                     </div>
-                    <p className="text-2xl font-bold text-success">${prize.prize_amount.toLocaleString()}</p>
+                  )}
+                </div>
+                
+                {loadingParticipants ? (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   </div>
-                ))}
+                ) : participants?.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Users className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
+                    <p className="text-muted-foreground">No participants yet</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b border-border text-left">
+                          <th className="p-4 text-muted-foreground font-medium">Rank</th>
+                          <th className="p-4 text-muted-foreground font-medium">Trader</th>
+                          <th className="p-4 text-muted-foreground font-medium text-center">Trades</th>
+                          <th className="p-4 text-muted-foreground font-medium text-center">Win Rate</th>
+                          <th className="p-4 text-muted-foreground font-medium text-right">Profit/Loss</th>
+                          <th className="p-4 text-muted-foreground font-medium text-right">Balance</th>
+                          <th className="p-4 text-muted-foreground font-medium text-right">Prize</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {participants?.map((participant, index) => {
+                          const winRate = participant.total_trades > 0 
+                            ? (participant.winning_trades / participant.total_trades * 100).toFixed(1) 
+                            : '0.0';
+                          const isMe = participant.user_id === user?.id;
+                          const prize = getPrizeForRank(index);
+                          
+                          return (
+                            <tr 
+                              key={participant.id} 
+                              className={`border-b border-border/50 ${isMe ? 'bg-primary/10' : 'hover:bg-secondary/50'}`}
+                            >
+                              <td className="p-4">
+                                <div className="flex items-center gap-2">
+                                  {getRankIcon(index)}
+                                </div>
+                              </td>
+                              <td className="p-4">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold">
+                                    {tournament.hide_usernames 
+                                      ? '?' 
+                                      : (participant.user_profile?.full_name?.[0] || 'U')}
+                                  </div>
+                                  <span className={`font-medium ${isMe ? 'text-primary' : 'text-foreground'}`}>
+                                    {tournament.hide_usernames 
+                                      ? `Trader #${index + 1}` 
+                                      : (participant.user_profile?.full_name || 'Anonymous')}
+                                    {isMe && <Badge variant="outline" className="ml-2 text-xs">You</Badge>}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="p-4 text-center">{participant.total_trades}</td>
+                              <td className="p-4 text-center">
+                                <span className={parseFloat(winRate) >= 50 ? 'text-success' : 'text-muted-foreground'}>
+                                  {winRate}%
+                                </span>
+                              </td>
+                              <td className="p-4 text-right">
+                                <span className={`flex items-center justify-end gap-1 ${participant.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                                  {participant.total_profit >= 0 ? (
+                                    <TrendingUp className="w-4 h-4" />
+                                  ) : (
+                                    <TrendingDown className="w-4 h-4" />
+                                  )}
+                                  {participant.total_profit >= 0 ? '+' : ''}${participant.total_profit.toLocaleString()}
+                                </span>
+                              </td>
+                              <td className="p-4 text-right font-mono font-medium">
+                                ${participant.tournament_balance.toLocaleString()}
+                              </td>
+                              <td className="p-4 text-right">
+                                {prize > 0 ? (
+                                  <span className="text-success font-semibold">${prize.toLocaleString()}</span>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-            </div>
+              
+              {/* Prize Structure (for non-finished) */}
+              {prizes && prizes.length > 0 && (
+                <div className="glass-card p-6">
+                  <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+                    <Award className="w-5 h-5 text-warning" />
+                    Prize Structure
+                  </h2>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {prizes.map((prize, index) => (
+                      <div 
+                        key={prize.id}
+                        className={`p-4 rounded-xl border ${
+                          index === 0 
+                            ? 'bg-yellow-500/10 border-yellow-500/30' 
+                            : index === 1 
+                            ? 'bg-gray-400/10 border-gray-400/30'
+                            : index === 2
+                            ? 'bg-amber-600/10 border-amber-600/30'
+                            : 'bg-secondary/50 border-border'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 mb-2">
+                          {index === 0 && <Crown className="w-5 h-5 text-yellow-500" />}
+                          {index === 1 && <Medal className="w-5 h-5 text-gray-400" />}
+                          {index === 2 && <Award className="w-5 h-5 text-amber-600" />}
+                          <span className="font-medium">
+                            {prize.rank_from === prize.rank_to 
+                              ? `Rank #${prize.rank_from}`
+                              : `Rank #${prize.rank_from} - #${prize.rank_to}`}
+                          </span>
+                        </div>
+                        <p className="text-2xl font-bold text-success">${prize.prize_amount.toLocaleString()}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </main>
       </div>
