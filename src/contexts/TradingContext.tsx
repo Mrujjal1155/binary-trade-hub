@@ -339,11 +339,18 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       const isOTCOrForex = selectedMarket.type === 'otc' || selectedMarket.type === 'forex';
       if (isOTCOrForex) {
         const liveTickPrice = otcPriceStore.getPrice(selectedMarket.symbol);
-        if (liveTickPrice && otcPriceStore.isPriceFresh(selectedMarket.symbol, 2000)) {
+        const isFresh = otcPriceStore.isPriceFresh(selectedMarket.symbol, 2000);
+        const staleAge = otcPriceStore.getLastUpdateAge(selectedMarket.symbol);
+        
+        console.log(`[Trade Debug] Symbol: ${selectedMarket.symbol}`);
+        console.log(`[Trade Debug] Store price: $${liveTickPrice}, Fresh: ${isFresh}, Age: ${staleAge}ms`);
+        console.log(`[Trade Debug] Market price: $${selectedMarket.current_price}`);
+        
+        if (liveTickPrice && isFresh) {
           entryPrice = liveTickPrice;
-          console.log(`[Trade] Using live tick price from store: $${liveTickPrice}`);
+          console.log(`[Trade] ✓ Using live tick price from store: $${liveTickPrice}`);
         } else {
-          console.log(`[Trade] Store price stale/missing, using market price: $${entryPrice}`);
+          console.log(`[Trade] ✗ Store price stale/missing (age: ${staleAge}ms), using market price: $${entryPrice}`);
         }
       }
 
