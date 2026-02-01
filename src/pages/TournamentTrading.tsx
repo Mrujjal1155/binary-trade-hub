@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { TournamentTradingProvider, useTournamentTrading } from '@/contexts/TournamentTradingContext';
@@ -20,6 +20,17 @@ const TournamentTradingContent: React.FC = () => {
     isLoading 
   } = useTournamentTrading();
   const [tradeAmount, setTradeAmount] = useState('100');
+  const [participantCheckDone, setParticipantCheckDone] = useState(false);
+
+  // Give participant data some time to load before showing "not joined" error
+  useEffect(() => {
+    if (!isLoading && tournament) {
+      const timer = setTimeout(() => {
+        setParticipantCheckDone(true);
+      }, 1500); // Wait 1.5 seconds before showing error
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, tournament]);
 
   if (isLoading) {
     return (
@@ -32,7 +43,19 @@ const TournamentTradingContent: React.FC = () => {
     );
   }
 
-  if (!tournament || !participant) {
+  // Show loading if tournament exists but participant is still loading
+  if (tournament && !participant && !participantCheckDone) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Loading your participation...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!tournament || (!participant && participantCheckDone)) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
