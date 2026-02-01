@@ -4,7 +4,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Menu, Save, Loader2, CreditCard, DollarSign, 
-  ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link
+  ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link, Bitcoin
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +39,13 @@ interface NagadSettings {
   nagad_public_key: string;
 }
 
+interface NowPaymentsSettings {
+  enabled: boolean;
+  min_deposit: number;
+  max_deposit: number;
+  default_currency: string;
+}
+
 const defaultPaymentSettings: PaymentSettings = {
   nowpaybd_enabled: true,
   min_deposit: 10,
@@ -56,11 +63,19 @@ const defaultNagadSettings: NagadSettings = {
   nagad_public_key: '',
 };
 
+const defaultNowPaymentsSettings: NowPaymentsSettings = {
+  enabled: false,
+  min_deposit: 10,
+  max_deposit: 10000,
+  default_currency: 'btc',
+};
+
 const AdminPaymentSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(defaultPaymentSettings);
   const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
+  const [nowPaymentsSettings, setNowPaymentsSettings] = useState<NowPaymentsSettings>(defaultNowPaymentsSettings);
   const queryClient = useQueryClient();
 
   // Fetch NowPayBD settings
@@ -101,6 +116,25 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Fetch NOWPayments settings
+  const { data: dbNowPaymentsSettings, isLoading: loadingNowPayments } = useQuery({
+    queryKey: ['admin-nowpayments-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'nowpayments_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+      
+      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+        return data.value as unknown as NowPaymentsSettings;
+      }
+      return null;
+    },
+  });
+
   // Update settings when loaded
   useEffect(() => {
     if (dbPaymentSettings) {
@@ -113,6 +147,12 @@ const AdminPaymentSettings: React.FC = () => {
       setNagadSettings({ ...defaultNagadSettings, ...dbNagadSettings });
     }
   }, [dbNagadSettings]);
+
+  useEffect(() => {
+    if (dbNowPaymentsSettings) {
+      setNowPaymentsSettings({ ...defaultNowPaymentsSettings, ...dbNowPaymentsSettings });
+    }
+  }, [dbNowPaymentsSettings]);
 
   // Save NowPayBD mutation
   const savePaymentMutation = useMutation({
@@ -182,6 +222,40 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Save NOWPayments mutation
+  const saveNowPaymentsMutation = useMutation({
+    mutationFn: async (newSettings: NowPaymentsSettings) => {
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'nowpayments_gateway')
+        .maybeSingle();
+
+      const jsonValue = JSON.parse(JSON.stringify(newSettings));
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .eq('key', 'nowpayments_gateway');
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{ key: 'nowpayments_gateway', value: jsonValue }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-nowpayments-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['nowpayments-gateway-settings'] });
+    },
+    onError: (error) => {
+      console.error('Error saving NOWPayments settings:', error);
+      toast.error('Failed to save NOWPayments settings');
+    },
+  });
+
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
   }
@@ -203,11 +277,20 @@ const AdminPaymentSettings: React.FC = () => {
       toast.error('Nagad maximum deposit must be greater than minimum');
       return;
     }
+    if (nowPaymentsSettings.min_deposit <= 0) {
+      toast.error('NOWPayments minimum deposit must be greater than 0');
+      return;
+    }
+    if (nowPaymentsSettings.max_deposit <= nowPaymentsSettings.min_deposit) {
+      toast.error('NOWPayments maximum deposit must be greater than minimum');
+      return;
+    }
 
     try {
       await Promise.all([
         savePaymentMutation.mutateAsync(paymentSettings),
         saveNagadMutation.mutateAsync(nagadSettings),
+        saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
       ]);
       toast.success('Payment settings saved successfully');
     } catch {
@@ -215,8 +298,8 @@ const AdminPaymentSettings: React.FC = () => {
     }
   };
 
-  const isLoading = loadingPayment || loadingNagad;
-  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending;
+  const isLoading = loadingPayment || loadingNagad || loadingNowPayments;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending;
 
   return (
     <div className="min-h-screen bg-background">
@@ -495,6 +578,111 @@ const AdminPaymentSettings: React.FC = () => {
                 </div>
               </div>
 
+              {/* NOWPayments Crypto Gateway Settings */}
+              <div className="glass-card p-6">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                    <Bitcoin className="w-6 h-6 text-amber-500" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-foreground">NOWPayments (Crypto)</h2>
+                    <p className="text-sm text-muted-foreground">Accept cryptocurrency payments</p>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  {/* Enable/Disable Toggle */}
+                  <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
+                    <div className="flex items-center gap-3">
+                      {nowPaymentsSettings.enabled ? (
+                        <ToggleRight className="w-5 h-5 text-success" />
+                      ) : (
+                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
+                      )}
+                      <div>
+                        <p className="font-medium text-foreground">Enable NOWPayments</p>
+                        <p className="text-sm text-muted-foreground">
+                          {nowPaymentsSettings.enabled ? 'Crypto payments active' : 'Crypto payments disabled'}
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={nowPaymentsSettings.enabled}
+                      onCheckedChange={(checked) => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: checked })}
+                    />
+                  </div>
+
+                  {/* Deposit Limits */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <DollarSign className="w-4 h-4 text-muted-foreground" />
+                        Minimum Deposit (USD)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={nowPaymentsSettings.min_deposit}
+                        onChange={(e) => setNowPaymentsSettings({ ...nowPaymentsSettings, min_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <DollarSign className="w-4 h-4 text-muted-foreground" />
+                        Maximum Deposit (USD)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={nowPaymentsSettings.max_deposit}
+                        onChange={(e) => setNowPaymentsSettings({ ...nowPaymentsSettings, max_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Default Currency */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Bitcoin className="w-4 h-4 text-muted-foreground" />
+                      Default Cryptocurrency
+                    </Label>
+                    <Select
+                      value={nowPaymentsSettings.default_currency}
+                      onValueChange={(value) => setNowPaymentsSettings({ ...nowPaymentsSettings, default_currency: value })}
+                    >
+                      <SelectTrigger className="bg-secondary/50 border-border/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="btc">Bitcoin (BTC)</SelectItem>
+                        <SelectItem value="eth">Ethereum (ETH)</SelectItem>
+                        <SelectItem value="usdttrc20">USDT (TRC20)</SelectItem>
+                        <SelectItem value="usdterc20">USDT (ERC20)</SelectItem>
+                        <SelectItem value="ltc">Litecoin (LTC)</SelectItem>
+                        <SelectItem value="trx">Tron (TRX)</SelectItem>
+                        <SelectItem value="bnbbsc">BNB (BSC)</SelectItem>
+                        <SelectItem value="sol">Solana (SOL)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Default crypto for new payments (users can choose other options)
+                    </p>
+                  </div>
+
+                  {/* API Status */}
+                  <div className="p-4 rounded-lg bg-success/10 border border-success/20">
+                    <p className="text-sm text-success font-medium">
+                      ✓ NOWPayments API keys are configured
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      API Key and IPN Secret are set up and ready to use.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* API Configuration Overview */}
               <div className="glass-card p-6">
                 <div className="flex items-center gap-3 mb-4">
@@ -524,6 +712,14 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
                     <span className="text-sm text-foreground">NAGAD_MERCHANT_PRIVATE_KEY</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NOWPAYMENTS_API_KEY</span>
+                    <span className="text-xs text-success">✓ Configured</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                    <span className="text-sm text-foreground">NOWPAYMENTS_IPN_SECRET</span>
                     <span className="text-xs text-success">✓ Configured</span>
                   </div>
                 </div>

@@ -11,3 +11,9 @@ verify_jwt = false
 
 [functions.nagad-verify-payment]
 verify_jwt = false
+
+[functions.nowpayments-create-invoice]
+verify_jwt = false
+
+[functions.nowpayments-ipn-callback]
+verify_jwt = false
