@@ -35,6 +35,7 @@ const MoreMenuDrawer: React.FC<MoreMenuDrawerProps> = ({ open, onClose }) => {
     { icon: <ArrowDownCircle className="w-5 h-5 text-success" />, label: 'Deposit', path: '/wallet' },
     { icon: <ArrowUpCircle className="w-5 h-5 text-warning" />, label: 'Withdrawal', path: '/wallet' },
     { icon: <History className="w-5 h-5" />, label: 'Transactions', path: '/transactions' },
+    { icon: <Wallet className="w-5 h-5" />, label: 'Trades', path: '/trades' },
   ];
 
   return (
