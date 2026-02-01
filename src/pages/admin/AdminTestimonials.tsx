@@ -180,15 +180,15 @@ const AdminTestimonials: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex w-full bg-background">
+    <div className="min-h-screen flex w-full admin-layout">
       <AdminSidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       <main className={`flex-1 p-4 md:p-6 overflow-auto transition-all duration-300 ${collapsed ? 'lg:ml-16' : 'lg:ml-64'} mt-14 lg:mt-0`}>
         <div className="flex items-center gap-4 mb-6">
           <div className="flex-1">
-            <h1 className="text-2xl font-bold text-foreground">Testimonials</h1>
-            <p className="text-muted-foreground">Manage customer reviews on landing page</p>
+            <h1 className="text-2xl font-bold admin-gradient-text">Testimonials</h1>
+            <p className="text-admin-muted-foreground">Manage customer reviews on landing page</p>
           </div>
-          <Button onClick={() => handleOpenDialog()}>
+          <Button onClick={() => handleOpenDialog()} className="admin-primary-btn">
             <Plus className="w-4 h-4 mr-2" />
             Add Review
           </Button>

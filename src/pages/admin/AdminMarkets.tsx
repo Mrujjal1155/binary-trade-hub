@@ -51,21 +51,21 @@ const AdminMarkets: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
+        <header className="hidden lg:flex h-16 admin-header items-center justify-between px-6">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} className="lg:hidden">
               <Menu className="w-5 h-5" />
             </Button>
-            <h1 className="text-xl font-bold text-foreground">Market Management</h1>
+            <h1 className="text-xl font-bold admin-gradient-text">Market Management</h1>
           </div>
-          <Button variant="hero" className="gap-2" onClick={() => setIsAddingNew(true)}>
+          <Button className="gap-2 admin-primary-btn" onClick={() => setIsAddingNew(true)}>
             <Plus className="w-4 h-4" />
             Add Market
           </Button>

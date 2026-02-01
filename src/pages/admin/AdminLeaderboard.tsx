@@ -119,19 +119,19 @@ const AdminLeaderboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen admin-layout">
       <AdminSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <header className="hidden lg:flex h-16 bg-card border-b border-border items-center justify-between px-6">
-          <h1 className="text-xl font-bold text-foreground">Leaderboard Management</h1>
+        <header className="hidden lg:flex h-16 admin-header items-center justify-between px-6">
+          <h1 className="text-xl font-bold admin-gradient-text">Leaderboard Management</h1>
           <Button 
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="gap-2"
+            className="gap-2 admin-primary-btn"
           >
             {saveMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />

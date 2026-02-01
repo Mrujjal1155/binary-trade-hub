@@ -20,6 +20,9 @@ interface FeatureToggles {
   help_center_enabled: boolean;
   terms_enabled: boolean;
   privacy_enabled: boolean;
+  // Tournament & Copy Trading
+  tournaments_enabled: boolean;
+  copy_trading_enabled: boolean;
 }
 
 const defaultToggles: FeatureToggles = {
@@ -41,6 +44,9 @@ const defaultToggles: FeatureToggles = {
   help_center_enabled: true,
   terms_enabled: true,
   privacy_enabled: true,
+  // Tournament & Copy Trading
+  tournaments_enabled: true,
+  copy_trading_enabled: true,
 };
 
 export const useFeatureToggles = () => {
