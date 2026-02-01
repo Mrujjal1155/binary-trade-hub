@@ -72,10 +72,8 @@ const Trading: React.FC = () => {
           />
         </div>
 
-        {/* Bottom Navigation - Safe area padding */}
-        <div className="flex-shrink-0 pb-safe">
-          <TradingBottomNav />
-        </div>
+        {/* Bottom safe area padding */}
+        <div className="flex-shrink-0 pb-safe" />
       </div>
 
       {/* ==================== DESKTOP LAYOUT ==================== */}
