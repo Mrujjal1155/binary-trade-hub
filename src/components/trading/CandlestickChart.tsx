@@ -865,10 +865,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             </div>
           )}
 
-          {/* Trades Button */}
+          {/* Trades Button - Hidden on Mobile */}
           <button
             onClick={() => setTradesPopupOpen(true)}
-            className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors relative"
+            className="hidden sm:flex p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors relative"
             title="Trades"
           >
             <History className="w-4 h-4" />
