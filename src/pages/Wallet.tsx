@@ -188,11 +188,23 @@ const WalletPage: React.FC = () => {
         body: { amount, payCurrency: nowPaymentsSettings?.default_currency },
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Edge function error:', error);
+        throw new Error(error.message || 'Payment service error');
+      }
 
-      if (data.invoice_url) {
-        toast.success('Redirecting to crypto payment page...');
-        window.location.href = data.invoice_url;
+      console.log('NOWPayments response:', data);
+
+      if (data?.invoice_url) {
+        toast.success('Opening payment page...');
+        // Try new window first, fallback to redirect
+        const paymentWindow = window.open(data.invoice_url, '_blank');
+        if (!paymentWindow) {
+          // If popup blocked, redirect in same window
+          window.location.href = data.invoice_url;
+        }
+      } else if (data?.error) {
+        throw new Error(data.error);
       } else {
         throw new Error('No invoice URL received');
       }
