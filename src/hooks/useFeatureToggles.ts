@@ -10,7 +10,6 @@ interface FeatureToggles {
   withdrawal: boolean;
   transactions: boolean;
   trades: boolean;
-  tournaments: boolean;
   bonus_enabled: boolean;
   bonus_text: string;
   bonus_percentage: number;
@@ -32,7 +31,6 @@ const defaultToggles: FeatureToggles = {
   withdrawal: true,
   transactions: true,
   trades: true,
-  tournaments: true,
   bonus_enabled: true,
   bonus_text: "Get a 70% bonus on your first deposit!",
   bonus_percentage: 70,

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
-import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
@@ -32,36 +31,27 @@ interface AppSidebarProps {
   onToggle: () => void;
 }
 
-const allMenuItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard', featureKey: null },
-  { icon: TrendingUp, label: 'Trade', path: '/trading', featureKey: null },
-  { icon: BarChart3, label: 'Markets', path: '/market', featureKey: 'market' },
-  { icon: Wallet, label: 'Wallet', path: '/wallet', featureKey: null },
-  { icon: Trophy, label: 'Tournaments', path: '/tournaments', featureKey: 'tournaments' },
-  { icon: Users, label: 'Copy Trading', path: '/copy-trading', featureKey: null },
-  { icon: Share2, label: 'Referral', path: '/referral', featureKey: null },
-  { icon: History, label: 'History', path: '/history', featureKey: null },
-  { icon: User, label: 'Profile', path: '/profile', featureKey: null },
-  { icon: Settings, label: 'Settings', path: '/settings', featureKey: null },
+const menuItems = [
+  { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
+  { icon: TrendingUp, label: 'Trade', path: '/trading' },
+  { icon: BarChart3, label: 'Markets', path: '/market' },
+  { icon: Wallet, label: 'Wallet', path: '/wallet' },
+  { icon: Trophy, label: 'Tournaments', path: '/tournaments' },
+  { icon: Users, label: 'Copy Trading', path: '/copy-trading' },
+  { icon: Share2, label: 'Referral', path: '/referral' },
+  { icon: History, label: 'History', path: '/history' },
+  { icon: User, label: 'Profile', path: '/profile' },
+  { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 
 const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
   const { profile, user, logout, wallet } = useAuth();
   const { isDemo, setIsDemo } = useTrading();
-  const { data: featureToggles } = useFeatureToggles();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
-
-  // Filter menu items based on feature toggles
-  const menuItems = useMemo(() => {
-    return allMenuItems.filter(item => {
-      if (!item.featureKey) return true;
-      return featureToggles?.[item.featureKey as keyof typeof featureToggles] !== false;
-    });
-  }, [featureToggles]);
 
   const NavContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <div className="flex flex-col h-full">
