@@ -132,28 +132,36 @@ Deno.serve(async (req) => {
     }
 
     // Create invoice with NOWPayments API
+    console.log('Creating NOWPayments invoice for amount:', amount, 'user:', userId)
+    
+    const invoicePayload = {
+      price_amount: amount,
+      price_currency: 'usd',
+      pay_currency: payCurrency || undefined,
+      order_id: transaction.id,
+      order_description: `Deposit for user ${userEmail}`,
+      ipn_callback_url: 'https://binoexchange.com/ipn/now-payments-checkout',
+      success_url: `${origin}/payment/success?transactionId=${transaction.id}`,
+      cancel_url: `${origin}/payment/cancel?transactionId=${transaction.id}`,
+    }
+    
+    console.log('Invoice payload:', JSON.stringify(invoicePayload))
+    
     const invoiceResponse = await fetch('https://api.nowpayments.io/v1/invoice', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
       },
-      body: JSON.stringify({
-        price_amount: amount,
-        price_currency: 'usd',
-        pay_currency: payCurrency || undefined,
-        order_id: transaction.id,
-        order_description: `Deposit for user ${userEmail}`,
-        ipn_callback_url: 'https://binoexchange.com/ipn/now-payments-checkout',
-        success_url: `${origin}/payment/success?transactionId=${transaction.id}`,
-        cancel_url: `${origin}/payment/cancel?transactionId=${transaction.id}`,
-      }),
+      body: JSON.stringify(invoicePayload),
     })
 
     const invoiceData = await invoiceResponse.json()
+    console.log('NOWPayments API response status:', invoiceResponse.status)
+    console.log('NOWPayments API response:', JSON.stringify(invoiceData))
 
     if (!invoiceResponse.ok || !invoiceData.invoice_url) {
-      console.error('NOWPayments API error:', invoiceData)
+      console.error('NOWPayments API error:', JSON.stringify(invoiceData))
       
       // Mark transaction as failed
       await adminClient
