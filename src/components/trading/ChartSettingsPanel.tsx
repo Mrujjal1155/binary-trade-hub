@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo, useEffect } from 'react';
 import { 
   X, 
   Check, 
@@ -9,18 +9,14 @@ import {
   Image,
   Globe,
   Sliders,
-  BarChart3
+  BarChart3,
+  Search,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Drawer,
@@ -76,10 +72,80 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   const isMobile = useIsMobile();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeSection, setActiveSection] = useState<string>('colors');
+  const [timezoneSearch, setTimezoneSearch] = useState('');
+  const [liveClock, setLiveClock] = useState<string>('--:--:--');
+  
+  // Preview image using object URL (separate from saved)
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [previewOpacity, setPreviewOpacity] = useState<number>(settings.background.opacity);
+  
+  // Sync preview state with settings
+  useEffect(() => {
+    setPreviewOpacity(settings.background.opacity);
+    // If there's a saved image URL that's a data URL, use it for preview
+    if (settings.background.imageUrl && !previewImageUrl) {
+      setPreviewImageUrl(settings.background.imageUrl);
+    }
+  }, [settings.background.imageUrl, settings.background.opacity]);
 
+  // Live clock update for timezone preview
+  useEffect(() => {
+    const updateClock = () => {
+      const option = TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone);
+      if (!option) {
+        setLiveClock('--:--:--');
+        return;
+      }
+      
+      if (settings.timezone === 'LOCAL') {
+        setLiveClock(new Date().toLocaleTimeString('en-US', { 
+          hour: '2-digit', 
+          minute: '2-digit', 
+          second: '2-digit',
+          hour12: false 
+        }));
+      } else {
+        const now = new Date();
+        const utcTime = now.getTime() + (now.getTimezoneOffset() * 60000);
+        const targetTime = new Date(utcTime + (option.offset * 3600000));
+        setLiveClock(targetTime.toLocaleTimeString('en-US', { 
+          hour: '2-digit', 
+          minute: '2-digit', 
+          second: '2-digit',
+          hour12: false 
+        }));
+      }
+    };
+    
+    updateClock();
+    const interval = setInterval(updateClock, 1000);
+    return () => clearInterval(interval);
+  }, [settings.timezone]);
+
+  // Filter timezones by search
+  const filteredTimezones = useMemo(() => {
+    if (!timezoneSearch.trim()) return TIMEZONE_OPTIONS;
+    const search = timezoneSearch.toLowerCase();
+    return TIMEZONE_OPTIONS.filter(tz => 
+      tz.label.toLowerCase().includes(search) ||
+      tz.value.toLowerCase().includes(search)
+    );
+  }, [timezoneSearch]);
+
+  // Handle image upload with object URL for instant preview
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Revoke old preview URL if exists
+      if (previewImageUrl && previewImageUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewImageUrl);
+      }
+      
+      // Create object URL for instant preview
+      const objectUrl = URL.createObjectURL(file);
+      setPreviewImageUrl(objectUrl);
+      
+      // Also convert to data URL for localStorage persistence
       const reader = new FileReader();
       reader.onload = (event) => {
         const result = event.target?.result;
@@ -91,6 +157,30 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     }
   };
 
+  // Handle remove background
+  const handleRemoveBackground = () => {
+    if (previewImageUrl && previewImageUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewImageUrl);
+    }
+    setPreviewImageUrl(null);
+    onBackgroundImageChange(null);
+  };
+
+  // Handle opacity change with live preview
+  const handleOpacityChange = (value: number) => {
+    setPreviewOpacity(value);
+    onBackgroundOpacityChange(value);
+  };
+
+  // Cleanup object URLs on unmount
+  useEffect(() => {
+    return () => {
+      if (previewImageUrl && previewImageUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewImageUrl);
+      }
+    };
+  }, []);
+
   const sections = [
     { id: 'colors', label: 'Colors', icon: Palette },
     { id: 'background', label: 'Background', icon: Image },
@@ -101,29 +191,31 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 
   // Content component shared between mobile drawer and desktop panel
   const SettingsContent = () => (
-    <>
-      {/* Section Tabs */}
-      <div className="flex items-center gap-1 p-2 border-b border-border/50 overflow-x-auto">
-        {sections.map((section) => (
-          <button
-            key={section.id}
-            onClick={() => setActiveSection(section.id)}
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap',
-              activeSection === section.id
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
-            )}
-          >
-            <section.icon className="w-3.5 h-3.5" />
-            <span>{section.label}</span>
-          </button>
-        ))}
+    <div className="flex flex-col h-full">
+      {/* Section Tabs - Scrollable horizontal */}
+      <div className="flex-shrink-0 border-b border-border/50">
+        <div className="flex items-center gap-1 p-2 overflow-x-auto scrollbar-hide">
+          {sections.map((section) => (
+            <button
+              key={section.id}
+              onClick={() => setActiveSection(section.id)}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex-shrink-0',
+                activeSection === section.id
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
+              )}
+            >
+              <section.icon className="w-3.5 h-3.5" />
+              <span>{section.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Content */}
-      <ScrollArea className={isMobile ? "h-[50vh]" : "h-[calc(100vh-180px)]"}>
-        <div className="p-4 space-y-6">
+      {/* Scrollable Content Area */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-4 space-y-6 pb-24">
           {/* === COLORS SECTION === */}
           {activeSection === 'colors' && (
             <div className="space-y-6 animate-in fade-in-50 duration-200">
@@ -256,38 +348,67 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                   className="hidden"
                 />
 
-                {settings.background.imageUrl ? (
-                  <div className="relative rounded-xl overflow-hidden border border-border">
-                    <img
-                      src={settings.background.imageUrl}
-                      alt="Chart background"
-                      className="w-full h-32 object-cover"
-                      style={{ opacity: settings.background.opacity / 100 }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-card/80 to-transparent" />
-                    <div className="absolute bottom-2 left-2 right-2 flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="flex-1"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Upload className="w-3.5 h-3.5 mr-1" />
-                        Change
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => onBackgroundImageChange(null)}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
+                {(previewImageUrl || settings.background.imageUrl) ? (
+                  <div className="space-y-4">
+                    {/* Image preview with separate opacity overlay */}
+                    <div className="relative rounded-xl overflow-hidden border border-border h-40">
+                      {/* Base image at full opacity */}
+                      <img
+                        src={previewImageUrl || settings.background.imageUrl || ''}
+                        alt="Chart background"
+                        className="w-full h-full object-cover"
+                      />
+                      {/* Opacity overlay */}
+                      <div 
+                        className="absolute inset-0 bg-card"
+                        style={{ opacity: 1 - (previewOpacity / 100) }}
+                      />
+                      {/* Gradient overlay for button visibility */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-card/90 via-transparent to-transparent" />
+                      {/* Action buttons */}
+                      <div className="absolute bottom-3 left-3 right-3 flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="flex-1"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <Upload className="w-3.5 h-3.5 mr-1" />
+                          Change
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={handleRemoveBackground}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Opacity slider - always visible when image exists */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-foreground">Opacity</h3>
+                        <span className="text-sm font-mono text-primary">{previewOpacity}%</span>
+                      </div>
+                      <Slider
+                        value={[previewOpacity]}
+                        onValueChange={([v]) => handleOpacityChange(v)}
+                        min={5}
+                        max={100}
+                        step={5}
+                        className="w-full"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Lower opacity keeps candles more visible
+                      </p>
                     </div>
                   </div>
                 ) : (
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full h-32 rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground"
+                    className="w-full h-36 rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground"
                   >
                     <Upload className="w-8 h-8" />
                     <span className="text-sm">Upload Background Image</span>
@@ -295,80 +416,79 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                   </button>
                 )}
               </div>
-
-              {/* Background Opacity */}
-              {settings.background.imageUrl && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-foreground">Opacity</h3>
-                    <span className="text-sm font-mono text-primary">{settings.background.opacity}%</span>
-                  </div>
-                  <Slider
-                    value={[settings.background.opacity]}
-                    onValueChange={([v]) => onBackgroundOpacityChange(v)}
-                    min={1}
-                    max={100}
-                    step={1}
-                    className="w-full"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Lower opacity keeps candles more visible
-                  </p>
-                </div>
-              )}
             </div>
           )}
 
           {/* === TIMEZONE SECTION === */}
           {activeSection === 'timezone' && (
             <div className="space-y-6 animate-in fade-in-50 duration-200">
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-foreground">Chart Time Zone</h3>
                 <p className="text-xs text-muted-foreground">
-                  Select your preferred time zone for chart timestamps
+                  Select your preferred time zone for chart timestamps and trade expiry
                 </p>
                 
-                <Select
-                  value={settings.timezone}
-                  onValueChange={(v) => onTimezoneChange(v as TimezoneOption)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select timezone" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-64">
-                    {TIMEZONE_OPTIONS.map((tz) => (
-                      <SelectItem key={tz.value} value={tz.value}>
-                        {tz.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <div className="p-4 rounded-xl bg-secondary/30 border border-border/50">
-                  <p className="text-xs text-muted-foreground mb-2">Current time in selected zone</p>
-                  <p className="text-2xl font-mono font-bold text-foreground">
-                    {(() => {
-                      const option = TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone);
-                      if (!option) return '--:--';
-                      if (settings.timezone === 'LOCAL') {
-                        return new Date().toLocaleTimeString('en-US', { 
-                          hour: '2-digit', 
-                          minute: '2-digit', 
-                          second: '2-digit',
-                          hour12: false 
-                        });
-                      }
-                      const now = new Date();
-                      const utcTime = now.getTime() + (now.getTimezoneOffset() * 60000);
-                      const targetTime = new Date(utcTime + (option.offset * 3600000));
-                      return targetTime.toLocaleTimeString('en-US', { 
-                        hour: '2-digit', 
-                        minute: '2-digit', 
-                        second: '2-digit',
-                        hour12: false 
-                      });
-                    })()}
+                {/* Live clock preview */}
+                <div className="p-4 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Clock className="w-4 h-4 text-primary animate-pulse" />
+                    <p className="text-xs text-muted-foreground">Current time in selected zone</p>
+                  </div>
+                  <p className="text-3xl font-mono font-bold text-foreground tracking-wider">
+                    {liveClock}
                   </p>
+                  <p className="text-xs text-primary mt-1">
+                    {TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone)?.label || settings.timezone}
+                  </p>
+                </div>
+
+                {/* Searchable timezone dropdown */}
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      value={timezoneSearch}
+                      onChange={(e) => setTimezoneSearch(e.target.value)}
+                      placeholder="Search timezones..."
+                      className="pl-9 bg-secondary/30"
+                    />
+                  </div>
+                  
+                  {/* Timezone list */}
+                  <div className="border border-border rounded-lg overflow-hidden">
+                    <ScrollArea className="h-56">
+                      <div className="divide-y divide-border/50">
+                        {filteredTimezones.map((tz) => (
+                          <button
+                            key={tz.value}
+                            onClick={() => {
+                              onTimezoneChange(tz.value);
+                              setTimezoneSearch('');
+                            }}
+                            className={cn(
+                              'w-full px-4 py-3 text-left transition-colors flex items-center justify-between',
+                              settings.timezone === tz.value
+                                ? 'bg-primary/10 text-primary'
+                                : 'hover:bg-secondary/50 text-foreground'
+                            )}
+                          >
+                            <div>
+                              <p className="text-sm font-medium">{tz.value}</p>
+                              <p className="text-xs text-muted-foreground">{tz.label}</p>
+                            </div>
+                            {settings.timezone === tz.value && (
+                              <Check className="w-4 h-4 text-primary flex-shrink-0" />
+                            )}
+                          </button>
+                        ))}
+                        {filteredTimezones.length === 0 && (
+                          <div className="px-4 py-8 text-center text-muted-foreground text-sm">
+                            No timezones found
+                          </div>
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
                 </div>
               </div>
             </div>
@@ -489,13 +609,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
             </div>
           )}
         </div>
-      </ScrollArea>
+      </div>
 
-      {/* Footer */}
-      <div className={cn(
-        "p-4 border-t border-border/50 bg-card/95 backdrop-blur-sm",
-        !isMobile && "absolute bottom-0 left-0 right-0"
-      )}>
+      {/* Footer - Fixed at bottom */}
+      <div className="flex-shrink-0 p-4 border-t border-border/50 bg-card">
         <div className="flex gap-2">
           <Button
             variant="outline"
@@ -514,36 +631,38 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
           </Button>
         </div>
       </div>
-    </>
+    </div>
   );
 
   // Mobile: Use Drawer
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent className="bg-card border-border max-h-[85vh]">
-          <DrawerHeader className="border-b border-border/50">
+        <DrawerContent className="bg-card border-border h-[90vh] max-h-[90vh]">
+          <DrawerHeader className="flex-shrink-0 border-b border-border/50 pb-2">
             <DrawerTitle className="flex items-center gap-2">
               <Sliders className="w-5 h-5 text-primary" />
               Chart Settings
             </DrawerTitle>
           </DrawerHeader>
-          <SettingsContent />
+          <div className="flex-1 overflow-hidden">
+            <SettingsContent />
+          </div>
         </DrawerContent>
       </Drawer>
     );
   }
 
-  // Desktop: Use slide-in panel
+  // Desktop: Use slide-in panel with full height scroll
   return (
     <div
       className={cn(
-        'fixed inset-y-0 right-0 w-96 bg-card/95 backdrop-blur-xl border-l border-border shadow-2xl z-50 transition-transform duration-300 ease-out',
+        'fixed inset-y-0 right-0 w-96 bg-card/98 backdrop-blur-xl border-l border-border shadow-2xl z-50 transition-transform duration-300 ease-out flex flex-col',
         isOpen ? 'translate-x-0' : 'translate-x-full'
       )}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-border/50">
+      {/* Header - Fixed */}
+      <div className="flex-shrink-0 flex items-center justify-between p-4 border-b border-border/50">
         <div className="flex items-center gap-2">
           <div className="p-2 rounded-lg bg-primary/10">
             <Sliders className="w-5 h-5 text-primary" />
@@ -558,7 +677,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
         </Button>
       </div>
       
-      <SettingsContent />
+      {/* Content - Scrollable */}
+      <div className="flex-1 overflow-hidden">
+        <SettingsContent />
+      </div>
     </div>
   );
 };
