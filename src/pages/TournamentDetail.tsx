@@ -9,11 +9,9 @@ import {
   useMyParticipation,
   useJoinTournament 
 } from '@/hooks/useTournaments';
-import { supabase } from '@/integrations/supabase/client';
+import { useRealtimeLeaderboard, useRealtimeTournamentStatus } from '@/hooks/useRealtimeLeaderboard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
 import { 
   Trophy, 
   Users, 
@@ -27,9 +25,11 @@ import {
   Timer,
   Loader2,
   Crown,
-  Award
+  Award,
+  Wifi,
+  WifiOff
 } from 'lucide-react';
-import { format, formatDistanceToNow, differenceInSeconds } from 'date-fns';
+import { format, differenceInSeconds } from 'date-fns';
 
 const TournamentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -43,6 +43,15 @@ const TournamentDetailPage: React.FC = () => {
   const { data: prizes } = useTournamentPrizes(id);
   const { data: myParticipation } = useMyParticipation(id);
   const joinMutation = useJoinTournament();
+  
+  // Real-time leaderboard updates
+  const { isConnected, lastUpdate } = useRealtimeLeaderboard({ 
+    tournamentId: id, 
+    enabled: tournament?.status === 'active' 
+  });
+  
+  // Real-time tournament status updates
+  useRealtimeTournamentStatus(id);
   
   // Countdown timer
   useEffect(() => {
@@ -81,30 +90,7 @@ const TournamentDetailPage: React.FC = () => {
     return () => clearInterval(interval);
   }, [tournament]);
   
-  // Realtime subscription for leaderboard
-  useEffect(() => {
-    if (!id) return;
-    
-    const channel = supabase
-      .channel(`tournament-${id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'tournament_participants',
-          filter: `tournament_id=eq.${id}`,
-        },
-        () => {
-          // Refetch is handled by react-query refetchInterval
-        }
-      )
-      .subscribe();
-    
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [id]);
+  // Old realtime subscription removed - now using useRealtimeLeaderboard hook
   
   if (authLoading || loadingTournament) {
     return (
@@ -298,11 +284,32 @@ const TournamentDetailPage: React.FC = () => {
           
           {/* Leaderboard */}
           <div className="glass-card">
-            <div className="p-4 border-b border-border">
+            <div className="p-4 border-b border-border flex items-center justify-between">
               <h2 className="text-lg font-semibold flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-primary" />
                 Live Leaderboard
               </h2>
+              {/* Real-time connection indicator */}
+              {tournament.status === 'active' && (
+                <div className="flex items-center gap-2">
+                  {isConnected ? (
+                    <Badge variant="outline" className="bg-success/10 text-success border-success/30 flex items-center gap-1.5">
+                      <Wifi className="w-3 h-3" />
+                      <span className="animate-pulse">● Live</span>
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="bg-muted text-muted-foreground flex items-center gap-1.5">
+                      <WifiOff className="w-3 h-3" />
+                      Connecting...
+                    </Badge>
+                  )}
+                  {lastUpdate && (
+                    <span className="text-xs text-muted-foreground hidden sm:inline">
+                      Updated {format(lastUpdate, 'HH:mm:ss')}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             
             {loadingParticipants ? (
