@@ -45,6 +45,7 @@ import KYCSubmission from "./pages/KYCSubmission";
 import Referral from "./pages/Referral";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentCancel from "./pages/PaymentCancel";
+import CryptoPaymentStatus from "./pages/CryptoPaymentStatus";
 import NotFound from "./pages/NotFound";
 import AdminReferral from "./pages/admin/AdminReferral";
 import AdminCopyTrading from "./pages/admin/AdminCopyTrading";
@@ -99,6 +100,7 @@ function App() {
                   {/* Payment Routes */}
                   <Route path="/payment/success" element={<PaymentSuccess />} />
                   <Route path="/payment/cancel" element={<PaymentCancel />} />
+                  <Route path="/crypto-status" element={<CryptoPaymentStatus />} />
                   
                   {/* Admin Routes */}
                   <Route path="/admin/login" element={<AdminLogin />} />
