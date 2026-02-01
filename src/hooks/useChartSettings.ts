@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   ChartSettings, 
   DEFAULT_CHART_SETTINGS, 
@@ -57,7 +57,7 @@ export function useChartSettings() {
   const setBackgroundOpacity = useCallback((opacity: number) => {
     setSettings(prev => ({
       ...prev,
-      background: { ...prev.background, opacity: Math.max(1, Math.min(100, opacity)) }
+      background: { ...prev.background, opacity: Math.max(5, Math.min(100, opacity)) }
     }));
   }, []);
 
@@ -111,21 +111,32 @@ export function useChartSettings() {
     setSettings(DEFAULT_CHART_SETTINGS);
   }, []);
 
+  // Get current timezone offset in milliseconds
+  const timezoneOffsetMs = useMemo(() => {
+    const option = TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone);
+    if (!option || settings.timezone === 'LOCAL') {
+      return 0; // No adjustment for local time
+    }
+    // Calculate difference between local and target timezone
+    const localOffset = new Date().getTimezoneOffset() * 60000; // Local offset from UTC in ms
+    const targetOffset = option.offset * 3600000; // Target offset from UTC in ms
+    return localOffset + targetOffset; // Combined adjustment
+  }, [settings.timezone]);
+
   // Helper to format time in the selected timezone
   const formatTimeInTimezone = useCallback((timestamp: number): string => {
-    const date = new Date(timestamp);
     const option = TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone);
     
     if (!option) {
-      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+      return new Date(timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
     }
 
     if (settings.timezone === 'LOCAL') {
-      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+      return new Date(timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
     }
 
     if (settings.timezone === 'UTC') {
-      return date.toLocaleTimeString('en-US', { 
+      return new Date(timestamp).toLocaleTimeString('en-US', { 
         hour: '2-digit', 
         minute: '2-digit', 
         hour12: false,
@@ -134,6 +145,7 @@ export function useChartSettings() {
     }
 
     // For GMT offsets, calculate manually
+    const date = new Date(timestamp);
     const utcTime = date.getTime() + (date.getTimezoneOffset() * 60000);
     const targetTime = new Date(utcTime + (option.offset * 3600000));
     return targetTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -149,6 +161,32 @@ export function useChartSettings() {
     const date = new Date(timestamp);
     const utcTime = date.getTime() + (date.getTimezoneOffset() * 60000);
     return utcTime + (option.offset * 3600000);
+  }, [settings.timezone]);
+
+  // Format date in timezone
+  const formatDateInTimezone = useCallback((timestamp: number): string => {
+    const option = TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone);
+    
+    if (!option || settings.timezone === 'LOCAL') {
+      return new Date(timestamp).toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    }
+
+    const date = new Date(timestamp);
+    const utcTime = date.getTime() + (date.getTimezoneOffset() * 60000);
+    const targetTime = new Date(utcTime + (option.offset * 3600000));
+    return targetTime.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
   }, [settings.timezone]);
 
   return {
@@ -168,5 +206,7 @@ export function useChartSettings() {
     resetToDefaults,
     formatTimeInTimezone,
     getAdjustedTimestamp,
+    formatDateInTimezone,
+    timezoneOffsetMs,
   };
 }
