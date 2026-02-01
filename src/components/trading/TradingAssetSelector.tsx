@@ -9,7 +9,6 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import MarketSelector from './MarketSelector';
-import TradeHistoryPopup from './TradeHistoryPopup';
 
 // Icon colors for different trading pairs
 const getMarketIconStyle = (symbol: string): { bg: string; text: string } => {
@@ -85,9 +84,6 @@ const TradingAssetSelector: React.FC = () => {
           <MarketSelector onSelect={() => setShowMarkets(false)} />
         </SheetContent>
       </Sheet>
-
-      {/* Trade History Popup */}
-      <TradeHistoryPopup />
     </div>
   );
 };
