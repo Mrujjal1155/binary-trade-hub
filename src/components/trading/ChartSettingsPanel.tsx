@@ -279,23 +279,39 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     <div className="flex flex-col h-full overflow-hidden">
       {/* Section Tabs - Fixed header with horizontal scroll */}
       <div className="flex-shrink-0 border-b border-border/50 bg-card/95 backdrop-blur-sm sticky top-0 z-10">
-        <div className="flex items-center gap-1 p-2 overflow-x-auto scrollbar-hide">
+        <div className="flex items-center gap-0.5 sm:gap-1 p-1.5 sm:p-2 overflow-x-auto scrollbar-hide">
           {sections.map((section) => (
             <button
               key={section.id}
               onClick={() => handleSectionChange(section.id)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex-shrink-0',
+                'flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-medium transition-all whitespace-nowrap flex-shrink-0 min-h-[32px] sm:min-h-[36px]',
                 activeSection === section.id
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
               )}
             >
-              <section.icon className="w-3.5 h-3.5" />
-              <span>{section.label}</span>
+              <section.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden xs:inline sm:inline">{section.label}</span>
             </button>
           ))}
         </div>
+        {/* Mobile dot indicators */}
+        {isMobile && (
+          <div className="flex justify-center gap-1.5 pb-2">
+            {sections.map((section, index) => (
+              <div
+                key={section.id}
+                className={cn(
+                  'w-1.5 h-1.5 rounded-full transition-all',
+                  activeSectionIndex === index
+                    ? 'bg-primary w-4'
+                    : 'bg-muted-foreground/30'
+                )}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Sliding Content Area with momentum scrolling and swipe gestures */}
@@ -324,34 +340,34 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
         >
           {/* Colors Section */}
           <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
-            <div className="p-4 space-y-6 pb-24">
+            <div className="p-3 sm:p-4 space-y-4 sm:space-y-6 pb-20 sm:pb-24">
               {/* Bullish (Up) Candle Color */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-4 h-4 rounded" 
+                    className="w-3 h-3 sm:w-4 sm:h-4 rounded" 
                     style={{ backgroundColor: settings.candleColors.bullish }}
                   />
-                  <h3 className="text-sm font-semibold text-foreground">Up Trend (Bullish)</h3>
+                  <h3 className="text-xs sm:text-sm font-semibold text-foreground">Up Trend (Bullish)</h3>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
                   Color for candles that closed higher than they opened
                 </p>
-                <div className="grid grid-cols-6 gap-2">
+                <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
                   {BULLISH_COLOR_PRESETS.map((color) => (
                     <button
                       key={color}
                       onClick={() => onBullishColorChange(color)}
                       className={cn(
-                        'w-10 h-10 rounded-lg border-2 transition-all hover:scale-110 relative',
+                        'aspect-square w-full max-w-[40px] rounded-md sm:rounded-lg border-2 transition-all hover:scale-110 relative',
                         settings.candleColors.bullish === color
-                          ? 'border-white ring-2 ring-primary ring-offset-2 ring-offset-card'
+                          ? 'border-white ring-2 ring-primary ring-offset-1 sm:ring-offset-2 ring-offset-card'
                           : 'border-transparent'
                       )}
                       style={{ backgroundColor: color }}
                     >
                       {settings.candleColors.bullish === color && (
-                        <Check className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow-lg" />
+                        <Check className="w-3 h-3 sm:w-4 sm:h-4 text-white absolute inset-0 m-auto drop-shadow-lg" />
                       )}
                     </button>
                   ))}
@@ -362,41 +378,41 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                     type="color"
                     value={settings.candleColors.bullish}
                     onChange={(e) => onBullishColorChange(e.target.value)}
-                    className="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent"
+                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-md sm:rounded-lg cursor-pointer border-0 bg-transparent"
                   />
-                  <span className="text-xs font-mono text-muted-foreground uppercase">
+                  <span className="text-[10px] sm:text-xs font-mono text-muted-foreground uppercase">
                     {settings.candleColors.bullish}
                   </span>
                 </div>
               </div>
 
               {/* Bearish (Down) Candle Color */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-4 h-4 rounded" 
+                    className="w-3 h-3 sm:w-4 sm:h-4 rounded" 
                     style={{ backgroundColor: settings.candleColors.bearish }}
                   />
-                  <h3 className="text-sm font-semibold text-foreground">Down Trend (Bearish)</h3>
+                  <h3 className="text-xs sm:text-sm font-semibold text-foreground">Down Trend (Bearish)</h3>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
                   Color for candles that closed lower than they opened
                 </p>
-                <div className="grid grid-cols-6 gap-2">
+                <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
                   {BEARISH_COLOR_PRESETS.map((color) => (
                     <button
                       key={color}
                       onClick={() => onBearishColorChange(color)}
                       className={cn(
-                        'w-10 h-10 rounded-lg border-2 transition-all hover:scale-110 relative',
+                        'aspect-square w-full max-w-[40px] rounded-md sm:rounded-lg border-2 transition-all hover:scale-110 relative',
                         settings.candleColors.bearish === color
-                          ? 'border-white ring-2 ring-primary ring-offset-2 ring-offset-card'
+                          ? 'border-white ring-2 ring-primary ring-offset-1 sm:ring-offset-2 ring-offset-card'
                           : 'border-transparent'
                       )}
                       style={{ backgroundColor: color }}
                     >
                       {settings.candleColors.bearish === color && (
-                        <Check className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow-lg" />
+                        <Check className="w-3 h-3 sm:w-4 sm:h-4 text-white absolute inset-0 m-auto drop-shadow-lg" />
                       )}
                     </button>
                   ))}
@@ -407,22 +423,22 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                     type="color"
                     value={settings.candleColors.bearish}
                     onChange={(e) => onBearishColorChange(e.target.value)}
-                    className="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent"
+                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-md sm:rounded-lg cursor-pointer border-0 bg-transparent"
                   />
-                  <span className="text-xs font-mono text-muted-foreground uppercase">
+                  <span className="text-[10px] sm:text-xs font-mono text-muted-foreground uppercase">
                     {settings.candleColors.bearish}
                   </span>
                 </div>
               </div>
 
               {/* Preview */}
-              <div className="p-4 rounded-xl bg-secondary/30 border border-border/50">
-                <p className="text-xs text-muted-foreground mb-3">Preview</p>
-                <div className="flex items-end justify-center gap-2 h-16">
+              <div className="p-3 sm:p-4 rounded-lg sm:rounded-xl bg-secondary/30 border border-border/50">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-2 sm:mb-3">Preview</p>
+                <div className="flex items-end justify-center gap-1.5 sm:gap-2 h-12 sm:h-16">
                   {[true, false, true, true, false, true, false, false, true].map((isBullish, i) => (
                     <div
                       key={i}
-                      className="w-3 rounded-sm transition-colors"
+                      className="w-2 sm:w-3 rounded-sm transition-colors"
                       style={{
                         height: `${30 + Math.random() * 40}%`,
                         backgroundColor: isBullish 
@@ -438,10 +454,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 
           {/* Background Section */}
           <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
-            <div className="p-4 space-y-6 pb-24">
-              <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-foreground">Background Image</h3>
-                <p className="text-xs text-muted-foreground">
+            <div className="p-3 sm:p-4 space-y-4 sm:space-y-6 pb-20 sm:pb-24">
+              <div className="space-y-2 sm:space-y-3">
+                <h3 className="text-xs sm:text-sm font-semibold text-foreground">Background Image</h3>
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
                   Upload a custom background for your chart
                 </p>
                 
@@ -454,9 +470,9 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 />
 
                 {(previewImageUrl || settings.background.imageUrl) ? (
-                  <div className="space-y-4">
+                  <div className="space-y-3 sm:space-y-4">
                     {/* Image preview with separate opacity overlay */}
-                    <div className="relative rounded-xl overflow-hidden border border-border h-40">
+                    <div className="relative rounded-lg sm:rounded-xl overflow-hidden border border-border h-32 sm:h-40">
                       {/* Base image at full opacity */}
                       <img
                         src={previewImageUrl || settings.background.imageUrl || ''}
@@ -471,31 +487,32 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                       {/* Gradient overlay for button visibility */}
                       <div className="absolute inset-0 bg-gradient-to-t from-card/90 via-transparent to-transparent" />
                       {/* Action buttons */}
-                      <div className="absolute bottom-3 left-3 right-3 flex gap-2">
+                      <div className="absolute bottom-2 sm:bottom-3 left-2 sm:left-3 right-2 sm:right-3 flex gap-2">
                         <Button
                           size="sm"
                           variant="secondary"
-                          className="flex-1"
+                          className="flex-1 h-8 sm:h-9 text-xs"
                           onClick={() => fileInputRef.current?.click()}
                         >
-                          <Upload className="w-3.5 h-3.5 mr-1" />
+                          <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5 mr-1" />
                           Change
                         </Button>
                         <Button
                           size="sm"
                           variant="destructive"
+                          className="h-8 sm:h-9 w-8 sm:w-9 p-0"
                           onClick={handleRemoveBackground}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         </Button>
                       </div>
                     </div>
 
                     {/* Opacity slider - always visible when image exists */}
-                    <div className="space-y-3">
+                    <div className="space-y-2 sm:space-y-3">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-foreground">Opacity</h3>
-                        <span className="text-sm font-mono text-primary">{previewOpacity}%</span>
+                        <h3 className="text-xs sm:text-sm font-semibold text-foreground">Opacity</h3>
+                        <span className="text-xs sm:text-sm font-mono text-primary">{previewOpacity}%</span>
                       </div>
                       <Slider
                         value={[previewOpacity]}
@@ -505,7 +522,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                         step={5}
                         className="w-full"
                       />
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">
                         Lower opacity keeps candles more visible
                       </p>
                     </div>
@@ -513,11 +530,11 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 ) : (
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full h-36 rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-foreground"
+                    className="w-full h-28 sm:h-36 rounded-lg sm:rounded-xl border-2 border-dashed border-border hover:border-primary/50 transition-colors flex flex-col items-center justify-center gap-1.5 sm:gap-2 text-muted-foreground hover:text-foreground"
                   >
-                    <Upload className="w-8 h-8" />
-                    <span className="text-sm">Upload Background Image</span>
-                    <span className="text-xs text-muted-foreground">PNG, JPG up to 5MB</span>
+                    <Upload className="w-6 h-6 sm:w-8 sm:h-8" />
+                    <span className="text-xs sm:text-sm">Upload Background Image</span>
+                    <span className="text-[10px] sm:text-xs text-muted-foreground">PNG, JPG up to 5MB</span>
                   </button>
                 )}
               </div>
@@ -526,23 +543,23 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 
           {/* Timezone Section */}
           <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
-            <div className="p-4 space-y-6 pb-24">
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold text-foreground">Chart Time Zone</h3>
-                <p className="text-xs text-muted-foreground">
+            <div className="p-3 sm:p-4 space-y-4 sm:space-y-6 pb-20 sm:pb-24">
+              <div className="space-y-3 sm:space-y-4">
+                <h3 className="text-xs sm:text-sm font-semibold text-foreground">Chart Time Zone</h3>
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
                   Select your preferred time zone for chart timestamps and trade expiry
                 </p>
                 
                 {/* Live clock preview */}
-                <div className="p-4 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Clock className="w-4 h-4 text-primary animate-pulse" />
-                    <p className="text-xs text-muted-foreground">Current time in selected zone</p>
+                <div className="p-3 sm:p-4 rounded-lg sm:rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20">
+                  <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
+                    <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-primary animate-pulse" />
+                    <p className="text-[10px] sm:text-xs text-muted-foreground">Current time in selected zone</p>
                   </div>
-                  <p className="text-3xl font-mono font-bold text-foreground tracking-wider">
+                  <p className="text-2xl sm:text-3xl font-mono font-bold text-foreground tracking-wider">
                     {liveClock}
                   </p>
-                  <p className="text-xs text-primary mt-1">
+                  <p className="text-[10px] sm:text-xs text-primary mt-1">
                     {TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone)?.label || settings.timezone}
                   </p>
                 </div>
@@ -550,18 +567,18 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 {/* Searchable timezone dropdown */}
                 <div className="space-y-2">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
                     <Input
                       value={timezoneSearch}
                       onChange={(e) => setTimezoneSearch(e.target.value)}
                       placeholder="Search timezones..."
-                      className="pl-9 bg-secondary/30"
+                      className="pl-8 sm:pl-9 bg-secondary/30 h-9 sm:h-10 text-xs sm:text-sm"
                     />
                   </div>
                   
                   {/* Timezone list */}
-                  <div className="border border-border rounded-lg overflow-hidden">
-                    <ScrollArea className="h-56">
+                  <div className="border border-border rounded-md sm:rounded-lg overflow-hidden">
+                    <ScrollArea className="h-40 sm:h-56">
                       <div className="divide-y divide-border/50">
                         {filteredTimezones.map((tz) => (
                           <button
@@ -571,23 +588,23 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                               setTimezoneSearch('');
                             }}
                             className={cn(
-                              'w-full px-4 py-3 text-left transition-colors flex items-center justify-between',
+                              'w-full px-3 sm:px-4 py-2.5 sm:py-3 text-left transition-colors flex items-center justify-between min-h-[44px]',
                               settings.timezone === tz.value
                                 ? 'bg-primary/10 text-primary'
                                 : 'hover:bg-secondary/50 text-foreground'
                             )}
                           >
                             <div>
-                              <p className="text-sm font-medium">{tz.value}</p>
-                              <p className="text-xs text-muted-foreground">{tz.label}</p>
+                              <p className="text-xs sm:text-sm font-medium">{tz.value}</p>
+                              <p className="text-[10px] sm:text-xs text-muted-foreground">{tz.label}</p>
                             </div>
                             {settings.timezone === tz.value && (
-                              <Check className="w-4 h-4 text-primary flex-shrink-0" />
+                              <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary flex-shrink-0" />
                             )}
                           </button>
                         ))}
                         {filteredTimezones.length === 0 && (
-                          <div className="px-4 py-8 text-center text-muted-foreground text-sm">
+                          <div className="px-3 sm:px-4 py-6 sm:py-8 text-center text-muted-foreground text-xs sm:text-sm">
                             No timezones found
                           </div>
                         )}
@@ -601,11 +618,11 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 
           {/* Behavior Section */}
           <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
-            <div className="p-4 space-y-4 pb-24">
-              <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Show Grid Lines</p>
-                  <p className="text-xs text-muted-foreground">Display horizontal price levels</p>
+            <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-4 pb-20 sm:pb-24">
+              <div className="flex items-center justify-between p-2.5 sm:p-3 rounded-md sm:rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors min-h-[52px]">
+                <div className="flex-1 mr-3">
+                  <p className="text-xs sm:text-sm font-medium text-foreground">Show Grid Lines</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Display horizontal price levels</p>
                 </div>
                 <Switch
                   checked={settings.behavior.showGrid}
@@ -613,10 +630,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Show Price Scale</p>
-                  <p className="text-xs text-muted-foreground">Display price axis on right side</p>
+              <div className="flex items-center justify-between p-2.5 sm:p-3 rounded-md sm:rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors min-h-[52px]">
+                <div className="flex-1 mr-3">
+                  <p className="text-xs sm:text-sm font-medium text-foreground">Show Price Scale</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Display price axis on right side</p>
                 </div>
                 <Switch
                   checked={settings.behavior.showPriceScale}
@@ -624,10 +641,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Show Time Scale</p>
-                  <p className="text-xs text-muted-foreground">Display time axis at bottom</p>
+              <div className="flex items-center justify-between p-2.5 sm:p-3 rounded-md sm:rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors min-h-[52px]">
+                <div className="flex-1 mr-3">
+                  <p className="text-xs sm:text-sm font-medium text-foreground">Show Time Scale</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Display time axis at bottom</p>
                 </div>
                 <Switch
                   checked={settings.behavior.showTimeScale}
@@ -635,10 +652,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Smooth Animations</p>
-                  <p className="text-xs text-muted-foreground">Animate candle transitions</p>
+              <div className="flex items-center justify-between p-2.5 sm:p-3 rounded-md sm:rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors min-h-[52px]">
+                <div className="flex-1 mr-3">
+                  <p className="text-xs sm:text-sm font-medium text-foreground">Smooth Animations</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Animate candle transitions</p>
                 </div>
                 <Switch
                   checked={settings.behavior.smoothAnimations}
@@ -650,12 +667,12 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 
           {/* Candles Section */}
           <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
-            <div className="p-4 space-y-6 pb-24">
+            <div className="p-3 sm:p-4 space-y-4 sm:space-y-6 pb-20 sm:pb-24">
               {/* Candle Spacing */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground">Candle Spacing</h3>
-                  <span className="text-sm font-mono text-primary">{settings.candleAppearance.spacing}</span>
+                  <h3 className="text-xs sm:text-sm font-semibold text-foreground">Candle Spacing</h3>
+                  <span className="text-xs sm:text-sm font-mono text-primary">{settings.candleAppearance.spacing}</span>
                 </div>
                 <Slider
                   value={[settings.candleAppearance.spacing]}
@@ -665,16 +682,16 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                   step={1}
                   className="w-full"
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
                   Adjust the gap between candles
                 </p>
               </div>
 
               {/* Candle Thickness */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-foreground">Candle Thickness</h3>
-                  <span className="text-sm font-mono text-primary">{settings.candleAppearance.thickness}</span>
+                  <h3 className="text-xs sm:text-sm font-semibold text-foreground">Candle Thickness</h3>
+                  <span className="text-xs sm:text-sm font-mono text-primary">{settings.candleAppearance.thickness}</span>
                 </div>
                 <Slider
                   value={[settings.candleAppearance.thickness]}
@@ -684,16 +701,16 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                   step={1}
                   className="w-full"
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
                   Adjust the width of candle bodies
                 </p>
               </div>
 
               {/* Preview */}
-              <div className="p-4 rounded-xl bg-secondary/30 border border-border/50">
-                <p className="text-xs text-muted-foreground mb-3">Preview</p>
+              <div className="p-3 sm:p-4 rounded-lg sm:rounded-xl bg-secondary/30 border border-border/50">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-2 sm:mb-3">Preview</p>
                 <div 
-                  className="flex items-end justify-center h-20"
+                  className="flex items-end justify-center h-14 sm:h-20"
                   style={{ gap: `${settings.candleAppearance.spacing * 2}px` }}
                 >
                   {[true, false, true, true, false, true, false].map((isBullish, i) => (
@@ -717,21 +734,21 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
       </div>
 
       {/* Footer - Fixed at bottom */}
-      <div className="flex-shrink-0 p-4 border-t border-border/50 bg-card">
+      <div className="flex-shrink-0 p-3 sm:p-4 border-t border-border/50 bg-card safe-area-inset-bottom">
         <div className="flex gap-2">
           <Button
             variant="outline"
-            className="flex-1"
+            className="flex-1 h-10 sm:h-11 text-xs sm:text-sm"
             onClick={onReset}
           >
-            <RotateCcw className="w-4 h-4 mr-2" />
+            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
             Reset
           </Button>
           <Button
-            className="flex-1"
+            className="flex-1 h-10 sm:h-11 text-xs sm:text-sm"
             onClick={onClose}
           >
-            <Check className="w-4 h-4 mr-2" />
+            <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
             Done
           </Button>
         </div>
@@ -743,10 +760,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent className="bg-card border-border h-[90vh] max-h-[90vh]">
-          <DrawerHeader className="flex-shrink-0 border-b border-border/50 pb-2">
-            <DrawerTitle className="flex items-center gap-2">
-              <Sliders className="w-5 h-5 text-primary" />
+        <DrawerContent className="bg-card border-border h-[85vh] max-h-[85vh]">
+          <DrawerHeader className="flex-shrink-0 border-b border-border/50 pb-2 pt-1">
+            <DrawerTitle className="flex items-center gap-2 text-sm">
+              <Sliders className="w-4 h-4 text-primary" />
               Chart Settings
             </DrawerTitle>
           </DrawerHeader>
