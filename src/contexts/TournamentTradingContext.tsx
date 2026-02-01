@@ -377,18 +377,59 @@ export const TournamentTradingProvider: React.FC<TournamentTradingProviderProps>
     }
   }, [user, markets.length, fetchParticipantInfo, fetchTrades]);
 
-  // Poll for trade updates
+  // Realtime subscription for instant updates
+  useEffect(() => {
+    if (!tournamentId || !user) return;
+
+    const channel = supabase
+      .channel(`tournament-trading-${tournamentId}-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'tournament_trades',
+          filter: `tournament_id=eq.${tournamentId}`,
+        },
+        (payload) => {
+          console.log('[Realtime] Tournament trade update:', payload.eventType);
+          // Immediately refresh trades and participant info
+          fetchTrades();
+          fetchParticipantInfo();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'tournament_participants',
+          filter: `tournament_id=eq.${tournamentId}`,
+        },
+        (payload) => {
+          console.log('[Realtime] Participant update:', payload.eventType);
+          fetchParticipantInfo();
+        }
+      )
+      .subscribe((status) => {
+        console.log('[Realtime] Tournament trading subscription:', status);
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [tournamentId, user, fetchTrades, fetchParticipantInfo]);
+
+  // Poll for trade expiry checks (backup for realtime)
   useEffect(() => {
     if (!user || !tournamentId) return;
 
     const interval = setInterval(async () => {
       await closeExpiredTrades();
-      await fetchTrades();
-      await fetchParticipantInfo();
-    }, 3000);
+    }, 2000);
 
     return () => clearInterval(interval);
-  }, [user, tournamentId, closeExpiredTrades, fetchTrades, fetchParticipantInfo]);
+  }, [user, tournamentId, closeExpiredTrades]);
 
   // Update selected market price
   useEffect(() => {
