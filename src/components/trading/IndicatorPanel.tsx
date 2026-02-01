@@ -44,20 +44,20 @@ export const RSIPanel: React.FC<RSIPanelProps> = ({
   
   return (
     <div className="w-full border-t border-border/50 bg-card/50">
-      {/* Header */}
-      <div className="flex items-center justify-between px-2 py-1 border-b border-border/30">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-purple-400">RSI (14)</span>
+      {/* Header - Mobile Optimized */}
+      <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="text-[10px] sm:text-xs font-medium text-purple-400">RSI (14)</span>
           {currentRSI !== undefined && (
             <span 
-              className="text-xs font-bold"
+              className="text-[10px] sm:text-xs font-bold"
               style={{ color: rsiColor }}
             >
               {currentRSI.toFixed(1)}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 text-[9px] text-muted-foreground">
+        <div className="flex items-center gap-1.5 sm:gap-2 text-[8px] sm:text-[9px] text-muted-foreground">
           <span className="text-success">30 OS</span>
           <span className="text-destructive">70 OB</span>
         </div>
@@ -65,14 +65,14 @@ export const RSIPanel: React.FC<RSIPanelProps> = ({
       
       {/* Chart */}
       <div className="relative" style={{ height: height }}>
-        {/* Level labels */}
-        <div className="absolute right-1 top-0 bottom-0 w-8 flex flex-col justify-between text-[8px] text-muted-foreground font-mono z-10 py-1">
+        {/* Level labels - Responsive */}
+        <div className="absolute right-0.5 sm:right-1 top-0 bottom-0 w-6 sm:w-8 flex flex-col justify-between text-[7px] sm:text-[8px] text-muted-foreground font-mono z-10 py-0.5 sm:py-1">
           <span>70</span>
           <span>50</span>
           <span>30</span>
         </div>
         
-        <div className="w-full h-full pr-9">
+        <div className="w-full h-full pr-7 sm:pr-9">
           <svg 
             viewBox={`0 0 ${width} ${height}`}
             className="w-full h-full"
@@ -217,25 +217,29 @@ export const MACDPanel: React.FC<MACDPanelProps> = ({
   
   return (
     <div className="w-full border-t border-border/50 bg-card/50">
-      {/* Header */}
-      <div className="flex items-center justify-between px-2 py-1 border-b border-border/30">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-cyan-400">MACD (12, 26, 9)</span>
+      {/* Header - Mobile Optimized */}
+      <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="text-[10px] sm:text-xs font-medium text-cyan-400">MACD</span>
+          <span className="text-[8px] sm:text-[10px] text-muted-foreground hidden sm:inline">(12, 26, 9)</span>
         </div>
-        <div className="flex items-center gap-3 text-[9px]">
+        {/* Values - Compact on mobile */}
+        <div className="flex items-center gap-1.5 sm:gap-3 text-[8px] sm:text-[9px]">
           {currentMACD !== undefined && (
             <span className="text-cyan-400">
-              MACD: <span className="font-bold">{currentMACD.toFixed(4)}</span>
+              <span className="hidden sm:inline">MACD: </span>
+              <span className="font-bold">{currentMACD.toFixed(2)}</span>
             </span>
           )}
           {currentSignal !== undefined && (
-            <span className="text-orange-400">
-              Signal: <span className="font-bold">{currentSignal.toFixed(4)}</span>
+            <span className="text-orange-400 hidden sm:inline">
+              Signal: <span className="font-bold">{currentSignal.toFixed(2)}</span>
             </span>
           )}
           {currentHist !== undefined && (
             <span className={currentHist >= 0 ? 'text-success' : 'text-destructive'}>
-              Hist: <span className="font-bold">{currentHist.toFixed(4)}</span>
+              <span className="hidden sm:inline">Hist: </span>
+              <span className="font-bold">{currentHist.toFixed(2)}</span>
             </span>
           )}
         </div>

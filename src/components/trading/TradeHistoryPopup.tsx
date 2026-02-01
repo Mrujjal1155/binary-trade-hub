@@ -109,66 +109,66 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
           </DrawerTrigger>
         )}
         
-        <DrawerContent className="max-h-[85vh]">
-          <DrawerHeader className="border-b border-border pb-3">
+        <DrawerContent className="max-h-[90vh] sm:max-h-[85vh]">
+          <DrawerHeader className="border-b border-border pb-2 sm:pb-3 px-3 sm:px-4">
             <div className="flex items-center justify-between">
-              <DrawerTitle className="text-lg font-bold">Trade History</DrawerTitle>
+              <DrawerTitle className="text-base sm:text-lg font-bold">Trade History</DrawerTitle>
               <DrawerClose asChild>
-                <button className="p-2 rounded-full hover:bg-secondary/50 transition-colors">
-                  <X className="w-5 h-5 text-muted-foreground" />
+                <button className="p-1.5 sm:p-2 rounded-full hover:bg-secondary/50 transition-colors touch-manipulation">
+                  <X className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                 </button>
               </DrawerClose>
             </div>
           </DrawerHeader>
           
-          <div className="overflow-y-auto max-h-[70vh] px-4 pb-6">
-            {/* Summary Stats Panel */}
+          <div className="overflow-y-auto max-h-[75vh] sm:max-h-[70vh] px-3 sm:px-4 pb-6 overscroll-contain">
+            {/* Summary Stats Panel - Mobile Optimized */}
             {allClosedTrades.length > 0 && (
-              <div className="mb-4 mt-2 p-3 rounded-xl bg-secondary/50 border border-border/50">
-                <div className="grid grid-cols-3 gap-3">
+              <div className="mb-3 sm:mb-4 mt-2 p-2.5 sm:p-3 rounded-xl bg-secondary/50 border border-border/50">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {/* Win Rate */}
                   <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Target className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[10px] text-muted-foreground">Win Rate</span>
+                    <div className="flex items-center justify-center gap-0.5 sm:gap-1 mb-0.5 sm:mb-1">
+                      <Target className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary" />
+                      <span className="text-[9px] sm:text-[10px] text-muted-foreground">Win Rate</span>
                     </div>
-                    <p className={`text-lg font-bold ${
+                    <p className={`text-base sm:text-lg font-bold ${
                       summaryStats.winRate >= 50 ? 'text-success' : 'text-destructive'
                     }`}>
-                      {summaryStats.winRate.toFixed(1)}%
+                      {summaryStats.winRate.toFixed(0)}%
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[9px] sm:text-[10px] text-muted-foreground">
                       {summaryStats.wonTrades}W / {summaryStats.lostTrades}L
                     </p>
                   </div>
                   
                   {/* Net P/L */}
-                  <div className="text-center border-x border-border/50">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <Wallet className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[10px] text-muted-foreground">Net P/L</span>
+                  <div className="text-center border-x border-border/50 px-1">
+                    <div className="flex items-center justify-center gap-0.5 sm:gap-1 mb-0.5 sm:mb-1">
+                      <Wallet className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary" />
+                      <span className="text-[9px] sm:text-[10px] text-muted-foreground">P/L</span>
                     </div>
-                    <p className={`text-lg font-bold ${
+                    <p className={`text-base sm:text-lg font-bold ${
                       summaryStats.netPL >= 0 ? 'text-success' : 'text-destructive'
                     }`}>
-                      {summaryStats.netPL >= 0 ? '+' : ''}{summaryStats.netPL.toFixed(2)}$
+                      {summaryStats.netPL >= 0 ? '+' : ''}{summaryStats.netPL.toFixed(0)}$
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[9px] sm:text-[10px] text-muted-foreground">
                       {summaryStats.totalTrades} trades
                     </p>
                   </div>
                   
                   {/* Volume */}
                   <div className="text-center">
-                    <div className="flex items-center justify-center gap-1 mb-1">
-                      <BarChart3 className="w-3.5 h-3.5 text-primary" />
-                      <span className="text-[10px] text-muted-foreground">Volume</span>
+                    <div className="flex items-center justify-center gap-0.5 sm:gap-1 mb-0.5 sm:mb-1">
+                      <BarChart3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary" />
+                      <span className="text-[9px] sm:text-[10px] text-muted-foreground">Volume</span>
                     </div>
-                    <p className="text-lg font-bold text-foreground">
+                    <p className="text-base sm:text-lg font-bold text-foreground">
                       ${summaryStats.totalVolume.toFixed(0)}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {summaryStats.refundTrades > 0 ? `${summaryStats.refundTrades} refunds` : 'total'}
+                    <p className="text-[9px] sm:text-[10px] text-muted-foreground">
+                      {summaryStats.refundTrades > 0 ? `${summaryStats.refundTrades} ref` : 'total'}
                     </p>
                   </div>
                 </div>
@@ -177,34 +177,34 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
             
             {/* Running Trades Section */}
             {openTrades.length > 0 && (
-              <div className="mb-4">
-                <div className="flex items-center gap-2 mb-3 mt-2">
-                  <div className="w-2 h-2 rounded-full bg-warning animate-pulse" />
-                  <h4 className="text-sm font-semibold text-foreground">Running ({openTrades.length})</h4>
+              <div className="mb-3 sm:mb-4">
+                <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3 mt-1 sm:mt-2">
+                  <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-warning animate-pulse" />
+                  <h4 className="text-xs sm:text-sm font-semibold text-foreground">Running ({openTrades.length})</h4>
                 </div>
                 
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2">
                   {openTrades.map((trade) => {
                     const remaining = getRemainingTime(trade);
                     return (
                       <div
                         key={trade.id}
                         onClick={() => handleTradeClick(trade)}
-                        className="p-3 rounded-xl bg-warning/10 border border-warning/30 cursor-pointer hover:bg-warning/20 transition-all"
+                        className="p-2.5 sm:p-3 rounded-xl bg-warning/10 border border-warning/30 cursor-pointer hover:bg-warning/20 transition-all active:scale-[0.99] touch-manipulation"
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                        <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                          <div className="flex items-center gap-1.5 sm:gap-2">
+                            <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center ${
                               trade.direction === 'call' ? 'bg-success/20' : 'bg-destructive/20'
                             }`}>
                               {trade.direction === 'call' ? (
-                                <TrendingUp className="w-3.5 h-3.5 text-success" />
+                                <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-success" />
                               ) : (
-                                <TrendingDown className="w-3.5 h-3.5 text-destructive" />
+                                <TrendingDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-destructive" />
                               )}
                             </div>
-                            <span className="font-semibold text-sm">{trade.market_symbol}</span>
-                            <span className={`text-xs px-1.5 py-0.5 rounded ${
+                            <span className="font-semibold text-xs sm:text-sm">{trade.market_symbol}</span>
+                            <span className={`text-[10px] sm:text-xs px-1 sm:px-1.5 py-0.5 rounded ${
                               trade.direction === 'call' 
                                 ? 'bg-success/20 text-success' 
                                 : 'bg-destructive/20 text-destructive'
@@ -212,19 +212,19 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
                               {trade.direction.toUpperCase()}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-warning">
-                            <RefreshCw className="w-3 h-3 animate-spin" />
-                            <span className="text-xs font-mono font-bold">{remaining}s</span>
+                          <div className="flex items-center gap-1 sm:gap-1.5 text-warning">
+                            <RefreshCw className="w-2.5 h-2.5 sm:w-3 sm:h-3 animate-spin" />
+                            <span className="text-[10px] sm:text-xs font-mono font-bold">{remaining}s</span>
                           </div>
                         </div>
                         
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-[10px] sm:text-xs">
                           <div className="space-y-0.5">
                             <p className="text-muted-foreground">Amount: <span className="text-foreground font-mono">${trade.amount}</span></p>
                             <p className="text-muted-foreground">Entry: <span className="text-foreground font-mono">${formatPrice(trade.entry_price)}</span></p>
                           </div>
                           <div className="text-right">
-                            <span className={`text-xs px-2 py-1 rounded-full ${
+                            <span className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full ${
                               trade.is_demo ? 'bg-blue-500/20 text-blue-400' : 'bg-orange-500/20 text-orange-400'
                             }`}>
                               {trade.is_demo ? 'DEMO' : 'LIVE'}
@@ -240,22 +240,22 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
             
             {/* Closed Trades Section */}
             <div>
-              <div className="flex items-center gap-2 mb-3 mt-2">
-                <div className="w-2 h-2 rounded-full bg-muted-foreground" />
-                <h4 className="text-sm font-semibold text-foreground">Recent Closed ({closedTrades.length})</h4>
+              <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3 mt-1 sm:mt-2">
+                <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-muted-foreground" />
+                <h4 className="text-xs sm:text-sm font-semibold text-foreground">Recent Closed ({closedTrades.length})</h4>
               </div>
               
               {closedTrades.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground text-sm">
+                <div className="text-center py-6 sm:py-8 text-muted-foreground text-xs sm:text-sm">
                   No closed trades yet
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:space-y-2">
                   {closedTrades.map((trade) => (
                     <div
                       key={trade.id}
                       onClick={() => handleTradeClick(trade)}
-                      className={`p-3 rounded-xl cursor-pointer transition-all ${
+                      className={`p-2.5 sm:p-3 rounded-xl cursor-pointer transition-all active:scale-[0.99] touch-manipulation ${
                         trade.status === 'won' 
                           ? 'bg-success/10 border border-success/30 hover:bg-success/20' 
                           : trade.status === 'lost'
@@ -263,34 +263,34 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
                           : 'bg-warning/10 border border-warning/30 hover:bg-warning/20'
                       }`}
                     >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                      <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
+                          <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center ${
                             trade.direction === 'call' ? 'bg-success/20' : 'bg-destructive/20'
                           }`}>
                             {trade.direction === 'call' ? (
-                              <TrendingUp className="w-3.5 h-3.5 text-success" />
+                              <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-success" />
                             ) : (
-                              <TrendingDown className="w-3.5 h-3.5 text-destructive" />
+                              <TrendingDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-destructive" />
                             )}
                           </div>
-                          <span className="font-semibold text-sm">{trade.market_symbol}</span>
+                          <span className="font-semibold text-xs sm:text-sm">{trade.market_symbol}</span>
                         </div>
                         
-                        <div className={`px-2 py-1 rounded-full text-xs font-bold ${
+                        <div className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold ${
                           trade.status === 'won' 
                             ? 'bg-success/20 text-success' 
                             : trade.status === 'lost'
                             ? 'bg-destructive/20 text-destructive'
                             : 'bg-warning/20 text-warning'
                         }`}>
-                          {trade.status === 'won' && `+$${(trade.profit || 0).toFixed(2)}`}
-                          {trade.status === 'lost' && `-$${trade.amount.toFixed(2)}`}
+                          {trade.status === 'won' && `+$${(trade.profit || 0).toFixed(0)}`}
+                          {trade.status === 'lost' && `-$${trade.amount.toFixed(0)}`}
                           {trade.status === 'refund' && 'REFUND'}
                         </div>
                       </div>
                       
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center justify-between text-[10px] sm:text-xs">
                         <div className="space-y-0.5">
                           <p className="text-muted-foreground">
                             Entry: <span className="text-foreground font-mono">${formatPrice(trade.entry_price)}</span>
@@ -300,11 +300,11 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
                           </p>
                         </div>
                         <div className="text-right space-y-0.5">
-                          <p className="text-muted-foreground font-mono">{formatTime(trade.created_at)}</p>
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${
+                          <p className="text-muted-foreground font-mono text-[9px] sm:text-xs">{formatTime(trade.created_at)}</p>
+                          <span className={`text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 rounded-full ${
                             trade.is_demo ? 'bg-blue-500/20 text-blue-400' : 'bg-orange-500/20 text-orange-400'
                           }`}>
-                            {trade.is_demo ? 'DEMO' : 'LIVE'}
+                            {trade.is_demo ? 'D' : 'L'}
                           </span>
                         </div>
                       </div>
