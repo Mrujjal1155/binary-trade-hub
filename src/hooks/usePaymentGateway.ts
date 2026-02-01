@@ -18,6 +18,13 @@ export interface NagadGatewaySettings {
   nagad_public_key: string;
 }
 
+export interface NowPaymentsGatewaySettings {
+  enabled: boolean;
+  min_deposit: number;
+  max_deposit: number;
+  default_currency: string;
+}
+
 export function usePaymentGatewaySettings() {
   return useQuery({
     queryKey: ['payment-gateway-settings'],
@@ -74,6 +81,35 @@ export function useNagadGatewaySettings() {
       return {
         ...defaults,
         ...(data.value as Partial<NagadGatewaySettings>),
+      };
+    },
+  });
+}
+
+export function useNowPaymentsGatewaySettings() {
+  return useQuery({
+    queryKey: ['nowpayments-gateway-settings'],
+    queryFn: async (): Promise<NowPaymentsGatewaySettings> => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'nowpayments_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const defaults: NowPaymentsGatewaySettings = {
+        enabled: false,
+        min_deposit: 10,
+        max_deposit: 10000,
+        default_currency: 'btc',
+      };
+
+      if (!data?.value) return defaults;
+
+      return {
+        ...defaults,
+        ...(data.value as Partial<NowPaymentsGatewaySettings>),
       };
     },
   });

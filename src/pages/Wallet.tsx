@@ -27,8 +27,8 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { usePaymentGatewaySettings, useNagadGatewaySettings } from '@/hooks/usePaymentGateway';
-import { Smartphone } from 'lucide-react';
+import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings } from '@/hooks/usePaymentGateway';
+import { Smartphone, Coins } from 'lucide-react';
 
 interface Transaction {
   id: string;
@@ -52,11 +52,12 @@ const WalletPage: React.FC = () => {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [network, setNetwork] = useState('TRC20');
-  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'nagad' | 'crypto'>('nowpaybd');
+  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'crypto'>('nowpaybd');
   const [submitting, setSubmitting] = useState(false);
 
   const { data: paymentSettings } = usePaymentGatewaySettings();
   const { data: nagadSettings } = useNagadGatewaySettings();
+  const { data: nowPaymentsSettings } = useNowPaymentsGatewaySettings();
 
   // Platform wallet addresses (demo)
   const platformWallets = {
@@ -159,6 +160,44 @@ const WalletPage: React.FC = () => {
       }
     } catch (error: unknown) {
       console.error('Nagad payment error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create payment';
+      toast.error(errorMessage);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleNowPaymentsDeposit = async () => {
+    const amount = parseFloat(depositAmount);
+    const minDeposit = nowPaymentsSettings?.min_deposit || 10;
+    const maxDeposit = nowPaymentsSettings?.max_deposit || 10000;
+
+    if (isNaN(amount) || amount < minDeposit) {
+      toast.error(`Minimum deposit is $${minDeposit}`);
+      return;
+    }
+
+    if (amount > maxDeposit) {
+      toast.error(`Maximum deposit is $${maxDeposit}`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('nowpayments-create-invoice', {
+        body: { amount, payCurrency: nowPaymentsSettings?.default_currency },
+      });
+
+      if (error) throw error;
+
+      if (data.invoice_url) {
+        toast.success('Redirecting to crypto payment page...');
+        window.location.href = data.invoice_url;
+      } else {
+        throw new Error('No invoice URL received');
+      }
+    } catch (error: unknown) {
+      console.error('NOWPayments error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to create payment';
       toast.error(errorMessage);
     } finally {
@@ -282,6 +321,7 @@ const WalletPage: React.FC = () => {
     switch (method) {
       case 'nowpaybd': return 'NowPayBD';
       case 'nagad': return 'Nagad';
+      case 'nowpayments': return 'NOWPayments';
       case 'crypto': return 'Crypto';
       default: return 'N/A';
     }
@@ -384,6 +424,19 @@ const WalletPage: React.FC = () => {
                         Nagad
                       </button>
                     )}
+                    {nowPaymentsSettings?.enabled && (
+                      <button
+                        onClick={() => setDepositMethod('nowpayments')}
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                          depositMethod === 'nowpayments' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <Coins className="w-4 h-4" />
+                        Crypto
+                      </button>
+                    )}
                     <button
                       onClick={() => setDepositMethod('crypto')}
                       className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
@@ -393,7 +446,7 @@ const WalletPage: React.FC = () => {
                       }`}
                     >
                       <Bitcoin className="w-4 h-4" />
-                      Crypto
+                      Manual
                     </button>
                   </div>
                 </div>
@@ -405,13 +458,27 @@ const WalletPage: React.FC = () => {
                     value={depositAmount}
                     onChange={(e) => setDepositAmount(e.target.value)}
                     placeholder="100"
-                    min={depositMethod === 'nagad' ? (nagadSettings?.min_deposit || 100) : (paymentSettings?.min_deposit || 10)}
-                    max={depositMethod === 'nagad' ? (nagadSettings?.max_deposit || 50000) : (paymentSettings?.max_deposit || 10000)}
+                    min={
+                      depositMethod === 'nagad' 
+                        ? (nagadSettings?.min_deposit || 100) 
+                        : depositMethod === 'nowpayments'
+                        ? (nowPaymentsSettings?.min_deposit || 10)
+                        : (paymentSettings?.min_deposit || 10)
+                    }
+                    max={
+                      depositMethod === 'nagad' 
+                        ? (nagadSettings?.max_deposit || 50000) 
+                        : depositMethod === 'nowpayments'
+                        ? (nowPaymentsSettings?.max_deposit || 10000)
+                        : (paymentSettings?.max_deposit || 10000)
+                    }
                     className="mt-1"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
                     {depositMethod === 'nagad' 
                       ? `Min: BDT ${nagadSettings?.min_deposit || 100} • Max: BDT ${nagadSettings?.max_deposit || 50000}`
+                      : depositMethod === 'nowpayments'
+                      ? `Min: $${nowPaymentsSettings?.min_deposit || 10} • Max: $${nowPaymentsSettings?.max_deposit || 10000}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>
@@ -477,6 +544,39 @@ const WalletPage: React.FC = () => {
                       ) : (
                         <>
                           Pay with Nagad
+                          <ExternalLink className="w-4 h-4" />
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+
+                {depositMethod === 'nowpayments' && (
+                  <>
+                    {/* NOWPayments Crypto Info */}
+                    <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Coins className="w-5 h-5 text-amber-500" />
+                        <span className="text-sm font-medium text-foreground">Pay with Cryptocurrency</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Pay securely with Bitcoin, Ethereum, USDT, and 100+ other cryptocurrencies via NOWPayments.
+                      </p>
+                    </div>
+
+                    <Button 
+                      onClick={handleNowPaymentsDeposit} 
+                      className="w-full gap-2 bg-amber-500 hover:bg-amber-600" 
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          Pay with Crypto
                           <ExternalLink className="w-4 h-4" />
                         </>
                       )}
