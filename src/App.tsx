@@ -119,6 +119,7 @@ function App() {
                   <Route path="/admin/otc" element={<AdminOTCSettings />} />
                   <Route path="/admin/testimonials" element={<AdminTestimonials />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
+                  <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />
                   
                   {/* Catch-all */}
