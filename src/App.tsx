@@ -49,6 +49,7 @@ import NotFound from "./pages/NotFound";
 import AdminReferral from "./pages/admin/AdminReferral";
 import AdminCopyTrading from "./pages/admin/AdminCopyTrading";
 import AdminOTCSettings from "./pages/admin/AdminOTCSettings";
+import AdminTestimonials from "./pages/admin/AdminTestimonials";
 import CopyTrading from "./pages/CopyTrading";
 
 const queryClient = new QueryClient();
@@ -116,6 +117,7 @@ function App() {
                   <Route path="/admin/referral" element={<AdminReferral />} />
                   <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
                   <Route path="/admin/otc" element={<AdminOTCSettings />} />
+                  <Route path="/admin/testimonials" element={<AdminTestimonials />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />
                   
