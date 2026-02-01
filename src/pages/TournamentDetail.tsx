@@ -1,0 +1,442 @@
+import React, { useState, useEffect } from 'react';
+import { Navigate, useParams, useNavigate } from 'react-router-dom';
+import AppSidebar from '@/components/dashboard/AppSidebar';
+import { useAuth } from '@/contexts/AuthContext';
+import { 
+  useTournament, 
+  useTournamentParticipants, 
+  useTournamentPrizes,
+  useMyParticipation,
+  useJoinTournament 
+} from '@/hooks/useTournaments';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Progress } from '@/components/ui/progress';
+import { 
+  Trophy, 
+  Users, 
+  Clock, 
+  DollarSign, 
+  ArrowLeft,
+  Medal,
+  TrendingUp,
+  TrendingDown,
+  Target,
+  Timer,
+  Loader2,
+  Crown,
+  Award
+} from 'lucide-react';
+import { format, formatDistanceToNow, differenceInSeconds } from 'date-fns';
+
+const TournamentDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { isAuthenticated, isAdmin, isLoading: authLoading, user } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [countdown, setCountdown] = useState<string>('');
+  
+  const { data: tournament, isLoading: loadingTournament } = useTournament(id);
+  const { data: participants, isLoading: loadingParticipants } = useTournamentParticipants(id);
+  const { data: prizes } = useTournamentPrizes(id);
+  const { data: myParticipation } = useMyParticipation(id);
+  const joinMutation = useJoinTournament();
+  
+  // Countdown timer
+  useEffect(() => {
+    if (!tournament) return;
+    
+    const updateCountdown = () => {
+      const now = new Date();
+      const start = new Date(tournament.start_time);
+      const end = new Date(tournament.end_time);
+      
+      if (tournament.status === 'upcoming') {
+        const diff = differenceInSeconds(start, now);
+        if (diff <= 0) {
+          setCountdown('Starting...');
+          return;
+        }
+        const hours = Math.floor(diff / 3600);
+        const minutes = Math.floor((diff % 3600) / 60);
+        const seconds = diff % 60;
+        setCountdown(`${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+      } else if (tournament.status === 'active') {
+        const diff = differenceInSeconds(end, now);
+        if (diff <= 0) {
+          setCountdown('Ending...');
+          return;
+        }
+        const hours = Math.floor(diff / 3600);
+        const minutes = Math.floor((diff % 3600) / 60);
+        const seconds = diff % 60;
+        setCountdown(`${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
+      }
+    };
+    
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+    return () => clearInterval(interval);
+  }, [tournament]);
+  
+  // Realtime subscription for leaderboard
+  useEffect(() => {
+    if (!id) return;
+    
+    const channel = supabase
+      .channel(`tournament-${id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'tournament_participants',
+          filter: `tournament_id=eq.${id}`,
+        },
+        () => {
+          // Refetch is handled by react-query refetchInterval
+        }
+      )
+      .subscribe();
+    
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [id]);
+  
+  if (authLoading || loadingTournament) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+  
+  if (!isAuthenticated) {
+    return <Navigate to="/login" />;
+  }
+  
+  if (isAdmin) {
+    return <Navigate to="/admin" />;
+  }
+  
+  if (!tournament) {
+    return <Navigate to="/tournaments" />;
+  }
+  
+  const myRank = participants?.findIndex(p => p.user_id === user?.id) ?? -1;
+  const hasJoined = !!myParticipation;
+  
+  const getRankIcon = (rank: number) => {
+    if (rank === 0) return <Crown className="w-5 h-5 text-yellow-500" />;
+    if (rank === 1) return <Medal className="w-5 h-5 text-gray-400" />;
+    if (rank === 2) return <Award className="w-5 h-5 text-amber-600" />;
+    return <span className="w-5 h-5 flex items-center justify-center text-sm font-bold">{rank + 1}</span>;
+  };
+  
+  const getPrizeForRank = (rank: number) => {
+    const prize = prizes?.find(p => rank + 1 >= p.rank_from && rank + 1 <= p.rank_to);
+    return prize?.prize_amount || 0;
+  };
+  
+  return (
+    <div className="min-h-screen bg-background">
+      <AppSidebar 
+        collapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
+      
+      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
+          {/* Back Button */}
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate('/tournaments')}
+            className="flex items-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Tournaments
+          </Button>
+          
+          {/* Tournament Header */}
+          <div className="glass-card p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                  <Trophy className="w-8 h-8 text-primary" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h1 className="text-2xl font-bold text-foreground">{tournament.name}</h1>
+                    {tournament.status === 'active' && (
+                      <Badge className="bg-success/20 text-success border-success/30 animate-pulse">🔴 LIVE</Badge>
+                    )}
+                    {tournament.status === 'upcoming' && (
+                      <Badge className="bg-primary/20 text-primary border-primary/30">Upcoming</Badge>
+                    )}
+                    {tournament.status === 'finished' && (
+                      <Badge variant="secondary">Finished</Badge>
+                    )}
+                  </div>
+                  {tournament.description && (
+                    <p className="text-muted-foreground">{tournament.description}</p>
+                  )}
+                </div>
+              </div>
+              
+              {/* Countdown Timer */}
+              {(tournament.status === 'active' || tournament.status === 'upcoming') && (
+                <div className="flex flex-col items-center lg:items-end">
+                  <span className="text-sm text-muted-foreground mb-1">
+                    {tournament.status === 'upcoming' ? 'Starts in' : 'Ends in'}
+                  </span>
+                  <div className="text-3xl font-mono font-bold text-primary">
+                    {countdown}
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            {/* Stats Grid */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+              <div className="p-4 rounded-xl bg-success/10 border border-success/20">
+                <div className="flex items-center gap-2 mb-1">
+                  <DollarSign className="w-4 h-4 text-success" />
+                  <span className="text-sm text-muted-foreground">Prize Pool</span>
+                </div>
+                <p className="text-2xl font-bold text-success">${tournament.prize_pool.toLocaleString()}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
+                <div className="flex items-center gap-2 mb-1">
+                  <Users className="w-4 h-4 text-primary" />
+                  <span className="text-sm text-muted-foreground">Participants</span>
+                </div>
+                <p className="text-2xl font-bold text-foreground">
+                  {tournament.participant_count}
+                  {tournament.max_participants && (
+                    <span className="text-lg text-muted-foreground">/{tournament.max_participants}</span>
+                  )}
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-warning/10 border border-warning/20">
+                <div className="flex items-center gap-2 mb-1">
+                  <Timer className="w-4 h-4 text-warning" />
+                  <span className="text-sm text-muted-foreground">Entry Fee</span>
+                </div>
+                <p className="text-2xl font-bold text-foreground">
+                  {tournament.is_free ? 'FREE' : `$${tournament.entry_fee}`}
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-accent/10 border border-accent/20">
+                <div className="flex items-center gap-2 mb-1">
+                  <Target className="w-4 h-4 text-accent" />
+                  <span className="text-sm text-muted-foreground">Payout</span>
+                </div>
+                <p className="text-2xl font-bold text-foreground">{tournament.fixed_payout_percentage}%</p>
+              </div>
+            </div>
+            
+            {/* My Position (if joined) */}
+            {hasJoined && myParticipation && (
+              <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-primary/20 to-accent/20 border border-primary/30">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Your Position</p>
+                    <div className="flex items-center gap-4 mt-1">
+                      <span className="text-3xl font-bold text-foreground">
+                        #{myRank >= 0 ? myRank + 1 : '-'}
+                      </span>
+                      <div className="h-8 w-px bg-border" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Tournament Balance</p>
+                        <p className="text-lg font-bold text-foreground">
+                          ${myParticipation.tournament_balance.toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="h-8 w-px bg-border" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Profit/Loss</p>
+                        <p className={`text-lg font-bold ${myParticipation.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                          {myParticipation.total_profit >= 0 ? '+' : ''}${myParticipation.total_profit.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  {tournament.status === 'active' && (
+                    <Button 
+                      size="lg"
+                      onClick={() => navigate(`/tournament/${id}/trade`)}
+                    >
+                      Trade Now
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+            
+            {/* Join Button (if not joined) */}
+            {!hasJoined && tournament.status === 'upcoming' && (
+              <div className="mt-6">
+                <Button 
+                  size="lg" 
+                  className="w-full lg:w-auto"
+                  onClick={() => joinMutation.mutate(tournament.id)}
+                  disabled={joinMutation.isPending}
+                >
+                  {joinMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Trophy className="w-4 h-4 mr-2" />
+                  )}
+                  {tournament.is_free ? 'Join Tournament (Free)' : `Join Tournament ($${tournament.entry_fee})`}
+                </Button>
+              </div>
+            )}
+          </div>
+          
+          {/* Leaderboard */}
+          <div className="glass-card">
+            <div className="p-4 border-b border-border">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-primary" />
+                Live Leaderboard
+              </h2>
+            </div>
+            
+            {loadingParticipants ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            ) : participants?.length === 0 ? (
+              <div className="text-center py-12">
+                <Users className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
+                <p className="text-muted-foreground">No participants yet</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border text-left">
+                      <th className="p-4 text-muted-foreground font-medium">Rank</th>
+                      <th className="p-4 text-muted-foreground font-medium">Trader</th>
+                      <th className="p-4 text-muted-foreground font-medium text-center">Trades</th>
+                      <th className="p-4 text-muted-foreground font-medium text-center">Win Rate</th>
+                      <th className="p-4 text-muted-foreground font-medium text-right">Profit/Loss</th>
+                      <th className="p-4 text-muted-foreground font-medium text-right">Balance</th>
+                      <th className="p-4 text-muted-foreground font-medium text-right">Prize</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {participants?.map((participant, index) => {
+                      const winRate = participant.total_trades > 0 
+                        ? (participant.winning_trades / participant.total_trades * 100).toFixed(1) 
+                        : '0.0';
+                      const isMe = participant.user_id === user?.id;
+                      const prize = getPrizeForRank(index);
+                      
+                      return (
+                        <tr 
+                          key={participant.id} 
+                          className={`border-b border-border/50 ${isMe ? 'bg-primary/10' : 'hover:bg-secondary/50'}`}
+                        >
+                          <td className="p-4">
+                            <div className="flex items-center gap-2">
+                              {getRankIcon(index)}
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-2">
+                              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold">
+                                {tournament.hide_usernames 
+                                  ? '?' 
+                                  : (participant.user_profile?.full_name?.[0] || 'U')}
+                              </div>
+                              <span className={`font-medium ${isMe ? 'text-primary' : 'text-foreground'}`}>
+                                {tournament.hide_usernames 
+                                  ? `Trader #${index + 1}` 
+                                  : (participant.user_profile?.full_name || 'Anonymous')}
+                                {isMe && <Badge variant="outline" className="ml-2 text-xs">You</Badge>}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">{participant.total_trades}</td>
+                          <td className="p-4 text-center">
+                            <span className={parseFloat(winRate) >= 50 ? 'text-success' : 'text-muted-foreground'}>
+                              {winRate}%
+                            </span>
+                          </td>
+                          <td className="p-4 text-right">
+                            <span className={`flex items-center justify-end gap-1 ${participant.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                              {participant.total_profit >= 0 ? (
+                                <TrendingUp className="w-4 h-4" />
+                              ) : (
+                                <TrendingDown className="w-4 h-4" />
+                              )}
+                              {participant.total_profit >= 0 ? '+' : ''}${participant.total_profit.toLocaleString()}
+                            </span>
+                          </td>
+                          <td className="p-4 text-right font-mono font-medium">
+                            ${participant.tournament_balance.toLocaleString()}
+                          </td>
+                          <td className="p-4 text-right">
+                            {prize > 0 ? (
+                              <span className="text-success font-semibold">${prize.toLocaleString()}</span>
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+          
+          {/* Prize Structure */}
+          {prizes && prizes.length > 0 && (
+            <div className="glass-card p-6">
+              <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+                <Award className="w-5 h-5 text-warning" />
+                Prize Structure
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {prizes.map((prize, index) => (
+                  <div 
+                    key={prize.id}
+                    className={`p-4 rounded-xl border ${
+                      index === 0 
+                        ? 'bg-yellow-500/10 border-yellow-500/30' 
+                        : index === 1 
+                        ? 'bg-gray-400/10 border-gray-400/30'
+                        : index === 2
+                        ? 'bg-amber-600/10 border-amber-600/30'
+                        : 'bg-secondary/50 border-border'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      {index === 0 && <Crown className="w-5 h-5 text-yellow-500" />}
+                      {index === 1 && <Medal className="w-5 h-5 text-gray-400" />}
+                      {index === 2 && <Award className="w-5 h-5 text-amber-600" />}
+                      <span className="font-medium">
+                        {prize.rank_from === prize.rank_to 
+                          ? `Rank #${prize.rank_from}`
+                          : `Rank #${prize.rank_from} - #${prize.rank_to}`}
+                      </span>
+                    </div>
+                    <p className="text-2xl font-bold text-success">${prize.prize_amount.toLocaleString()}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default TournamentDetailPage;

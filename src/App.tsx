@@ -51,7 +51,10 @@ import AdminReferral from "./pages/admin/AdminReferral";
 import AdminCopyTrading from "./pages/admin/AdminCopyTrading";
 import AdminOTCSettings from "./pages/admin/AdminOTCSettings";
 import AdminTestimonials from "./pages/admin/AdminTestimonials";
+import AdminTournaments from "./pages/admin/AdminTournaments";
 import CopyTrading from "./pages/CopyTrading";
+import Tournaments from "./pages/Tournaments";
+import TournamentDetail from "./pages/TournamentDetail";
 
 const queryClient = new QueryClient();
 
@@ -94,7 +97,9 @@ function App() {
                   <Route path="/referral" element={<Referral />} />
                   <Route path="/help" element={<Settings />} />
                   <Route path="/copy-trading" element={<CopyTrading />} />
-                  <Route path="/tournaments" element={<Top />} />
+                  <Route path="/tournaments" element={<Tournaments />} />
+                  <Route path="/tournament/:id" element={<TournamentDetail />} />
+                  <Route path="/tournaments" element={<Tournaments />} />
                   <Route path="/more" element={<Settings />} />
                   
                   {/* Payment Routes */}
@@ -118,6 +123,7 @@ function App() {
                   <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
                   <Route path="/admin/referral" element={<AdminReferral />} />
                   <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
+                  <Route path="/admin/tournaments" element={<AdminTournaments />} />
                   <Route path="/admin/otc" element={<AdminOTCSettings />} />
                   <Route path="/admin/testimonials" element={<AdminTestimonials />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
