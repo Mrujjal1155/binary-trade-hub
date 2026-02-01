@@ -1,9 +1,10 @@
 import React from 'react';
-import { Minus, Plus, Clock, TrendingUp, TrendingDown, Wallet, Sparkles, CircleDollarSign } from 'lucide-react';
+import { Minus, Plus, TrendingUp, TrendingDown, Wallet, Sparkles, CircleDollarSign } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import TimeTimerSelector from './TimeTimerSelector';
 
 interface MobileTradingControlsProps {
   amount: string;
@@ -14,7 +15,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
   amount,
   onAmountChange,
 }) => {
-  const { selectedMarket, isDemo, selectedExpiry, setSelectedExpiry, expiryOptions, placeTrade } = useTrading();
+  const { selectedMarket, isDemo, selectedExpiry, placeTrade } = useTrading();
   const { wallet } = useAuth();
   const navigate = useNavigate();
 
@@ -73,19 +74,6 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
     }
   };
 
-  // Cycle through expiry options
-  const cycleExpiry = (direction: 1 | -1) => {
-    const currentIndex = expiryOptions.findIndex(e => e.value === selectedExpiry.value);
-    const newIndex = (currentIndex + direction + expiryOptions.length) % expiryOptions.length;
-    setSelectedExpiry(expiryOptions[newIndex]);
-  };
-
-  const formatExpiryTime = (seconds: number): string => {
-    if (seconds < 60) return `${seconds}s`;
-    const mins = Math.floor(seconds / 60);
-    return `${mins}m`;
-  };
-
   return (
     <div className="bg-card border-t border-border/50">
       {/* Account Mode Indicator */}
@@ -122,31 +110,12 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
 
       {/* Controls Row */}
       <div className="px-3 py-2 flex items-center gap-2">
-        {/* Timer Control */}
+        {/* Timer/Time Selector */}
         <div className="flex-1">
           <div className="flex items-center gap-1 text-[10px] text-muted-foreground mb-1">
-            <Clock className="w-3 h-3" />
-            <span>Time</span>
+            <span>Expiry</span>
           </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => cycleExpiry(-1)}
-              className="w-8 h-9 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-            >
-              <Minus className="w-3 h-3" />
-            </button>
-            <div className="flex-1 h-9 px-2 rounded-lg bg-secondary/50 flex items-center justify-center">
-              <span className="font-mono font-bold text-sm text-foreground">
-                {formatExpiryTime(selectedExpiry.value)}
-              </span>
-            </div>
-            <button
-              onClick={() => cycleExpiry(1)}
-              className="w-8 h-9 rounded-lg bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95"
-            >
-              <Plus className="w-3 h-3" />
-            </button>
-          </div>
+          <TimeTimerSelector className="w-full h-9" />
         </div>
 
         {/* Amount Control */}
