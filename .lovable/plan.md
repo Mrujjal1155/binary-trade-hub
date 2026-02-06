@@ -1,345 +1,215 @@
 
-# Comprehensive Security Review Report
+# 🔒 Comprehensive Security Review Report
 
 ## Executive Summary
 
-This security review identified **14 findings** across authentication, database security, edge functions, and payment processing. The overall security posture is **moderate** with some critical areas requiring immediate attention.
+| Severity | Count | Status |
+|----------|-------|--------|
+| 🔴 Critical | 3 | Requires Immediate Action |
+| ⚠️ High | 3 | Fix This Week |
+| ⚡ Medium | 6 | Fix This Month |
+| ℹ️ Low/Info | 6 | Monitor |
+
+**Overall Risk Level: MODERATE-HIGH**
+
+The platform has good foundational security (proper role separation, RLS enabled on all tables, authenticated edge functions for trading) but has critical gaps that could be exploited.
 
 ---
 
-## Critical Findings (Immediate Action Required)
+## 🔴 CRITICAL FINDINGS (Fix Immediately)
 
-### 1. Leaked Password Protection Disabled
-**Severity:** ⚠️ WARNING  
-**Location:** Authentication Configuration
+### 1. Trade Settlement Functions Have NO Authentication
+**Location:** `close-expired-trades/index.ts` & `close-tournament-trades/index.ts`
 
-Users can create accounts with passwords that have been exposed in known data breaches, making accounts vulnerable to credential stuffing attacks.
+These edge functions process financial settlements but have **zero authentication checks**. Anyone on the internet can call these endpoints and trigger trade closures.
 
-**Recommendation:**
-- Enable leaked password protection in the authentication settings
-- Enforce minimum password complexity requirements
-
----
-
-### 2. Infinite Recursion in Tournament Participants RLS Policy
-**Severity:** 🔴 ERROR  
-**Location:** `tournament_participants` table RLS policy
-
-The postgres logs show:
-```
-infinite recursion detected in policy for relation "tournament_participants"
-```
-
-The current policy creates a self-referencing loop:
-```sql
-USING condition: (EXISTS ( SELECT 1
-   FROM tournament_participants tp
-  WHERE ((tp.tournament_id = tournament_participants.tournament_id) AND (tp.user_id = auth.uid()))))
-```
-
-**Recommendation:**
-Create a security definer function to avoid recursion:
-```sql
-CREATE OR REPLACE FUNCTION public.is_tournament_participant(p_tournament_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM tournament_participants
-    WHERE tournament_id = p_tournament_id AND user_id = auth.uid()
-  )
-$$;
-```
-Then update the policy to use this function.
-
----
-
-### 3. Close-Tournament-Trades Function Missing Authentication
-**Severity:** 🔴 ERROR  
-**Location:** `supabase/functions/close-tournament-trades/index.ts`
-
-This edge function has **no authentication check** and uses the service role key directly. Anyone can call this endpoint to close tournament trades.
-
-**Current Code (Lines 23-36):**
 ```typescript
+// Current code - NO AUTH CHECK
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
-  // No auth check - directly uses service role
+  // Immediately uses service role - DANGEROUS
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 ```
 
-**Recommendation:**
-- Add admin role verification OR
-- Convert to a scheduled job using Supabase cron instead of an exposed endpoint
-- At minimum, add a secret key check for scheduled invocations
+**Attack Vector:**
+1. Attacker calls `/close-expired-trades` at precise moments
+2. Can potentially manipulate trade timing for favorable outcomes
+3. Could trigger premature settlements
+
+**Required Fix:** Add CRON_SECRET header verification
 
 ---
 
-### 4. Close-Expired-Trades Function Missing Authentication  
-**Severity:** 🔴 ERROR  
-**Location:** `supabase/functions/close-expired-trades/index.ts`
+### 2. Copy Investment Processing Has NO Authentication  
+**Location:** `process-copy-investments/index.ts`
 
-Same issue as above - this function processes all expired trades without any authentication.
+Same issue - this function processes investment completions and profit distributions without any auth.
 
-**Recommendation:**
-Same as finding #3 - add authentication or convert to scheduled job.
+```typescript
+// No authentication whatsoever
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+  // Directly uses service key
+```
 
 ---
 
-## High Severity Findings
+### 3. Tournament Participants RLS Causes Infinite Recursion
+**Location:** `tournament_participants` table policy
 
-### 5. Referral Codes Publicly Readable
-**Severity:** ⚠️ HIGH  
-**Location:** `referral_codes` table RLS policy
+```sql
+USING condition: (EXISTS ( SELECT 1
+   FROM tournament_participants tp
+  WHERE ((tp.tournament_id = tournament_participants.tournament_id) 
+    AND (tp.user_id = auth.uid()))))
+```
+
+This policy queries the same table it's protecting, causing **infinite recursion** and query failures.
+
+**Required Fix:** Create a `SECURITY DEFINER` function to check membership
+
+---
+
+## ⚠️ HIGH SEVERITY (Fix This Week)
+
+### 4. Referral Codes Publicly Readable - User Enumeration Risk
+**Location:** `referral_codes` table
 
 ```sql
 Policy: 'Anyone can view referral codes for validation'
 USING condition: true
 ```
 
-This exposes all referral codes and their associated user IDs to any authenticated user, enabling:
-- User enumeration
-- Mapping the entire user base
-- Targeting referral code owners
-
-**Recommendation:**
-Create a secure validation function instead:
-```sql
-CREATE OR REPLACE FUNCTION public.validate_referral_code(p_code text)
-RETURNS uuid
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-AS $$
-  SELECT user_id FROM referral_codes WHERE code = p_code LIMIT 1
-$$;
-```
-Then restrict the SELECT policy to own codes only.
+**Exposure:** All user IDs and their referral codes visible to any authenticated user, enabling:
+- Complete user enumeration
+- Targeted attacks on specific users
+- Business intelligence leakage
 
 ---
 
-### 6. Platform Settings Publicly Readable
-**Severity:** ⚠️ HIGH  
-**Location:** `platform_settings` table RLS policy
+### 5. Platform Settings Expose Sensitive Configuration
+**Location:** `platform_settings` table
 
 ```sql
 Policy: 'Anyone can view settings'
 USING condition: true
 ```
 
-The sample data shows this exposes:
-- Nagad gateway configuration (including environment settings)
-- Minimum withdrawal amounts
-- Commission percentages
-- Feature toggle states
-
-**Recommendation:**
-- Create separate tables for public vs. private settings
-- Add a `is_public` column and filter accordingly
-- Move sensitive payment gateway configs to secrets-only access
+**Exposure:** Payment gateway configurations, commission rates, feature toggles visible to everyone.
 
 ---
 
-### 7. Nagad Payment - Weak Cryptography Implementation
-**Severity:** ⚠️ HIGH  
-**Location:** `supabase/functions/nagad-create-payment/index.ts`
+### 6. Nagad Payment Uses Placeholder Cryptography
+**Location:** `nagad-create-payment/index.ts` lines 40-63
 
-Lines 40-63 show placeholder cryptography:
 ```typescript
 // For now, we'll use base64 encoding as a placeholder
 return base64Encode(data);
 ```
 
-The RSA encryption and signing functions are not properly implemented, just using Base64 encoding which provides **no security**.
-
-**Recommendation:**
-- Implement proper RSA-OAEP encryption using Web Crypto API
-- Or use a tested crypto library for Deno
-- This is critical for production payments
+**Impact:** Payment data is NOT encrypted - Base64 is NOT encryption. This is a **compliance violation** and security risk for production payments.
 
 ---
 
-## Medium Severity Findings
+## ⚡ MEDIUM SEVERITY (Fix This Month)
 
-### 8. Tournament Participants Financial Data Visible to All Members
-**Severity:** ⚠️ MEDIUM  
-**Location:** `tournament_participants` table
+### 7. Leaked Password Protection Disabled
+Users can register with passwords known to be compromised in data breaches.
 
-All participants in a tournament can view each other's:
-- `tournament_balance`
-- `total_profit`
-- `prize_won` amounts
-
-While some visibility is expected for leaderboards, consider hiding sensitive financial details.
-
-**Recommendation:**
-- Create a view or function that only returns rank and relative position
-- Hide exact balance/profit values from non-admin users
-
----
-
-### 9. Edge Functions CORS Configuration Too Permissive
-**Severity:** ⚠️ MEDIUM  
-**Location:** All edge functions
-
-All functions use:
+### 8. All Edge Functions Use Wildcard CORS
 ```typescript
 'Access-Control-Allow-Origin': '*'
 ```
+Should be restricted to your production domain.
 
-**Recommendation:**
-- Restrict to your domain in production:
+### 9. Referral Commissions Expose User Relationships
+The `from_user_id` field reveals who referred whom.
+
+### 10. Tournament Participant Financial Data Visible to All Members
+All participants can see each other's exact balances and profits.
+
+### 11. RESTRICTIVE Policies May Cause Access Issues
+All 82 RLS policies use `RESTRICTIVE` type. While secure, this can cause unexpected denials if policies don't combine correctly.
+
+### 12. Missing CRON_SECRET for Scheduled Tasks
+No secret configured for scheduled job authentication.
+
+---
+
+## ℹ️ LOW/INFO FINDINGS
+
+### 13. Support Ticket Replies - Complex RLS
+Working correctly but should be tested thoroughly.
+
+### 14. Referral Relationships Visible to Both Parties
+Intentional but users should be aware.
+
+### 15. Tournament Trades Only Visible to Owner
+Correct behavior - prevents strategy copying.
+
+### 16. Notification Read Tracking Accessible
+Low risk - only read status exposed.
+
+### 17. Admin Role Verification Pattern ✅
+Properly implemented with `is_admin()` security definer function.
+
+### 18. place-trade Function Has Proper Auth ✅
+Correctly validates JWT and user before processing.
+
+---
+
+## Security Architecture Overview
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                    SECURITY ASSESSMENT                          │
+├────────────────────────────────────────────────────────────────┤
+│  AUTHENTICATION                                                 │
+│  ├─ ✅ JWT verification in place-trade function                │
+│  ├─ ✅ Admin role verification with security definer           │
+│  ├─ ⚠️ Leaked password protection DISABLED                     │
+│  ├─ 🔴 close-expired-trades NO AUTHENTICATION                  │
+│  ├─ 🔴 close-tournament-trades NO AUTHENTICATION               │
+│  └─ 🔴 process-copy-investments NO AUTHENTICATION              │
+├────────────────────────────────────────────────────────────────┤
+│  ROW LEVEL SECURITY (82 policies)                              │
+│  ├─ ✅ All tables have RLS enabled                             │
+│  ├─ ✅ wallets, trades, transactions properly protected        │
+│  ├─ 🔴 tournament_participants causes infinite recursion       │
+│  ├─ ⚠️ referral_codes publicly readable                        │
+│  └─ ⚠️ platform_settings publicly readable                     │
+├────────────────────────────────────────────────────────────────┤
+│  EDGE FUNCTIONS (10 functions)                                 │
+│  ├─ ✅ Payment webhooks have signature verification            │
+│  ├─ ✅ place-trade validates auth + balance                    │
+│  ├─ ⚠️ All use permissive CORS (*)                             │
+│  └─ ⚠️ Nagad uses placeholder crypto                           │
+├────────────────────────────────────────────────────────────────┤
+│  SECRETS CONFIGURATION                                         │
+│  ├─ ✅ NAGAD_MERCHANT_* secrets configured                     │
+│  ├─ ✅ NOWPAYMENTS_* secrets configured                        │
+│  ├─ ✅ NOWPAYBD_* secrets configured                           │
+│  └─ ❌ CRON_SECRET not configured                               │
+└────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🛠️ Implementation Plan
+
+### Phase 1: Critical Fixes (IMMEDIATE - Today)
+
+#### 1.1 Add CRON_SECRET Authentication to Edge Functions
+
+**Add secret:** `CRON_SECRET`
+
+**Update each function with:**
 ```typescript
-'Access-Control-Allow-Origin': 'https://yourdomain.com'
-```
-
----
-
-### 10. Referral Commission Relationships Expose User Connections
-**Severity:** ⚠️ MEDIUM  
-**Location:** `referral_commissions` table
-
-The `from_user_id` field reveals which users referred whom, potentially exposing user relationships.
-
-**Recommendation:**
-- Consider not exposing `from_user_id` in client queries
-- Use aggregated commission data instead of transaction-level detail
-
----
-
-## Low Severity / Informational Findings
-
-### 11. Support Ticket Replies Complex RLS
-**Severity:** ℹ️ INFO  
-**Location:** `ticket_replies` table
-
-Complex EXISTS clauses in RLS policies can have edge cases. Currently looks correct but should be tested thoroughly.
-
----
-
-### 12. Referral Relationships Visible to Both Parties
-**Severity:** ℹ️ INFO  
-**Location:** `referral_relationships` table
-
-Both referrer and referred can see the relationship. This is likely intentional but users should be informed.
-
----
-
-### 13. Tournament Trades Only Visible to Owner
-**Severity:** ℹ️ INFO  
-**Location:** `tournament_trades` table
-
-This is correct for preventing strategy copying. Just ensure leaderboard calculations don't leak trade details.
-
----
-
-### 14. Admin Role Verification Pattern
-**Severity:** ℹ️ INFO  
-**Location:** Throughout codebase
-
-The `is_admin()` and `has_role()` security definer functions are properly implemented. Good security pattern.
-
----
-
-## Security Architecture Summary
-
-```text
-┌─────────────────────────────────────────────────────────────────────┐
-│                         SECURITY LAYERS                              │
-├─────────────────────────────────────────────────────────────────────┤
-│  AUTHENTICATION                                                      │
-│  ├─ ✅ Proper session management via Supabase Auth                  │
-│  ├─ ✅ Admin role verification with security definer functions      │
-│  ├─ ⚠️ Leaked password protection DISABLED                          │
-│  └─ ✅ Email redirect properly configured                           │
-├─────────────────────────────────────────────────────────────────────┤
-│  ROW LEVEL SECURITY (82 policies)                                   │
-│  ├─ ✅ Most tables have proper RLS enabled                          │
-│  ├─ 🔴 tournament_participants has recursion issue                  │
-│  ├─ ⚠️ referral_codes publicly readable                             │
-│  ├─ ⚠️ platform_settings publicly readable                          │
-│  └─ ✅ Sensitive tables (wallets, trades) properly protected        │
-├─────────────────────────────────────────────────────────────────────┤
-│  EDGE FUNCTIONS (10 functions)                                      │
-│  ├─ ✅ Payment webhooks have signature verification                 │
-│  ├─ ✅ place-trade has proper auth + balance checks                 │
-│  ├─ 🔴 close-expired-trades NO authentication                       │
-│  ├─ 🔴 close-tournament-trades NO authentication                    │
-│  └─ ⚠️ All use permissive CORS (*)                                  │
-├─────────────────────────────────────────────────────────────────────┤
-│  PAYMENT SECURITY                                                    │
-│  ├─ ✅ NOWPayments IPN signature verification                       │
-│  ├─ ✅ NowPayBD duplicate transaction detection                     │
-│  ├─ ⚠️ Nagad uses placeholder cryptography                          │
-│  └─ ✅ Balance updates use service role (bypass RLS)                │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Recommended Action Plan
-
-### Immediate (This Week)
-1. Fix tournament_participants RLS recursion issue
-2. Add authentication to close-expired-trades and close-tournament-trades functions
-3. Enable leaked password protection
-
-### Short-term (This Month)  
-4. Implement proper Nagad cryptography
-5. Restrict referral_codes visibility
-6. Create public/private settings separation
-7. Restrict CORS to production domain
-
-### Ongoing
-8. Regular security audits of RLS policies
-9. Monitor postgres logs for policy errors
-10. Penetration testing before major releases
-
----
-
-## Technical Implementation Notes
-
-### Fix for Tournament Participants RLS (Priority 1)
-
-```sql
--- 1. Create security definer function
-CREATE OR REPLACE FUNCTION public.user_in_tournament(p_tournament_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM tournament_participants
-    WHERE tournament_id = p_tournament_id AND user_id = auth.uid()
-  )
-$$;
-
--- 2. Drop old policy
-DROP POLICY IF EXISTS "Users can view all participants in tournaments they joined" ON tournament_participants;
-
--- 3. Create new policy using function
-CREATE POLICY "Users can view tournament participants"
-ON tournament_participants FOR SELECT
-USING (
-  auth.uid() = user_id OR 
-  public.user_in_tournament(tournament_id) OR
-  public.is_admin()
-);
-```
-
-### Add Auth to Close Trades Functions (Priority 2)
-
-Convert these to scheduled jobs or add secret key verification:
-
-```typescript
-// Add at the start of the function
+// Add at start of handler
 const cronSecret = Deno.env.get('CRON_SECRET');
 const providedSecret = req.headers.get('x-cron-secret');
 
@@ -350,3 +220,138 @@ if (!cronSecret || providedSecret !== cronSecret) {
   );
 }
 ```
+
+**Files to update:**
+- `supabase/functions/close-expired-trades/index.ts`
+- `supabase/functions/close-tournament-trades/index.ts`
+- `supabase/functions/process-copy-investments/index.ts`
+
+#### 1.2 Fix Tournament Participants RLS Recursion
+
+**Create security definer function:**
+```sql
+CREATE OR REPLACE FUNCTION public.is_tournament_participant(p_tournament_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM tournament_participants
+    WHERE tournament_id = p_tournament_id 
+    AND user_id = auth.uid()
+  )
+$$;
+```
+
+**Replace policy:**
+```sql
+DROP POLICY IF EXISTS "Users can view all participants in tournaments they joined" 
+  ON tournament_participants;
+
+CREATE POLICY "Users can view tournament participants"
+ON tournament_participants FOR SELECT
+USING (
+  auth.uid() = user_id OR 
+  public.is_tournament_participant(tournament_id) OR
+  public.is_admin()
+);
+```
+
+---
+
+### Phase 2: High Priority Fixes (This Week)
+
+#### 2.1 Restrict Referral Codes Access
+
+**Create validation function:**
+```sql
+CREATE OR REPLACE FUNCTION public.validate_referral_code(p_code text)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT user_id FROM referral_codes 
+  WHERE code = p_code LIMIT 1
+$$;
+```
+
+**Update policy:**
+```sql
+DROP POLICY IF EXISTS "Anyone can view referral codes for validation" 
+  ON referral_codes;
+
+CREATE POLICY "Users can only view own referral code"
+ON referral_codes FOR SELECT
+USING (
+  auth.uid() = user_id OR 
+  public.is_admin()
+);
+```
+
+#### 2.2 Add Public/Private Settings Separation
+
+**Add column:**
+```sql
+ALTER TABLE platform_settings 
+ADD COLUMN is_public boolean NOT NULL DEFAULT false;
+
+-- Mark public settings
+UPDATE platform_settings 
+SET is_public = true 
+WHERE key IN ('feature_toggles', 'site_info');
+```
+
+**Update policy:**
+```sql
+DROP POLICY IF EXISTS "Anyone can view settings" ON platform_settings;
+
+CREATE POLICY "Public settings visible to all"
+ON platform_settings FOR SELECT
+USING (is_public = true OR is_admin());
+```
+
+#### 2.3 Enable Leaked Password Protection
+Configure via authentication settings.
+
+---
+
+### Phase 3: Medium Priority (This Month)
+
+- Implement proper RSA-OAEP encryption for Nagad payments
+- Restrict CORS to production domain
+- Create referral_commissions_safe view to hide from_user_id
+- Consider tournament leaderboard view that shows ranks without exact balances
+
+---
+
+## Technical Summary
+
+| Component | Current State | Required Action |
+|-----------|--------------|-----------------|
+| close-expired-trades | 🔴 No auth | Add CRON_SECRET check |
+| close-tournament-trades | 🔴 No auth | Add CRON_SECRET check |
+| process-copy-investments | 🔴 No auth | Add CRON_SECRET check |
+| tournament_participants RLS | 🔴 Recursion bug | Create security definer |
+| referral_codes RLS | ⚠️ Public read | Restrict to owner only |
+| platform_settings RLS | ⚠️ Public read | Add is_public column |
+| Nagad encryption | ⚠️ Placeholder | Implement RSA-OAEP |
+| CORS | ⚡ Wildcard | Restrict to domain |
+| Leaked password protection | ⚡ Disabled | Enable in auth settings |
+| place-trade auth | ✅ Secure | No action needed |
+| Admin role verification | ✅ Secure | No action needed |
+| Payment webhooks | ✅ Signature verified | No action needed |
+
+---
+
+## Next Steps
+
+1. **Add CRON_SECRET** - I'll need you to provide a secure random string for this secret
+2. **Approve database migration** - To fix RLS policies and add security functions
+3. **Update edge functions** - Add authentication checks
+4. **Enable leaked password protection** - Via auth configuration
+
+Do you want me to proceed with implementing these security fixes?
