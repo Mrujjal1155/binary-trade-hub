@@ -97,16 +97,24 @@ serve(async (req) => {
     let hasValidJwt = false;
     
     if (authHeader && !hasCronSecret) {
-      // Verify JWT token by making a test request to Supabase
+      // Verify JWT token using Supabase client with anon key
       const supabaseUrl = Deno.env.get('SUPABASE_URL');
-      const token = authHeader.replace('Bearer ', '');
+      const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
       
-      try {
-        const tempClient = createClient(supabaseUrl!, token);
-        const { data: { user } } = await tempClient.auth.getUser();
-        hasValidJwt = !!user;
-      } catch (e) {
-        hasValidJwt = false;
+      if (supabaseUrl && supabaseAnonKey) {
+        try {
+          const tempClient = createClient(supabaseUrl, supabaseAnonKey, {
+            global: { headers: { Authorization: authHeader } }
+          });
+          const { data: { user }, error } = await tempClient.auth.getUser();
+          hasValidJwt = !!user && !error;
+          if (hasValidJwt) {
+            console.log('Authenticated user:', user?.id);
+          }
+        } catch (e) {
+          console.error('JWT validation error:', e);
+          hasValidJwt = false;
+        }
       }
     }
     
