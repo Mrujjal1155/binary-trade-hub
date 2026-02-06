@@ -319,18 +319,21 @@ export type Database = {
       platform_settings: {
         Row: {
           id: string
+          is_public: boolean
           key: string
           updated_at: string | null
           value: Json
         }
         Insert: {
           id?: string
+          is_public?: boolean
           key: string
           updated_at?: string | null
           value?: Json
         }
         Update: {
           id?: string
+          is_public?: boolean
           key?: string
           updated_at?: string | null
           value?: Json
@@ -1167,6 +1170,10 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_tournament_participant: {
+        Args: { p_tournament_id: string }
+        Returns: boolean
+      }
       join_tournament: {
         Args: { p_tournament_id: string; p_user_id: string }
         Returns: string
@@ -1200,6 +1207,7 @@ export type Database = {
         Args: { p_amount: number; p_user_id: string }
         Returns: boolean
       }
+      validate_referral_code: { Args: { p_code: string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "user"
