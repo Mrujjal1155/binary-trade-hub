@@ -1,11 +1,12 @@
 import React from 'react';
-import { X, Bell } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
+import { sanitizeHtml } from '@/lib/sanitize';
 import {
   Sheet,
   SheetContent,
@@ -182,10 +183,10 @@ const NotificationPanel: React.FC = () => {
                         {notification.title}
                       </h4>
                       
-                      {/* Content - Render HTML from rich text editor */}
+                      {/* Content - Render sanitized HTML from rich text editor */}
                       <div 
                         className={`text-sm notification-content ${isRead ? 'text-muted-foreground/70' : 'text-muted-foreground'}`}
-                        dangerouslySetInnerHTML={{ __html: notification.content }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(notification.content) }}
                       />
                       
                       {/* Link */}
