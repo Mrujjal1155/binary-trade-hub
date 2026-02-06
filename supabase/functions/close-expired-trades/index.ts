@@ -87,11 +87,30 @@ serve(async (req) => {
   }
 
   try {
-    // ========== SECURITY: Verify CRON_SECRET ==========
+    // ========== SECURITY: Allow CRON_SECRET or valid JWT ==========
     const cronSecret = Deno.env.get('CRON_SECRET');
     const providedSecret = req.headers.get('x-cron-secret');
+    const authHeader = req.headers.get('authorization');
     
-    if (!cronSecret || providedSecret !== cronSecret) {
+    // Check if request has valid cron secret OR valid JWT token
+    const hasCronSecret = cronSecret && providedSecret === cronSecret;
+    let hasValidJwt = false;
+    
+    if (authHeader && !hasCronSecret) {
+      // Verify JWT token by making a test request to Supabase
+      const supabaseUrl = Deno.env.get('SUPABASE_URL');
+      const token = authHeader.replace('Bearer ', '');
+      
+      try {
+        const tempClient = createClient(supabaseUrl!, token);
+        const { data: { user } } = await tempClient.auth.getUser();
+        hasValidJwt = !!user;
+      } catch (e) {
+        hasValidJwt = false;
+      }
+    }
+    
+    if (!hasCronSecret && !hasValidJwt) {
       console.error('Unauthorized access attempt to close-expired-trades');
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),

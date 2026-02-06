@@ -205,12 +205,19 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   // Close expired trades on the server
   const closeExpiredTrades = async () => {
     try {
+      // Get user's session token for authentication
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      
+      // Skip if no authenticated user
+      if (!token) return;
+
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/close-expired-trades`,
         {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
         }
