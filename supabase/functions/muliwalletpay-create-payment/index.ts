@@ -124,11 +124,12 @@ Deno.serve(async (req) => {
     const origin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     
-    // Get MuliWalletPay Secret Key
+    // Get MuliWalletPay API credentials
+    const apiKey = Deno.env.get('MULIWALLETPAY_API_KEY')
     const secretKey = Deno.env.get('MULIWALLETPAY_SECRET_KEY')
 
-    if (!secretKey) {
-      console.error('MuliWalletPay Secret Key not configured')
+    if (!apiKey || !secretKey) {
+      console.error('MuliWalletPay API credentials not configured')
       return new Response(
         JSON.stringify({ error: 'Payment gateway not configured. Please contact admin.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -144,7 +145,7 @@ Deno.serve(async (req) => {
     
     const paymentPayload = {
       amount: amount,
-      currency: currency || gatewaySettings.default_currency || 'USDT',
+      token: currency || gatewaySettings.default_currency || 'USDT',
       network: network || gatewaySettings.default_network || 'tron',
       order_id: transaction.id,
       description: `Deposit for user ${userEmail}`,
@@ -164,7 +165,8 @@ Deno.serve(async (req) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${secretKey}`,
+        'x-api-key': apiKey,
+        'x-api-secret': secretKey,
       },
       body: JSON.stringify(paymentPayload),
     })
@@ -191,15 +193,20 @@ Deno.serve(async (req) => {
     // Update transaction with payment ID
     await adminClient
       .from('transactions')
-      .update({ external_transaction_id: paymentData.payment?.id?.toString() })
+      .update({ external_transaction_id: paymentData.payment_id?.toString() })
       .eq('id', transaction.id)
 
     return new Response(
       JSON.stringify({
         success: true,
-        payment_url: paymentData.payment?.payment_url,
+        payment_id: paymentData.payment_id,
+        payment_address: paymentData.payment_address,
+        qr_code_url: paymentData.qr_code_url,
+        amount: paymentData.amount,
+        token: paymentData.token,
+        network: paymentData.network,
+        expires_at: paymentData.expires_at,
         transaction_id: transaction.id,
-        payment_id: paymentData.payment?.id,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
