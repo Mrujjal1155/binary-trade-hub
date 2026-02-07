@@ -27,8 +27,8 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings } from '@/hooks/usePaymentGateway';
-import { Smartphone, Coins } from 'lucide-react';
+import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useMuliWalletPayGatewaySettings } from '@/hooks/usePaymentGateway';
+import { Smartphone, Coins, Zap } from 'lucide-react';
 
 interface Transaction {
   id: string;
@@ -52,12 +52,13 @@ const WalletPage: React.FC = () => {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [network, setNetwork] = useState('TRC20');
-  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'crypto'>('nowpaybd');
+  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'muliwalletpay' | 'crypto'>('nowpaybd');
   const [submitting, setSubmitting] = useState(false);
 
   const { data: paymentSettings } = usePaymentGatewaySettings();
   const { data: nagadSettings } = useNagadGatewaySettings();
   const { data: nowPaymentsSettings } = useNowPaymentsGatewaySettings();
+  const { data: muliWalletPaySettings } = useMuliWalletPayGatewaySettings();
 
   // Platform wallet addresses (demo)
   const platformWallets = {
@@ -334,8 +335,61 @@ const WalletPage: React.FC = () => {
       case 'nowpaybd': return 'NowPayBD';
       case 'nagad': return 'Nagad';
       case 'nowpayments': return 'NOWPayments';
+      case 'muliwalletpay': return 'MuliWalletPay';
       case 'crypto': return 'Crypto';
       default: return 'N/A';
+    }
+  };
+
+  const handleMuliWalletPayDeposit = async () => {
+    const amount = parseFloat(depositAmount);
+    const minDeposit = muliWalletPaySettings?.min_deposit || 10;
+    const maxDeposit = muliWalletPaySettings?.max_deposit || 10000;
+
+    if (isNaN(amount) || amount < minDeposit) {
+      toast.error(`Minimum deposit is $${minDeposit}`);
+      return;
+    }
+
+    if (amount > maxDeposit) {
+      toast.error(`Maximum deposit is $${maxDeposit}`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('muliwalletpay-create-payment', {
+        body: { 
+          amount, 
+          currency: muliWalletPaySettings?.default_currency || 'USDT',
+          network: muliWalletPaySettings?.default_network || 'tron',
+        },
+      });
+
+      if (error) {
+        console.error('Edge function error:', error);
+        throw new Error(error.message || 'Payment service error');
+      }
+
+      console.log('MuliWalletPay response:', data);
+
+      if (data?.payment_url) {
+        toast.success('Opening payment page...');
+        const paymentWindow = window.open(data.payment_url, '_blank');
+        if (!paymentWindow) {
+          window.location.href = data.payment_url;
+        }
+      } else if (data?.error) {
+        throw new Error(data.error);
+      } else {
+        throw new Error('No payment URL received');
+      }
+    } catch (error: unknown) {
+      console.error('MuliWalletPay error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to create payment';
+      toast.error(errorMessage);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -446,7 +500,20 @@ const WalletPage: React.FC = () => {
                         }`}
                       >
                         <Coins className="w-4 h-4" />
-                        Crypto
+                        NOWPayments
+                      </button>
+                    )}
+                    {muliWalletPaySettings?.enabled && (
+                      <button
+                        onClick={() => setDepositMethod('muliwalletpay')}
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                          depositMethod === 'muliwalletpay' 
+                            ? 'bg-primary text-primary-foreground' 
+                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <Zap className="w-4 h-4" />
+                        MuliWallet
                       </button>
                     )}
                     <button
@@ -475,6 +542,8 @@ const WalletPage: React.FC = () => {
                         ? (nagadSettings?.min_deposit || 100) 
                         : depositMethod === 'nowpayments'
                         ? (nowPaymentsSettings?.min_deposit || 10)
+                        : depositMethod === 'muliwalletpay'
+                        ? (muliWalletPaySettings?.min_deposit || 10)
                         : (paymentSettings?.min_deposit || 10)
                     }
                     max={
@@ -482,6 +551,8 @@ const WalletPage: React.FC = () => {
                         ? (nagadSettings?.max_deposit || 50000) 
                         : depositMethod === 'nowpayments'
                         ? (nowPaymentsSettings?.max_deposit || 10000)
+                        : depositMethod === 'muliwalletpay'
+                        ? (muliWalletPaySettings?.max_deposit || 10000)
                         : (paymentSettings?.max_deposit || 10000)
                     }
                     className="mt-1"
@@ -491,6 +562,8 @@ const WalletPage: React.FC = () => {
                       ? `Min: BDT ${nagadSettings?.min_deposit || 100} • Max: BDT ${nagadSettings?.max_deposit || 50000}`
                       : depositMethod === 'nowpayments'
                       ? `Min: $${nowPaymentsSettings?.min_deposit || 10} • Max: $${nowPaymentsSettings?.max_deposit || 10000}`
+                      : depositMethod === 'muliwalletpay'
+                      ? `Min: $${muliWalletPaySettings?.min_deposit || 10} • Max: $${muliWalletPaySettings?.max_deposit || 10000}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>

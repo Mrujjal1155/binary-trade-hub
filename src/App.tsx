@@ -52,6 +52,7 @@ import AdminCopyTrading from "./pages/admin/AdminCopyTrading";
 import AdminOTCSettings from "./pages/admin/AdminOTCSettings";
 import AdminTestimonials from "./pages/admin/AdminTestimonials";
 import AdminTournaments from "./pages/admin/AdminTournaments";
+import AdminMuliWalletPaySettings from "./pages/admin/AdminMuliWalletPaySettings";
 import CopyTrading from "./pages/CopyTrading";
 import Tournaments from "./pages/Tournaments";
 import TournamentDetail from "./pages/TournamentDetail";
@@ -129,6 +130,7 @@ function App() {
                   <Route path="/admin/testimonials" element={<AdminTestimonials />} />
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                   <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
+                  <Route path="/admin/muliwalletpay" element={<AdminMuliWalletPaySettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />
                   
                   {/* Catch-all */}
