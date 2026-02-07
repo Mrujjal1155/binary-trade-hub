@@ -2,8 +2,19 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
+
+// MuliWalletPay Webhook Payload format:
+// {
+//   "event": "payment.completed",
+//   "payment_id": "pay_abc123",
+//   "order_id": "ORDER-123",
+//   "amount": 100,
+//   "token": "USDT",
+//   "tx_hash": "abc123...",
+//   "paid_at": "2024-01-01T12:25:00Z"
+// }
 
 Deno.serve(async (req) => {
   // Handle CORS preflight
@@ -16,18 +27,35 @@ Deno.serve(async (req) => {
     const payload = await req.json()
     console.log('MuliWalletPay Webhook Payload:', JSON.stringify(payload))
 
-    // Extract payment info
-    const { event, payment, metadata } = payload
+    // Extract payment info - MuliWalletPay sends flat payload
+    const { 
+      event, 
+      payment_id, 
+      order_id, 
+      amount, 
+      token, 
+      network,
+      tx_hash, 
+      paid_at,
+      // Also support nested payment object format for backwards compatibility
+      payment,
+      metadata 
+    } = payload
 
-    if (!payment?.order_id) {
-      console.error('No order_id in payload')
+    // Get order_id from either flat or nested format
+    const transactionId = order_id || payment?.order_id
+    const paymentId = payment_id || payment?.id
+    const txHash = tx_hash || payment?.tx_hash
+    const tokenSymbol = token || payment?.currency || payment?.token
+    const networkName = network || payment?.network
+
+    if (!transactionId) {
+      console.error('No order_id in payload:', JSON.stringify(payload))
       return new Response(
         JSON.stringify({ error: 'Missing order_id' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
-
-    const orderId = payment.order_id
 
     // Initialize admin client
     const adminClient = createClient(
@@ -39,11 +67,11 @@ Deno.serve(async (req) => {
     const { data: transaction, error: txError } = await adminClient
       .from('transactions')
       .select('*')
-      .eq('id', orderId)
+      .eq('id', transactionId)
       .maybeSingle()
 
     if (txError || !transaction) {
-      console.error('Transaction not found:', orderId)
+      console.error('Transaction not found:', transactionId)
       return new Response(
         JSON.stringify({ error: 'Transaction not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -59,18 +87,21 @@ Deno.serve(async (req) => {
       )
     }
 
+    // Determine event type
+    const eventType = event || payment?.status
+
     // Process based on event type
-    if (event === 'payment.completed' || payment.status === 'paid') {
+    if (eventType === 'payment.completed' || eventType === 'paid' || eventType === 'confirmed') {
       // Payment successful
       await adminClient
         .from('transactions')
         .update({
           status: 'approved',
-          external_transaction_id: payment.id?.toString(),
+          external_transaction_id: paymentId?.toString(),
           processed_at: new Date().toISOString(),
-          admin_note: `MuliWalletPay: ${payment.currency} on ${payment.network}. TX: ${payment.tx_hash || 'N/A'}`,
+          admin_note: `MuliWalletPay: ${tokenSymbol} on ${networkName}. TX: ${txHash || 'N/A'}`,
         })
-        .eq('id', orderId)
+        .eq('id', transactionId)
 
       // Credit user's real balance
       const { data: wallet } = await adminClient
@@ -84,36 +115,41 @@ Deno.serve(async (req) => {
 
       await adminClient
         .from('wallets')
-        .update({ real_balance: newBalance })
+        .update({ real_balance: newBalance, updated_at: new Date().toISOString() })
         .eq('user_id', transaction.user_id)
 
-      console.log(`Payment completed for order ${orderId}. Balance updated: ${currentBalance} -> ${newBalance}`)
+      console.log(`Payment completed for order ${transactionId}. Balance updated: ${currentBalance} -> ${newBalance}`)
 
       // Process deposit commission
-      await adminClient.rpc('process_deposit_commission', {
-        p_user_id: transaction.user_id,
-        p_deposit_amount: transaction.amount,
-        p_transaction_id: orderId,
-      })
+      try {
+        await adminClient.rpc('process_deposit_commission', {
+          p_user_id: transaction.user_id,
+          p_deposit_amount: transaction.amount,
+          p_transaction_id: transactionId,
+        })
+        console.log('Deposit commission processed')
+      } catch (commErr) {
+        console.error('Commission processing error:', commErr)
+      }
 
       return new Response(
         JSON.stringify({ success: true, status: 'approved' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
 
-    } else if (event === 'payment.failed' || event === 'payment.expired' || payment.status === 'failed' || payment.status === 'expired') {
+    } else if (eventType === 'payment.failed' || eventType === 'payment.expired' || eventType === 'failed' || eventType === 'expired') {
       // Payment failed
       await adminClient
         .from('transactions')
         .update({
           status: 'rejected',
-          external_transaction_id: payment.id?.toString(),
+          external_transaction_id: paymentId?.toString(),
           processed_at: new Date().toISOString(),
-          admin_note: `MuliWalletPay: Payment ${event || payment.status}`,
+          admin_note: `MuliWalletPay: Payment ${eventType}`,
         })
-        .eq('id', orderId)
+        .eq('id', transactionId)
 
-      console.log(`Payment failed for order ${orderId}: ${event || payment.status}`)
+      console.log(`Payment failed for order ${transactionId}: ${eventType}`)
 
       return new Response(
         JSON.stringify({ success: true, status: 'rejected' }),
@@ -125,15 +161,15 @@ Deno.serve(async (req) => {
       await adminClient
         .from('transactions')
         .update({
-          external_transaction_id: payment.id?.toString(),
-          admin_note: `MuliWalletPay: ${event || payment.status}`,
+          external_transaction_id: paymentId?.toString(),
+          admin_note: `MuliWalletPay: ${eventType || 'pending'}`,
         })
-        .eq('id', orderId)
+        .eq('id', transactionId)
 
-      console.log(`Payment status update for order ${orderId}: ${event || payment.status}`)
+      console.log(`Payment status update for order ${transactionId}: ${eventType}`)
 
       return new Response(
-        JSON.stringify({ success: true, status: 'pending', event }),
+        JSON.stringify({ success: true, status: 'pending', event: eventType }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
