@@ -25,6 +25,14 @@ export interface NowPaymentsGatewaySettings {
   default_currency: string;
 }
 
+export interface MuliWalletPayGatewaySettings {
+  enabled: boolean;
+  min_deposit: number;
+  max_deposit: number;
+  default_currency: string;
+  default_network: string;
+}
+
 export function usePaymentGatewaySettings() {
   return useQuery({
     queryKey: ['payment-gateway-settings'],
@@ -110,6 +118,36 @@ export function useNowPaymentsGatewaySettings() {
       return {
         ...defaults,
         ...(data.value as Partial<NowPaymentsGatewaySettings>),
+      };
+    },
+  });
+}
+
+export function useMuliWalletPayGatewaySettings() {
+  return useQuery({
+    queryKey: ['muliwalletpay-gateway-settings'],
+    queryFn: async (): Promise<MuliWalletPayGatewaySettings> => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'muliwalletpay_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const defaults: MuliWalletPayGatewaySettings = {
+        enabled: false,
+        min_deposit: 10,
+        max_deposit: 10000,
+        default_currency: 'USDT',
+        default_network: 'tron',
+      };
+
+      if (!data?.value) return defaults;
+
+      return {
+        ...defaults,
+        ...(data.value as Partial<MuliWalletPayGatewaySettings>),
       };
     },
   });
