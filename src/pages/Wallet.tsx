@@ -669,6 +669,39 @@ const WalletPage: React.FC = () => {
                   </>
                 )}
 
+                {depositMethod === 'muliwalletpay' && (
+                  <>
+                    {/* MuliWalletPay Crypto Info */}
+                    <div className="p-4 rounded-lg bg-violet-500/10 border border-violet-500/20">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Zap className="w-5 h-5 text-violet-500" />
+                        <span className="text-sm font-medium text-foreground">Pay with MuliWalletPay</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Pay securely with USDT, TRX, BNB, TON and other cryptocurrencies via MuliWalletPay. Supports TRON, BSC, TON and Sui networks.
+                      </p>
+                    </div>
+
+                    <Button 
+                      onClick={handleMuliWalletPayDeposit} 
+                      className="w-full gap-2 bg-violet-500 hover:bg-violet-600" 
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          Pay with MuliWalletPay
+                          <ExternalLink className="w-4 h-4" />
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+
                 {depositMethod === 'crypto' && (
                   <>
                     {/* Crypto Deposit */}
