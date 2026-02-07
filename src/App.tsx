@@ -131,6 +131,7 @@ function App() {
                   <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                   <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
                   <Route path="/admin/muliwalletpay" element={<AdminMuliWalletPaySettings />} />
+                  <Route path="/admin/muliwalletpay-settings" element={<AdminMuliWalletPaySettings />} />
                   <Route path="/admin/settings" element={<AdminSettings />} />
                   
                   {/* Catch-all */}
