@@ -373,16 +373,25 @@ const WalletPage: React.FC = () => {
 
       console.log('MuliWalletPay response:', data);
 
-      if (data?.payment_url) {
-        toast.success('Opening payment page...');
-        const paymentWindow = window.open(data.payment_url, '_blank');
-        if (!paymentWindow) {
-          window.location.href = data.payment_url;
-        }
+      if (data?.success && data?.payment_address) {
+        toast.success('Payment invoice created! Redirecting...');
+        // Store payment info in sessionStorage for crypto-status page
+        sessionStorage.setItem('muliwalletpay_payment', JSON.stringify({
+          payment_id: data.payment_id,
+          payment_address: data.payment_address,
+          qr_code_url: data.qr_code_url,
+          amount: data.amount,
+          token: data.token,
+          network: data.network,
+          expires_at: data.expires_at,
+          transaction_id: data.transaction_id,
+        }));
+        // Navigate to crypto status page
+        window.location.href = `/crypto-status?transactionId=${data.transaction_id}&gateway=muliwalletpay`;
       } else if (data?.error) {
         throw new Error(data.error);
       } else {
-        throw new Error('No payment URL received');
+        throw new Error('Failed to create payment invoice');
       }
     } catch (error: unknown) {
       console.error('MuliWalletPay error:', error);
