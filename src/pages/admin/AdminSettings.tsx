@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Menu, Save, AlertTriangle, Loader2 } from 'lucide-react';
+import { Menu, Save, AlertTriangle, Loader2, Upload, Image, Globe, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,6 +11,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+interface BrandingSettings {
+  siteName: string;
+  siteDescription: string;
+  logoUrl: string;
+  faviconUrl: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
+  twitterCard: string;
+  twitterSite: string;
+}
 
 interface PlatformSettings {
   platformName: string;
@@ -25,6 +37,18 @@ interface PlatformSettings {
   termsUrl: string;
   privacyUrl: string;
 }
+
+const defaultBranding: BrandingSettings = {
+  siteName: 'BinaryTrader',
+  siteDescription: 'The next generation binary options trading platform for Forex and Cryptocurrency markets.',
+  logoUrl: '',
+  faviconUrl: '',
+  ogTitle: 'BinaryTrader - Trade Smarter',
+  ogDescription: 'Start trading binary options on Forex and Crypto markets with our advanced platform.',
+  ogImage: '',
+  twitterCard: 'summary_large_image',
+  twitterSite: '@BinaryTrader',
+};
 
 const defaultSettings: PlatformSettings = {
   platformName: 'BinaryTrader',
@@ -44,6 +68,13 @@ const AdminSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [settings, setSettings] = useState<PlatformSettings>(defaultSettings);
+  const [branding, setBranding] = useState<BrandingSettings>(defaultBranding);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingFavicon, setUploadingFavicon] = useState(false);
+  const [uploadingOgImage, setUploadingOgImage] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const faviconInputRef = useRef<HTMLInputElement>(null);
+  const ogImageInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
   // Fetch settings from database
