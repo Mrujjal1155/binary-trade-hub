@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade } from '@/contexts/TradingContext';
@@ -30,6 +30,17 @@ const DesktopTradingPanel: React.FC = () => {
     return (localStorage.getItem('desktopTimeMode') as 'timer' | 'time') || 'timer';
   });
   const [inlineTimePresets, setInlineTimePresets] = useState<{ label: string; seconds: number }[]>([]);
+  const presetsScrollRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to selected preset
+  useEffect(() => {
+    const container = presetsScrollRef.current;
+    if (!container) return;
+    const selected = container.querySelector('[data-preset-selected="true"]') as HTMLElement;
+    if (selected) {
+      selected.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedExpiry, timeMode]);
 
   // Generate time presets for TIME mode
   const generateTimePresets = useCallback(() => {
@@ -185,59 +196,63 @@ const DesktopTradingPanel: React.FC = () => {
         </button>
 
         {/* Inline presets grid */}
-        <div className="grid grid-cols-3 gap-1 mt-1.5 transition-all duration-300">
-          {timeMode === 'timer' ? (
-            <>
-              {[
-                { label: '00:05', value: 5 },
-                { label: '00:10', value: 10 },
-                { label: '00:15', value: 15 },
-                { label: '00:30', value: 30 },
-                { label: '01:00', value: 60 },
-                { label: '02:00', value: 120 },
-                { label: '05:00', value: 300 },
-                { label: '10:00', value: 600 },
-                { label: '15:00', value: 900 },
-                { label: '30:00', value: 1800 },
-                { label: '01:00:00', value: 3600 },
-                { label: '02:00:00', value: 7200 },
-              ].map((preset) => (
-                <button
-                  key={preset.value}
-                  onClick={() => {
-                    const opt = expiryOptions.find(o => o.value === preset.value);
-                    if (opt) setSelectedExpiry(opt);
-                    else setSelectedExpiry({ label: preset.label, value: preset.value });
-                  }}
-                  className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
-                    selectedExpiry.value === preset.value
-                      ? 'text-primary-foreground font-bold bg-primary shadow-sm'
-                      : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </>
-          ) : (
-            <>
-              {inlineTimePresets.map((preset, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    setSelectedExpiry({ label: preset.label, value: preset.seconds });
-                  }}
-                  className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
-                    selectedExpiry.label === preset.label
-                      ? 'text-primary-foreground font-bold bg-primary shadow-sm'
-                      : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </>
-          )}
+        <div className="max-h-[120px] overflow-y-auto mt-1.5 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" ref={presetsScrollRef}>
+          <div className="grid grid-cols-3 gap-1 transition-all duration-300">
+            {timeMode === 'timer' ? (
+              <>
+                {[
+                  { label: '00:05', value: 5 },
+                  { label: '00:10', value: 10 },
+                  { label: '00:15', value: 15 },
+                  { label: '00:30', value: 30 },
+                  { label: '01:00', value: 60 },
+                  { label: '02:00', value: 120 },
+                  { label: '05:00', value: 300 },
+                  { label: '10:00', value: 600 },
+                  { label: '15:00', value: 900 },
+                  { label: '30:00', value: 1800 },
+                  { label: '01:00:00', value: 3600 },
+                  { label: '02:00:00', value: 7200 },
+                ].map((preset) => (
+                  <button
+                    key={preset.value}
+                    data-preset-selected={selectedExpiry.value === preset.value ? 'true' : undefined}
+                    onClick={() => {
+                      const opt = expiryOptions.find(o => o.value === preset.value);
+                      if (opt) setSelectedExpiry(opt);
+                      else setSelectedExpiry({ label: preset.label, value: preset.value });
+                    }}
+                    className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
+                      selectedExpiry.value === preset.value
+                        ? 'text-primary-foreground font-bold bg-primary shadow-sm'
+                        : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
+                {inlineTimePresets.map((preset, idx) => (
+                  <button
+                    key={idx}
+                    data-preset-selected={selectedExpiry.label === preset.label ? 'true' : undefined}
+                    onClick={() => {
+                      setSelectedExpiry({ label: preset.label, value: preset.seconds });
+                    }}
+                    className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
+                      selectedExpiry.label === preset.label
+                        ? 'text-primary-foreground font-bold bg-primary shadow-sm'
+                        : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
         </div>
       </div>
 
