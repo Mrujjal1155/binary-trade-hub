@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import KYCImageViewer from '@/components/admin/KYCImageViewer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -314,40 +315,12 @@ const AdminKYC: React.FC = () => {
                 )}
               </div>
 
-              {/* Document Images */}
-              <div className="space-y-4">
-                <h4 className="font-semibold">Document Images</h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-2">Front Side</p>
-                    <img
-                      src={selectedSubmission.front_image_url}
-                      alt="Front"
-                      className="w-full h-40 object-cover rounded-lg border"
-                    />
-                  </div>
-                  {selectedSubmission.back_image_url && (
-                    <div>
-                      <p className="text-sm text-muted-foreground mb-2">Back Side</p>
-                      <img
-                        src={selectedSubmission.back_image_url}
-                        alt="Back"
-                        className="w-full h-40 object-cover rounded-lg border"
-                      />
-                    </div>
-                  )}
-                  {selectedSubmission.selfie_url && (
-                    <div>
-                      <p className="text-sm text-muted-foreground mb-2">Selfie</p>
-                      <img
-                        src={selectedSubmission.selfie_url}
-                        alt="Selfie"
-                        className="w-full h-40 object-cover rounded-lg border"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
+              {/* Document Images - Using Signed URLs */}
+              <KYCImageViewer
+                frontImagePath={selectedSubmission.front_image_url}
+                backImagePath={selectedSubmission.back_image_url}
+                selfiePath={selectedSubmission.selfie_url}
+              />
 
               {/* Admin Note */}
               <div className="space-y-2">
