@@ -127,12 +127,6 @@ const Login: React.FC = () => {
             </p>
           </div>
 
-          {/* Admin Login Link */}
-          <div className="mt-4 pt-4 border-t border-border">
-            <Link to="/admin/login" className="text-sm text-muted-foreground hover:text-foreground flex items-center justify-center gap-2">
-              <span>Admin Login</span>
-            </Link>
-          </div>
         </div>
 
         {/* Age Notice */}
