@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { crypto } from "https://deno.land/std@0.177.0/crypto/mod.ts";
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,6 +26,10 @@ function bufferToHex(buffer: ArrayBuffer): string {
 }
 
 Deno.serve(async (req) => {
+  const logger = createLogger('nowpayments-ipn-callback');
+  
+  logger.logRequest(req.method, '/nowpayments-ipn-callback', extractHeaders(req));
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -34,7 +39,8 @@ Deno.serve(async (req) => {
     // Get IPN secret
     const ipnSecret = Deno.env.get('NOWPAYMENTS_IPN_SECRET')
     if (!ipnSecret) {
-      console.error('IPN secret not configured')
+      logger.error('IPN secret not configured');
+      logger.logResponse(500);
       return new Response(
         JSON.stringify({ error: 'IPN secret not configured' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -44,7 +50,8 @@ Deno.serve(async (req) => {
     // Get signature from header
     const receivedSignature = req.headers.get('x-nowpayments-sig')
     if (!receivedSignature) {
-      console.error('No signature in request')
+      logger.warn('No signature in request');
+      logger.logResponse(400);
       return new Response(
         JSON.stringify({ error: 'Missing signature' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -55,7 +62,14 @@ Deno.serve(async (req) => {
     const body = await req.text()
     const payload = JSON.parse(body)
 
+    logger.info('IPN callback received', { 
+      payment_id: payload.payment_id,
+      payment_status: payload.payment_status,
+      order_id: payload.order_id,
+    });
+
     // Verify signature
+    const signatureStartTime = Date.now();
     const sortedPayload = sortObject(payload)
     const sortedJson = JSON.stringify(sortedPayload)
     
@@ -74,17 +88,21 @@ Deno.serve(async (req) => {
     )
     const computedSignature = bufferToHex(signature)
 
+    logger.logPerformance('signature_verification', Date.now() - signatureStartTime);
+
     if (computedSignature !== receivedSignature) {
-      console.error('Signature mismatch')
-      console.log('Computed:', computedSignature)
-      console.log('Received:', receivedSignature)
+      logger.error('Signature mismatch', { 
+        computed: computedSignature.substring(0, 20) + '...',
+        received: receivedSignature.substring(0, 20) + '...',
+      });
+      logger.logResponse(400);
       return new Response(
         JSON.stringify({ error: 'Invalid signature' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    console.log('IPN Payload:', payload)
+    logger.info('Signature verified successfully');
 
     // Extract payment info
     const {
@@ -98,7 +116,8 @@ Deno.serve(async (req) => {
     } = payload
 
     if (!order_id) {
-      console.error('No order_id in payload')
+      logger.error('No order_id in payload');
+      logger.logResponse(400);
       return new Response(
         JSON.stringify({ error: 'Missing order_id' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -119,16 +138,24 @@ Deno.serve(async (req) => {
       .maybeSingle()
 
     if (txError || !transaction) {
-      console.error('Transaction not found:', order_id)
+      logger.error('Transaction not found', { order_id, error: txError });
+      logger.logResponse(404);
       return new Response(
         JSON.stringify({ error: 'Transaction not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
+    logger.info('Transaction found', { 
+      transaction_id: transaction.id,
+      current_status: transaction.status,
+      user_id: transaction.user_id,
+    });
+
     // Check if already processed
     if (transaction.status !== 'pending') {
-      console.log('Transaction already processed:', transaction.status)
+      logger.info('Transaction already processed', { status: transaction.status });
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ success: true, message: 'Already processed' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -138,6 +165,8 @@ Deno.serve(async (req) => {
     // Process based on payment status
     // NOWPayments statuses: waiting, confirming, confirmed, sending, partially_paid, finished, failed, refunded, expired
     if (payment_status === 'finished' || payment_status === 'confirmed') {
+      logger.info('Payment successful, updating transaction', { payment_status });
+      
       // Payment successful
       await adminClient
         .from('transactions')
@@ -164,7 +193,13 @@ Deno.serve(async (req) => {
         .update({ real_balance: newBalance })
         .eq('user_id', transaction.user_id)
 
-      console.log(`Payment completed for order ${order_id}. Balance updated: ${currentBalance} -> ${newBalance}`)
+      logger.info('Payment completed - balance updated', {
+        order_id,
+        previous_balance: currentBalance,
+        new_balance: newBalance,
+        amount: transaction.amount,
+      });
+      logger.logResponse(200);
 
       return new Response(
         JSON.stringify({ success: true, status: 'approved' }),
@@ -172,6 +207,8 @@ Deno.serve(async (req) => {
       )
 
     } else if (payment_status === 'failed' || payment_status === 'expired' || payment_status === 'refunded') {
+      logger.warn('Payment failed', { payment_status, order_id });
+      
       // Payment failed
       await adminClient
         .from('transactions')
@@ -183,14 +220,20 @@ Deno.serve(async (req) => {
         })
         .eq('id', order_id)
 
-      console.log(`Payment failed for order ${order_id}: ${payment_status}`)
-
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ success: true, status: 'rejected' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
 
     } else if (payment_status === 'partially_paid') {
+      logger.warn('Partial payment received', { 
+        order_id,
+        expected: price_amount,
+        paid: actually_paid,
+        currency: pay_currency,
+      });
+      
       // Partial payment - update note but keep pending
       await adminClient
         .from('transactions')
@@ -200,14 +243,15 @@ Deno.serve(async (req) => {
         })
         .eq('id', order_id)
 
-      console.log(`Partial payment for order ${order_id}`)
-
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ success: true, status: 'pending', message: 'Partially paid' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
 
     } else {
+      logger.info('Payment status update', { payment_status, order_id });
+      
       // Still processing (waiting, confirming, sending)
       await adminClient
         .from('transactions')
@@ -217,8 +261,7 @@ Deno.serve(async (req) => {
         })
         .eq('id', order_id)
 
-      console.log(`Payment status update for order ${order_id}: ${payment_status}`)
-
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ success: true, status: 'pending', payment_status }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -226,7 +269,8 @@ Deno.serve(async (req) => {
     }
 
   } catch (error) {
-    console.error('IPN processing error:', error)
+    logger.error('IPN processing error', error);
+    logger.logResponse(500);
     return new Response(
       JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

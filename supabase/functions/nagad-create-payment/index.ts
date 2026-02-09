@@ -1,4 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
+import { 
+  applyRateLimit, 
+  RATE_LIMIT_CONFIGS, 
+  createRateLimitResponse, 
+  getRateLimitHeaders,
+  logBlockedRequest
+} from "../_shared/rateLimit.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -67,7 +75,6 @@ async function encryptWithPublicKey(data: string, publicKeyPem: string): Promise
     // For Nagad API, the sensitive data is encrypted with their public key
     // In production, you'd use proper RSA encryption
     // For now, we'll use base64 encoding as a placeholder
-    // The actual implementation would use SubtleCrypto with proper RSA-OAEP
     return base64Encode(data);
   } catch (error) {
     console.error('Encryption error:', error);
@@ -96,11 +103,23 @@ async function signWithPrivateKey(data: string, privateKeyPem: string): Promise<
 }
 
 Deno.serve(async (req) => {
+  const logger = createLogger('nagad-create-payment');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
   
+  logger.logRequest(req.method, '/nagad-create-payment', extractHeaders(req));
+  
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // Apply rate limiting for financial operations
+  const { result: rateLimitResult, identifier } = applyRateLimit(req, null, RATE_LIMIT_CONFIGS.financial);
+  
+  if (!rateLimitResult.allowed) {
+    logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
+    await logBlockedRequest('/nagad-create-payment', identifier, RATE_LIMIT_CONFIGS.financial, rateLimitResult, req, null);
+    return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 
   try {
@@ -112,6 +131,8 @@ Deno.serve(async (req) => {
     // Get user from auth header
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
+      logger.warn('Authorization header missing');
+      logger.logResponse(401);
       throw new Error('No authorization header');
     }
 
@@ -122,14 +143,23 @@ Deno.serve(async (req) => {
     ).auth.getUser();
 
     if (authError || !user) {
+      logger.error('Auth error', authError);
+      logger.logResponse(401);
       throw new Error('Unauthorized');
     }
+
+    logger.setUserId(user.id);
+    logger.info('User authenticated', { email: user.email });
 
     const { amount } = await req.json();
     
     if (!amount || amount < 1) {
+      logger.warn('Invalid amount', { amount });
+      logger.logResponse(400);
       throw new Error('Invalid amount');
     }
+
+    logger.info('Payment request received', { amount });
 
     // Get Nagad settings from platform_settings
     const { data: settingsData } = await supabaseClient
@@ -141,6 +171,8 @@ Deno.serve(async (req) => {
     const nagadSettings = settingsData?.value || {};
     
     if (!nagadSettings.enabled) {
+      logger.warn('Nagad gateway is disabled');
+      logger.logResponse(400);
       throw new Error('Nagad payment is currently disabled');
     }
 
@@ -149,6 +181,8 @@ Deno.serve(async (req) => {
     const maxDeposit = nagadSettings.max_deposit || 50000;
 
     if (amount < minDeposit || amount > maxDeposit) {
+      logger.warn('Amount outside limits', { amount, minDeposit, maxDeposit });
+      logger.logResponse(400);
       throw new Error(`Amount must be between ${minDeposit} and ${maxDeposit}`);
     }
 
@@ -159,6 +193,8 @@ Deno.serve(async (req) => {
     const nagadPublicKey = nagadSettings.nagad_public_key || Deno.env.get('NAGAD_MERCHANT_PUBLIC_KEY');
 
     if (!merchantId || !merchantNumber || !merchantPrivateKey) {
+      logger.error('Nagad merchant credentials not configured');
+      logger.logResponse(500);
       throw new Error('Nagad merchant credentials not configured');
     }
 
@@ -166,6 +202,12 @@ Deno.serve(async (req) => {
     const baseUrl = isLive ? NAGAD_LIVE_URL : NAGAD_SANDBOX_URL;
     const orderId = generateOrderId();
     const timestamp = getTimestamp();
+
+    logger.info('Initializing Nagad payment', { 
+      orderId, 
+      merchantId, 
+      environment: isLive ? 'live' : 'sandbox',
+    });
 
     // Get callback and redirect URLs
     const callbackUrl = nagadSettings.callback_url || `${Deno.env.get('SUPABASE_URL')}/functions/v1/nagad-verify-payment`;
@@ -189,8 +231,7 @@ Deno.serve(async (req) => {
       signature: signature,
     };
 
-    console.log('Initializing Nagad payment:', { orderId, amount, merchantId });
-
+    const initStartTime = Date.now();
     const initResponse = await fetch(`${baseUrl}/check-out/initialize/${merchantId}/${orderId}`, {
       method: 'POST',
       headers: {
@@ -203,12 +244,12 @@ Deno.serve(async (req) => {
     });
 
     const initResult = await initResponse.json();
-    console.log('Init response:', initResult);
+    logger.logPerformance('nagad_init_api', Date.now() - initStartTime, { status: initResult.status });
+    logger.debug('Init response', { result: initResult });
 
     if (initResult.status !== 'Success' || !initResult.paymentReferenceId) {
       // If Nagad API fails, create a simulated redirect for demo
-      // In production, this would throw an error
-      console.log('Using fallback for demo/sandbox mode');
+      logger.warn('Using fallback for demo/sandbox mode');
       
       // Create pending transaction
       const { error: txError } = await supabaseClient
@@ -223,13 +264,17 @@ Deno.serve(async (req) => {
         });
 
       if (txError) {
-        console.error('Transaction creation error:', txError);
+        logger.error('Transaction creation error', txError);
+        logger.logResponse(500);
         throw new Error('Failed to create transaction');
       }
+
+      logger.info('Demo transaction created', { order_id: orderId });
 
       // Return a simulated payment URL for testing
       const testPaymentUrl = `${req.headers.get('origin')}/payment/success?gateway=nagad&order_id=${orderId}&status=Success&amount=${amount}`;
 
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ 
           success: true,
@@ -237,7 +282,13 @@ Deno.serve(async (req) => {
           order_id: orderId,
           message: 'Demo mode - redirecting to success page'
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { 
+          headers: { 
+            ...corsHeaders, 
+            ...getRateLimitHeaders(rateLimitResult),
+            'Content-Type': 'application/json' 
+          } 
+        }
       );
     }
 
@@ -262,6 +313,7 @@ Deno.serve(async (req) => {
       merchantCallbackURL: callbackUrl,
     };
 
+    const completeStartTime = Date.now();
     const completeResponse = await fetch(`${baseUrl}/check-out/complete/${paymentReferenceId}`, {
       method: 'POST',
       headers: {
@@ -274,9 +326,12 @@ Deno.serve(async (req) => {
     });
 
     const completeResult = await completeResponse.json();
-    console.log('Complete response:', completeResult);
+    logger.logPerformance('nagad_complete_api', Date.now() - completeStartTime, { status: completeResult.status });
+    logger.debug('Complete response', { result: completeResult });
 
     if (completeResult.status !== 'Success' || !completeResult.callBackUrl) {
+      logger.error('Nagad complete checkout failed', { result: completeResult });
+      logger.logResponse(400);
       throw new Error(completeResult.message || 'Failed to create Nagad payment');
     }
 
@@ -293,9 +348,16 @@ Deno.serve(async (req) => {
       });
 
     if (txError) {
-      console.error('Transaction creation error:', txError);
+      logger.error('Transaction creation error', txError);
+      logger.logResponse(500);
       throw new Error('Failed to create transaction');
     }
+
+    logger.info('Payment created successfully', { 
+      order_id: orderId,
+      payment_url: completeResult.callBackUrl,
+    });
+    logger.logResponse(200);
 
     return new Response(
       JSON.stringify({ 
@@ -303,11 +365,18 @@ Deno.serve(async (req) => {
         payment_url: completeResult.callBackUrl,
         order_id: orderId,
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { 
+        headers: { 
+          ...corsHeaders, 
+          ...getRateLimitHeaders(rateLimitResult),
+          'Content-Type': 'application/json' 
+        } 
+      }
     );
 
   } catch (error: unknown) {
-    console.error('Nagad payment error:', error);
+    logger.error('Nagad payment error', error);
+    logger.logResponse(400);
     const errorMessage = error instanceof Error ? error.message : 'Payment creation failed';
     return new Response(
       JSON.stringify({ 
