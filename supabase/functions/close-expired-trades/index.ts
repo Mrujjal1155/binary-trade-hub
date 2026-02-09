@@ -1,6 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createLogger, extractHeaders } from "../_shared/logger.ts";
+import { 
+  applyRateLimit, 
+  RATE_LIMIT_CONFIGS, 
+  createRateLimitResponse, 
+  logBlockedRequest 
+} from "../_shared/rateLimit.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -109,6 +115,15 @@ serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // Apply rate limiting for background jobs
+  const { result: rateLimitResult, identifier } = applyRateLimit(req, null, RATE_LIMIT_CONFIGS.background);
+  
+  if (!rateLimitResult.allowed) {
+    logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
+    await logBlockedRequest('/close-expired-trades', identifier, RATE_LIMIT_CONFIGS.background, rateLimitResult, req, null);
+    return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 
   try {

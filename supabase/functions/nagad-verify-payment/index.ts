@@ -1,9 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { crypto } from "https://deno.land/std@0.177.0/crypto/mod.ts";
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version, x-nagad-signature, x-signature, x-webhook-signature',
 };
 
 // Nagad API endpoints
@@ -54,6 +55,10 @@ async function verifySignature(payload: string, signature: string, secret: strin
 }
 
 Deno.serve(async (req) => {
+  const logger = createLogger('nagad-verify-payment');
+  
+  logger.logRequest(req.method, '/nagad-verify-payment', extractHeaders(req));
+
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -79,6 +84,8 @@ Deno.serve(async (req) => {
       status = url.searchParams.get('status') || 'Unknown';
       amount = parseFloat(url.searchParams.get('amount') || '0') || null;
       isWebhook = false;
+      
+      logger.info('GET request - user redirect', { orderId, status });
     } else {
       // POST requests could be webhooks - require signature verification
       isWebhook = true;
@@ -88,6 +95,8 @@ Deno.serve(async (req) => {
       try {
         body = JSON.parse(rawBody);
       } catch {
+        logger.error('Invalid JSON payload');
+        logger.logResponse(400);
         return new Response(
           JSON.stringify({ error: 'Invalid JSON payload' }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -99,6 +108,8 @@ Deno.serve(async (req) => {
       status = (body.status as string) || 'Unknown';
       amount = (body.amount as number) || null;
 
+      logger.info('POST request - webhook', { orderId, status, paymentRefId });
+
       // Check for signature in headers
       const signature = req.headers.get('x-nagad-signature') || 
                        req.headers.get('x-signature') || 
@@ -107,25 +118,29 @@ Deno.serve(async (req) => {
       const webhookSecret = Deno.env.get('NAGAD_WEBHOOK_SECRET');
       
       if (signature && webhookSecret) {
+        const signatureStartTime = Date.now();
         signatureVerified = await verifySignature(rawBody, signature, webhookSecret);
+        logger.logPerformance('signature_verification', Date.now() - signatureStartTime, { verified: signatureVerified });
         
         if (!signatureVerified) {
-          console.error('Nagad webhook signature verification failed');
+          logger.error('Webhook signature verification failed');
+          logger.logResponse(401);
           return new Response(
             JSON.stringify({ error: 'Invalid signature' }),
             { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
-        console.log('Nagad webhook signature verified successfully');
+        logger.info('Webhook signature verified successfully');
       } else {
-        // No signature provided - don't auto-credit, require API verification
-        console.log('No webhook signature provided, will verify via Nagad API');
+        logger.warn('No webhook signature provided, will verify via Nagad API');
       }
     }
 
-    console.log('Nagad verification:', { orderId, paymentRefId, status, amount, isWebhook, signatureVerified });
+    logger.info('Nagad verification', { orderId, paymentRefId, status, amount, isWebhook, signatureVerified });
 
     if (!orderId) {
+      logger.error('No order ID provided');
+      logger.logResponse(400);
       throw new Error('No order ID provided');
     }
 
@@ -138,17 +153,26 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (txError) {
-      console.error('Transaction lookup error:', txError);
+      logger.error('Transaction lookup error', txError);
       throw new Error('Failed to find transaction');
     }
 
     if (!transaction) {
+      logger.error('Transaction not found', { orderId });
+      logger.logResponse(404);
       throw new Error('Transaction not found');
     }
 
+    logger.info('Transaction found', { 
+      transaction_id: transaction.id,
+      current_status: transaction.status,
+      user_id: transaction.user_id,
+    });
+
     // Check if already processed
     if (transaction.status !== 'pending') {
-      console.log('Transaction already processed:', transaction.status);
+      logger.info('Transaction already processed', { status: transaction.status });
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ 
           success: true, 
@@ -171,15 +195,15 @@ Deno.serve(async (req) => {
     const baseUrl = isLive ? NAGAD_LIVE_URL : NAGAD_SANDBOX_URL;
 
     // CRITICAL SECURITY: Always verify payment with Nagad API before crediting
-    // Don't trust callback status alone - verify server-to-server
     let apiVerified = false;
     let verifiedAmount: number | null = null;
 
     if (paymentRefId && paymentRefId !== 'null') {
       try {
         const verifyUrl = `${baseUrl}/verify/payment/${paymentRefId}`;
-        console.log('Verifying with Nagad API:', verifyUrl);
+        logger.info('Verifying with Nagad API', { url: verifyUrl });
         
+        const verifyStartTime = Date.now();
         const verifyResponse = await fetch(verifyUrl, {
           method: 'GET',
           headers: {
@@ -189,7 +213,8 @@ Deno.serve(async (req) => {
         });
 
         const verifyResult = await verifyResponse.json();
-        console.log('Nagad API verify result:', verifyResult);
+        logger.logPerformance('nagad_verify_api', Date.now() - verifyStartTime, { status: verifyResult.status });
+        logger.debug('Nagad API verify result', { result: verifyResult });
 
         // Only trust the API response, not callback parameters
         if (verifyResult.status === 'Success') {
@@ -199,7 +224,7 @@ Deno.serve(async (req) => {
           
           // Validate amount matches transaction
           if (Math.abs(verifiedAmount - transaction.amount) > 0.01) {
-            console.error('Amount mismatch:', { expected: transaction.amount, received: verifiedAmount });
+            logger.error('Amount mismatch', { expected: transaction.amount, received: verifiedAmount });
             apiVerified = false;
             status = 'Failed';
           }
@@ -207,8 +232,7 @@ Deno.serve(async (req) => {
           status = verifyResult.status || 'Failed';
         }
       } catch (verifyError) {
-        console.error('Nagad verification API error:', verifyError);
-        // API verification failed - don't credit balance
+        logger.error('Nagad verification API error', verifyError);
         apiVerified = false;
       }
     }
@@ -219,6 +243,10 @@ Deno.serve(async (req) => {
     const shouldCredit = status === 'Success' && (signatureVerified || apiVerified);
 
     if (shouldCredit) {
+      logger.info('Payment verified - crediting balance', {
+        method: signatureVerified ? 'signature' : 'api',
+      });
+      
       // Update transaction to approved
       const { error: updateError } = await supabaseClient
         .from('transactions')
@@ -230,7 +258,7 @@ Deno.serve(async (req) => {
         .eq('id', transaction.id);
 
       if (updateError) {
-        console.error('Transaction update error:', updateError);
+        logger.error('Transaction update error', updateError);
         throw new Error('Failed to update transaction');
       }
 
@@ -242,11 +270,12 @@ Deno.serve(async (req) => {
         .single();
 
       if (walletError) {
-        console.error('Wallet lookup error:', walletError);
+        logger.error('Wallet lookup error', walletError);
         throw new Error('Failed to find user wallet');
       }
 
-      const newBalance = (wallet.real_balance || 0) + transaction.amount;
+      const currentBalance = wallet.real_balance || 0;
+      const newBalance = currentBalance + transaction.amount;
 
       const { error: balanceError } = await supabaseClient
         .from('wallets')
@@ -257,16 +286,18 @@ Deno.serve(async (req) => {
         .eq('user_id', transaction.user_id);
 
       if (balanceError) {
-        console.error('Balance update error:', balanceError);
+        logger.error('Balance update error', balanceError);
         throw new Error('Failed to update balance');
       }
 
-      console.log('Nagad payment successful:', { 
+      logger.info('Nagad payment successful', { 
         orderId, 
         amount: transaction.amount, 
-        newBalance,
+        previous_balance: currentBalance,
+        new_balance: newBalance,
         verificationMethod: signatureVerified ? 'signature' : 'api'
       });
+      logger.logResponse(200);
 
       return new Response(
         JSON.stringify({ 
@@ -279,7 +310,7 @@ Deno.serve(async (req) => {
       );
     } else if (status === 'Success' && !signatureVerified && !apiVerified) {
       // Status claims success but we couldn't verify - mark for manual review
-      console.warn('Payment claims success but verification failed - marking for manual review');
+      logger.warn('Payment claims success but verification failed - marking for manual review');
       
       await supabaseClient
         .from('transactions')
@@ -288,6 +319,7 @@ Deno.serve(async (req) => {
         })
         .eq('id', transaction.id);
 
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ 
           success: false, 
@@ -298,6 +330,8 @@ Deno.serve(async (req) => {
       );
     } else {
       // Payment failed or cancelled
+      logger.warn('Payment failed or cancelled', { status });
+      
       const { error: updateError } = await supabaseClient
         .from('transactions')
         .update({
@@ -308,9 +342,10 @@ Deno.serve(async (req) => {
         .eq('id', transaction.id);
 
       if (updateError) {
-        console.error('Transaction update error:', updateError);
+        logger.error('Transaction update error', updateError);
       }
 
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ 
           success: false, 
@@ -322,7 +357,8 @@ Deno.serve(async (req) => {
     }
 
   } catch (error: unknown) {
-    console.error('Nagad verification error:', error);
+    logger.error('Nagad verification error', error);
+    logger.logResponse(400);
     const errorMessage = error instanceof Error ? error.message : 'Verification failed';
     return new Response(
       JSON.stringify({ 
