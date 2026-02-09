@@ -127,22 +127,25 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     );
   }, []);
 
-  // Get crypto symbols for WebSocket
-  const cryptoSymbols = markets
-    .filter(m => m.type === 'crypto')
-    .map(m => m.symbol);
+  // Memoize symbol arrays to prevent hook order issues
+  // These must be stable references to avoid conditional hook calls
+  const cryptoSymbols = React.useMemo(() => 
+    markets.filter(m => m.type === 'crypto').map(m => m.symbol),
+    [markets]
+  );
 
-  // Get forex symbols for polling
-  const forexSymbols = markets
-    .filter(m => m.type === 'forex')
-    .map(m => m.symbol);
+  const forexSymbols = React.useMemo(() => 
+    markets.filter(m => m.type === 'forex').map(m => m.symbol),
+    [markets]
+  );
 
-  // Get OTC markets for simulated prices
-  const otcMarkets = markets
-    .filter(m => m.type === 'otc')
-    .map(m => ({ symbol: m.symbol, current_price: m.current_price }));
+  const otcMarkets = React.useMemo(() => 
+    markets.filter(m => m.type === 'otc').map(m => ({ symbol: m.symbol, current_price: m.current_price })),
+    [markets]
+  );
 
   // Connect to WebSocket for real-time crypto prices
+  // IMPORTANT: Hooks must always be called unconditionally
   useWebSocketPrices({
     symbols: cryptoSymbols,
     onPriceUpdate: handlePriceUpdate,

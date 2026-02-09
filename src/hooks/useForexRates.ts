@@ -72,12 +72,26 @@ export const useForexRates = ({
   enabled = true,
   pollInterval = 30000, // Poll every 30 seconds (free API has rate limits)
 }: UseForexRatesOptions) => {
+  // CRITICAL: All hooks must be called unconditionally and in the same order
+  // Refs for mutable values that don't trigger re-renders
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const tickIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastRatesRef = useRef<Record<string, number>>({});
+  const isFirstFetch = useRef(true);
+  const onPriceUpdateRef = useRef(onPriceUpdate);
+  
+  // State hooks - always called in same order
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const lastRatesRef = useRef<Record<string, number>>({});
-  const isFirstFetch = useRef(true);
+  
+  // Memoize symbols to prevent unnecessary effect triggers
+  const symbolsKey = symbols.sort().join(',');
+  
+  // Keep callback ref updated without triggering effects
+  useEffect(() => {
+    onPriceUpdateRef.current = onPriceUpdate;
+  }, [onPriceUpdate]);
 
   // Fetch rates from ExchangeRate-API (free, no key required)
   const fetchRates = useCallback(async () => {
@@ -113,7 +127,7 @@ export const useForexRates = ({
           const variation = isFirstFetch.current ? 0 : (Math.random() - 0.5) * 0.0002;
           const adjustedPrice = price * (1 + variation);
           
-          onPriceUpdate({
+          onPriceUpdateRef.current({
             symbol,
             price: adjustedPrice,
             timestamp: Date.now(),
@@ -125,13 +139,14 @@ export const useForexRates = ({
     } catch (err) {
       console.error('Error fetching forex rates:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch rates');
+      setIsLoading(false);
       
       // Fallback: Use base prices with simulation if API fails
       symbols.forEach(symbol => {
         const basePrice = BASE_FOREX_PRICES[symbol];
         if (basePrice) {
           const variation = (Math.random() - 0.5) * 0.0005;
-          onPriceUpdate({
+          onPriceUpdateRef.current({
             symbol,
             price: basePrice * (1 + variation),
             timestamp: Date.now(),
@@ -139,7 +154,7 @@ export const useForexRates = ({
         }
       });
     }
-  }, [symbols, onPriceUpdate, enabled]);
+  }, [symbolsKey, enabled]);
 
   // Simulate price ticks between API polls for more realistic updates
   const simulateTicks = useCallback(() => {
@@ -156,18 +171,33 @@ export const useForexRates = ({
       if (basePrice) {
         // Small random tick (forex typically moves in small increments)
         const tick = (Math.random() - 0.5) * 0.0001;
-        onPriceUpdate({
+        onPriceUpdateRef.current({
           symbol,
           price: basePrice * (1 + tick),
           timestamp: Date.now(),
         });
       }
     });
-  }, [symbols, onPriceUpdate, enabled]);
+  }, [symbolsKey, enabled]);
 
   // Initial fetch and setup polling
   useEffect(() => {
-    if (!enabled || symbols.length === 0) return;
+    // Cleanup function defined first
+    const cleanup = () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      if (tickIntervalRef.current) {
+        clearInterval(tickIntervalRef.current);
+        tickIntervalRef.current = null;
+      }
+    };
+
+    if (!enabled || symbols.length === 0) {
+      cleanup();
+      return;
+    }
 
     // Fetch immediately
     fetchRates();
@@ -176,16 +206,10 @@ export const useForexRates = ({
     intervalRef.current = setInterval(fetchRates, pollInterval);
 
     // Set up faster tick simulation (every 1 second) for smoother price movement
-    const tickInterval = setInterval(simulateTicks, 1000);
+    tickIntervalRef.current = setInterval(simulateTicks, 1000);
 
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      clearInterval(tickInterval);
-    };
-  }, [fetchRates, simulateTicks, pollInterval, enabled, symbols.length]);
+    return cleanup;
+  }, [fetchRates, simulateTicks, pollInterval, enabled, symbolsKey]);
 
   return {
     isLoading,
