@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingUp, TrendingDown, Wallet, Sparkles, CircleDollarSign } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Timer, DollarSign, Zap } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -21,14 +21,14 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
   const navigate = useNavigate();
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
+  const profitPercentage = selectedMarket?.profit_percentage || 85;
   const profitAmount = selectedMarket 
-    ? parseFloat(amount) * (selectedMarket.profit_percentage || 85) / 100 
+    ? parseFloat(amount) * profitPercentage / 100 
     : 0;
+  const totalPayout = parseFloat(amount) + profitAmount;
 
   const canTrade = isDemo || balance > 0;
   const insufficientRealBalance = !isDemo && balance === 0;
-
-  // Amount adjustment is now handled by AmountSelector component
 
   const handleTrade = async (direction: 'call' | 'put') => {
     if (insufficientRealBalance) {
@@ -72,101 +72,95 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
   };
 
   return (
-    <div className="bg-card border-t border-border/50">
-      {/* Account Mode Indicator */}
-      <div className="flex items-center justify-center py-2 border-b border-border/30">
-        <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
-          isDemo 
-            ? 'bg-primary/20 text-primary' 
-            : 'bg-success/20 text-success'
-        }`}>
-          {isDemo ? (
-            <>
-              <Sparkles className="w-3 h-3" />
-              DEMO - ${balance.toFixed(2)}
-            </>
-          ) : (
-            <>
-              <CircleDollarSign className="w-3 h-3" />
-              LIVE - ${balance.toFixed(2)}
-            </>
-          )}
-        </div>
-      </div>
-
+    <div className="bg-gradient-to-t from-card via-card to-card/95 border-t border-border/30">
       {/* Deposit Warning for Real Account */}
       {insufficientRealBalance && (
         <button
           onClick={() => navigate('/wallet')}
-          className="w-full flex items-center justify-center gap-2 py-2 bg-warning/20 text-warning text-sm font-semibold"
+          className="w-full flex items-center justify-center gap-2 py-2.5 bg-gradient-to-r from-warning/20 to-warning/10 text-warning text-sm font-semibold border-b border-warning/20"
         >
           <Wallet className="w-4 h-4" />
           Deposit to Trade Live
         </button>
       )}
 
-      {/* Controls Row */}
-      <div className="px-3 py-2 flex items-center gap-2">
-        {/* Timer/Time Selector */}
-        <div className="flex-1">
-          <div className="flex items-center gap-1 text-[10px] text-muted-foreground mb-1">
-            <span>Expiry</span>
+      {/* Main Controls Grid - Binolla Style */}
+      <div className="px-3 py-3">
+        {/* Top Row: Time + Amount + Payout */}
+        <div className="flex items-stretch gap-2 mb-3">
+          {/* Timer Section */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <Timer className="w-3 h-3 text-primary" />
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Time</span>
+            </div>
+            <TimeTimerSelector className="w-full h-11" />
           </div>
-          <TimeTimerSelector className="w-full h-9" />
+
+          {/* Amount Section */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <DollarSign className="w-3 h-3 text-primary" />
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Amount</span>
+            </div>
+            <AmountSelector
+              amount={amount}
+              onAmountChange={onAmountChange}
+              disabled={!canTrade}
+            />
+          </div>
+
+          {/* Payout Section */}
+          <div className="w-24 flex-shrink-0">
+            <div className="flex items-center gap-1.5 mb-1.5 justify-center">
+              <Zap className="w-3 h-3 text-success" />
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Payout</span>
+            </div>
+            <div className="h-11 rounded-xl bg-gradient-to-br from-success/15 to-success/5 border border-success/30 flex flex-col items-center justify-center px-2">
+              <span className="font-mono font-bold text-base text-success leading-none">
+                +{profitPercentage}%
+              </span>
+              <span className="font-mono text-[10px] text-success/70 leading-none mt-0.5">
+                ${totalPayout.toFixed(0)}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Amount Control */}
-        <div className="flex-1">
-          <div className="flex items-center gap-1 text-[10px] text-muted-foreground mb-1">
-            <span>Amount</span>
-          </div>
-          <AmountSelector
-            amount={amount}
-            onAmountChange={onAmountChange}
-            disabled={!canTrade}
-          />
+        {/* Trading Buttons - IQ Option / Binolla Style */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* PUT / DOWN Button */}
+          <button
+            onClick={() => handleTrade('put')}
+            disabled={!selectedMarket || !canTrade}
+            className="group relative overflow-hidden rounded-2xl py-4 flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 active:scale-[0.97]"
+            style={{
+              background: 'linear-gradient(180deg, hsl(0 75% 55%) 0%, hsl(0 75% 45%) 100%)',
+              boxShadow: '0 6px 20px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 group-active:opacity-0 transition-opacity" />
+            <TrendingDown className="w-7 h-7 text-white drop-shadow-sm" />
+            <span className="text-xl font-black text-white tracking-tight drop-shadow-sm">DOWN</span>
+            <span className="text-[10px] font-medium text-white/70 uppercase tracking-wider">Sell / Put</span>
+          </button>
+
+          {/* CALL / UP Button */}
+          <button
+            onClick={() => handleTrade('call')}
+            disabled={!selectedMarket || !canTrade}
+            className="group relative overflow-hidden rounded-2xl py-4 flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 active:scale-[0.97]"
+            style={{
+              background: 'linear-gradient(180deg, hsl(145 75% 50%) 0%, hsl(145 75% 40%) 100%)',
+              boxShadow: '0 6px 20px rgba(34, 197, 94, 0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 group-active:opacity-0 transition-opacity" />
+            <TrendingUp className="w-7 h-7 text-white drop-shadow-sm" />
+            <span className="text-xl font-black text-white tracking-tight drop-shadow-sm">UP</span>
+            <span className="text-[10px] font-medium text-white/70 uppercase tracking-wider">Buy / Call</span>
+          </button>
         </div>
-
-        {/* Payout Display */}
-        <div className="w-20">
-          <div className="text-[10px] text-muted-foreground mb-1 text-center">Payout</div>
-          <div className="h-9 px-2 rounded-lg bg-success/10 border border-success/30 flex items-center justify-center">
-            <span className="font-mono font-bold text-sm text-success">
-              +${profitAmount.toFixed(0)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Trading Buttons */}
-      <div className="px-3 pb-3 grid grid-cols-2 gap-3">
-        {/* PUT / DOWN Button */}
-        <button
-          onClick={() => handleTrade('put')}
-          disabled={!selectedMarket || !canTrade}
-          className="relative overflow-hidden rounded-xl py-3.5 flex items-center justify-center gap-2 disabled:opacity-50 transition-all duration-200 text-white font-bold active:scale-[0.98]"
-          style={{
-            background: 'linear-gradient(135deg, hsl(0 72% 51%) 0%, hsl(0 72% 40%) 100%)',
-            boxShadow: '0 4px 15px rgba(239, 68, 68, 0.4)',
-          }}
-        >
-          <TrendingDown className="w-6 h-6" />
-          <span className="text-lg">DOWN</span>
-        </button>
-
-        {/* CALL / UP Button */}
-        <button
-          onClick={() => handleTrade('call')}
-          disabled={!selectedMarket || !canTrade}
-          className="relative overflow-hidden rounded-xl py-3.5 flex items-center justify-center gap-2 disabled:opacity-50 transition-all duration-200 text-white font-bold active:scale-[0.98]"
-          style={{
-            background: 'linear-gradient(135deg, hsl(142 71% 45%) 0%, hsl(142 71% 35%) 100%)',
-            boxShadow: '0 4px 15px rgba(34, 197, 94, 0.4)',
-          }}
-        >
-          <TrendingUp className="w-6 h-6" />
-          <span className="text-lg">UP</span>
-        </button>
       </div>
     </div>
   );
