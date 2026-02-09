@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useCallback } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Home, MessageCircleQuestion, User, MoreHorizontal, Users } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
 
-interface NavItem {
+interface NavItemConfig {
   icon: React.ReactNode;
   label: string;
   path?: string;
@@ -11,88 +11,96 @@ interface NavItem {
   isHighlighted?: boolean;
 }
 
+const navItemsConfig: Omit<NavItemConfig, 'icon'>[] = [
+  { label: 'Home', path: '/dashboard' },
+  { label: 'Copy', path: '/copy-trading', isHighlighted: true },
+  { label: 'Help', path: '/support' },
+  { label: 'Profile', path: '/profile' },
+  { label: 'More', action: 'more' },
+];
+
 const TradingBottomNav: React.FC = () => {
-  const navigate = useNavigate();
   const location = useLocation();
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
-  const navItems: NavItem[] = [
-    { icon: <Home className="w-5 h-5 lg:w-4 lg:h-4" />, label: 'Home', path: '/dashboard' },
-    { icon: <Users className="w-5 h-5 lg:w-4 lg:h-4" />, label: 'Copy', path: '/copy-trading', isHighlighted: true },
-    { icon: <MessageCircleQuestion className="w-5 h-5 lg:w-4 lg:h-4" />, label: 'Help', path: '/support' },
-    { icon: <User className="w-5 h-5 lg:w-4 lg:h-4" />, label: 'Profile', path: '/profile' },
-    { icon: <MoreHorizontal className="w-5 h-5 lg:w-4 lg:h-4" />, label: 'More', action: 'more' },
-  ];
+  const openMoreMenu = useCallback(() => {
+    setShowMoreMenu(true);
+  }, []);
 
-  const handleNavClick = (item: NavItem) => {
-    if (item.action === 'more') {
-      setShowMoreMenu(true);
-    } else if (item.path) {
-      navigate(item.path);
-    }
-  };
+  const icons = [
+    <Home key="home" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    <Users key="users" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    <MessageCircleQuestion key="help" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    <User key="user" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    <MoreHorizontal key="more" className="w-5 h-5 lg:w-4 lg:h-4" />,
+  ];
 
   return (
     <>
-      {/* Mobile: Fixed bottom nav | Desktop: Inline horizontal nav */}
       <div className="bg-card border-t border-border/50 lg:border-t-0 lg:border-b lg:bg-transparent">
         <div className="flex items-center justify-around py-2 lg:py-1 lg:justify-center lg:gap-2">
-          {navItems.map((item, index) => {
+          {navItemsConfig.map((item, index) => {
             const isActive = item.path && location.pathname === item.path;
-            const isHighlighted = item.isHighlighted;
-            
-            if (isHighlighted) {
+            const icon = icons[index];
+
+            // Highlighted item (Copy Trading)
+            if (item.isHighlighted && item.path) {
               return (
-                <button
-                  key={index}
-                  onClick={() => handleNavClick(item)}
-                  className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl transition-colors duration-100"
+                <Link
+                  key={item.label}
+                  to={item.path}
+                  className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl no-underline"
                 >
-                  {/* Glow effect */}
                   <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm pointer-events-none" />
-                  
-                  <div className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 lg:py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30">
+                  <div className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 lg:py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30 pointer-events-none">
                     <div className="relative">
-                      <div className="text-white">
-                        {item.icon}
-                      </div>
+                      <div className="text-white">{icon}</div>
                       <span className="absolute -top-1.5 -right-3 lg:-top-1 lg:-right-2 px-1 py-0.5 rounded text-[6px] lg:text-[5px] font-bold bg-white text-orange-500 animate-pulse">
                         HOT
                       </span>
                     </div>
                     <span className="text-[9px] lg:text-xs font-bold text-white">{item.label}</span>
                   </div>
+                </Link>
+              );
+            }
+
+            // "More" button (not a link)
+            if (item.action === 'more') {
+              return (
+                <button
+                  key={item.label}
+                  onClick={openMoreMenu}
+                  type="button"
+                  className="relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 text-muted-foreground hover:text-foreground lg:hover:bg-muted/50 cursor-pointer"
+                >
+                  <div className="p-1.5 lg:p-0 rounded-lg">{icon}</div>
+                  <span className="text-[10px] lg:text-xs font-medium">{item.label}</span>
                 </button>
               );
             }
-            
+
+            // Regular nav items - use Link for reliable navigation
             return (
-              <button
-                key={index}
-                onClick={() => handleNavClick(item)}
-                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 transition-colors duration-100 ${
-                  isActive 
-                    ? 'text-primary lg:bg-primary/10' 
-                    : 'text-muted-foreground hover:text-foreground active:opacity-70 lg:hover:bg-muted/50'
+              <Link
+                key={item.label}
+                to={item.path || '/'}
+                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 no-underline ${
+                  isActive
+                    ? 'text-primary lg:bg-primary/10'
+                    : 'text-muted-foreground hover:text-foreground lg:hover:bg-muted/50'
                 }`}
               >
-                {/* Mobile active indicator */}
                 {isActive && (
                   <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-primary lg:hidden pointer-events-none" />
                 )}
-                
-                {/* Icon wrapper */}
-                <div className={`p-1.5 lg:p-0 rounded-lg transition-colors duration-100 lg:bg-transparent ${
-                  isActive 
-                    ? 'bg-primary/15 lg:shadow-none' 
-                    : ''
-                }`}>
-                  {item.icon}
+                <div className={`p-1.5 lg:p-0 rounded-lg ${isActive ? 'bg-primary/15 lg:bg-transparent' : ''}`}>
+                  {icon}
                 </div>
-                <span className={`text-[10px] lg:text-xs font-medium ${
-                  isActive ? 'font-semibold' : ''
-                }`}>{item.label}</span>
-              </button>
+                <span className={`text-[10px] lg:text-xs font-medium ${isActive ? 'font-semibold' : ''}`}>
+                  {item.label}
+                </span>
+              </Link>
             );
           })}
         </div>
