@@ -8,7 +8,15 @@ import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
 import ReferralBalanceWidget from '@/components/dashboard/ReferralBalanceWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, ArrowRight, DollarSign, ArrowDownToLine, History } from 'lucide-react';
+import { 
+  TrendingUp, 
+  ArrowRight, 
+  DollarSign, 
+  ArrowDownToLine, 
+  History, 
+  Zap,
+  ChevronRight
+} from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
@@ -17,7 +25,10 @@ const Dashboard: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+        <div className="relative">
+          <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+          <div className="absolute inset-0 w-12 h-12 border-4 border-transparent border-b-primary/40 rounded-full animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
+        </div>
       </div>
     );
   }
@@ -31,53 +42,61 @@ const Dashboard: React.FC = () => {
   }
 
   const displayName = profile?.full_name?.split(' ')[0] || 'Trader';
+  const greeting = getGreeting();
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Sidebar */}
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
-      {/* Main Content */}
-      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
-          {/* Desktop Welcome Header */}
-          <div className="hidden lg:flex items-center justify-between">
+      <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[1400px] mx-auto">
+          {/* Welcome Section */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-              <p className="text-muted-foreground">Welcome back, {displayName}! Here's your trading overview.</p>
+              <h1 className="text-xl lg:text-2xl font-bold text-foreground">
+                {greeting}, <span className="text-gradient-blue">{displayName}</span> 👋
+              </h1>
+              <p className="text-sm text-muted-foreground mt-0.5">Here's your trading overview for today</p>
             </div>
-            <Link to="/trading">
-              <Button className="bg-gradient-to-r from-primary to-primary/80">
-                <TrendingUp className="w-4 h-4 mr-2" />
+            <Link to="/trading" className="hidden lg:block">
+              <Button className="bg-gradient-to-r from-primary to-primary/80 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all">
+                <Zap className="w-4 h-4 mr-2" />
                 Start Trading
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
           </div>
 
-          {/* Mobile Welcome */}
-          <div className="lg:hidden">
-            <h1 className="text-xl font-bold text-foreground">Dashboard</h1>
-            <p className="text-sm text-muted-foreground">Welcome back, {displayName}!</p>
-          </div>
-
+          {/* Stats Cards */}
           <StatsCards />
 
-          {/* Quick Trade Button - Mobile */}
+          {/* Quick Trade CTA - Mobile */}
           <Link to="/trading" className="lg:hidden block">
-            <Button className="w-full h-14 text-base bg-gradient-to-r from-primary to-primary/80">
-              <TrendingUp className="w-5 h-5 mr-2" />
-              Start Trading
-              <ArrowRight className="w-5 h-5 ml-2" />
-            </Button>
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary/70 p-4 shadow-lg shadow-primary/20">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
+              <div className="absolute bottom-0 left-0 w-20 h-20 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
+              <div className="relative flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+                    <Zap className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-white font-bold text-base">Start Trading</p>
+                    <p className="text-white/70 text-xs">Open trading terminal</p>
+                  </div>
+                </div>
+                <ChevronRight className="w-5 h-5 text-white/80" />
+              </div>
+            </div>
           </Link>
 
-          {/* Performance Chart - Full Width */}
+          {/* Performance Chart */}
           <PerformanceChart />
 
+          {/* Two Column Layout */}
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             <TradeHistory />
             <div className="space-y-4 lg:space-y-6">
@@ -86,30 +105,29 @@ const Dashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="glass-card p-4 lg:p-6">
+          {/* Quick Actions Grid */}
+          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
             <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Quick Actions</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-              <Link to="/trading" className="p-4 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 active:scale-[0.98] transition-all text-center touch-target">
-                <TrendingUp className="w-6 h-6 lg:w-8 lg:h-8 text-primary mx-auto mb-2" />
-                <p className="font-medium text-sm lg:text-base text-foreground">Trade Now</p>
-                <p className="text-[10px] lg:text-xs text-muted-foreground">Open terminal</p>
-              </Link>
-              <Link to="/wallet" className="p-4 rounded-xl bg-success/10 border border-success/20 hover:bg-success/20 active:scale-[0.98] transition-all text-center touch-target">
-                <DollarSign className="w-6 h-6 lg:w-8 lg:h-8 text-success mx-auto mb-2" />
-                <p className="font-medium text-sm lg:text-base text-foreground">Deposit</p>
-                <p className="text-[10px] lg:text-xs text-muted-foreground">Add funds</p>
-              </Link>
-              <Link to="/wallet" className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 active:scale-[0.98] transition-all text-center touch-target">
-                <ArrowDownToLine className="w-6 h-6 lg:w-8 lg:h-8 text-amber-500 mx-auto mb-2" />
-                <p className="font-medium text-sm lg:text-base text-foreground">Withdraw</p>
-                <p className="text-[10px] lg:text-xs text-muted-foreground">Cash out</p>
-              </Link>
-              <Link to="/history" className="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/20 active:scale-[0.98] transition-all text-center touch-target">
-                <History className="w-6 h-6 lg:w-8 lg:h-8 text-cyan-500 mx-auto mb-2" />
-                <p className="font-medium text-sm lg:text-base text-foreground">History</p>
-                <p className="text-[10px] lg:text-xs text-muted-foreground">View trades</p>
-              </Link>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                { to: '/trading', icon: TrendingUp, label: 'Trade Now', sub: 'Open terminal', gradient: 'from-blue-500/15 to-cyan-500/15', iconColor: 'text-blue-400', hoverBorder: 'hover:border-blue-500/30' },
+                { to: '/wallet', icon: DollarSign, label: 'Deposit', sub: 'Add funds', gradient: 'from-emerald-500/15 to-green-500/15', iconColor: 'text-emerald-400', hoverBorder: 'hover:border-emerald-500/30' },
+                { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', sub: 'Cash out', gradient: 'from-amber-500/15 to-orange-500/15', iconColor: 'text-amber-400', hoverBorder: 'hover:border-amber-500/30' },
+                { to: '/history', icon: History, label: 'History', sub: 'View trades', gradient: 'from-violet-500/15 to-purple-500/15', iconColor: 'text-violet-400', hoverBorder: 'hover:border-violet-500/30' },
+              ].map((action) => (
+                <Link 
+                  key={action.label}
+                  to={action.to} 
+                  className={`relative overflow-hidden p-4 rounded-xl border border-border/50 ${action.hoverBorder} active:scale-[0.97] transition-all duration-200 text-center group no-underline`}
+                >
+                  <div className={`absolute inset-0 bg-gradient-to-br ${action.gradient} opacity-60 group-hover:opacity-100 transition-opacity`} />
+                  <div className="relative">
+                    <action.icon className={`w-6 h-6 lg:w-7 lg:h-7 ${action.iconColor} mx-auto mb-2 group-hover:scale-110 transition-transform`} />
+                    <p className="font-semibold text-sm text-foreground">{action.label}</p>
+                    <p className="text-[10px] lg:text-xs text-muted-foreground mt-0.5">{action.sub}</p>
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
         </main>
@@ -117,5 +135,12 @@ const Dashboard: React.FC = () => {
     </div>
   );
 };
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export default Dashboard;
