@@ -20,7 +20,7 @@ import {
   Trophy
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTrading } from '@/contexts/TradingContext';
+import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
@@ -35,7 +35,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { profile, user, logout, wallet } = useAuth();
-  const { isDemo, setIsDemo } = useTrading();
+  const { isDemo, setIsDemo } = useDemoMode();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: features } = useFeatureToggles();
 
