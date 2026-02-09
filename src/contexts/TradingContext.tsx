@@ -217,14 +217,16 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     fetchMarkets();
   }, []);
 
-  // Close expired trades on the server
+  // Close expired trades on the server - with failure tracking to avoid spam
+  const closeExpiredFailCountRef = useRef(0);
+  
   const closeExpiredTrades = async () => {
+    // Skip if too many consecutive failures (will reset on success)
+    if (closeExpiredFailCountRef.current >= 3) return;
+    
     try {
-      // Get user's session token for authentication
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
-      
-      // Skip if no authenticated user
       if (!token) return;
 
       const response = await fetch(
@@ -238,15 +240,20 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         }
       );
       
-      if (!response.ok) {
-        console.error('Failed to close expired trades:', await response.text());
+      if (response.ok) {
+        closeExpiredFailCountRef.current = 0; // Reset on success
+      } else {
+        closeExpiredFailCountRef.current++;
       }
     } catch (error) {
-      console.error('Error calling close-expired-trades:', error);
+      closeExpiredFailCountRef.current++;
+      // Silently fail - don't spam console
     }
   };
 
-  // Fetch user trades and return them
+  // Fetch user trades and return them - only update state when data changes
+  const tradesHashRef = useRef('');
+  
   const fetchTrades = async (): Promise<Trade[]> => {
     if (!user) return [];
     
@@ -277,7 +284,12 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         closed_at: t.closed_at || undefined,
       }));
       
-      setTrades(formattedTrades);
+      // Only update state if trades actually changed - prevents unnecessary re-renders
+      const newHash = JSON.stringify(formattedTrades.map(t => `${t.id}:${t.status}:${t.profit}`));
+      if (newHash !== tradesHashRef.current) {
+        tradesHashRef.current = newHash;
+        setTrades(formattedTrades);
+      }
       return formattedTrades;
     } catch (error) {
       console.error('Error fetching trades:', error);

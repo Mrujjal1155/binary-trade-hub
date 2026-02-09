@@ -111,4 +111,4 @@ const TradingBottomNav: React.FC = () => {
   );
 };
 
-export default TradingBottomNav;
+export default React.memo(TradingBottomNav);
