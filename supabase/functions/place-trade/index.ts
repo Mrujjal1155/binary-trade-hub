@@ -1,6 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createLogger, extractHeaders } from "../_shared/logger.ts";
+import { 
+  applyRateLimit, 
+  RATE_LIMIT_CONFIGS, 
+  createRateLimitResponse, 
+  getRateLimitHeaders 
+} from "../_shared/rateLimit.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -53,6 +59,14 @@ serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // Apply rate limiting (before auth to prevent enumeration attacks)
+  const { result: rateLimitResult, identifier } = applyRateLimit(req, null, RATE_LIMIT_CONFIGS.trading);
+  
+  if (!rateLimitResult.allowed) {
+    logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
+    return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 
   try {
@@ -275,7 +289,13 @@ serve(async (req) => {
         entry_price: entryPrice,
         new_balance: newBalance
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { 
+        headers: { 
+          ...corsHeaders, 
+          ...getRateLimitHeaders(rateLimitResult),
+          'Content-Type': 'application/json' 
+        } 
+      }
     );
 
   } catch (error) {
