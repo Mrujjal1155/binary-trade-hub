@@ -45,7 +45,7 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({ collapsed, onToggle
             <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-primary" />
             </div>
-            <span className="font-bold text-sidebar-foreground">BinaryTrader</span>
+            <span className="font-bold text-sidebar-foreground">Binary Trade Hub</span>
           </Link>
         )}
         <button

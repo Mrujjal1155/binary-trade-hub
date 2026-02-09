@@ -39,19 +39,19 @@ interface PlatformSettings {
 }
 
 const defaultBranding: BrandingSettings = {
-  siteName: 'BinaryTrader',
+  siteName: 'Binary Trade Hub',
   siteDescription: 'The next generation binary options trading platform for Forex and Cryptocurrency markets.',
   logoUrl: '',
   faviconUrl: '',
-  ogTitle: 'BinaryTrader - Trade Smarter',
+  ogTitle: 'Binary Trade Hub - Trade Smarter',
   ogDescription: 'Start trading binary options on Forex and Crypto markets with our advanced platform.',
   ogImage: '',
   twitterCard: 'summary_large_image',
-  twitterSite: '@BinaryTrader',
+  twitterSite: '@BinaryTradeHub',
 };
 
 const defaultSettings: PlatformSettings = {
-  platformName: 'BinaryTrader',
+  platformName: 'Binary Trade Hub',
   defaultDemoBalance: 10000,
   minTradeAmount: 1,
   maxTradeAmount: 10000,
@@ -294,7 +294,7 @@ const AdminSettings: React.FC = () => {
                     value={branding.siteName}
                     onChange={(e) => setBranding({ ...branding, siteName: e.target.value })}
                     className="bg-secondary/50 border-border/50"
-                    placeholder="BinaryTrader"
+                    placeholder="Binary Trade Hub"
                   />
                 </div>
                 <div className="space-y-2">
