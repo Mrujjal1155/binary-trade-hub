@@ -457,23 +457,25 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const getClosedTrades = () => trades.filter(t => t.status !== 'open');
   const refreshTrades = fetchTrades;
 
+  const contextValue = React.useMemo(() => ({
+    markets,
+    selectedMarket,
+    trades,
+    isDemo,
+    expiryOptions,
+    selectedExpiry,
+    isLoading,
+    setSelectedMarket,
+    setIsDemo,
+    setSelectedExpiry,
+    placeTrade,
+    getOpenTrades,
+    getClosedTrades,
+    refreshTrades,
+  }), [markets, selectedMarket, trades, isDemo, selectedExpiry, isLoading]);
+
   return (
-    <TradingContext.Provider value={{
-      markets,
-      selectedMarket,
-      trades,
-      isDemo,
-      expiryOptions,
-      selectedExpiry,
-      isLoading,
-      setSelectedMarket,
-      setIsDemo,
-      setSelectedExpiry,
-      placeTrade,
-      getOpenTrades,
-      getClosedTrades,
-      refreshTrades,
-    }}>
+    <TradingContext.Provider value={contextValue}>
       {children}
     </TradingContext.Provider>
   );

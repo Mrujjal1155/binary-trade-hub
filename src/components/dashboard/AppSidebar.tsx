@@ -41,11 +41,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
 
-  // Ultra-fast navigation handler - immediate response
+  // Navigation for logout only
   const handleNavigation = useCallback((path: string, isMobile: boolean) => {
-    // Navigate immediately for instant feedback
     navigate(path);
-    // Close mobile sheet after navigation starts
     if (isMobile) {
       setMobileOpen(false);
     }
@@ -158,14 +156,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
         {menuItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
-            <button
+            <Link
               key={item.path}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleNavigation(item.path, isMobile);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-100 ${
+              to={item.path}
+              onClick={isMobile ? () => setMobileOpen(false) : undefined}
+              className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-100 no-underline ${
                 isActive 
                   ? 'bg-primary text-primary-foreground' 
                   : 'text-sidebar-foreground hover:bg-sidebar-accent/50 active:bg-sidebar-accent/70'
@@ -173,7 +168,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             >
               <item.icon className="w-5 h-5 flex-shrink-0" />
               {(!collapsed || isMobile) && <span className="text-sm font-medium">{item.label}</span>}
-            </button>
+            </Link>
           );
         })}
       </nav>
