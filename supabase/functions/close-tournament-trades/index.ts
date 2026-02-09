@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const allowedOrigins = [
   'https://binarytrade26.lovable.app',
   'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app',
+  'https://62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovableproject.com',
   'http://localhost:5173',
   'http://localhost:3000',
 ];
