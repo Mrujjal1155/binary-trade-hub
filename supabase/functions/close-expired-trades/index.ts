@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -38,8 +39,9 @@ interface TradeRecord {
 }
 
 // Fetch live prices from Binance API
-async function fetchBinancePrices(symbols: string[]): Promise<Record<string, number>> {
+async function fetchBinancePrices(symbols: string[], logger: ReturnType<typeof createLogger>): Promise<Record<string, number>> {
   const prices: Record<string, number> = {};
+  const startTime = Date.now();
   
   try {
     // Map original symbols to Binance format
@@ -47,32 +49,36 @@ async function fetchBinancePrices(symbols: string[]): Promise<Record<string, num
     const cryptoSymbols = symbols.filter(s => s.includes('/USDT'));
     
     for (const sym of cryptoSymbols) {
-      // BTC/USDT -> BTCUSDT
       const binanceSymbol = sym.replace('/', '');
       symbolMap[binanceSymbol] = sym;
     }
     
-    if (Object.keys(symbolMap).length === 0) return prices;
+    if (Object.keys(symbolMap).length === 0) {
+      logger.debug('No crypto symbols to fetch from Binance');
+      return prices;
+    }
     
     const response = await fetch('https://api.binance.com/api/v3/ticker/price');
     if (!response.ok) {
-      console.error('Binance API error:', response.status);
+      logger.warn('Binance API returned non-OK status', { status: response.status });
       return prices;
     }
     
     const data = await response.json();
     
     for (const item of data) {
-      // Check if this is one of our symbols
       if (symbolMap[item.symbol]) {
         const originalSymbol = symbolMap[item.symbol];
         prices[originalSymbol] = parseFloat(item.price);
       }
     }
     
-    console.log('Fetched Binance prices for:', Object.keys(prices), 'Values:', prices);
+    logger.logPerformance('binance_batch_price_fetch', Date.now() - startTime, { 
+      symbols_count: Object.keys(prices).length,
+      symbols: Object.keys(prices),
+    });
   } catch (error) {
-    console.error('Error fetching Binance prices:', error);
+    logger.error('Failed to fetch Binance prices', error);
   }
   
   return prices;
@@ -94,8 +100,11 @@ function getForexPrices(symbols: string[], basePrices: Record<string, number>): 
 }
 
 serve(async (req) => {
+  const logger = createLogger('close-expired-trades');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
+  
+  logger.logRequest(req.method, '/close-expired-trades', extractHeaders(req));
   
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -108,39 +117,40 @@ serve(async (req) => {
     const providedSecret = req.headers.get('x-cron-secret');
     const authHeader = req.headers.get('authorization');
     
-    // Check if request has valid cron secret OR valid JWT token
     const hasCronSecret = cronSecret && providedSecret === cronSecret;
     let hasValidJwt = false;
     
     if (authHeader && !hasCronSecret) {
-      // Verify JWT token using Supabase client with anon key
       const supabaseUrl = Deno.env.get('SUPABASE_URL');
       const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
       
       if (supabaseUrl && supabaseAnonKey) {
         try {
-          // Extract token from Bearer header
           const token = authHeader.replace('Bearer ', '');
-          
           const tempClient = createClient(supabaseUrl, supabaseAnonKey, {
             global: { headers: { Authorization: authHeader } }
           });
           
-          // CRITICAL: Must pass token explicitly when verify_jwt=false in Lovable Cloud
           const { data: { user }, error } = await tempClient.auth.getUser(token);
           hasValidJwt = !!user && !error;
           if (hasValidJwt) {
-            console.log('Authenticated user:', user?.id);
+            logger.setUserId(user!.id);
+            logger.info('Authenticated via JWT', { user_id: user!.id });
           }
         } catch (e) {
-          console.error('JWT validation error:', e);
+          logger.warn('JWT validation failed', { error: e instanceof Error ? e.message : String(e) });
           hasValidJwt = false;
         }
       }
     }
     
+    if (hasCronSecret) {
+      logger.info('Authenticated via CRON_SECRET');
+    }
+    
     if (!hasCronSecret && !hasValidJwt) {
-      console.error('Unauthorized access attempt to close-expired-trades');
+      logger.warn('Unauthorized access attempt');
+      logger.logResponse(401);
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -152,6 +162,7 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     
     if (!supabaseUrl || !supabaseServiceKey) {
+      logger.error('Missing Supabase environment variables');
       throw new Error('Missing Supabase environment variables');
     }
 
@@ -180,16 +191,20 @@ serve(async (req) => {
       .eq('status', 'open');
 
     if (tradesError) {
-      console.error('Error fetching trades:', tradesError);
+      logger.error('Failed to fetch trades', tradesError);
       throw tradesError;
     }
 
     if (!expiredTrades || expiredTrades.length === 0) {
+      logger.info('No open trades found');
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ success: true, message: 'No open trades found' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    logger.info('Fetched open trades', { total_open_trades: expiredTrades.length });
 
     // Filter actually expired trades (created_at + expiry_time <= now)
     const now = Date.now();
@@ -200,13 +215,15 @@ serve(async (req) => {
     });
 
     if (actualExpiredTrades.length === 0) {
+      logger.info('No expired trades to process');
+      logger.logResponse(200);
       return new Response(
         JSON.stringify({ success: true, message: 'No expired trades to process' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log(`Processing ${actualExpiredTrades.length} expired trades`);
+    logger.info('Processing expired trades', { expired_count: actualExpiredTrades.length });
 
     // Get unique symbols
     const symbols = [...new Set(actualExpiredTrades.map(t => t.market_symbol))];
@@ -222,8 +239,10 @@ serve(async (req) => {
       basePrices[m.symbol] = Number(m.current_price);
     });
 
+    logger.info('Fetched base prices from database', { symbols_count: Object.keys(basePrices).length });
+
     // Fetch live prices from Binance for crypto pairs
-    const cryptoPrices = await fetchBinancePrices(symbols);
+    const cryptoPrices = await fetchBinancePrices(symbols, logger);
     
     // Fetch forex prices with small variations
     const forexSymbols = symbols.filter(s => !s.includes('/USDT'));
@@ -232,7 +251,11 @@ serve(async (req) => {
     // Merge all prices - crypto prices override base prices
     const livePrices: Record<string, number> = { ...basePrices, ...cryptoPrices, ...forexPrices };
     
-    console.log('Live prices:', livePrices);
+    logger.info('Price sources merged', {
+      base_count: Object.keys(basePrices).length,
+      crypto_count: Object.keys(cryptoPrices).length,
+      forex_count: Object.keys(forexPrices).length,
+    });
 
     // Get refund settings
     const { data: settings } = await supabase
@@ -245,6 +268,8 @@ serve(async (req) => {
     const refundEnabled = settingsValue?.refund_enabled ?? true;
     const refundPercentage = settingsValue?.refund_percentage ?? 100;
 
+    logger.info('Refund settings', { refund_enabled: refundEnabled, refund_percentage: refundPercentage });
+
     let processedCount = 0;
     let wonCount = 0;
     let lostCount = 0;
@@ -252,7 +277,6 @@ serve(async (req) => {
 
     // Process each expired trade
     for (const trade of actualExpiredTrades) {
-      // Use live exit price from Binance, fallback to base price
       const exitPrice = livePrices[trade.market_symbol] || Number(trade.entry_price);
       const entryPrice = Number(trade.entry_price);
       const profitPercentage = Number(trade.markets.profit_percentage);
@@ -261,46 +285,46 @@ serve(async (req) => {
       let status: 'won' | 'lost' | 'refund';
       let profit: number;
 
-      console.log(`Trade ${trade.id}: entry=${entryPrice}, exit=${exitPrice}, direction=${trade.direction}`);
-
-      // Determine trade result
       // Use a small threshold for "equal" prices to handle floating point
       const priceDiff = Math.abs(exitPrice - entryPrice);
-      const threshold = entryPrice * 0.000001; // 0.0001% threshold
+      const threshold = entryPrice * 0.000001;
       
       if (refundEnabled && priceDiff <= threshold) {
-        // Prices are effectively equal = REFUND
         status = 'refund';
         profit = amount * (refundPercentage / 100);
         refundCount++;
-        console.log(`Trade ${trade.id}: REFUND (prices equal within threshold)`);
       } else if (trade.direction === 'call') {
-        // CALL wins if price went UP
         if (exitPrice > entryPrice) {
           status = 'won';
           profit = amount * (profitPercentage / 100);
           wonCount++;
-          console.log(`Trade ${trade.id}: WON (call, price went up)`);
         } else {
           status = 'lost';
           profit = 0;
           lostCount++;
-          console.log(`Trade ${trade.id}: LOST (call, price went down)`);
         }
       } else {
-        // PUT wins if price went DOWN
         if (exitPrice < entryPrice) {
           status = 'won';
           profit = amount * (profitPercentage / 100);
           wonCount++;
-          console.log(`Trade ${trade.id}: WON (put, price went down)`);
         } else {
           status = 'lost';
           profit = 0;
           lostCount++;
-          console.log(`Trade ${trade.id}: LOST (put, price went up)`);
         }
       }
+
+      logger.info('Trade result calculated', {
+        trade_id: trade.id,
+        entry_price: entryPrice,
+        exit_price: exitPrice,
+        direction: trade.direction,
+        status,
+        profit,
+        amount,
+        is_demo: trade.is_demo,
+      });
 
       // Update trade record
       const { error: updateError } = await supabase
@@ -314,27 +338,19 @@ serve(async (req) => {
         .eq('id', trade.id);
 
       if (updateError) {
-        console.error(`Error updating trade ${trade.id}:`, updateError);
+        logger.error('Failed to update trade', updateError, { trade_id: trade.id });
         continue;
       }
 
       // Update wallet balance
-      // Balance was already deducted when trade was placed
-      // Now we add back based on result:
-      // - WON: amount + profit (original investment + earnings)
-      // - REFUND: amount (full refund of original investment)
-      // - LOST: nothing (already deducted)
-      
       let amountToAdd = 0;
       if (status === 'won') {
-        amountToAdd = amount + profit; // Return investment + profit
+        amountToAdd = amount + profit;
       } else if (status === 'refund') {
-        amountToAdd = profit; // Return refund amount (usually 100% of investment)
+        amountToAdd = profit;
       }
-      // LOST: amountToAdd stays 0, nothing added back
       
       if (amountToAdd > 0) {
-        // Get current wallet balance
         const { data: wallet } = await supabase
           .from('wallets')
           .select('demo_balance, real_balance')
@@ -351,7 +367,13 @@ serve(async (req) => {
                 updated_at: new Date().toISOString()
               })
               .eq('user_id', trade.user_id);
-            console.log(`Demo wallet updated: +${amountToAdd} (status: ${status})`);
+            
+            logger.info('Demo wallet updated', {
+              trade_id: trade.id,
+              previous_balance: currentBalance,
+              amount_added: amountToAdd,
+              new_balance: currentBalance + amountToAdd,
+            });
           } else {
             const currentBalance = Number(wallet.real_balance) || 0;
             await supabase
@@ -361,7 +383,13 @@ serve(async (req) => {
                 updated_at: new Date().toISOString()
               })
               .eq('user_id', trade.user_id);
-            console.log(`Real wallet updated: +${amountToAdd} (status: ${status})`);
+            
+            logger.info('Real wallet updated', {
+              trade_id: trade.id,
+              previous_balance: currentBalance,
+              amount_added: amountToAdd,
+              new_balance: currentBalance + amountToAdd,
+            });
 
             // Process trade commission for real money wins
             if (status === 'won') {
@@ -371,20 +399,29 @@ serve(async (req) => {
                   p_profit_amount: profit,
                   p_trade_id: trade.id
                 });
+                logger.info('Trade commission processed', { trade_id: trade.id, profit });
               } catch (commissionError) {
-                console.error('Error processing commission:', commissionError);
+                logger.error('Failed to process commission', commissionError, { trade_id: trade.id });
               }
             }
           }
         }
       } else {
-        console.log(`Trade ${trade.id}: LOST - no balance update (already deducted)`);
+        logger.debug('No balance update needed (trade lost)', { trade_id: trade.id });
       }
 
       processedCount++;
     }
 
-    console.log(`Processed ${processedCount} trades: ${wonCount} won, ${lostCount} lost, ${refundCount} refunds`);
+    logger.info('Trade processing completed', {
+      processed: processedCount,
+      won: wonCount,
+      lost: lostCount,
+      refunds: refundCount,
+      duration_ms: logger.getDuration(),
+    });
+
+    logger.logResponse(200);
 
     return new Response(
       JSON.stringify({ 
@@ -399,7 +436,8 @@ serve(async (req) => {
     );
 
   } catch (error) {
-    console.error('Error in close-expired-trades function:', error);
+    logger.error('Unhandled error in close-expired-trades', error);
+    logger.logResponse(500);
     
     return new Response(
       JSON.stringify({ 

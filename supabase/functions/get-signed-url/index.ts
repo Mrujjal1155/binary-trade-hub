@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -20,8 +21,11 @@ const getCorsHeaders = (origin?: string | null) => {
 };
 
 serve(async (req) => {
+  const logger = createLogger('get-signed-url');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
+  
+  logger.logRequest(req.method, '/get-signed-url', extractHeaders(req));
   
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -33,12 +37,15 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
     if (!supabaseUrl || !supabaseServiceKey) {
+      logger.error('Missing Supabase configuration');
       throw new Error('Missing Supabase configuration');
     }
 
     // Verify user authentication
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
+      logger.warn('Authorization header missing');
+      logger.logResponse(401);
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -47,6 +54,7 @@ serve(async (req) => {
 
     const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
     if (!supabaseAnonKey) {
+      logger.error('Missing anon key');
       throw new Error('Missing anon key');
     }
 
@@ -59,11 +67,16 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await tempClient.auth.getUser(token);
     
     if (authError || !user) {
+      logger.warn('Invalid authentication token', { error: authError?.message });
+      logger.logResponse(401);
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    logger.setUserId(user.id);
+    logger.info('User authenticated', { email: user.email });
 
     // Check if user is admin for KYC documents
     const { data: adminRole } = await tempClient
@@ -74,11 +87,16 @@ serve(async (req) => {
       .maybeSingle();
 
     const isAdmin = !!adminRole;
+    logger.debug('Admin check', { is_admin: isAdmin });
 
     // Get request body
     const { bucket, path, expiresIn = 3600 } = await req.json();
 
+    logger.info('Signed URL request', { bucket, path, expires_in: expiresIn });
+
     if (!bucket || !path) {
+      logger.warn('Missing bucket or path in request');
+      logger.logResponse(400);
       return new Response(
         JSON.stringify({ error: 'Missing bucket or path' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -87,11 +105,12 @@ serve(async (req) => {
 
     // For KYC documents, only allow admin or the owner to access
     if (bucket === 'kyc-documents') {
-      // Extract user ID from path (format: userId/folder/filename)
       const pathParts = path.split('/');
       const fileOwnerId = pathParts[0];
 
       if (!isAdmin && fileOwnerId !== user.id) {
+        logger.warn('Access denied to KYC document', { file_owner_id: fileOwnerId, requester_id: user.id });
+        logger.logResponse(403);
         return new Response(
           JSON.stringify({ error: 'Access denied' }),
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -101,11 +120,12 @@ serve(async (req) => {
 
     // For ticket attachments, check ownership
     if (bucket === 'ticket-attachments') {
-      // Only allow if admin or owner
       const pathParts = path.split('/');
       const fileOwnerId = pathParts[0];
 
       if (!isAdmin && fileOwnerId !== user.id) {
+        logger.warn('Access denied to ticket attachment', { file_owner_id: fileOwnerId, requester_id: user.id });
+        logger.logResponse(403);
         return new Response(
           JSON.stringify({ error: 'Access denied' }),
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -117,17 +137,23 @@ serve(async (req) => {
     const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
 
     // Generate signed URL
+    const startTime = Date.now();
     const { data, error } = await serviceClient.storage
       .from(bucket)
       .createSignedUrl(path, expiresIn);
 
     if (error) {
-      console.error('Error creating signed URL:', error);
+      logger.error('Failed to create signed URL', error, { bucket, path });
+      logger.logResponse(500);
       return new Response(
         JSON.stringify({ error: error.message }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    logger.logPerformance('create_signed_url', Date.now() - startTime, { bucket });
+    logger.info('Signed URL created successfully', { bucket, path });
+    logger.logResponse(200);
 
     return new Response(
       JSON.stringify({ signedUrl: data.signedUrl }),
@@ -135,9 +161,10 @@ serve(async (req) => {
     );
 
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Unhandled error', error);
+    logger.logResponse(500);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
