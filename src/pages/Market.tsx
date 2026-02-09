@@ -32,7 +32,7 @@ const Market: React.FC = () => {
     const matchesSearch = market.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          market.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesTab = activeTab === 'all' || market.type === activeTab;
-    return matchesSearch && matchesTab;
+    return matchesSearch && matchesTab && market.is_active;
   });
 
   const handleSelectMarket = (market: typeof markets[0]) => {
@@ -126,6 +126,7 @@ const Market: React.FC = () => {
             <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
             <TabsTrigger value="crypto" className="flex-1">Crypto</TabsTrigger>
             <TabsTrigger value="forex" className="flex-1">Forex</TabsTrigger>
+            <TabsTrigger value="otc" className="flex-1">OTC</TabsTrigger>
           </TabsList>
         </Tabs>
       </header>
@@ -162,6 +163,7 @@ const Market: React.FC = () => {
                 <TabsTrigger value="all">All</TabsTrigger>
                 <TabsTrigger value="crypto">Crypto</TabsTrigger>
                 <TabsTrigger value="forex">Forex</TabsTrigger>
+                <TabsTrigger value="otc">OTC</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
