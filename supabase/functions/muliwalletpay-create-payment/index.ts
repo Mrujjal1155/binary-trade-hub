@@ -4,7 +4,8 @@ import {
   applyRateLimit, 
   RATE_LIMIT_CONFIGS, 
   createRateLimitResponse, 
-  getRateLimitHeaders 
+  getRateLimitHeaders,
+  logBlockedRequest
 } from "../_shared/rateLimit.ts";
 
 // Allowed origins - production and preview
@@ -50,6 +51,7 @@ Deno.serve(async (req) => {
   
   if (!rateLimitResult.allowed) {
     logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
+    await logBlockedRequest('/muliwalletpay-create-payment', identifier, RATE_LIMIT_CONFIGS.financial, rateLimitResult, req, null);
     return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 

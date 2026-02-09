@@ -379,6 +379,45 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limit_logs: {
+        Row: {
+          blocked_at: string
+          endpoint: string
+          id: string
+          ip_address: string | null
+          limit_threshold: number
+          metadata: Json | null
+          request_count: number
+          user_agent: string | null
+          user_id: string | null
+          window_seconds: number
+        }
+        Insert: {
+          blocked_at?: string
+          endpoint: string
+          id?: string
+          ip_address?: string | null
+          limit_threshold: number
+          metadata?: Json | null
+          request_count: number
+          user_agent?: string | null
+          user_id?: string | null
+          window_seconds: number
+        }
+        Update: {
+          blocked_at?: string
+          endpoint?: string
+          id?: string
+          ip_address?: string | null
+          limit_threshold?: number
+          metadata?: Json | null
+          request_count?: number
+          user_agent?: string | null
+          user_id?: string | null
+          window_seconds?: number
+        }
+        Relationships: []
+      }
       referral_codes: {
         Row: {
           code: string
@@ -1138,6 +1177,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_old_rate_limit_logs: { Args: never; Returns: undefined }
       close_expired_trades: { Args: never; Returns: undefined }
       close_tournament_trade: {
         Args: { p_exit_price: number; p_trade_id: string }

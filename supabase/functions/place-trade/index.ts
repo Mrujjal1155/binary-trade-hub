@@ -5,7 +5,8 @@ import {
   applyRateLimit, 
   RATE_LIMIT_CONFIGS, 
   createRateLimitResponse, 
-  getRateLimitHeaders 
+  getRateLimitHeaders,
+  logBlockedRequest
 } from "../_shared/rateLimit.ts";
 
 // Allowed origins - production and preview
@@ -66,6 +67,8 @@ serve(async (req) => {
   
   if (!rateLimitResult.allowed) {
     logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
+    // Log blocked request for monitoring
+    await logBlockedRequest('/place-trade', identifier, RATE_LIMIT_CONFIGS.trading, rateLimitResult, req, null);
     return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 

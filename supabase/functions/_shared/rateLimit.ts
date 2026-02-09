@@ -155,6 +155,49 @@ export function getRateLimitHeaders(result: RateLimitResult): Record<string, str
 }
 
 /**
+ * Log blocked request to database for monitoring
+ */
+export async function logBlockedRequest(
+  endpoint: string,
+  identifier: string,
+  config: RateLimitConfig,
+  result: RateLimitResult,
+  req: Request,
+  userId?: string | null
+): Promise<void> {
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // Extract IP address
+    const forwarded = req.headers.get('x-forwarded-for');
+    const ipAddress = forwarded?.split(',')[0]?.trim() || 
+                      req.headers.get('x-real-ip') || 
+                      'unknown';
+    
+    await supabase.from('rate_limit_logs').insert({
+      user_id: userId || null,
+      ip_address: ipAddress,
+      endpoint: endpoint,
+      request_count: config.maxRequests + 1, // They exceeded
+      limit_threshold: config.maxRequests,
+      window_seconds: Math.floor(config.windowMs / 1000),
+      user_agent: req.headers.get('user-agent') || 'unknown',
+      metadata: {
+        identifier: identifier,
+        retry_after: result.retryAfter,
+        key_prefix: config.keyPrefix,
+      }
+    });
+  } catch (e) {
+    // Silent fail - don't break the request flow for logging
+    console.warn('Failed to log blocked request:', e);
+  }
+}
+
+/**
  * Create a 429 Too Many Requests response
  */
 export function createRateLimitResponse(

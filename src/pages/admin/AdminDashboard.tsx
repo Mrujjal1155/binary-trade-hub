@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminDashboardCharts from '@/components/admin/AdminDashboardCharts';
+import RateLimitMonitorWidget from '@/components/admin/RateLimitMonitorWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Bell, Users, TrendingUp, BarChart3, DollarSign, 
@@ -272,6 +273,9 @@ const AdminDashboard: React.FC = () => {
             transactions={allTransactions}
             users={users || []}
           />
+
+          {/* Rate Limit Monitor */}
+          <RateLimitMonitorWidget />
 
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             {/* Recent Users */}
