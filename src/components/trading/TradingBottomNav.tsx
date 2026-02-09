@@ -46,7 +46,7 @@ const TradingBottomNav: React.FC = () => {
                 <button
                   key={index}
                   onClick={() => handleNavClick(item)}
-                  className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl transition-all duration-300 ease-out hover:scale-105 active:scale-95"
+                  className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl transition-colors duration-100 active:scale-95 lg:active:scale-100"
                 >
                   {/* Glow effect */}
                   <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm" />
@@ -70,28 +70,26 @@ const TradingBottomNav: React.FC = () => {
               <button
                 key={index}
                 onClick={() => handleNavClick(item)}
-                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 transition-all duration-300 ease-out ${
+                className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 transition-colors duration-100 ${
                   isActive 
-                    ? 'text-primary scale-105 lg:scale-100 lg:bg-primary/10' 
-                    : 'text-muted-foreground hover:text-foreground active:scale-95 lg:hover:bg-muted/50'
+                    ? 'text-primary lg:bg-primary/10' 
+                    : 'text-muted-foreground hover:text-foreground active:opacity-70 lg:hover:bg-muted/50'
                 }`}
               >
                 {/* Mobile active indicator */}
                 {isActive && (
-                  <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-primary transition-all duration-300 animate-fade-in lg:hidden" />
+                  <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-primary lg:hidden" />
                 )}
                 
-                {/* Mobile icon wrapper */}
-                <div className={`p-1.5 lg:p-0 rounded-lg transition-all duration-300 ease-out lg:bg-transparent ${
+                {/* Icon wrapper */}
+                <div className={`p-1.5 lg:p-0 rounded-lg transition-colors duration-100 lg:bg-transparent ${
                   isActive 
-                    ? 'bg-primary/15 shadow-sm shadow-primary/20 lg:shadow-none' 
-                    : 'hover:bg-muted/50 lg:hover:bg-transparent'
+                    ? 'bg-primary/15 lg:shadow-none' 
+                    : ''
                 }`}>
-                  <div className={`transition-transform duration-200 ${isActive ? 'scale-110 lg:scale-100' : ''}`}>
-                    {item.icon}
-                  </div>
+                  {item.icon}
                 </div>
-                <span className={`text-[10px] lg:text-xs font-medium transition-all duration-200 ${
+                <span className={`text-[10px] lg:text-xs font-medium ${
                   isActive ? 'font-semibold' : ''
                 }`}>{item.label}</span>
               </button>
