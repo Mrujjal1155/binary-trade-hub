@@ -1,4 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
+import { 
+  applyRateLimit, 
+  RATE_LIMIT_CONFIGS, 
+  createRateLimitResponse, 
+  getRateLimitHeaders 
+} from "../_shared/rateLimit.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -23,18 +30,30 @@ interface PaymentRequest {
 }
 
 Deno.serve(async (req) => {
+  const logger = createLogger('nowpaybd-create-payment');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
   
+  logger.logRequest(req.method, '/nowpaybd-create-payment', extractHeaders(req));
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
+  }
+
+  // Apply rate limiting for financial operations
+  const { result: rateLimitResult, identifier } = applyRateLimit(req, null, RATE_LIMIT_CONFIGS.financial);
+  
+  if (!rateLimitResult.allowed) {
+    logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
+    return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 
   try {
     // Verify authorization
     const authHeader = req.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
+      logger.warn('Authorization header missing');
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -52,12 +71,15 @@ Deno.serve(async (req) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser()
     
     if (userError || !user) {
-      console.error('Auth error:', userError)
+      logger.error('Auth error', userError)
       return new Response(
         JSON.stringify({ error: 'Invalid token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    logger.setUserId(user.id);
+    logger.info('User authenticated', { email: user.email });
 
     const userId = user.id
     const userEmail = user.email || ''
@@ -72,8 +94,11 @@ Deno.serve(async (req) => {
     // Parse request body
     const { amount }: PaymentRequest = await req.json()
 
+    logger.info('Payment request received', { amount });
+
     // Validate amount
     if (!amount || amount < 10 || amount > 10000) {
+      logger.warn('Invalid payment amount', { amount });
       return new Response(
         JSON.stringify({ error: 'Invalid amount. Must be between 10 and 10000' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -95,6 +120,7 @@ Deno.serve(async (req) => {
     const gatewaySettings = settings?.value as { nowpaybd_enabled?: boolean; min_deposit?: number; max_deposit?: number } | null
     
     if (!gatewaySettings?.nowpaybd_enabled) {
+      logger.warn('NowPayBD gateway disabled');
       return new Response(
         JSON.stringify({ error: 'NowPayBD payment gateway is currently disabled' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -105,6 +131,7 @@ Deno.serve(async (req) => {
     const maxDeposit = gatewaySettings.max_deposit || 10000
 
     if (amount < minDeposit || amount > maxDeposit) {
+      logger.warn('Amount outside limits', { amount, min: minDeposit, max: maxDeposit });
       return new Response(
         JSON.stringify({ error: `Amount must be between $${minDeposit} and $${maxDeposit}` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -126,12 +153,14 @@ Deno.serve(async (req) => {
       .single()
 
     if (txError) {
-      console.error('Transaction creation error:', txError)
+      logger.error('Transaction creation error', txError);
       return new Response(
         JSON.stringify({ error: 'Failed to create transaction' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    logger.info('Transaction created', { transaction_id: transaction.id });
 
     // Get base URL for callbacks
     const origin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
@@ -142,12 +171,14 @@ Deno.serve(async (req) => {
     const brandKey = Deno.env.get('NOWPAYBD_BRAND_KEY')
 
     if (!apiKey || !secretKey || !brandKey) {
-      console.error('NowPayBD API keys not configured')
+      logger.error('NowPayBD API keys not configured');
       return new Response(
         JSON.stringify({ error: 'Payment gateway not configured. Please contact admin.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    logger.info('Creating NowPayBD payment', { amount, transaction_id: transaction.id });
 
     const paymentResponse = await fetch('https://pay.nowpaybd.com/api/payment/create', {
       method: 'POST',
@@ -173,7 +204,7 @@ Deno.serve(async (req) => {
     const paymentData = await paymentResponse.json()
 
     if (!paymentData.status || !paymentData.payment_url) {
-      console.error('NowPayBD API error:', paymentData)
+      logger.error('NowPayBD API error', null, { response: paymentData });
       
       // Mark transaction as failed
       await adminClient
@@ -187,17 +218,28 @@ Deno.serve(async (req) => {
       )
     }
 
+    logger.info('Payment created successfully', { 
+      transaction_id: transaction.id, 
+      payment_url: paymentData.payment_url 
+    });
+
     return new Response(
       JSON.stringify({
         success: true,
         payment_url: paymentData.payment_url,
         transaction_id: transaction.id,
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { 
+        headers: { 
+          ...corsHeaders, 
+          ...getRateLimitHeaders(rateLimitResult),
+          'Content-Type': 'application/json' 
+        } 
+      }
     )
 
   } catch (error) {
-    console.error('Payment creation error:', error)
+    logger.error('Payment creation error', error);
     return new Response(
       JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

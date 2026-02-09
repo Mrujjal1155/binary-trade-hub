@@ -1,4 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
+import { 
+  applyRateLimit, 
+  RATE_LIMIT_CONFIGS, 
+  createRateLimitResponse, 
+  getRateLimitHeaders 
+} from "../_shared/rateLimit.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -27,18 +34,30 @@ interface PaymentRequest {
 }
 
 Deno.serve(async (req) => {
+  const logger = createLogger('muliwalletpay-create-payment');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
   
+  logger.logRequest(req.method, '/muliwalletpay-create-payment', extractHeaders(req));
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
+  }
+
+  // Apply rate limiting for financial operations
+  const { result: rateLimitResult, identifier } = applyRateLimit(req, null, RATE_LIMIT_CONFIGS.financial);
+  
+  if (!rateLimitResult.allowed) {
+    logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
+    return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 
   try {
     // Verify authorization
     const authHeader = req.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
+      logger.warn('Authorization header missing');
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -56,12 +75,15 @@ Deno.serve(async (req) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser()
     
     if (userError || !user) {
-      console.error('Auth error:', userError)
+      logger.error('Auth error', userError);
       return new Response(
         JSON.stringify({ error: 'Invalid token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    logger.setUserId(user.id);
+    logger.info('User authenticated', { email: user.email });
 
     const userId = user.id
     const userEmail = user.email || ''
@@ -69,8 +91,11 @@ Deno.serve(async (req) => {
     // Parse request body
     const { amount, currency = 'USDT', network = 'tron' }: PaymentRequest = await req.json()
 
+    logger.info('Payment request received', { amount, currency, network });
+
     // Validate amount
     if (!amount || amount < 1) {
+      logger.warn('Invalid payment amount', { amount });
       return new Response(
         JSON.stringify({ error: 'Invalid amount. Must be at least $1' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -98,6 +123,7 @@ Deno.serve(async (req) => {
     } | null
     
     if (!gatewaySettings?.enabled) {
+      logger.warn('MuliWalletPay gateway disabled');
       return new Response(
         JSON.stringify({ error: 'MuliWalletPay gateway is currently disabled' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -108,6 +134,7 @@ Deno.serve(async (req) => {
     const maxDeposit = gatewaySettings.max_deposit || 10000
 
     if (amount < minDeposit || amount > maxDeposit) {
+      logger.warn('Amount outside limits', { amount, min: minDeposit, max: maxDeposit });
       return new Response(
         JSON.stringify({ error: `Amount must be between $${minDeposit} and $${maxDeposit}` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -129,12 +156,14 @@ Deno.serve(async (req) => {
       .single()
 
     if (txError) {
-      console.error('Transaction creation error:', txError)
+      logger.error('Transaction creation error', txError);
       return new Response(
         JSON.stringify({ error: 'Failed to create transaction' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    logger.info('Transaction created', { transaction_id: transaction.id });
 
     // Get base URL for callbacks
     const origin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
@@ -145,7 +174,7 @@ Deno.serve(async (req) => {
     const secretKey = Deno.env.get('MULIWALLETPAY_SECRET_KEY')
 
     if (!apiKey || !secretKey) {
-      console.error('MuliWalletPay API credentials not configured')
+      logger.error('MuliWalletPay API credentials not configured');
       return new Response(
         JSON.stringify({ error: 'Payment gateway not configured. Please contact admin.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -157,7 +186,7 @@ Deno.serve(async (req) => {
       || `${supabaseUrl}/functions/v1/muliwalletpay-webhook`
 
     // Create payment with MuliWalletPay API
-    console.log('Creating MuliWalletPay payment for amount:', amount, 'user:', userId)
+    logger.info('Creating MuliWalletPay payment', { amount, currency, network, transaction_id: transaction.id });
     
     const paymentPayload = {
       amount: amount,
@@ -175,8 +204,6 @@ Deno.serve(async (req) => {
       },
     }
     
-    console.log('Payment payload:', JSON.stringify(paymentPayload))
-    
     const paymentResponse = await fetch(`${MULIWALLETPAY_BASE_URL}/gateway-create-payment`, {
       method: 'POST',
       headers: {
@@ -188,11 +215,9 @@ Deno.serve(async (req) => {
     })
 
     const paymentData = await paymentResponse.json()
-    console.log('MuliWalletPay API response status:', paymentResponse.status)
-    console.log('MuliWalletPay API response:', JSON.stringify(paymentData))
 
     if (!paymentResponse.ok || !paymentData.success) {
-      console.error('MuliWalletPay API error:', JSON.stringify(paymentData))
+      logger.error('MuliWalletPay API error', null, { response: paymentData });
       
       // Mark transaction as failed
       await adminClient
@@ -212,6 +237,11 @@ Deno.serve(async (req) => {
       .update({ external_transaction_id: paymentData.payment_id?.toString() })
       .eq('id', transaction.id)
 
+    logger.info('Payment created successfully', { 
+      transaction_id: transaction.id, 
+      payment_id: paymentData.payment_id 
+    });
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -225,11 +255,17 @@ Deno.serve(async (req) => {
         expires_at: paymentData.expires_at,
         transaction_id: transaction.id,
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { 
+        headers: { 
+          ...corsHeaders, 
+          ...getRateLimitHeaders(rateLimitResult),
+          'Content-Type': 'application/json' 
+        } 
+      }
     )
 
   } catch (error) {
-    console.error('Payment creation error:', error)
+    logger.error('Payment creation error', error);
     return new Response(
       JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
