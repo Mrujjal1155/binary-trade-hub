@@ -119,12 +119,10 @@ const DesktopTradingPanel: React.FC = () => {
         )}
       </div>
 
-      {/* TIME Section with Timer/Time Selector */}
+      {/* TIME Section - Quotex Style */}
       <div className="px-3 py-2.5 border-b border-border/20">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Time</span>
-        </div>
-        <div className="flex items-center gap-1.5">
+        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Time</span>
+        <div className="flex items-center gap-1.5 mt-1.5">
           <button
             onClick={() => {
               const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
@@ -134,7 +132,9 @@ const DesktopTradingPanel: React.FC = () => {
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <TimeTimerSelector className="flex-1 h-7 rounded-lg" />
+          <div className="flex-1">
+            <TimeTimerSelector className="w-full justify-center h-7 rounded-lg bg-muted/30 border border-border/30" />
+          </div>
           <button
             onClick={() => {
               const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
