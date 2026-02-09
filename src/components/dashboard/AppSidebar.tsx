@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useCallback } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   TrendingUp, 
@@ -33,13 +33,26 @@ interface AppSidebarProps {
 
 const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { profile, user, logout, wallet } = useAuth();
   const { isDemo, setIsDemo } = useTrading();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: features } = useFeatureToggles();
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
-  const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
+
+  // Stable navigation handler that closes mobile sheet first, then navigates
+  const handleNavigation = useCallback((path: string, isMobile: boolean) => {
+    if (isMobile) {
+      setMobileOpen(false);
+      // Small delay to let sheet close animation start before navigation
+      setTimeout(() => {
+        navigate(path);
+      }, 50);
+    } else {
+      navigate(path);
+    }
+  }, [navigate]);
 
   // Filter menu items based on feature toggles
   const menuItems = [
@@ -148,11 +161,14 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
         {menuItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
-            <Link
+            <button
               key={item.path}
-              to={item.path}
-              onClick={() => isMobile && setMobileOpen(false)}
-              className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 ${
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleNavigation(item.path, isMobile);
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 ${
                 isActive 
                   ? 'bg-primary text-primary-foreground' 
                   : 'text-sidebar-foreground hover:bg-sidebar-accent/50'
@@ -160,7 +176,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             >
               <item.icon className="w-5 h-5 flex-shrink-0" />
               {(!collapsed || isMobile) && <span className="text-sm font-medium">{item.label}</span>}
-            </Link>
+            </button>
           );
         })}
       </nav>
