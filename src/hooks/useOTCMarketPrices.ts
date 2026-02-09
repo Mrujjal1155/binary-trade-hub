@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useMemo } from 'react';
-import { useOTCSettings, OTCSettings } from './useOTCSettings';
+import { OTCSettings } from './useOTCSettings';
 
 interface OTCMarketPriceConfig {
   markets: Array<{
@@ -8,6 +8,7 @@ interface OTCMarketPriceConfig {
   }>;
   onPriceUpdate: (update: { symbol: string; price: number }) => void;
   enabled: boolean;
+  settings?: OTCSettings | null; // Settings passed from parent to avoid hook order issues
 }
 
 // Volatility settings (percentage change per tick)
@@ -17,15 +18,13 @@ const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
   high: { min: -0.015, max: 0.015 },    // ±0.015% per tick
 };
 
-export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarketPriceConfig) {
-  // CRITICAL: All refs must be declared first, unconditionally
+export function useOTCMarketPrices({ markets, onPriceUpdate, enabled, settings }: OTCMarketPriceConfig) {
+  // CRITICAL: All refs must be declared first, unconditionally, in the same order every render
   const pricesRef = useRef<Map<string, number>>(new Map());
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const onPriceUpdateRef = useRef(onPriceUpdate);
   const marketsRef = useRef(markets);
-  
-  // Get OTC settings - hook call must be unconditional
-  const { data: settings } = useOTCSettings();
+  const settingsRef = useRef(settings);
   
   // Memoize markets key to prevent unnecessary effect triggers
   const marketsKey = useMemo(() => 
@@ -42,6 +41,10 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarke
     marketsRef.current = markets;
   }, [markets]);
   
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+  
   // Initialize prices
   useEffect(() => {
     markets.forEach(m => {
@@ -52,9 +55,10 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarke
   }, [marketsKey]);
   
   // Generate price tick with random walk
-  const generateTick = useCallback((currentPrice: number, settingsData?: OTCSettings) => {
-    const volatility = settingsData?.volatility_level || 'medium';
-    const maxMovement = settingsData?.max_candle_movement || 0.15;
+  const generateTick = useCallback((currentPrice: number) => {
+    const currentSettings = settingsRef.current;
+    const volatility = currentSettings?.volatility_level || 'medium';
+    const maxMovement = currentSettings?.max_candle_movement || 0.15;
     
     const volSettings = VOLATILITY_SETTINGS[volatility] || VOLATILITY_SETTINGS.medium;
     
@@ -92,7 +96,7 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarke
       const currentMarkets = marketsRef.current;
       currentMarkets.forEach(market => {
         const currentPrice = pricesRef.current.get(market.symbol) || market.current_price;
-        const newPrice = generateTick(currentPrice, settings);
+        const newPrice = generateTick(currentPrice);
         
         pricesRef.current.set(market.symbol, newPrice);
         onPriceUpdateRef.current({ symbol: market.symbol, price: newPrice });
@@ -100,7 +104,7 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarke
     }, 200);
     
     return cleanup;
-  }, [enabled, marketsKey, settings, generateTick]);
+  }, [enabled, marketsKey, settings?.is_enabled, generateTick]);
   
   // Reset prices when settings change
   useEffect(() => {

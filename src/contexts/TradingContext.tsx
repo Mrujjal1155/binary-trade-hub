@@ -4,6 +4,7 @@ import { useAuth } from './AuthContext';
 import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
 import { useForexRates } from '@/hooks/useForexRates';
 import { useOTCMarketPrices } from '@/hooks/useOTCMarketPrices';
+import { useOTCSettings } from '@/hooks/useOTCSettings';
 import { otcPriceStore } from '@/stores/otcPriceStore';
 
 // Trade placement is handled server-side via Edge Function for accurate pricing
@@ -73,13 +74,22 @@ interface TradingContextType {
 const TradingContext = createContext<TradingContextType | undefined>(undefined);
 
 export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  // CRITICAL: All hooks must be called unconditionally and in the same order every render
+  // Query hooks first (they use internal hooks)
+  const { data: otcSettings } = useOTCSettings();
+  
+  // Context hooks
   const { user, wallet, updateBalance, refreshWallet } = useAuth();
+  
+  // State hooks
   const [markets, setMarkets] = useState<Market[]>([]);
   const [selectedMarket, setSelectedMarket] = useState<Market | null>(null);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [isDemo, setIsDemo] = useState(true);
   const [selectedExpiry, setSelectedExpiry] = useState<ExpiryOption>(expiryOptions[2]);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Refs
   const basePricesRef = useRef<Record<string, number>>({});
 
   // Handle real-time price updates from WebSocket
@@ -160,10 +170,12 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   });
 
   // Connect to OTC price engine for simulated prices
+  // Pass settings from parent to avoid hook order issues in useOTCMarketPrices
   useOTCMarketPrices({
     markets: otcMarkets,
     onPriceUpdate: handlePriceUpdate,
     enabled: otcMarkets.length > 0,
+    settings: otcSettings,
   });
 
   // Fetch markets from database
