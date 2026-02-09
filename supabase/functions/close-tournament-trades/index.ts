@@ -41,12 +41,21 @@ serve(async (req) => {
       
       if (supabaseUrl && supabaseAnonKey) {
         try {
+          // Extract token from Bearer header
+          const token = authHeader.replace('Bearer ', '');
+          
           const tempClient = createClient(supabaseUrl, supabaseAnonKey, {
             global: { headers: { Authorization: authHeader } }
           });
-          const { data: { user }, error } = await tempClient.auth.getUser();
+          
+          // CRITICAL: Must pass token explicitly when verify_jwt=false in Lovable Cloud
+          const { data: { user }, error } = await tempClient.auth.getUser(token);
           hasValidJwt = !!user && !error;
+          if (hasValidJwt) {
+            console.log('Authenticated user:', user?.id);
+          }
         } catch (e) {
+          console.error('JWT validation error:', e);
           hasValidJwt = false;
         }
       }
