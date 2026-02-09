@@ -4,7 +4,7 @@ import { ArrowLeft, TrendingUp, TrendingDown, Target, Trophy, Calendar } from 'l
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 
 const Analytics: React.FC = () => {
   const { isAuthenticated, isLoading, wallet } = useAuth();
@@ -151,7 +151,7 @@ const Analytics: React.FC = () => {
         <div className="p-4">
           <PageContent />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

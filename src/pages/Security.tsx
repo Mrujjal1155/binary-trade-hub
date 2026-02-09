@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable/index';
@@ -220,7 +220,7 @@ const Security: React.FC = () => {
         <div className="p-4">
           <PageContent />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

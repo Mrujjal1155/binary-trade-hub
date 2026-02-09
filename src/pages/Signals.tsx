@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSignals } from '@/hooks/useFeatureToggles';
 import { useTrading } from '@/contexts/TradingContext';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import { Badge } from '@/components/ui/badge';
 
 const Signals: React.FC = () => {
@@ -162,7 +162,7 @@ const Signals: React.FC = () => {
         <div className="p-4">
           <PageContent />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

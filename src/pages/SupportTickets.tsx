@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -390,7 +390,7 @@ const SupportTickets: React.FC = () => {
         <div className="p-4">
           <PageContent />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

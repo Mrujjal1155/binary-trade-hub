@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useReferral } from '@/hooks/useReferral';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -403,7 +403,7 @@ const Referral: React.FC = () => {
             </Card>
           )}
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

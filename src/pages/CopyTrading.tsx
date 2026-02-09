@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ArrowLeft } from 'lucide-react';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -438,7 +438,7 @@ const CopyTrading: React.FC = () => {
             </TabsContent>
           </Tabs>
         </main>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}
