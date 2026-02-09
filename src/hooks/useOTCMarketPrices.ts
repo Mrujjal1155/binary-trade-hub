@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { useOTCSettings, OTCSettings } from './useOTCSettings';
 
 interface OTCMarketPriceConfig {
@@ -18,11 +18,29 @@ const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
 };
 
 export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarketPriceConfig) {
+  // CRITICAL: All refs must be declared first, unconditionally
   const pricesRef = useRef<Map<string, number>>(new Map());
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const onPriceUpdateRef = useRef(onPriceUpdate);
+  const marketsRef = useRef(markets);
   
-  // Get OTC settings
+  // Get OTC settings - hook call must be unconditional
   const { data: settings } = useOTCSettings();
+  
+  // Memoize markets key to prevent unnecessary effect triggers
+  const marketsKey = useMemo(() => 
+    [...markets].map(m => m.symbol).sort().join(','),
+    [markets]
+  );
+  
+  // Keep refs updated without triggering effects
+  useEffect(() => {
+    onPriceUpdateRef.current = onPriceUpdate;
+  }, [onPriceUpdate]);
+  
+  useEffect(() => {
+    marketsRef.current = markets;
+  }, [markets]);
   
   // Initialize prices
   useEffect(() => {
@@ -31,12 +49,12 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarke
         pricesRef.current.set(m.symbol, m.current_price);
       }
     });
-  }, [markets]);
+  }, [marketsKey]);
   
   // Generate price tick with random walk
-  const generateTick = useCallback((currentPrice: number, settings?: OTCSettings) => {
-    const volatility = settings?.volatility_level || 'medium';
-    const maxMovement = settings?.max_candle_movement || 0.15;
+  const generateTick = useCallback((currentPrice: number, settingsData?: OTCSettings) => {
+    const volatility = settingsData?.volatility_level || 'medium';
+    const maxMovement = settingsData?.max_candle_movement || 0.15;
     
     const volSettings = VOLATILITY_SETTINGS[volatility] || VOLATILITY_SETTINGS.medium;
     
@@ -52,44 +70,46 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled }: OTCMarke
   
   // Price update loop
   useEffect(() => {
-    // Only disable if settings explicitly says is_enabled = false
-    // If settings not loaded yet, assume enabled (default is true)
-    const isOTCEnabled = settings?.is_enabled ?? true;
-    
-    if (!enabled || markets.length === 0 || !isOTCEnabled) {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      return;
-    }
-    
-    // Update prices every 200ms for smooth chart updates
-    intervalRef.current = setInterval(() => {
-      markets.forEach(market => {
-        const currentPrice = pricesRef.current.get(market.symbol) || market.current_price;
-        const newPrice = generateTick(currentPrice, settings);
-        
-        pricesRef.current.set(market.symbol, newPrice);
-        onPriceUpdate({ symbol: market.symbol, price: newPrice });
-      });
-    }, 200);
-    
-    return () => {
+    // Cleanup function defined first
+    const cleanup = () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
     };
-  }, [enabled, markets, settings, onPriceUpdate, generateTick]);
+    
+    // Only disable if settings explicitly says is_enabled = false
+    // If settings not loaded yet, assume enabled (default is true)
+    const isOTCEnabled = settings?.is_enabled ?? true;
+    
+    if (!enabled || markets.length === 0 || !isOTCEnabled) {
+      cleanup();
+      return;
+    }
+    
+    // Update prices every 200ms for smooth chart updates
+    intervalRef.current = setInterval(() => {
+      const currentMarkets = marketsRef.current;
+      currentMarkets.forEach(market => {
+        const currentPrice = pricesRef.current.get(market.symbol) || market.current_price;
+        const newPrice = generateTick(currentPrice, settings);
+        
+        pricesRef.current.set(market.symbol, newPrice);
+        onPriceUpdateRef.current({ symbol: market.symbol, price: newPrice });
+      });
+    }, 200);
+    
+    return cleanup;
+  }, [enabled, marketsKey, settings, generateTick]);
   
   // Reset prices when settings change
   useEffect(() => {
     // Reset to base prices when volatility changes
-    markets.forEach(m => {
+    const currentMarkets = marketsRef.current;
+    currentMarkets.forEach(m => {
       pricesRef.current.set(m.symbol, m.current_price);
     });
-  }, [settings?.volatility_level, markets]);
+  }, [settings?.volatility_level]);
 }
 
 // Helper to check if a symbol is OTC
