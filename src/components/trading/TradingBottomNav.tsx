@@ -46,10 +46,10 @@ const TradingBottomNav: React.FC = () => {
                 <button
                   key={index}
                   onClick={() => handleNavClick(item)}
-                  className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl transition-colors duration-100 active:scale-95 lg:active:scale-100"
+                  className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl transition-colors duration-100"
                 >
                   {/* Glow effect */}
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm" />
+                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm pointer-events-none" />
                   
                   <div className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 lg:py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30">
                     <div className="relative">
@@ -78,7 +78,7 @@ const TradingBottomNav: React.FC = () => {
               >
                 {/* Mobile active indicator */}
                 {isActive && (
-                  <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-primary lg:hidden" />
+                  <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-primary lg:hidden pointer-events-none" />
                 )}
                 
                 {/* Icon wrapper */}
