@@ -64,7 +64,7 @@ const AdminLogin: React.FC = () => {
           </div>
           <div>
             <span className="text-2xl font-bold text-foreground block">Admin Panel</span>
-            <span className="text-sm text-muted-foreground">BinaryTrader</span>
+            <span className="text-sm text-muted-foreground">Binary Trade Hub</span>
           </div>
         </div>
 
@@ -89,7 +89,7 @@ const AdminLogin: React.FC = () => {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="admin@binarytrader.com"
+                  placeholder="admin@binarytradehub.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="pl-9 bg-secondary/50 border-border/50"

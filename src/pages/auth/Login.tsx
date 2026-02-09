@@ -45,7 +45,7 @@ const Login: React.FC = () => {
           <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
             <TrendingUp className="w-7 h-7 text-primary" />
           </div>
-          <span className="text-2xl font-bold text-foreground">BinaryTrader</span>
+          <span className="text-2xl font-bold text-foreground">Binary Trade Hub</span>
         </Link>
 
         {/* Risk Warning */}

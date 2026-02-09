@@ -52,7 +52,7 @@ const FeaturesSection: React.FC = () => {
       <div className="container mx-auto px-4">
         <div className="text-center mb-16">
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-            Why Choose <span className="text-gradient">BinaryTrader</span>
+            Why Choose <span className="text-gradient">Binary Trade Hub</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             Experience the next generation of binary options trading with our cutting-edge platform.
