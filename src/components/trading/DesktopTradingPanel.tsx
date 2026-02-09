@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,6 +26,29 @@ const DesktopTradingPanel: React.FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [marketSelectorOpen, setMarketSelectorOpen] = useState(false);
   const [tradesTab, setTradesTab] = useState<'active' | 'closed'>('active');
+  const [timeMode, setTimeMode] = useState<'timer' | 'time'>(() => {
+    return (localStorage.getItem('desktopTimeMode') as 'timer' | 'time') || 'timer';
+  });
+  const [inlineTimePresets, setInlineTimePresets] = useState<{ label: string; seconds: number }[]>([]);
+
+  // Generate time presets for TIME mode
+  const generateTimePresets = useCallback(() => {
+    const now = new Date();
+    const intervals = [1, 2, 3, 4, 5, 10, 15, 30, 45, 60, 120, 180, 240];
+    const presets = intervals.map(minutes => {
+      const time = new Date(now.getTime() + minutes * 60000);
+      const hours = time.getHours().toString().padStart(2, '0');
+      const mins = time.getMinutes().toString().padStart(2, '0');
+      return { label: `${hours}:${mins}`, seconds: Math.floor((time.getTime() - now.getTime()) / 1000) };
+    });
+    setInlineTimePresets(presets);
+  }, []);
+
+  useEffect(() => {
+    generateTimePresets();
+    const interval = setInterval(generateTimePresets, 60000);
+    return () => clearInterval(interval);
+  }, [generateTimePresets]);
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const profitPercentage = selectedMarket?.profit_percentage || 87;
@@ -119,7 +142,7 @@ const DesktopTradingPanel: React.FC = () => {
         )}
       </div>
 
-      {/* TIME Section - Quotex Style */}
+      {/* TIME Section - Quotex Style with inline SWITCH */}
       <div className="px-3 py-2.5 border-b border-border/20">
         <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Time</span>
         <div className="flex items-center gap-1.5 mt-1.5">
@@ -145,20 +168,76 @@ const DesktopTradingPanel: React.FC = () => {
             <Plus className="w-3.5 h-3.5" />
           </button>
         </div>
-        <div className="flex gap-1 mt-1.5">
-          {expiryOptions.slice(0, 6).map((option) => (
-            <button
-              key={option.value}
-              onClick={() => setSelectedExpiry(option)}
-              className={`flex-1 py-0.5 rounded-md text-[9px] font-medium transition-all ${
-                selectedExpiry.value === option.value
-                  ? 'text-primary font-bold bg-primary/10'
-                  : 'text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted/30'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+
+        {/* SWITCH TIME toggle */}
+        <button
+          onClick={() => {
+            setTimeMode(prev => {
+              const next = prev === 'timer' ? 'time' : 'timer';
+              localStorage.setItem('desktopTimeMode', next);
+              return next;
+            });
+          }}
+          className="w-full flex items-center justify-center gap-1 mt-1.5 py-1 text-[9px] font-bold uppercase tracking-wider text-primary hover:text-primary/80 transition-all"
+        >
+          <RefreshCw className="w-2.5 h-2.5" />
+          Switch {timeMode === 'timer' ? 'Time' : 'Timer'}
+        </button>
+
+        {/* Inline presets grid */}
+        <div className="grid grid-cols-3 gap-1 mt-1.5 transition-all duration-300">
+          {timeMode === 'timer' ? (
+            <>
+              {[
+                { label: '00:05', value: 5 },
+                { label: '00:10', value: 10 },
+                { label: '00:15', value: 15 },
+                { label: '00:30', value: 30 },
+                { label: '01:00', value: 60 },
+                { label: '02:00', value: 120 },
+                { label: '05:00', value: 300 },
+                { label: '10:00', value: 600 },
+                { label: '15:00', value: 900 },
+                { label: '30:00', value: 1800 },
+                { label: '01:00:00', value: 3600 },
+                { label: '02:00:00', value: 7200 },
+              ].map((preset) => (
+                <button
+                  key={preset.value}
+                  onClick={() => {
+                    const opt = expiryOptions.find(o => o.value === preset.value);
+                    if (opt) setSelectedExpiry(opt);
+                    else setSelectedExpiry({ label: preset.label, value: preset.value });
+                  }}
+                  className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
+                    selectedExpiry.value === preset.value
+                      ? 'text-primary-foreground font-bold bg-primary shadow-sm'
+                      : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              {inlineTimePresets.map((preset, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    setSelectedExpiry({ label: preset.label, value: preset.seconds });
+                  }}
+                  className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
+                    selectedExpiry.label === preset.label
+                      ? 'text-primary-foreground font-bold bg-primary shadow-sm'
+                      : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </>
+          )}
         </div>
       </div>
 
