@@ -83,7 +83,7 @@ const Signup: React.FC = () => {
           }
         }
 
-        toast.success('Account created! Welcome to Binary Trade Hub!');
+        toast.success('Account created! Welcome to Bitoria Option!');
         navigate('/dashboard');
       } else {
         toast.error(error || 'Signup failed');
@@ -106,7 +106,7 @@ const Signup: React.FC = () => {
           <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
             <TrendingUp className="w-7 h-7 text-primary" />
           </div>
-          <span className="text-2xl font-bold text-foreground">Binary Trade Hub</span>
+          <span className="text-2xl font-bold text-foreground">Bitoria Option</span>
         </Link>
 
         {/* Risk Warning */}
