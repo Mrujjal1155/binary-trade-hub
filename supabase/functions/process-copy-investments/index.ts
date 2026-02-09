@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -20,8 +21,11 @@ const getCorsHeaders = (origin?: string | null) => {
 };
 
 serve(async (req) => {
+  const logger = createLogger('process-copy-investments');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
+  
+  logger.logRequest(req.method, '/process-copy-investments', extractHeaders(req));
   
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -33,7 +37,6 @@ serve(async (req) => {
     const providedSecret = req.headers.get("x-cron-secret");
     const authHeader = req.headers.get("authorization");
     
-    // Check if request has valid cron secret OR valid JWT token
     const hasCronSecret = cronSecret && providedSecret === cronSecret;
     let hasValidJwt = false;
     
@@ -48,14 +51,24 @@ serve(async (req) => {
           });
           const { data: { user }, error } = await tempClient.auth.getUser();
           hasValidJwt = !!user && !error;
+          if (hasValidJwt) {
+            logger.setUserId(user!.id);
+            logger.info('Authenticated via JWT', { user_id: user!.id });
+          }
         } catch (e) {
+          logger.warn('JWT validation failed', { error: e instanceof Error ? e.message : String(e) });
           hasValidJwt = false;
         }
       }
     }
     
+    if (hasCronSecret) {
+      logger.info('Authenticated via CRON_SECRET');
+    }
+    
     if (!hasCronSecret && !hasValidJwt) {
-      console.error("Unauthorized access attempt to process-copy-investments");
+      logger.warn('Unauthorized access attempt');
+      logger.logResponse(401);
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -70,15 +83,20 @@ serve(async (req) => {
       auth: { persistSession: false },
     });
 
+    logger.info('Calling process_copy_investment_completion RPC');
+    const startTime = Date.now();
+
     // Call the database function to process completed investments
     const { error } = await supabase.rpc("process_copy_investment_completion");
 
     if (error) {
-      console.error("Error processing copy investments:", error);
+      logger.error('Failed to process copy investments', error);
       throw error;
     }
 
-    console.log("Successfully processed copy investments");
+    logger.logPerformance('process_copy_investment_completion', Date.now() - startTime);
+    logger.info('Successfully processed copy investments');
+    logger.logResponse(200);
 
     return new Response(
       JSON.stringify({ success: true, message: "Processed copy investments" }),
@@ -89,7 +107,8 @@ serve(async (req) => {
     );
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    console.error("Error:", error);
+    logger.error('Unhandled error', error);
+    logger.logResponse(500);
     return new Response(
       JSON.stringify({ success: false, error: errorMessage }),
       {

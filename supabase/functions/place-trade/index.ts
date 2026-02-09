@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createLogger, extractHeaders } from "../_shared/logger.ts";
 
 // Allowed origins - production and preview
 const allowedOrigins = [
@@ -20,24 +21,35 @@ const getCorsHeaders = (origin?: string | null) => {
 };
 
 // Fetch live price from Binance API
-async function fetchBinancePrice(symbol: string): Promise<number | null> {
+async function fetchBinancePrice(symbol: string, logger: ReturnType<typeof createLogger>): Promise<number | null> {
+  const startTime = Date.now();
   try {
-    // Convert symbol format: BTC/USDT -> BTCUSDT
     const binanceSymbol = symbol.replace('/', '');
     const response = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${binanceSymbol}`);
-    if (!response.ok) return null;
+    
+    if (!response.ok) {
+      logger.warn('Binance API returned non-OK status', { symbol, status: response.status });
+      return null;
+    }
+    
     const data = await response.json();
-    return parseFloat(data.price);
+    const price = parseFloat(data.price);
+    
+    logger.logPerformance('binance_price_fetch', Date.now() - startTime, { symbol, price });
+    return price;
   } catch (error) {
-    console.error('Error fetching Binance price:', error);
+    logger.error('Failed to fetch Binance price', error, { symbol });
     return null;
   }
 }
 
 serve(async (req) => {
+  const logger = createLogger('place-trade');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
   
+  logger.logRequest(req.method, '/place-trade', extractHeaders(req));
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -48,12 +60,15 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     
     if (!supabaseUrl || !supabaseServiceKey) {
+      logger.error('Missing Supabase environment variables');
       throw new Error('Missing Supabase environment variables');
     }
 
     // Get authorization header
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
+      logger.warn('Authorization header missing');
+      logger.logResponse(401);
       return new Response(
         JSON.stringify({ error: 'Authorization required' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -67,16 +82,33 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     
     if (authError || !user) {
+      logger.warn('Invalid authentication token', { error: authError?.message });
+      logger.logResponse(401);
       return new Response(
         JSON.stringify({ error: 'Invalid token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
+    logger.setUserId(user.id);
+    logger.info('User authenticated', { email: user.email });
+
     // Parse request body
     const { market_id, market_symbol, market_type, amount, direction, expiry_time, is_demo, current_price } = await req.json();
 
+    logger.info('Trade request received', {
+      market_id,
+      market_symbol,
+      market_type,
+      amount,
+      direction,
+      expiry_time,
+      is_demo,
+    });
+
     if (!market_id || !market_symbol || !amount || !direction || !expiry_time) {
+      logger.warn('Missing required fields in trade request');
+      logger.logResponse(400);
       return new Response(
         JSON.stringify({ error: 'Missing required fields' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -91,6 +123,8 @@ serve(async (req) => {
       .single();
 
     if (walletFetchError || !wallet) {
+      logger.error('Wallet not found', walletFetchError);
+      logger.logResponse(404);
       return new Response(
         JSON.stringify({ error: 'Wallet not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -98,7 +132,11 @@ serve(async (req) => {
     }
 
     const balance = is_demo ? Number(wallet.demo_balance) : Number(wallet.real_balance);
+    logger.info('Balance check', { balance, amount, is_demo });
+    
     if (amount > balance) {
+      logger.warn('Insufficient balance', { balance, amount, is_demo });
+      logger.logResponse(400);
       return new Response(
         JSON.stringify({ error: 'Insufficient balance' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -108,48 +146,50 @@ serve(async (req) => {
     // Fetch live entry price
     // Priority: 1. Live Binance (crypto) 2. Frontend current_price (OTC/Forex) 3. DB fallback
     let entryPrice: number;
+    let priceSource: string;
+    
     if (market_type === 'crypto') {
-      const livePrice = await fetchBinancePrice(market_symbol);
+      const livePrice = await fetchBinancePrice(market_symbol, logger);
       if (livePrice) {
         entryPrice = livePrice;
-        console.log(`Using live Binance price for ${market_symbol}: $${livePrice}`);
+        priceSource = 'binance_live';
       } else {
-        // Fallback to market current_price
         const { data: market } = await supabase
           .from('markets')
           .select('current_price')
           .eq('id', market_id)
           .single();
         entryPrice = market ? Number(market.current_price) : 0;
-        console.log(`Fallback to DB market price: $${entryPrice}`);
+        priceSource = 'database_fallback';
       }
     } else if (market_type === 'otc' || market_type === 'forex') {
-      // For OTC and Forex: Use frontend's real-time price
-      // This is the price shown on the chart at the moment user clicks
       if (current_price && current_price > 0) {
         entryPrice = current_price;
-        console.log(`Using frontend real-time price for ${market_symbol}: $${entryPrice}`);
+        priceSource = 'frontend_realtime';
       } else {
-        // Fallback to DB (less accurate but works)
         const { data: market } = await supabase
           .from('markets')
           .select('current_price')
           .eq('id', market_id)
           .single();
         entryPrice = market ? Number(market.current_price) : 0;
-        console.log(`Fallback to DB price for ${market_type}: $${entryPrice}`);
+        priceSource = 'database_fallback';
       }
     } else {
-      // Default: Use DB price
       const { data: market } = await supabase
         .from('markets')
         .select('current_price')
         .eq('id', market_id)
         .single();
       entryPrice = market ? Number(market.current_price) : 0;
+      priceSource = 'database';
     }
 
+    logger.info('Entry price determined', { entryPrice, priceSource, market_type, market_symbol });
+
     if (!entryPrice) {
+      logger.error('Could not determine entry price', null, { market_id, market_symbol });
+      logger.logResponse(500);
       return new Response(
         JSON.stringify({ error: 'Could not determine entry price' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -169,12 +209,15 @@ serve(async (req) => {
       .eq('user_id', user.id);
 
     if (walletError) {
-      console.error('Error deducting balance:', walletError);
+      logger.error('Failed to deduct balance', walletError);
+      logger.logResponse(500);
       return new Response(
         JSON.stringify({ error: 'Failed to deduct balance' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    logger.info('Balance deducted', { previousBalance: balance, newBalance, amount });
 
     // Create trade record
     const { data: trade, error: tradeError } = await supabase
@@ -195,6 +238,8 @@ serve(async (req) => {
 
     if (tradeError) {
       // Rollback balance
+      logger.warn('Trade creation failed, rolling back balance', { tradeError: tradeError.message });
+      
       await supabase
         .from('wallets')
         .update({ 
@@ -203,14 +248,25 @@ serve(async (req) => {
         })
         .eq('user_id', user.id);
       
-      console.error('Error creating trade:', tradeError);
+      logger.error('Failed to create trade', tradeError);
+      logger.logResponse(500);
       return new Response(
         JSON.stringify({ error: 'Failed to create trade' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    console.log(`Trade placed: ${trade.id} | Entry: $${entryPrice} | Amount: $${amount} | Direction: ${direction}`);
+    logger.info('Trade placed successfully', {
+      trade_id: trade.id,
+      entry_price: entryPrice,
+      amount,
+      direction,
+      market_symbol,
+      is_demo,
+      expiry_time,
+    });
+
+    logger.logResponse(200, { trade_id: trade.id });
 
     return new Response(
       JSON.stringify({ 
@@ -223,7 +279,8 @@ serve(async (req) => {
     );
 
   } catch (error) {
-    console.error('Error in place-trade function:', error);
+    logger.error('Unhandled error in place-trade', error);
+    logger.logResponse(500);
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
