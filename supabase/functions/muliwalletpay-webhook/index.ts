@@ -1,8 +1,42 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version, x-signature, x-webhook-signature',
+}
+
+// Verify webhook signature using HMAC-SHA256
+async function verifyWebhookSignature(
+  body: string,
+  signature: string | null,
+  secret: string
+): Promise<boolean> {
+  if (!signature) {
+    console.error('Missing webhook signature header')
+    return false
+  }
+
+  try {
+    // Compute expected signature
+    const expectedSignature = createHmac('sha256', secret)
+      .update(body)
+      .digest('hex')
+
+    // Use constant-time comparison to prevent timing attacks
+    const expectedBuffer = Buffer.from(expectedSignature, 'hex')
+    const signatureBuffer = Buffer.from(signature.replace('sha256=', ''), 'hex')
+
+    if (expectedBuffer.length !== signatureBuffer.length) {
+      console.error('Signature length mismatch')
+      return false
+    }
+
+    return timingSafeEqual(expectedBuffer, signatureBuffer)
+  } catch (err) {
+    console.error('Signature verification error:', err)
+    return false
+  }
 }
 
 // MuliWalletPay Webhook Payload format:
@@ -23,8 +57,40 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Get raw body for signature verification
+    const rawBody = await req.text()
+    
+    // Get webhook secret from environment
+    const webhookSecret = Deno.env.get('MULIWALLETPAY_WEBHOOK_SECRET')
+    
+    if (!webhookSecret) {
+      console.error('MULIWALLETPAY_WEBHOOK_SECRET not configured - rejecting webhook')
+      return new Response(
+        JSON.stringify({ error: 'Webhook secret not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Get signature from header (check multiple possible header names)
+    const signature = req.headers.get('x-signature') || 
+                      req.headers.get('x-webhook-signature') ||
+                      req.headers.get('x-hub-signature-256')
+
+    // Verify signature
+    const isValid = await verifyWebhookSignature(rawBody, signature, webhookSecret)
+    
+    if (!isValid) {
+      console.error('Invalid webhook signature - possible forgery attempt')
+      return new Response(
+        JSON.stringify({ error: 'Invalid signature' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    console.log('Webhook signature verified successfully')
+
     // Parse webhook payload
-    const payload = await req.json()
+    const payload = JSON.parse(rawBody)
     console.log('MuliWalletPay Webhook Payload:', JSON.stringify(payload))
 
     // Extract payment info - MuliWalletPay sends flat payload
