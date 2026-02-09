@@ -58,9 +58,38 @@ export const useWebSocketPrices = ({
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectAttemptsRef = useRef(0);
+  const isConnectingRef = useRef(false);
+  const onPriceUpdateRef = useRef(onPriceUpdate);
   const maxReconnectAttempts = 5;
+  
+  // Keep callback ref updated without triggering reconnects
+  useEffect(() => {
+    onPriceUpdateRef.current = onPriceUpdate;
+  }, [onPriceUpdate]);
+
+  // Memoize symbols string to prevent unnecessary reconnects
+  const symbolsKey = symbols.sort().join(',');
+
+  const disconnect = useCallback(() => {
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    
+    if (wsRef.current) {
+      wsRef.current.onclose = null; // Prevent reconnect on intentional close
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    isConnectingRef.current = false;
+  }, []);
 
   const connect = useCallback(() => {
+    // Prevent multiple simultaneous connections
+    if (isConnectingRef.current || wsRef.current?.readyState === WebSocket.OPEN) {
+      return;
+    }
+
     if (!enabled || symbols.length === 0) return;
 
     // Get crypto symbols that can be connected to Binance
@@ -69,6 +98,8 @@ export const useWebSocketPrices = ({
       .filter((s): s is string => s !== null);
 
     if (binanceSymbols.length === 0) return;
+
+    isConnectingRef.current = true;
 
     // Create combined stream URL
     const streams = binanceSymbols.map(s => `${s}@trade`).join('/');
@@ -80,6 +111,7 @@ export const useWebSocketPrices = ({
       wsRef.current.onopen = () => {
         console.log('WebSocket connected to Binance');
         reconnectAttemptsRef.current = 0;
+        isConnectingRef.current = false;
       };
 
       wsRef.current.onmessage = (event) => {
@@ -90,7 +122,7 @@ export const useWebSocketPrices = ({
             const ourSymbol = fromBinanceSymbol(binanceSymbol);
             
             if (ourSymbol) {
-              onPriceUpdate({
+              onPriceUpdateRef.current({
                 symbol: ourSymbol,
                 price: parseFloat(data.data.p),
                 timestamp: data.data.T || Date.now(),
@@ -98,44 +130,36 @@ export const useWebSocketPrices = ({
             }
           }
         } catch (error) {
-          console.error('Error parsing WebSocket message:', error);
+          // Silent fail for parsing errors to reduce console noise
         }
       };
 
-      wsRef.current.onerror = (error) => {
-        console.error('WebSocket error:', error);
+      wsRef.current.onerror = () => {
+        // Errors are handled by onclose, no need to log here
+        isConnectingRef.current = false;
       };
 
       wsRef.current.onclose = () => {
-        console.log('WebSocket disconnected');
+        isConnectingRef.current = false;
         
-        // Attempt to reconnect
+        // Attempt to reconnect with exponential backoff
         if (reconnectAttemptsRef.current < maxReconnectAttempts) {
           reconnectAttemptsRef.current += 1;
           const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 30000);
           
           reconnectTimeoutRef.current = setTimeout(() => {
-            console.log(`Attempting to reconnect (${reconnectAttemptsRef.current}/${maxReconnectAttempts})...`);
+            console.log(`WebSocket reconnecting (${reconnectAttemptsRef.current}/${maxReconnectAttempts})...`);
             connect();
           }, delay);
+        } else {
+          console.log('WebSocket max reconnect attempts reached, giving up');
         }
       };
     } catch (error) {
       console.error('Failed to create WebSocket:', error);
+      isConnectingRef.current = false;
     }
-  }, [symbols, onPriceUpdate, enabled]);
-
-  const disconnect = useCallback(() => {
-    if (reconnectTimeoutRef.current) {
-      clearTimeout(reconnectTimeoutRef.current);
-      reconnectTimeoutRef.current = null;
-    }
-    
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
-  }, []);
+  }, [symbolsKey, enabled]); // Only depend on symbolsKey, not the callback
 
   useEffect(() => {
     connect();
