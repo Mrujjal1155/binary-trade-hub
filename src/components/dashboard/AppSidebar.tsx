@@ -41,16 +41,13 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
 
-  // Stable navigation handler that closes mobile sheet first, then navigates
+  // Ultra-fast navigation handler - immediate response
   const handleNavigation = useCallback((path: string, isMobile: boolean) => {
+    // Navigate immediately for instant feedback
+    navigate(path);
+    // Close mobile sheet after navigation starts
     if (isMobile) {
       setMobileOpen(false);
-      // Small delay to let sheet close animation start before navigation
-      setTimeout(() => {
-        navigate(path);
-      }, 50);
-    } else {
-      navigate(path);
     }
   }, [navigate]);
 
@@ -168,10 +165,10 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
                 e.stopPropagation();
                 handleNavigation(item.path, isMobile);
               }}
-              className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-all duration-200 ${
+              className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors duration-100 ${
                 isActive 
                   ? 'bg-primary text-primary-foreground' 
-                  : 'text-sidebar-foreground hover:bg-sidebar-accent/50'
+                  : 'text-sidebar-foreground hover:bg-sidebar-accent/50 active:bg-sidebar-accent/70'
               } ${collapsed && !isMobile ? 'justify-center' : ''}`}
             >
               <item.icon className="w-5 h-5 flex-shrink-0" />
