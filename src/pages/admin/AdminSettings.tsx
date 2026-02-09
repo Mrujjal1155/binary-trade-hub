@@ -100,42 +100,113 @@ const AdminSettings: React.FC = () => {
   // Update settings when loaded
   useEffect(() => {
     if (dbSettings) {
+      // Handle platform settings
       setSettings(prev => ({
         ...prev,
         ...Object.keys(dbSettings).reduce((acc, key) => {
+          if (key === 'branding') return acc; // Skip branding, handled separately
           const value = dbSettings[key];
-          // Handle nested JSON values
           if (typeof value === 'object' && value !== null) {
             return { ...acc, ...value };
           }
           return { ...acc, [key]: value };
         }, {}),
       }));
+      
+      // Handle branding settings
+      if (dbSettings.branding) {
+        setBranding(prev => ({ ...prev, ...dbSettings.branding }));
+      }
     }
   }, [dbSettings]);
 
+  // Upload file to storage
+  const uploadFile = async (file: File, folder: string): Promise<string | null> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${folder}/${Date.now()}.${fileExt}`;
+    
+    const { error } = await supabase.storage
+      .from('branding')
+      .upload(fileName, file, { upsert: true });
+    
+    if (error) {
+      console.error('Upload error:', error);
+      toast.error('Failed to upload file');
+      return null;
+    }
+    
+    const { data: urlData } = supabase.storage
+      .from('branding')
+      .getPublicUrl(fileName);
+    
+    return urlData.publicUrl;
+  };
+
+  // Handle logo upload
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingLogo(true);
+    const url = await uploadFile(file, 'logo');
+    if (url) {
+      setBranding(prev => ({ ...prev, logoUrl: url }));
+      toast.success('Logo uploaded');
+    }
+    setUploadingLogo(false);
+  };
+
+  // Handle favicon upload
+  const handleFaviconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingFavicon(true);
+    const url = await uploadFile(file, 'favicon');
+    if (url) {
+      setBranding(prev => ({ ...prev, faviconUrl: url }));
+      toast.success('Favicon uploaded');
+    }
+    setUploadingFavicon(false);
+  };
+
+  // Handle OG image upload
+  const handleOgImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingOgImage(true);
+    const url = await uploadFile(file, 'og-image');
+    if (url) {
+      setBranding(prev => ({ ...prev, ogImage: url }));
+      toast.success('OG Image uploaded');
+    }
+    setUploadingOgImage(false);
+  };
+
   // Save settings mutation
   const saveMutation = useMutation({
-    mutationFn: async (newSettings: PlatformSettings) => {
+    mutationFn: async (data: { settings: PlatformSettings; branding: BrandingSettings }) => {
       // Upsert each setting
-      const upserts = [
+      const upserts: Array<{ key: string; value: Record<string, unknown>; is_public?: boolean }> = [
         { key: 'general', value: { 
-          platformName: newSettings.platformName,
-          defaultDemoBalance: newSettings.defaultDemoBalance,
-          minTradeAmount: newSettings.minTradeAmount,
-          maxTradeAmount: newSettings.maxTradeAmount,
-          minWithdrawal: newSettings.minWithdrawal,
+          platformName: data.settings.platformName,
+          defaultDemoBalance: data.settings.defaultDemoBalance,
+          minTradeAmount: data.settings.minTradeAmount,
+          maxTradeAmount: data.settings.maxTradeAmount,
+          minWithdrawal: data.settings.minWithdrawal,
         }},
         { key: 'security', value: {
-          maintenanceMode: newSettings.maintenanceMode,
-          allowNewRegistrations: newSettings.allowNewRegistrations,
-          requireEmailVerification: newSettings.requireEmailVerification,
+          maintenanceMode: data.settings.maintenanceMode,
+          allowNewRegistrations: data.settings.allowNewRegistrations,
+          requireEmailVerification: data.settings.requireEmailVerification,
         }},
         { key: 'legal', value: {
-          riskWarning: newSettings.riskWarning,
-          termsUrl: newSettings.termsUrl,
-          privacyUrl: newSettings.privacyUrl,
+          riskWarning: data.settings.riskWarning,
+          termsUrl: data.settings.termsUrl,
+          privacyUrl: data.settings.privacyUrl,
         }},
+        { key: 'branding', value: data.branding as unknown as Record<string, unknown>, is_public: true },
       ];
 
       for (const setting of upserts) {
@@ -143,7 +214,8 @@ const AdminSettings: React.FC = () => {
           .from('platform_settings')
           .upsert({ 
             key: setting.key, 
-            value: setting.value,
+            value: setting.value as unknown as import('@/integrations/supabase/types').Json,
+            is_public: setting.is_public ?? false,
             updated_at: new Date().toISOString(),
           }, { 
             onConflict: 'key' 
@@ -154,6 +226,7 @@ const AdminSettings: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['platform-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['branding-settings'] });
       toast.success('Settings saved successfully');
     },
     onError: (error) => {
@@ -167,7 +240,7 @@ const AdminSettings: React.FC = () => {
   }
 
   const handleSave = () => {
-    saveMutation.mutate(settings);
+    saveMutation.mutate({ settings, branding });
   };
 
   return (
@@ -200,6 +273,219 @@ const AdminSettings: React.FC = () => {
         </header>
         
         <main className="p-4 lg:p-6 space-y-6 max-w-4xl">
+          {/* Branding & SEO Settings */}
+          <div className="glass-card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Globe className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">Branding & SEO</h2>
+                <p className="text-sm text-muted-foreground">Website name, logo, favicon, and meta tags</p>
+              </div>
+            </div>
+            
+            <div className="space-y-6">
+              {/* Site Name & Description */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Site Name</Label>
+                  <Input
+                    value={branding.siteName}
+                    onChange={(e) => setBranding({ ...branding, siteName: e.target.value })}
+                    className="bg-secondary/50 border-border/50"
+                    placeholder="BinaryTrader"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Twitter/X Handle</Label>
+                  <Input
+                    value={branding.twitterSite}
+                    onChange={(e) => setBranding({ ...branding, twitterSite: e.target.value })}
+                    className="bg-secondary/50 border-border/50"
+                    placeholder="@YourHandle"
+                  />
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Site Description</Label>
+                <Textarea
+                  value={branding.siteDescription}
+                  onChange={(e) => setBranding({ ...branding, siteDescription: e.target.value })}
+                  className="bg-secondary/50 border-border/50 min-h-[80px]"
+                  placeholder="Brief description of your platform..."
+                />
+              </div>
+
+              {/* Logo & Favicon Upload */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Logo Upload */}
+                <div className="space-y-3">
+                  <Label>Logo</Label>
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-20 rounded-xl bg-secondary/50 border border-border/50 flex items-center justify-center overflow-hidden">
+                      {branding.logoUrl ? (
+                        <img src={branding.logoUrl} alt="Logo" className="w-full h-full object-contain" />
+                      ) : (
+                        <Image className="w-8 h-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        ref={logoInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleLogoUpload}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => logoInputRef.current?.click()}
+                        disabled={uploadingLogo}
+                        className="w-full"
+                      >
+                        {uploadingLogo ? (
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                        ) : (
+                          <Upload className="w-4 h-4 mr-2" />
+                        )}
+                        Upload Logo
+                      </Button>
+                      <p className="text-xs text-muted-foreground mt-1">Recommended: 200x200px PNG</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Favicon Upload */}
+                <div className="space-y-3">
+                  <Label>Favicon</Label>
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-20 rounded-xl bg-secondary/50 border border-border/50 flex items-center justify-center overflow-hidden">
+                      {branding.faviconUrl ? (
+                        <img src={branding.faviconUrl} alt="Favicon" className="w-12 h-12 object-contain" />
+                      ) : (
+                        <Image className="w-8 h-8 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        ref={faviconInputRef}
+                        type="file"
+                        accept="image/*,.ico"
+                        className="hidden"
+                        onChange={handleFaviconUpload}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => faviconInputRef.current?.click()}
+                        disabled={uploadingFavicon}
+                        className="w-full"
+                      >
+                        {uploadingFavicon ? (
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                        ) : (
+                          <Upload className="w-4 h-4 mr-2" />
+                        )}
+                        Upload Favicon
+                      </Button>
+                      <p className="text-xs text-muted-foreground mt-1">Recommended: 32x32px ICO/PNG</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Social Media / Open Graph Settings */}
+          <div className="glass-card p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                <Share2 className="w-5 h-5 text-accent" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground">Social Media Preview</h2>
+                <p className="text-sm text-muted-foreground">How your site appears when shared on social media</p>
+              </div>
+            </div>
+            
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>OG Title</Label>
+                  <Input
+                    value={branding.ogTitle}
+                    onChange={(e) => setBranding({ ...branding, ogTitle: e.target.value })}
+                    className="bg-secondary/50 border-border/50"
+                    placeholder="Your Site Title"
+                  />
+                  <p className="text-xs text-muted-foreground">Title shown when shared (max 60 chars)</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Twitter Card Type</Label>
+                  <Input
+                    value={branding.twitterCard}
+                    onChange={(e) => setBranding({ ...branding, twitterCard: e.target.value })}
+                    className="bg-secondary/50 border-border/50"
+                    placeholder="summary_large_image"
+                  />
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label>OG Description</Label>
+                <Textarea
+                  value={branding.ogDescription}
+                  onChange={(e) => setBranding({ ...branding, ogDescription: e.target.value })}
+                  className="bg-secondary/50 border-border/50 min-h-[80px]"
+                  placeholder="Description shown when shared on social media (max 160 chars)"
+                />
+              </div>
+
+              {/* OG Image Upload */}
+              <div className="space-y-3">
+                <Label>OG Image (Social Share Image)</Label>
+                <div className="flex items-start gap-4">
+                  <div className="w-40 h-24 rounded-xl bg-secondary/50 border border-border/50 flex items-center justify-center overflow-hidden flex-shrink-0">
+                    {branding.ogImage ? (
+                      <img src={branding.ogImage} alt="OG Image" className="w-full h-full object-cover" />
+                    ) : (
+                      <Image className="w-8 h-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      ref={ogImageInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleOgImageUpload}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => ogImageInputRef.current?.click()}
+                      disabled={uploadingOgImage}
+                    >
+                      {uploadingOgImage ? (
+                        <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      ) : (
+                        <Upload className="w-4 h-4 mr-2" />
+                      )}
+                      Upload OG Image
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-2">Recommended: 1200x630px for best display on social media</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* General Settings */}
           <div className="glass-card p-6">
             <h2 className="text-lg font-semibold mb-6 text-foreground">General Settings</h2>

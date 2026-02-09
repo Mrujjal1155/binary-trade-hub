@@ -5,20 +5,26 @@ import { TrendingUp, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import NotificationPanel from '@/components/notifications/NotificationPanel';
+import { useBranding } from '@/hooks/useBranding';
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user } = useAuth();
+  const { branding } = useBranding();
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-14 lg:h-16">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 lg:w-6 lg:h-6 text-primary" />
-            </div>
-            <span className="text-lg lg:text-xl font-bold text-foreground">BinaryTrader</span>
+            {branding.logoUrl ? (
+              <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl object-contain" />
+            ) : (
+              <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 lg:w-6 lg:h-6 text-primary" />
+              </div>
+            )}
+            <span className="text-lg lg:text-xl font-bold text-foreground">{branding.siteName}</span>
           </Link>
 
           {/* Desktop Menu */}

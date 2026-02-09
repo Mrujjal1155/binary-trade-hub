@@ -1,8 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { TrendingUp } from 'lucide-react';
+import { useBranding } from '@/hooks/useBranding';
 
 const Footer: React.FC = () => {
+  const { branding } = useBranding();
+
   return (
     <footer className="bg-secondary/30 border-t border-border/50">
       <div className="container mx-auto px-4 py-12">
@@ -10,13 +13,17 @@ const Footer: React.FC = () => {
           {/* Brand */}
           <div className="md:col-span-1">
             <Link to="/" className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-primary" />
-              </div>
-              <span className="text-xl font-bold text-foreground">BinaryTrader</span>
+              {branding.logoUrl ? (
+                <img src={branding.logoUrl} alt={branding.siteName} className="w-10 h-10 rounded-xl object-contain" />
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+                  <TrendingUp className="w-6 h-6 text-primary" />
+                </div>
+              )}
+              <span className="text-xl font-bold text-foreground">{branding.siteName}</span>
             </Link>
             <p className="text-sm text-muted-foreground">
-              The next generation binary options trading platform for Forex and Cryptocurrency markets.
+              {branding.siteDescription}
             </p>
           </div>
 
@@ -64,7 +71,7 @@ const Footer: React.FC = () => {
         {/* Copyright */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-border/50">
           <p className="text-sm text-muted-foreground">
-            © 2024 BinaryTrader. All rights reserved.
+            © {new Date().getFullYear()} {branding.siteName}. All rights reserved.
           </p>
           <p className="text-sm text-muted-foreground">
             Demo platform for educational purposes only.
