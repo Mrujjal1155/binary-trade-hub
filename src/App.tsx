@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { TradingProvider } from "@/contexts/TradingContext";
 import { ThemeProvider } from "next-themes";
+import { useBranding } from "@/hooks/useBranding";
 
 // Pages
 import Index from "./pages/Index";
@@ -60,6 +61,12 @@ import TournamentTrading from "./pages/TournamentTrading";
 
 const queryClient = new QueryClient();
 
+// Wrapper component to apply branding
+function BrandingWrapper({ children }: { children: React.ReactNode }) {
+  useBranding(); // This will apply branding to document
+  return <>{children}</>;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -70,73 +77,75 @@ function App() {
               <Toaster />
               <Sonner />
               <BrowserRouter>
-                <Routes>
-                  {/* Public Routes */}
-                  <Route path="/" element={<Index />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/signup" element={<Signup />} />
-                  <Route path="/forgot-password" element={<ForgotPassword />} />
-                  <Route path="/demo" element={<Trading />} />
-                  
-                  {/* User Routes */}
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/trading" element={<Trading />} />
-                  <Route path="/wallet" element={<WalletPage />} />
-                  <Route path="/market" element={<Market />} />
-                  <Route path="/analytics" element={<Analytics />} />
-                  <Route path="/top" element={<Top />} />
-                  <Route path="/leaderboard" element={<Top />} />
-                  <Route path="/signals" element={<Signals />} />
-                  <Route path="/transactions" element={<Transactions />} />
-                  <Route path="/trades" element={<Trades />} />
-                  <Route path="/history" element={<Trades />} />
-                  <Route path="/profile" element={<Profile />} />
-                  <Route path="/settings" element={<Settings />} />
-                  <Route path="/security" element={<Security />} />
-                  <Route path="/support" element={<SupportTickets />} />
-                  <Route path="/support-tickets" element={<SupportTickets />} />
-                  <Route path="/kyc" element={<KYCSubmission />} />
-                  <Route path="/referral" element={<Referral />} />
-                  <Route path="/help" element={<Settings />} />
-                  <Route path="/copy-trading" element={<CopyTrading />} />
-                  <Route path="/tournaments" element={<Tournaments />} />
-                  <Route path="/tournament/:id" element={<TournamentDetail />} />
-                  <Route path="/tournament/:id/trade" element={<TournamentTrading />} />
-                  <Route path="/more" element={<Settings />} />
-                  
-                  {/* Payment Routes */}
-                  <Route path="/payment/success" element={<PaymentSuccess />} />
-                  <Route path="/payment/cancel" element={<PaymentCancel />} />
-                  <Route path="/crypto-status" element={<CryptoPaymentStatus />} />
-                  
-                  {/* Admin Routes */}
-                  <Route path="/admin/login" element={<AdminLogin />} />
-                  <Route path="/admin" element={<AdminDashboard />} />
-                  <Route path="/admin/users" element={<AdminUsers />} />
-                  <Route path="/admin/kyc" element={<AdminKYC />} />
-                  <Route path="/admin/deposits" element={<AdminDeposits />} />
-                  <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
-                  <Route path="/admin/markets" element={<AdminMarkets />} />
-                  <Route path="/admin/trades" element={<AdminTrades />} />
-                  <Route path="/admin/features" element={<AdminFeatures />} />
-                  <Route path="/admin/signals" element={<AdminSignals />} />
-                  <Route path="/admin/support" element={<AdminSupportTickets />} />
-                  <Route path="/admin/notifications" element={<AdminNotifications />} />
-                  <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
-                  <Route path="/admin/referral" element={<AdminReferral />} />
-                  <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
-                  <Route path="/admin/tournaments" element={<AdminTournaments />} />
-                  <Route path="/admin/otc" element={<AdminOTCSettings />} />
-                  <Route path="/admin/testimonials" element={<AdminTestimonials />} />
-                  <Route path="/admin/payments" element={<AdminPaymentSettings />} />
-                  <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
-                  <Route path="/admin/muliwalletpay" element={<AdminMuliWalletPaySettings />} />
-                  <Route path="/admin/muliwalletpay-settings" element={<AdminMuliWalletPaySettings />} />
-                  <Route path="/admin/settings" element={<AdminSettings />} />
-                  
-                  {/* Catch-all */}
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
+                <BrandingWrapper>
+                  <Routes>
+                    {/* Public Routes */}
+                    <Route path="/" element={<Index />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/signup" element={<Signup />} />
+                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/demo" element={<Trading />} />
+                    
+                    {/* User Routes */}
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/trading" element={<Trading />} />
+                    <Route path="/wallet" element={<WalletPage />} />
+                    <Route path="/market" element={<Market />} />
+                    <Route path="/analytics" element={<Analytics />} />
+                    <Route path="/top" element={<Top />} />
+                    <Route path="/leaderboard" element={<Top />} />
+                    <Route path="/signals" element={<Signals />} />
+                    <Route path="/transactions" element={<Transactions />} />
+                    <Route path="/trades" element={<Trades />} />
+                    <Route path="/history" element={<Trades />} />
+                    <Route path="/profile" element={<Profile />} />
+                    <Route path="/settings" element={<Settings />} />
+                    <Route path="/security" element={<Security />} />
+                    <Route path="/support" element={<SupportTickets />} />
+                    <Route path="/support-tickets" element={<SupportTickets />} />
+                    <Route path="/kyc" element={<KYCSubmission />} />
+                    <Route path="/referral" element={<Referral />} />
+                    <Route path="/help" element={<Settings />} />
+                    <Route path="/copy-trading" element={<CopyTrading />} />
+                    <Route path="/tournaments" element={<Tournaments />} />
+                    <Route path="/tournament/:id" element={<TournamentDetail />} />
+                    <Route path="/tournament/:id/trade" element={<TournamentTrading />} />
+                    <Route path="/more" element={<Settings />} />
+                    
+                    {/* Payment Routes */}
+                    <Route path="/payment/success" element={<PaymentSuccess />} />
+                    <Route path="/payment/cancel" element={<PaymentCancel />} />
+                    <Route path="/crypto-status" element={<CryptoPaymentStatus />} />
+                    
+                    {/* Admin Routes */}
+                    <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route path="/admin" element={<AdminDashboard />} />
+                    <Route path="/admin/users" element={<AdminUsers />} />
+                    <Route path="/admin/kyc" element={<AdminKYC />} />
+                    <Route path="/admin/deposits" element={<AdminDeposits />} />
+                    <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
+                    <Route path="/admin/markets" element={<AdminMarkets />} />
+                    <Route path="/admin/trades" element={<AdminTrades />} />
+                    <Route path="/admin/features" element={<AdminFeatures />} />
+                    <Route path="/admin/signals" element={<AdminSignals />} />
+                    <Route path="/admin/support" element={<AdminSupportTickets />} />
+                    <Route path="/admin/notifications" element={<AdminNotifications />} />
+                    <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
+                    <Route path="/admin/referral" element={<AdminReferral />} />
+                    <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
+                    <Route path="/admin/tournaments" element={<AdminTournaments />} />
+                    <Route path="/admin/otc" element={<AdminOTCSettings />} />
+                    <Route path="/admin/testimonials" element={<AdminTestimonials />} />
+                    <Route path="/admin/payments" element={<AdminPaymentSettings />} />
+                    <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
+                    <Route path="/admin/muliwalletpay" element={<AdminMuliWalletPaySettings />} />
+                    <Route path="/admin/muliwalletpay-settings" element={<AdminMuliWalletPaySettings />} />
+                    <Route path="/admin/settings" element={<AdminSettings />} />
+                    
+                    {/* Catch-all */}
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </BrandingWrapper>
               </BrowserRouter>
             </TooltipProvider>
           </TradingProvider>
