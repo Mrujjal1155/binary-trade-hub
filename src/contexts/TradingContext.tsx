@@ -310,33 +310,46 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, [trades]);
 
   // Close expired trades and fetch updated trades on mount and periodically
+  const pollIntervalRef = useRef(7000); // Start at 7s, back off on 429
+  
   useEffect(() => {
     if (!user) return;
     
-    // Initial load
-    closeExpiredTrades().then(() => {
-      fetchTrades();
-      refreshWallet();
-    });
+    let timeoutId: ReturnType<typeof setTimeout>;
+    let mounted = true;
     
-    // Poll every 5 seconds to check for expired trades and refresh
-    const interval = setInterval(async () => {
+    const poll = async () => {
       await closeExpiredTrades();
       const latestTrades = await fetchTrades();
       
       // CRITICAL: Only refresh wallet if NO open trades exist
-      // When there are open trades, the balance was already deducted by Edge Function
-      // Refreshing wallet during open trade would show old cached balance = "flicker"
       const currentlyHasOpenTrades = latestTrades.some(t => t.status === 'open');
-      
       if (!currentlyHasOpenTrades) {
-        // Safe to refresh - all trades are closed, get final balance with profits/losses
         await refreshWallet();
       }
-      // If trades are open, DO NOT refresh wallet - keep the Edge Function's deducted balance
-    }, 5000);
+      
+      // If we've been rate limited, back off
+      if (closeExpiredFailCountRef.current > 0) {
+        pollIntervalRef.current = Math.min(30000, 7000 + closeExpiredFailCountRef.current * 5000);
+      } else {
+        pollIntervalRef.current = 7000;
+      }
+      
+      if (mounted) {
+        timeoutId = setTimeout(poll, pollIntervalRef.current);
+      }
+    };
     
-    return () => clearInterval(interval);
+    // Initial load with small delay to avoid burst with other tabs
+    const initialDelay = setTimeout(() => {
+      if (mounted) poll();
+    }, 1000);
+    
+    return () => {
+      mounted = false;
+      clearTimeout(timeoutId);
+      clearTimeout(initialDelay);
+    };
   }, [user]); // Only depend on user
 
   // Note: Forex prices now come from useForexRates hook (real API data)
