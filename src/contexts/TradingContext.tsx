@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './AuthContext';
+import { useDemoMode } from './DemoModeContext';
 import { useWebSocketPrices } from '@/hooks/useWebSocketPrices';
 import { useForexRates } from '@/hooks/useForexRates';
 import { useOTCMarketPrices } from '@/hooks/useOTCMarketPrices';
@@ -80,12 +81,12 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   
   // Context hooks
   const { user, wallet, updateBalance, refreshWallet } = useAuth();
+  const { isDemo, setIsDemo } = useDemoMode();
   
   // State hooks
   const [markets, setMarkets] = useState<Market[]>([]);
   const [selectedMarket, setSelectedMarket] = useState<Market | null>(null);
   const [trades, setTrades] = useState<Trade[]>([]);
-  const [isDemo, setIsDemo] = useState(true);
   const [selectedExpiry, setSelectedExpiry] = useState<ExpiryOption>(expiryOptions[2]);
   const [isLoading, setIsLoading] = useState(true);
   
