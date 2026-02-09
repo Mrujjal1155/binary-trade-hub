@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, CircleDollarSign, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTrading } from '@/contexts/TradingContext';
+import { useDemoMode } from '@/contexts/DemoModeContext';
 import { useNavigate } from 'react-router-dom';
 
 interface BalanceSwitcherProps {
@@ -11,7 +11,7 @@ interface BalanceSwitcherProps {
 
 const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) => {
   const { wallet } = useAuth();
-  const { isDemo, setIsDemo } = useTrading();
+  const { isDemo, setIsDemo } = useDemoMode();
   const [showDropdown, setShowDropdown] = useState(false);
   const navigate = useNavigate();
 

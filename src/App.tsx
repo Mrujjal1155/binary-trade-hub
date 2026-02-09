@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { DemoModeProvider } from "@/contexts/DemoModeContext";
 import { TradingProvider } from "@/contexts/TradingContext";
 import { ThemeProvider } from "next-themes";
 import { useBranding } from "@/hooks/useBranding";
@@ -72,7 +73,8 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" storageKey="theme" enableSystem={false}>
         <AuthProvider>
-          <TradingProvider>
+          <DemoModeProvider>
+            <TradingProvider>
             <TooltipProvider>
               <Toaster />
               <Sonner />
@@ -149,6 +151,7 @@ function App() {
               </BrowserRouter>
             </TooltipProvider>
           </TradingProvider>
+          </DemoModeProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
