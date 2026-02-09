@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TrendingUp, TrendingDown, Clock, Percent, DollarSign, Minus, Plus, AlertTriangle, Wallet, Sparkles, CircleDollarSign, Timer, Zap } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, Percent, DollarSign, Minus, Plus, AlertTriangle, Wallet, Sparkles, CircleDollarSign, Timer, Zap, Loader2 } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
+import { useTradeSounds } from '@/hooks/useTradeSounds';
 
 interface TradingPanelProps {
   onAmountChange?: (amount: string) => void;
@@ -15,7 +16,9 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
   const { selectedMarket, isDemo, setIsDemo, expiryOptions, selectedExpiry, setSelectedExpiry, placeTrade } = useTrading();
   const { wallet } = useAuth();
   const navigate = useNavigate();
+  const { playTradeOpenSound } = useTradeSounds();
   const [amount, setAmount] = useState('100');
+  const [isPlacingTrade, setIsPlacingTrade] = useState<'call' | 'put' | null>(null);
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const profitPercentage = selectedMarket?.profit_percentage || 85;
@@ -37,6 +40,9 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
   };
 
   const handleTrade = async (direction: 'call' | 'put') => {
+    // Prevent double-clicks
+    if (isPlacingTrade) return;
+    
     if (insufficientRealBalance) {
       toast.error('Please deposit to start real trading');
       navigate('/wallet');
@@ -60,19 +66,32 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
       return;
     }
 
+    // INSTANT feedback
+    setIsPlacingTrade(direction);
+    playTradeOpenSound();
+    
+    const directionEmoji = direction === 'call' ? '📈' : '📉';
+    const directionText = direction === 'call' ? 'UP' : 'DOWN';
+    const expiryText = selectedExpiry.label;
+    toast.success(
+      `${directionEmoji} ${directionText} Trade Opening...`,
+      {
+        description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${expiryText}`,
+        duration: 2000,
+      }
+    );
+
     try {
-      await placeTrade(tradeAmount, direction);
-      const directionEmoji = direction === 'call' ? '📈' : '📉';
-      const directionText = direction === 'call' ? 'UP' : 'DOWN';
-      const expiryText = selectedExpiry.label;
-      toast.success(
-        `${directionEmoji} ${directionText} Trade Opened!`,
-        {
-          description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${expiryText}`,
-          duration: 3000,
-        }
-      );
+      // Execute in background
+      placeTrade(tradeAmount, direction).catch((error: any) => {
+        toast.error(error.message || 'Failed to place trade');
+      });
+      
+      setTimeout(() => {
+        setIsPlacingTrade(null);
+      }, 300);
     } catch (error: any) {
+      setIsPlacingTrade(null);
       toast.error(error.message || 'Failed to place trade');
     }
   };
@@ -286,30 +305,38 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
         <div className="hidden lg:grid grid-cols-2 gap-4 pt-2">
           <button
             onClick={() => handleTrade('put')}
-            disabled={!selectedMarket || !canTrade}
-            className="group relative overflow-hidden rounded-2xl py-5 flex flex-col items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+            disabled={!selectedMarket || !canTrade || isPlacingTrade !== null}
+            className="group relative overflow-hidden rounded-2xl py-5 flex flex-col items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 hover:scale-[1.02] active:scale-[0.98]"
             style={{
               background: 'linear-gradient(180deg, hsl(0 75% 55%) 0%, hsl(0 75% 45%) 100%)',
               boxShadow: '0 8px 25px rgba(239, 68, 68, 0.4), inset 0 1px 0 rgba(255,255,255,0.15)',
             }}
           >
             <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-            <TrendingDown className="w-7 h-7 text-white drop-shadow-sm" />
+            {isPlacingTrade === 'put' ? (
+              <Loader2 className="w-7 h-7 text-white animate-spin" />
+            ) : (
+              <TrendingDown className="w-7 h-7 text-white drop-shadow-sm" />
+            )}
             <span className="text-xl font-black text-white tracking-tight drop-shadow-sm">DOWN</span>
             <span className="text-[10px] font-medium text-white/70 uppercase tracking-wider">Sell / Put</span>
           </button>
 
           <button
             onClick={() => handleTrade('call')}
-            disabled={!selectedMarket || !canTrade}
-            className="group relative overflow-hidden rounded-2xl py-5 flex flex-col items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+            disabled={!selectedMarket || !canTrade || isPlacingTrade !== null}
+            className="group relative overflow-hidden rounded-2xl py-5 flex flex-col items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 hover:scale-[1.02] active:scale-[0.98]"
             style={{
               background: 'linear-gradient(180deg, hsl(145 75% 50%) 0%, hsl(145 75% 40%) 100%)',
               boxShadow: '0 8px 25px rgba(34, 197, 94, 0.4), inset 0 1px 0 rgba(255,255,255,0.15)',
             }}
           >
             <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-            <TrendingUp className="w-7 h-7 text-white drop-shadow-sm" />
+            {isPlacingTrade === 'call' ? (
+              <Loader2 className="w-7 h-7 text-white animate-spin" />
+            ) : (
+              <TrendingUp className="w-7 h-7 text-white drop-shadow-sm" />
+            )}
             <span className="text-xl font-black text-white tracking-tight drop-shadow-sm">UP</span>
             <span className="text-[10px] font-medium text-white/70 uppercase tracking-wider">Buy / Call</span>
           </button>
