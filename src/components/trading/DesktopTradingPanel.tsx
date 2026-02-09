@@ -175,14 +175,14 @@ const DesktopTradingPanel: React.FC = () => {
             <Minus className="w-3.5 h-3.5" />
           </button>
           <div className="flex-1">
-            {timeMode === 'time' ? (
-              <div className="w-full flex items-center justify-center gap-1.5 h-7 rounded-lg bg-muted/30 border border-border/30 cursor-default">
+            <div className="w-full flex items-center justify-center gap-1.5 h-7 rounded-lg bg-muted/30 border border-border/30 cursor-default">
+              {timeMode === 'time' ? (
                 <Clock className="w-3.5 h-3.5 text-primary" />
-                <span className="font-mono font-bold text-sm text-foreground">{selectedExpiry.label}</span>
-              </div>
-            ) : (
-              <TimeTimerSelector className="w-full justify-center h-7 rounded-lg bg-muted/30 border border-border/30" />
-            )}
+              ) : (
+                <Timer className="w-3.5 h-3.5 text-primary" />
+              )}
+              <span className="font-mono font-bold text-sm text-foreground">{selectedExpiry.label}</span>
+            </div>
           </div>
           <button
             onClick={() => {
