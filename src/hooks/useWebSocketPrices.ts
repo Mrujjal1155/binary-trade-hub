@@ -68,7 +68,8 @@ export const useWebSocketPrices = ({
   }, [onPriceUpdate]);
 
   // Memoize symbols string to prevent unnecessary reconnects
-  const symbolsKey = symbols.sort().join(',');
+  // IMPORTANT: Use spread to create a copy before sorting to avoid mutating the original array
+  const symbolsKey = [...symbols].sort().join(',');
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {

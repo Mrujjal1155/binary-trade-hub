@@ -86,7 +86,8 @@ export const useForexRates = ({
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   
   // Memoize symbols to prevent unnecessary effect triggers
-  const symbolsKey = symbols.sort().join(',');
+  // IMPORTANT: Use spread to create a copy before sorting to avoid mutating the original array
+  const symbolsKey = [...symbols].sort().join(',');
   
   // Keep callback ref updated without triggering effects
   useEffect(() => {
