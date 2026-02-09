@@ -64,13 +64,13 @@ const Trading: React.FC = () => {
 
       {/* ==================== DESKTOP LAYOUT (Quotex Style) ==================== */}
       <div className={`hidden lg:flex h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        {/* Left: Chart (full width) */}
+        {/* Left: Chart (full width, edge-to-edge) */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Top bar with balance/deposit */}
+          {/* Compact top bar */}
           <TradingTopBar />
           
-          {/* Chart fills remaining space */}
-          <div className="flex-1 min-h-0">
+          {/* Chart fills all remaining space */}
+          <div className="flex-1 min-h-0 relative">
             {selectedMarket && (
               <CandlestickChart 
                 currentPrice={selectedMarket.current_price}
@@ -80,8 +80,8 @@ const Trading: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Compact Trading Panel */}
-        <div className="w-72 xl:w-80 flex-shrink-0">
+        {/* Right: Narrow Compact Trading Panel */}
+        <div className="w-56 xl:w-64 flex-shrink-0">
           <DesktopTradingPanel />
         </div>
       </div>
