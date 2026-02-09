@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { createLogger, extractHeaders } from "../_shared/logger.ts";
 import { 
-  applyRateLimit, 
+  applyRateLimitPersistent, 
   RATE_LIMIT_CONFIGS, 
   createRateLimitResponse, 
   getRateLimitHeaders,
@@ -113,8 +113,8 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Apply rate limiting for financial operations
-  const { result: rateLimitResult, identifier } = applyRateLimit(req, null, RATE_LIMIT_CONFIGS.financial);
+  // Apply persistent rate limiting for financial operations
+  const { result: rateLimitResult, identifier } = await applyRateLimitPersistent(req, null, RATE_LIMIT_CONFIGS.financial);
   
   if (!rateLimitResult.allowed) {
     logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });

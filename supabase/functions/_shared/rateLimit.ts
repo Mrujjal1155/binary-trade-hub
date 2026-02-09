@@ -100,18 +100,20 @@ export function checkRateLimitMemory(
 
 /**
  * Check rate limit using Supabase for persistence across instances
- * More accurate but adds latency
+ * Uses atomic database function for accurate cross-instance limiting
  */
 export async function checkRateLimitPersistent(
   identifier: string,
-  config: RateLimitConfig,
-  supabase: SupabaseClient
+  config: RateLimitConfig
 ): Promise<RateLimitResult> {
   const key = `${config.keyPrefix || 'rl'}:${identifier}`;
-  const now = Date.now();
-  const windowStart = now - config.windowMs;
   
   try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
     // Use RPC function for atomic rate limit check
     const { data, error } = await supabase.rpc('check_rate_limit', {
       p_key: key,
@@ -243,7 +245,7 @@ export function getRequestIdentifier(
 }
 
 /**
- * Convenience function for applying rate limiting to a request
+ * Convenience function for applying rate limiting to a request (memory-based, fast)
  */
 export function applyRateLimit(
   req: Request,
@@ -252,6 +254,19 @@ export function applyRateLimit(
 ): { result: RateLimitResult; identifier: string } {
   const identifier = getRequestIdentifier(req, userId);
   const result = checkRateLimitMemory(identifier, config);
+  return { result, identifier };
+}
+
+/**
+ * Apply persistent rate limiting (database-based, accurate across instances)
+ */
+export async function applyRateLimitPersistent(
+  req: Request,
+  userId: string | null | undefined,
+  config: RateLimitConfig
+): Promise<{ result: RateLimitResult; identifier: string }> {
+  const identifier = getRequestIdentifier(req, userId);
+  const result = await checkRateLimitPersistent(identifier, config);
   return { result, identifier };
 }
 
