@@ -222,7 +222,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   
   const closeExpiredTrades = async () => {
     // Skip if too many consecutive failures (will reset on success)
-    if (closeExpiredFailCountRef.current >= 3) return;
+    if (closeExpiredFailCountRef.current >= 5) return;
     
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -241,7 +241,10 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       );
       
       if (response.ok) {
-        closeExpiredFailCountRef.current = 0; // Reset on success
+        closeExpiredFailCountRef.current = 0;
+      } else if (response.status === 429) {
+        // Rate limited - back off significantly
+        closeExpiredFailCountRef.current += 2;
       } else {
         closeExpiredFailCountRef.current++;
       }
@@ -315,7 +318,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       refreshWallet();
     });
     
-    // Poll every 3 seconds to check for expired trades and refresh
+    // Poll every 5 seconds to check for expired trades and refresh
     const interval = setInterval(async () => {
       await closeExpiredTrades();
       const latestTrades = await fetchTrades();
@@ -330,7 +333,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         await refreshWallet();
       }
       // If trades are open, DO NOT refresh wallet - keep the Edge Function's deducted balance
-    }, 3000);
+    }, 5000);
     
     return () => clearInterval(interval);
   }, [user]); // Only depend on user

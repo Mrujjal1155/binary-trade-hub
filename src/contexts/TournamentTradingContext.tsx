@@ -426,7 +426,7 @@ export const TournamentTradingProvider: React.FC<TournamentTradingProviderProps>
 
     const interval = setInterval(async () => {
       await closeExpiredTrades();
-    }, 2000);
+    }, 5000);
 
     return () => clearInterval(interval);
   }, [user, tournamentId, closeExpiredTrades]);
