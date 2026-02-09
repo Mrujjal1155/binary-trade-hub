@@ -92,11 +92,9 @@ const KYCSubmission: React.FC = () => {
 
     if (uploadError) throw uploadError;
 
-    const { data } = supabase.storage
-      .from('kyc-documents')
-      .getPublicUrl(fileName);
-
-    return data.publicUrl;
+    // Return the storage path (not public URL since bucket is private)
+    // Signed URLs will be generated when viewing
+    return fileName;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

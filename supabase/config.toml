@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.muliwalletpay-webhook]
 verify_jwt = false
+
+[functions.get-signed-url]
+verify_jwt = false
