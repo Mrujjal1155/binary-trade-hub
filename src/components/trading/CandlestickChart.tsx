@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, BarChart3, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, History, Check, Settings } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
 import { isForexSymbol } from '@/hooks/useForexRates';
@@ -838,57 +839,60 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               </DrawerContent>
             </Drawer>
           ) : (
-            <div className="relative">
-              <button
-                onClick={() => setShowIndicatorsMenu(!showIndicatorsMenu)}
-                className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
-                  enabledIndicators.length > 0 
-                    ? 'bg-primary/20 text-primary border border-primary/30' 
-                    : 'bg-secondary/50 hover:bg-secondary'
-                }`}
-                title="Indicators"
+            <Popover open={showIndicatorsMenu} onOpenChange={setShowIndicatorsMenu}>
+              <PopoverTrigger asChild>
+                <button
+                  className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+                    enabledIndicators.length > 0 
+                      ? 'bg-primary/20 text-primary border border-primary/30' 
+                      : 'bg-secondary/50 hover:bg-secondary'
+                  }`}
+                  title="Indicators"
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  {enabledIndicators.length > 0 && (
+                    <span className="text-xs font-bold">{enabledIndicators.length}</span>
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent 
+                className="w-52 p-0 bg-card border-border z-[9999]" 
+                align="end" 
+                side="bottom" 
+                sideOffset={6}
               >
-                <BarChart3 className="w-4 h-4" />
-                {enabledIndicators.length > 0 && (
-                  <span className="text-xs font-bold">{enabledIndicators.length}</span>
-                )}
-              </button>
-              
-              {showIndicatorsMenu && (
-                <div className="absolute top-full right-0 mt-1 w-48 bg-card border border-border rounded-lg shadow-xl z-50 py-2">
-                  <div className="px-3 py-1.5 border-b border-border flex items-center justify-between">
-                    <span className="text-sm font-medium">Indicators</span>
-                    <button 
-                      onClick={() => setShowIndicatorsMenu(false)}
-                      className="p-1 hover:bg-secondary rounded"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                  {availableIndicators.map(ind => (
-                    <button
-                      key={ind.id}
-                      onClick={() => toggleIndicator(ind.id)}
-                      className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-secondary/50 transition-colors ${
-                        enabledIndicators.includes(ind.id) ? 'bg-secondary/30' : ''
-                      }`}
-                    >
-                      <div 
-                        className="w-3 h-3 rounded-full border-2"
-                        style={{ 
-                          borderColor: ind.color,
-                          backgroundColor: enabledIndicators.includes(ind.id) ? ind.color : 'transparent'
-                        }}
-                      />
-                      <div>
-                        <div className="text-sm font-medium">{ind.name}</div>
-                        <div className="text-xs text-muted-foreground">{ind.description}</div>
-                      </div>
-                    </button>
-                  ))}
+                <div className="px-3 py-2 border-b border-border flex items-center justify-between">
+                  <span className="text-sm font-medium">Indicators</span>
+                  <button 
+                    onClick={() => setShowIndicatorsMenu(false)}
+                    className="p-1 hover:bg-secondary rounded"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
                 </div>
-              )}
-            </div>
+                {availableIndicators.map(ind => (
+                  <button
+                    key={ind.id}
+                    onClick={() => toggleIndicator(ind.id)}
+                    className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-secondary/50 transition-colors ${
+                      enabledIndicators.includes(ind.id) ? 'bg-secondary/30' : ''
+                    }`}
+                  >
+                    <div 
+                      className="w-3 h-3 rounded-full border-2"
+                      style={{ 
+                        borderColor: ind.color,
+                        backgroundColor: enabledIndicators.includes(ind.id) ? ind.color : 'transparent'
+                      }}
+                    />
+                    <div>
+                      <div className="text-sm font-medium">{ind.name}</div>
+                      <div className="text-xs text-muted-foreground">{ind.description}</div>
+                    </div>
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
           )}
 
           {/* Trades Button */}
