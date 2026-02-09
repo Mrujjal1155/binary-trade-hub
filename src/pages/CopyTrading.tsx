@@ -650,7 +650,7 @@ const CopyTrading: React.FC = () => {
               <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
                 <div className="flex items-center gap-2 text-primary mb-2">
                   <TrendingUp className="w-4 h-4" />
-                  <span className="font-medium">Estimated Returns</span>
+                  <span className="font-medium">Estimated Result</span>
                 </div>
                 <p className="text-2xl font-bold">
                   ${(parseFloat(investAmount || '0') * (1 + (selectedPlan.profit_type === 'fixed' ? selectedPlan.fixed_profit_percentage : selectedPlan.random_profit_max) / 100)).toFixed(2)}
