@@ -3,7 +3,6 @@ import { Navigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import CandlestickChart from '@/components/trading/CandlestickChart';
 import TradingTopBar from '@/components/trading/TradingTopBar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
 import TradingAssetSelector from '@/components/trading/TradingAssetSelector';
 import MobileTradingControls from '@/components/trading/MobileTradingControls';
 import DesktopTradingPanel from '@/components/trading/DesktopTradingPanel';
@@ -19,7 +18,10 @@ const Trading: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+        <div className="relative">
+          <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+          <div className="absolute inset-0 w-12 h-12 border-4 border-transparent border-b-primary/40 rounded-full animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
+        </div>
       </div>
     );
   }
@@ -29,20 +31,19 @@ const Trading: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Desktop Sidebar - Hidden on Mobile */}
-      <div className="hidden lg:block">
-        <AppSidebar 
-          collapsed={sidebarCollapsed} 
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-        />
-      </div>
+      {/* Shared Navigation - Desktop Sidebar + Mobile Header & Bottom Nav */}
+      <AppSidebar 
+        collapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
 
       {/* ==================== MOBILE LAYOUT ==================== */}
-      <div className="lg:hidden flex flex-col h-[100dvh]">
+      <div className="lg:hidden flex flex-col h-[100dvh] pt-14 pb-16">
+        {/* Trading-specific top bar (below mobile header) */}
         <div className="flex-shrink-0">
           <TradingTopBar />
         </div>
-        <div className="flex-1 min-h-0 max-h-[55vh] relative overflow-hidden">
+        <div className="flex-1 min-h-0 relative overflow-hidden">
           {selectedMarket && (
             <CandlestickChart 
               currentPrice={selectedMarket.current_price} 
@@ -56,9 +57,6 @@ const Trading: React.FC = () => {
             amount={tradeAmount}
             onAmountChange={setTradeAmount}
           />
-        </div>
-        <div className="flex-shrink-0 pb-safe">
-          <TradingBottomNav />
         </div>
       </div>
 
