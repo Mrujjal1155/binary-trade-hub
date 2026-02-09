@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
@@ -154,7 +154,7 @@ const Transactions: React.FC = () => {
         <div className="p-4">
           <PageContent />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

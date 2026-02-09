@@ -4,7 +4,7 @@ import { ArrowLeft, TrendingUp, TrendingDown, Clock, CheckCircle, XCircle } from
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import TradeDetailsDialog from '@/components/trading/TradeDetailsDialog';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -154,7 +154,7 @@ const Trades: React.FC = () => {
         <div className="p-4">
           <PageContent />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

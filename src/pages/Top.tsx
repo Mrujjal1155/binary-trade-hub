@@ -4,7 +4,7 @@ import { ArrowLeft, Crown, Trophy, Medal, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboardSettings } from '@/hooks/useFeatureToggles';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 import { Badge } from '@/components/ui/badge';
 
 // Mock leaderboard data
@@ -132,7 +132,7 @@ const Top: React.FC = () => {
         <div className="p-4">
           <PageContent />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}

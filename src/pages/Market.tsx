@@ -6,7 +6,7 @@ import { useTrading } from '@/contexts/TradingContext';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import TradingBottomNav from '@/components/trading/TradingBottomNav';
+
 
 const Market: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -135,7 +135,7 @@ const Market: React.FC = () => {
         <div className="p-4">
           <MarketList />
         </div>
-        <TradingBottomNav />
+        
       </div>
 
       {/* Desktop Layout */}
