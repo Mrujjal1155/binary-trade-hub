@@ -39,19 +39,19 @@ interface PlatformSettings {
 }
 
 const defaultBranding: BrandingSettings = {
-  siteName: 'Binary Trade Hub',
+  siteName: 'Bitoria Option',
   siteDescription: 'The next generation binary options trading platform for Forex and Cryptocurrency markets.',
   logoUrl: '',
   faviconUrl: '',
-  ogTitle: 'Binary Trade Hub - Trade Smarter',
+  ogTitle: 'Bitoria Option - Trade Smarter',
   ogDescription: 'Start trading binary options on Forex and Crypto markets with our advanced platform.',
   ogImage: '',
   twitterCard: 'summary_large_image',
-  twitterSite: '@BinaryTradeHub',
+  twitterSite: '@BitoriaOption',
 };
 
 const defaultSettings: PlatformSettings = {
-  platformName: 'Binary Trade Hub',
+  platformName: 'Bitoria Option',
   defaultDemoBalance: 10000,
   minTradeAmount: 1,
   maxTradeAmount: 10000,
@@ -294,7 +294,7 @@ const AdminSettings: React.FC = () => {
                     value={branding.siteName}
                     onChange={(e) => setBranding({ ...branding, siteName: e.target.value })}
                     className="bg-secondary/50 border-border/50"
-                    placeholder="Binary Trade Hub"
+                    placeholder="Bitoria Option"
                   />
                 </div>
                 <div className="space-y-2">

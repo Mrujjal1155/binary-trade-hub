@@ -74,7 +74,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-primary" />
             </div>
-            <span className="font-bold text-sidebar-foreground">Binary Trade Hub</span>
+            <span className="font-bold text-sidebar-foreground">Bitoria Option</span>
           </Link>
         )}
         {!isMobile && (
@@ -222,7 +222,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-primary" />
-            <span className="font-bold text-foreground">Binary Trade Hub</span>
+            <span className="font-bold text-foreground">Bitoria Option</span>
           </div>
 
           {/* Balance Switcher for Mobile */}

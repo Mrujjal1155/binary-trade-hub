@@ -69,12 +69,9 @@ const Footer: React.FC = () => {
         </div>
 
         {/* Copyright */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-border/50">
+        <div className="flex flex-col md:flex-row items-center justify-center gap-4 pt-8 border-t border-border/50">
           <p className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} {branding.siteName}. All rights reserved.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Demo platform for educational purposes only.
           </p>
         </div>
       </div>
