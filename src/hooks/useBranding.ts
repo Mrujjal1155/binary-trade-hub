@@ -43,7 +43,10 @@ export const useBranding = () => {
       const value = data.value as unknown as Partial<BrandingSettings>;
       return { ...defaultBranding, ...value };
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Always fetch fresh data
+    gcTime: 1000 * 60 * 5, // Keep in cache for 5 minutes but always revalidate
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   // Apply branding to document
