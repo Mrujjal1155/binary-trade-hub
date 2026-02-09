@@ -374,9 +374,13 @@ const WalletPage: React.FC = () => {
       console.log('MuliWalletPay response:', data);
 
       if (data?.success && data?.payment_url) {
-        toast.success('Payment invoice created! Redirecting to checkout...');
-        // Redirect to MuliWalletPay payment page
-        window.location.href = data.payment_url;
+        toast.success('Payment invoice created! Opening checkout...');
+        // Open MuliWalletPay payment page in new tab to avoid blank screen issues
+        const paymentWindow = window.open(data.payment_url, '_blank');
+        if (!paymentWindow) {
+          // Fallback to redirect if popup blocked
+          window.location.href = data.payment_url;
+        }
       } else if (data?.error) {
         throw new Error(data.error);
       } else {
