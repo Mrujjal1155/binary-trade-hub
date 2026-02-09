@@ -16,7 +16,6 @@ import {
   Palette
 } from 'lucide-react';
 import { DrawingTool } from '@/hooks/useChartDrawings';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -33,17 +32,10 @@ interface ChartDrawingToolsProps {
 }
 
 const DRAWING_COLORS = [
-  '#fbbf24', // Yellow
-  '#22c55e', // Green
-  '#ef4444', // Red
-  '#3b82f6', // Blue
-  '#8b5cf6', // Purple
-  '#f97316', // Orange
-  '#06b6d4', // Cyan
-  '#ffffff', // White
+  '#fbbf24', '#22c55e', '#ef4444', '#3b82f6',
+  '#8b5cf6', '#f97316', '#06b6d4', '#ffffff',
 ];
 
-// Tool categories for organized display
 const TOOL_CATEGORIES = [
   {
     name: 'Lines',
@@ -76,7 +68,6 @@ const TOOL_CATEGORIES = [
   }
 ];
 
-// Custom Fibonacci icon
 function FibonacciIcon({ className }: { className?: string }) {
   return (
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -88,11 +79,8 @@ function FibonacciIcon({ className }: { className?: string }) {
   );
 }
 
-// Tool icon renderer
 function ToolIcon({ tool, className }: { tool: typeof TOOL_CATEGORIES[0]['tools'][0], className?: string }) {
-  if (tool.id === 'fibonacci') {
-    return <FibonacciIcon className={className} />;
-  }
+  if (tool.id === 'fibonacci') return <FibonacciIcon className={className} />;
   if (tool.icon) {
     const IconComponent = tool.icon;
     return <IconComponent className={className} />;
@@ -112,11 +100,11 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   onToggleLock,
 }) => {
   const isMobile = useIsMobile();
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
 
   const handleToolClick = (toolId: DrawingTool) => {
     setActiveTool(toolId);
-    setExpandedCategory(null);
+    setOpenCategory(null);
   };
 
   const iconSize = isMobile ? 'w-3 h-3' : 'w-4 h-4';
@@ -140,10 +128,10 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
 
       <div className={`w-px ${dividerHeight} bg-border/50`} />
 
-      {/* Tool Categories - Compact on mobile */}
+      {/* Tool Categories */}
       <div className="flex items-center gap-0.5">
         {TOOL_CATEGORIES.map(category => (
-          <div key={category.name} className="relative">
+          <div key={category.name}>
             {category.tools.length === 1 ? (
               <button
                 onClick={() => handleToolClick(category.tools[0].id)}
@@ -157,11 +145,11 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
                 <ToolIcon tool={category.tools[0]} className={iconSize} />
               </button>
             ) : (
-              <Collapsible 
-                open={expandedCategory === category.name}
-                onOpenChange={(open) => setExpandedCategory(open ? category.name : null)}
+              <Popover 
+                open={openCategory === category.name}
+                onOpenChange={(open) => setOpenCategory(open ? category.name : null)}
               >
-                <CollapsibleTrigger asChild>
+                <PopoverTrigger asChild>
                   <button
                     className={`${buttonPadding} rounded-md transition-all flex items-center gap-0.5 ${
                       category.tools.some(t => t.id === activeTool)
@@ -176,31 +164,34 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
                     />
                     <ChevronDown className={isMobile ? 'w-2 h-2' : 'w-2.5 h-2.5'} style={{ opacity: 0.6 }} />
                   </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="absolute top-full left-0 mt-1 z-50">
-                  <div className="bg-card border border-border rounded-lg shadow-xl py-1 min-w-[120px]">
-                    {category.tools.map(tool => (
-                      <button
-                        key={tool.id}
-                        onClick={() => handleToolClick(tool.id)}
-                        className={`w-full px-2 py-1.5 flex items-center gap-2 text-left text-xs transition-colors ${
-                          activeTool === tool.id
-                            ? 'bg-primary/20 text-primary'
-                            : 'hover:bg-secondary text-foreground'
-                        }`}
-                      >
-                        <ToolIcon tool={tool} className="w-3.5 h-3.5" />
-                        <span className="truncate">{tool.label}</span>
-                        {tool.shortcut && !isMobile && (
-                          <span className="ml-auto text-[10px] text-muted-foreground bg-secondary px-1 py-0.5 rounded">
-                            {tool.shortcut}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
+                </PopoverTrigger>
+                <PopoverContent 
+                  className="w-auto min-w-[140px] p-1 bg-card border-border z-[9999]" 
+                  align="start" 
+                  side="bottom" 
+                  sideOffset={6}
+                >
+                  {category.tools.map(tool => (
+                    <button
+                      key={tool.id}
+                      onClick={() => handleToolClick(tool.id)}
+                      className={`w-full px-2.5 py-2 flex items-center gap-2 text-left text-xs rounded-md transition-colors ${
+                        activeTool === tool.id
+                          ? 'bg-primary/20 text-primary'
+                          : 'hover:bg-secondary text-foreground'
+                      }`}
+                    >
+                      <ToolIcon tool={tool} className="w-3.5 h-3.5" />
+                      <span className="truncate">{tool.label}</span>
+                      {tool.shortcut && !isMobile && (
+                        <span className="ml-auto text-[10px] text-muted-foreground bg-secondary px-1 py-0.5 rounded">
+                          {tool.shortcut}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </PopoverContent>
+              </Popover>
             )}
           </div>
         ))}
@@ -208,30 +199,22 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
 
       <div className={`w-px ${dividerHeight} bg-border/50`} />
 
-      {/* Color Picker - Popover on mobile */}
+      {/* Color Picker */}
       {isMobile ? (
         <Popover>
           <PopoverTrigger asChild>
-            <button
-              className={`${buttonPadding} rounded-md hover:bg-secondary transition-all`}
-              title="Color"
-            >
-              <div 
-                className="w-4 h-4 rounded-full border-2 border-foreground/30"
-                style={{ backgroundColor: drawingColor }}
-              />
+            <button className={`${buttonPadding} rounded-md hover:bg-secondary transition-all`} title="Color">
+              <div className="w-4 h-4 rounded-full border-2 border-foreground/30" style={{ backgroundColor: drawingColor }} />
             </button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-2" align="center" side="bottom">
+          <PopoverContent className="w-auto p-2 z-[9999]" align="center" side="bottom">
             <div className="grid grid-cols-4 gap-1.5">
               {DRAWING_COLORS.map(color => (
                 <button
                   key={color}
                   onClick={() => setDrawingColor(color)}
                   className={`w-6 h-6 rounded-full border-2 transition-all ${
-                    drawingColor === color 
-                      ? 'border-foreground scale-110 shadow-md' 
-                      : 'border-transparent hover:border-foreground/30'
+                    drawingColor === color ? 'border-foreground scale-110 shadow-md' : 'border-transparent hover:border-foreground/30'
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -246,9 +229,7 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
               key={color}
               onClick={() => setDrawingColor(color)}
               className={`w-4 h-4 rounded-full border-2 transition-all hover:scale-110 ${
-                drawingColor === color 
-                  ? 'border-foreground scale-110 shadow-md' 
-                  : 'border-transparent hover:border-foreground/30'
+                drawingColor === color ? 'border-foreground scale-110 shadow-md' : 'border-transparent hover:border-foreground/30'
               }`}
               style={{ backgroundColor: color }}
             />
@@ -263,9 +244,7 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
         <button
           onClick={onToggleLock}
           className={`${buttonPadding} rounded-md transition-all ${
-            isLocked
-              ? 'bg-warning/20 text-warning border border-warning/30'
-              : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
+            isLocked ? 'bg-warning/20 text-warning border border-warning/30' : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
           }`}
           title={isLocked ? 'Unlock Drawing Mode' : 'Lock Drawing Mode'}
         >
