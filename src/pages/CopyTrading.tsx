@@ -14,10 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
-import { 
-  Users, TrendingUp, Clock, Shield, AlertTriangle, 
-  ChevronRight, DollarSign, Timer, CheckCircle2
-} from 'lucide-react';
+import { Users, TrendingUp, Clock, Shield, AlertTriangle, ChevronRight, DollarSign, Timer, CheckCircle2 } from 'lucide-react';
 import { useCopyTrading, CopyTradingPlan, CopyInvestment } from '@/hooks/useCopyTrading';
 import { useTrading } from '@/contexts/TradingContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -25,77 +22,84 @@ import { toast } from 'sonner';
 import CopyTradeDetailsDialog from '@/components/copytrading/CopyTradeDetailsDialog';
 
 // Mini Performance Chart Component - uses stored performance_data if available
-const MiniPerformanceChart: React.FC<{ 
-  planId: string; 
+const MiniPerformanceChart: React.FC<{
+  planId: string;
   roi: number;
   performanceData?: number[];
-}> = ({ planId, roi, performanceData }) => {
+}> = ({
+  planId,
+  roi,
+  performanceData
+}) => {
   const data = useMemo(() => {
     // Use stored performance data if available
     if (performanceData && performanceData.length > 0) {
-      return performanceData.map((value, index) => ({ day: index, value }));
+      return performanceData.map((value, index) => ({
+        day: index,
+        value
+      }));
     }
-    
+
     // Fallback to generated data for backwards compatibility
     const seed = planId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
     const fallbackData = [];
     let value = 100;
-    
     for (let i = 0; i < 30; i++) {
       const random = Math.sin(seed * (i + 1)) * 0.5 + 0.5;
       const change = (random - 0.45) * 5 + (roi > 0 ? 0.3 : -0.3);
       value = Math.max(50, value + change);
-      fallbackData.push({ day: i, value: parseFloat(value.toFixed(2)) });
+      fallbackData.push({
+        day: i,
+        value: parseFloat(value.toFixed(2))
+      });
     }
-    
+
     // Ensure the trend matches the ROI direction
     if (roi > 0 && fallbackData[fallbackData.length - 1].value < fallbackData[0].value) {
-      fallbackData.forEach((d, i) => d.value = 100 + (i * roi / 30));
+      fallbackData.forEach((d, i) => d.value = 100 + i * roi / 30);
     } else if (roi < 0 && fallbackData[fallbackData.length - 1].value > fallbackData[0].value) {
-      fallbackData.forEach((d, i) => d.value = 100 + (i * roi / 30));
+      fallbackData.forEach((d, i) => d.value = 100 + i * roi / 30);
     }
-    
     return fallbackData;
   }, [planId, roi, performanceData]);
-  
   const isPositive = roi >= 0;
-  
-  return (
-    <div className="h-12 w-full">
+  return <div className="h-12 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+        <AreaChart data={data} margin={{
+        top: 0,
+        right: 0,
+        left: 0,
+        bottom: 0
+      }}>
           <defs>
             <linearGradient id={`gradient-${planId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop 
-                offset="0%" 
-                stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} 
-                stopOpacity={0.3} 
-              />
-              <stop 
-                offset="100%" 
-                stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} 
-                stopOpacity={0} 
-              />
+              <stop offset="0%" stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} stopOpacity={0.3} />
+              <stop offset="100%" stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <Area
-            type="monotone"
-            dataKey="value"
-            stroke={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'}
-            strokeWidth={1.5}
-            fill={`url(#gradient-${planId})`}
-            dot={false}
-          />
+          <Area type="monotone" dataKey="value" stroke={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} strokeWidth={1.5} fill={`url(#gradient-${planId})`} dot={false} />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
-  );
+    </div>;
 };
-
 const CopyTrading: React.FC = () => {
-  const { isAuthenticated, isLoading: authLoading, wallet, user, refreshWallet } = useAuth();
-  const { isDemo } = useTrading();
-  const { plans, investments, isLoading, createInvestment, fetchInvestments } = useCopyTrading();
+  const {
+    isAuthenticated,
+    isLoading: authLoading,
+    wallet,
+    user,
+    refreshWallet
+  } = useAuth();
+  const {
+    isDemo
+  } = useTrading();
+  const {
+    plans,
+    investments,
+    isLoading,
+    createInvestment,
+    fetchInvestments
+  } = useCopyTrading();
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<CopyTradingPlan | null>(null);
@@ -117,68 +121,58 @@ const CopyTrading: React.FC = () => {
       await fetchInvestments();
       await refreshWallet();
     };
-    
+
     // Initial call
     processAndFetch();
-    
     const interval = setInterval(processAndFetch, 5000);
     return () => clearInterval(interval);
   }, []);
-
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+    return <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
-    );
+      </div>;
   }
-
   if (!isAuthenticated) {
     return <Navigate to="/login" />;
   }
-
   const handleCopy = (plan: CopyTradingPlan) => {
     setSelectedPlan(plan);
     setInvestAmount(plan.min_investment.toString());
     setDialogOpen(true);
   };
-
   const handleConfirmInvestment = async () => {
     if (!selectedPlan || !user) return;
-
     const amount = parseFloat(investAmount);
     if (isNaN(amount) || amount < selectedPlan.min_investment || amount > selectedPlan.max_investment) {
       toast.error(`Amount must be between $${selectedPlan.min_investment} and $${selectedPlan.max_investment}`);
       return;
     }
-
-    const balance = isDemo ? (wallet?.demo_balance || 0) : (wallet?.real_balance || 0);
+    const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
     if (amount > balance) {
       toast.error('Insufficient balance');
       return;
     }
-
     setProcessing(true);
-
     try {
       // Calculate end time
       const endsAt = new Date();
       endsAt.setSeconds(endsAt.getSeconds() + selectedPlan.duration_seconds);
 
       // Use database function for atomic balance deduction and investment creation
-      const { data, error } = await supabase.rpc('create_copy_investment', {
+      const {
+        data,
+        error
+      } = await supabase.rpc('create_copy_investment', {
         p_user_id: user.id,
         p_plan_id: selectedPlan.id,
         p_amount: amount,
         p_is_demo: isDemo,
         p_ends_at: endsAt.toISOString()
       });
-
       if (error) throw error;
 
       // Refresh wallet to update UI balance immediately
       await refreshWallet();
-
       toast.success(`Successfully started copying ${selectedPlan.trader_name}`);
       setDialogOpen(false);
       fetchInvestments();
@@ -188,36 +182,41 @@ const CopyTrading: React.FC = () => {
       setProcessing(false);
     }
   };
-
   const formatDuration = (seconds: number) => {
     if (seconds < 60) return `${seconds} seconds`;
     if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes`;
     if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours`;
     return `${Math.floor(seconds / 86400)} days`;
   };
-
   const getTimeRemaining = (endsAt: string) => {
     const now = new Date().getTime();
     const end = new Date(endsAt).getTime();
     const diff = end - now;
-
     if (diff <= 0) return 'Completed';
-
     const hours = Math.floor(diff / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
+    const minutes = Math.floor(diff % (1000 * 60 * 60) / (1000 * 60));
+    const seconds = Math.floor(diff % (1000 * 60) / 1000);
     if (hours > 0) return `${hours}h ${minutes}m`;
     if (minutes > 0) return `${minutes}m ${seconds}s`;
     return `${seconds}s`;
   };
-
   const countryFlags: Record<string, string> = {
-    US: '🇺🇸', GB: '🇬🇧', DE: '🇩🇪', FR: '🇫🇷', JP: '🇯🇵',
-    CN: '🇨🇳', KR: '🇰🇷', SG: '🇸🇬', HK: '🇭🇰', AE: '🇦🇪',
-    IN: '🇮🇳', BD: '🇧🇩', AU: '🇦🇺', CA: '🇨🇦', BR: '🇧🇷',
+    US: '🇺🇸',
+    GB: '🇬🇧',
+    DE: '🇩🇪',
+    FR: '🇫🇷',
+    JP: '🇯🇵',
+    CN: '🇨🇳',
+    KR: '🇰🇷',
+    SG: '🇸🇬',
+    HK: '🇭🇰',
+    AE: '🇦🇪',
+    IN: '🇮🇳',
+    BD: '🇧🇩',
+    AU: '🇦🇺',
+    CA: '🇨🇦',
+    BR: '🇧🇷'
   };
-
   const getRiskIcon = (risk: string) => {
     switch (risk) {
       case 'low':
@@ -230,27 +229,18 @@ const CopyTrading: React.FC = () => {
         return null;
     }
   };
-
   const activeInvestments = investments.filter(inv => inv.status === 'active');
   const completedInvestments = investments.filter(inv => inv.status === 'completed');
-
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       {/* Desktop Sidebar */}
       <div className="hidden lg:block">
-        <AppSidebar 
-          collapsed={sidebarCollapsed} 
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-        />
+        <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       </div>
 
       {/* Mobile Header */}
       <header className="lg:hidden sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border/50 safe-area-inset-top">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button 
-            onClick={() => navigate(-1)} 
-            className="p-2 -ml-2 rounded-lg hover:bg-secondary/50 active:scale-95 transition-transform min-w-[44px] min-h-[44px] flex items-center justify-center"
-          >
+          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50 active:scale-95 transition-transform min-w-[44px] min-h-[44px] flex items-center justify-center">
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </button>
           <h1 className="text-lg font-bold text-foreground">Copy Trading</h1>
@@ -275,22 +265,14 @@ const CopyTrading: React.FC = () => {
 
             <TabsContent value="traders" className="space-y-3 mt-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {plans.filter(p => p.is_active).map((plan) => (
-                  <Card 
-                    key={plan.id} 
-                    className="overflow-hidden border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation"
-                  >
+                {plans.filter(p => p.is_active).map(plan => <Card key={plan.id} className="overflow-hidden border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation">
                     <CardContent className="p-0">
                       {/* Compact Header */}
                       <div className="p-3 border-b border-border/50">
                         <div className="flex items-center gap-3">
                           <div className="relative flex-shrink-0">
                             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-lg font-bold overflow-hidden">
-                              {plan.profile_image_url ? (
-                                <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} />
-                              ) : (
-                                plan.trader_name.charAt(0)
-                              )}
+                              {plan.profile_image_url ? <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} /> : plan.trader_name.charAt(0)}
                             </div>
                             <span className="absolute -bottom-0.5 -right-0.5 text-sm">
                               {countryFlags[plan.country_code] || '🌐'}
@@ -308,9 +290,7 @@ const CopyTrading: React.FC = () => {
                             </div>
                           </div>
                           {/* Quick ROI Badge */}
-                          <div className={`px-2 py-1 rounded-md text-xs font-bold ${
-                            plan.roi_percentage >= 0 ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'
-                          }`}>
+                          <div className={`px-2 py-1 rounded-md text-xs font-bold ${plan.roi_percentage >= 0 ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
                             {plan.roi_percentage >= 0 ? '+' : ''}{plan.roi_percentage}%
                           </div>
                         </div>
@@ -336,11 +316,7 @@ const CopyTrading: React.FC = () => {
 
                       {/* Mini Chart */}
                       <div className="px-3 py-2 border-b border-border/50">
-                        <MiniPerformanceChart 
-                          planId={plan.id} 
-                          roi={plan.roi_percentage}
-                          performanceData={plan.performance_data}
-                        />
+                        <MiniPerformanceChart planId={plan.id} roi={plan.roi_percentage} performanceData={plan.performance_data} />
                       </div>
 
                       {/* Compact Info + Action */}
@@ -348,41 +324,31 @@ const CopyTrading: React.FC = () => {
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">Profit</span>
                           <span className="text-success font-medium">
-                            {plan.profit_type === 'fixed' 
-                              ? `${plan.fixed_profit_percentage}%`
-                              : `${plan.random_profit_min}%-${plan.random_profit_max}%`
-                            }
+                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}%` : `${plan.random_profit_min}%-${plan.random_profit_max}%`}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">Investment</span>
                           <span className="font-medium">${plan.min_investment} - ${plan.max_investment}</span>
                         </div>
-                        <Button 
-                          className="w-full h-10 text-sm mt-2" 
-                          onClick={() => handleCopy(plan)}
-                        >
+                        <Button className="w-full h-10 text-sm mt-2" onClick={() => handleCopy(plan)}>
                           Copy Trader
                           <ChevronRight className="w-4 h-4 ml-1" />
                         </Button>
                       </div>
                     </CardContent>
-                  </Card>
-                ))}
+                  </Card>)}
 
-                {plans.filter(p => p.is_active).length === 0 && (
-                  <Card className="col-span-full">
+                {plans.filter(p => p.is_active).length === 0 && <Card className="col-span-full">
                     <CardContent className="p-6 text-center text-muted-foreground text-sm">
                       No master traders available at the moment
                     </CardContent>
-                  </Card>
-                )}
+                  </Card>}
               </div>
             </TabsContent>
 
             <TabsContent value="active" className="space-y-3 mt-0">
-              {activeInvestments.map((inv) => (
-                <Card key={inv.id} className="border-border/50 overflow-hidden">
+              {activeInvestments.map(inv => <Card key={inv.id} className="border-border/50 overflow-hidden">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2.5">
@@ -399,72 +365,47 @@ const CopyTrading: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      {getTimeRemaining(inv.ends_at) === 'Completed' ? (
-                        <Badge className="bg-success/20 text-success text-xs px-2 py-1">
+                      {getTimeRemaining(inv.ends_at) === 'Completed' ? <Badge className="bg-success/20 text-success text-xs px-2 py-1">
                           <CheckCircle2 className="w-3 h-3 mr-1" />
                           Done
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-primary/20 text-primary text-xs px-2 py-1 animate-pulse">
+                        </Badge> : <Badge className="bg-primary/20 text-primary text-xs px-2 py-1 animate-pulse">
                           <Timer className="w-3 h-3 mr-1" />
                           {getTimeRemaining(inv.ends_at)}
-                        </Badge>
-                      )}
+                        </Badge>}
                     </div>
                     
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">Expected Profit</span>
                         <span className="text-success font-medium">
-                          {inv.plan?.profit_type === 'fixed' 
-                            ? `+${inv.plan.fixed_profit_percentage}%`
-                            : `+${inv.plan?.random_profit_min}% - +${inv.plan?.random_profit_max}%`
-                          }
+                          {inv.plan?.profit_type === 'fixed' ? `+${inv.plan.fixed_profit_percentage}%` : `+${inv.plan?.random_profit_min}% - +${inv.plan?.random_profit_max}%`}
                         </span>
                       </div>
-                      <Progress 
-                        value={Math.min(100, Math.max(0, 
-                          ((new Date().getTime() - new Date(inv.started_at).getTime()) / 
-                          (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime())) * 100
-                        ))} 
-                        className="h-2"
-                      />
+                      <Progress value={Math.min(100, Math.max(0, (new Date().getTime() - new Date(inv.started_at).getTime()) / (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime()) * 100))} className="h-2" />
                     </div>
                   </CardContent>
-                </Card>
-              ))}
+                </Card>)}
 
-              {activeInvestments.length === 0 && (
-                <Card className="border-border/50">
+              {activeInvestments.length === 0 && <Card className="border-border/50">
                   <CardContent className="p-6 text-center text-muted-foreground text-sm">
                     <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
                       <TrendingUp className="w-6 h-6 text-muted-foreground/50" />
                     </div>
                     No active investments. Start copying a trader!
                   </CardContent>
-                </Card>
-              )}
+                </Card>}
             </TabsContent>
 
             <TabsContent value="history" className="space-y-3 mt-0">
-              {completedInvestments.map((inv) => (
-                <Card 
-                  key={inv.id} 
-                  className="cursor-pointer border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation"
-                  onClick={() => {
-                    setSelectedInvestment(inv);
-                    setDetailsDialogOpen(true);
-                  }}
-                >
+              {completedInvestments.map(inv => <Card key={inv.id} className="cursor-pointer border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation" onClick={() => {
+              setSelectedInvestment(inv);
+              setDetailsDialogOpen(true);
+            }}>
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
-                          inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'
-                        }`}>
-                          <CheckCircle2 className={`w-4 h-4 ${
-                            inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
-                          }`} />
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'}`}>
+                          <CheckCircle2 className={`w-4 h-4 ${inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'}`} />
                         </div>
                         <div className="min-w-0">
                           <p className="font-semibold text-sm truncate">{inv.plan?.trader_name}</p>
@@ -474,9 +415,7 @@ const CopyTrading: React.FC = () => {
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className={`font-bold text-sm ${
-                          inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
-                        }`}>
+                        <p className={`font-bold text-sm ${inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
                           {inv.profit && inv.profit >= 0 ? '+' : ''}${inv.profit?.toFixed(2) || '0.00'}
                         </p>
                         <p className="text-[10px] text-muted-foreground flex items-center justify-end gap-1">
@@ -486,19 +425,16 @@ const CopyTrading: React.FC = () => {
                       </div>
                     </div>
                   </CardContent>
-                </Card>
-              ))}
+                </Card>)}
 
-              {completedInvestments.length === 0 && (
-                <Card className="border-border/50">
+              {completedInvestments.length === 0 && <Card className="border-border/50">
                   <CardContent className="p-6 text-center text-muted-foreground text-sm">
                     <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
                       <Clock className="w-6 h-6 text-muted-foreground/50" />
                     </div>
                     No completed investments yet
                   </CardContent>
-                </Card>
-              )}
+                </Card>}
             </TabsContent>
           </Tabs>
         </main>
@@ -522,18 +458,13 @@ const CopyTrading: React.FC = () => {
 
             <TabsContent value="traders" className="space-y-4">
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {plans.filter(p => p.is_active).map((plan) => (
-                  <Card key={plan.id} className="overflow-hidden hover:border-primary/50 transition-colors">
+                {plans.filter(p => p.is_active).map(plan => <Card key={plan.id} className="overflow-hidden hover:border-primary/50 transition-colors">
                     <CardContent className="p-0">
                       <div className="p-4 border-b border-border">
                         <div className="flex items-center gap-3">
                           <div className="relative">
                             <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-xl font-bold overflow-hidden">
-                              {plan.profile_image_url ? (
-                                <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} />
-                              ) : (
-                                plan.trader_name.charAt(0)
-                              )}
+                              {plan.profile_image_url ? <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} /> : plan.trader_name.charAt(0)}
                             </div>
                             <span className="absolute -bottom-1 -right-1 text-lg">
                               {countryFlags[plan.country_code] || '🌐'}
@@ -576,21 +507,14 @@ const CopyTrading: React.FC = () => {
 
                       <div className="px-4 py-2 border-b border-border">
                         <p className="text-xs text-muted-foreground mb-1">30D Performance</p>
-                        <MiniPerformanceChart 
-                          planId={plan.id} 
-                          roi={plan.roi_percentage}
-                          performanceData={plan.performance_data}
-                        />
+                        <MiniPerformanceChart planId={plan.id} roi={plan.roi_percentage} performanceData={plan.performance_data} />
                       </div>
 
                       <div className="p-4 space-y-3">
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Expected Profit</span>
                           <span className="text-success font-medium">
-                            {plan.profit_type === 'fixed' 
-                              ? `${plan.fixed_profit_percentage}%`
-                              : `${plan.random_profit_min}% - ${plan.random_profit_max}%`
-                            }
+                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-sm">
@@ -601,7 +525,7 @@ const CopyTrading: React.FC = () => {
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Investment</span>
+                          <span className="text-muted-foreground">Entry Amount </span>
                           <span>${plan.min_investment} - ${plan.max_investment}</span>
                         </div>
                       </div>
@@ -613,21 +537,16 @@ const CopyTrading: React.FC = () => {
                         </Button>
                       </div>
                     </CardContent>
-                  </Card>
-                ))}
+                  </Card>)}
               </div>
             </TabsContent>
 
             <TabsContent value="active" className="space-y-4">
-              {activeInvestments.length === 0 ? (
-                <Card>
+              {activeInvestments.length === 0 ? <Card>
                   <CardContent className="p-8 text-center text-muted-foreground">
                     No active investments
                   </CardContent>
-                </Card>
-              ) : (
-                activeInvestments.map((inv) => (
-                  <Card key={inv.id}>
+                </Card> : activeInvestments.map(inv => <Card key={inv.id}>
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-3">
@@ -649,44 +568,25 @@ const CopyTrading: React.FC = () => {
                           {getTimeRemaining(inv.ends_at)}
                         </Badge>
                       </div>
-                      <Progress 
-                        value={Math.max(0, Math.min(100, 
-                          ((new Date().getTime() - new Date(inv.started_at).getTime()) / 
-                          (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime())) * 100
-                        ))} 
-                      />
+                      <Progress value={Math.max(0, Math.min(100, (new Date().getTime() - new Date(inv.started_at).getTime()) / (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime()) * 100))} />
                     </CardContent>
-                  </Card>
-                ))
-              )}
+                  </Card>)}
             </TabsContent>
 
             <TabsContent value="history" className="space-y-4">
-              {completedInvestments.length === 0 ? (
-                <Card>
+              {completedInvestments.length === 0 ? <Card>
                   <CardContent className="p-8 text-center text-muted-foreground">
                     No completed investments
                   </CardContent>
-                </Card>
-              ) : (
-                completedInvestments.map((inv) => (
-                  <Card 
-                    key={inv.id} 
-                    className="cursor-pointer hover:border-primary/50 transition-colors"
-                    onClick={() => {
-                      setSelectedInvestment(inv);
-                      setDetailsDialogOpen(true);
-                    }}
-                  >
+                </Card> : completedInvestments.map(inv => <Card key={inv.id} className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => {
+              setSelectedInvestment(inv);
+              setDetailsDialogOpen(true);
+            }}>
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                            inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'
-                          }`}>
-                            <CheckCircle2 className={`w-5 h-5 ${
-                              inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
-                            }`} />
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'}`}>
+                            <CheckCircle2 className={`w-5 h-5 ${inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'}`} />
                           </div>
                           <div>
                             <p className="font-semibold">{inv.plan?.trader_name}</p>
@@ -696,9 +596,7 @@ const CopyTrading: React.FC = () => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className={`font-semibold ${
-                            inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'
-                          }`}>
+                          <p className={`font-semibold ${inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
                             {inv.profit && inv.profit >= 0 ? '+' : ''}${inv.profit?.toFixed(2) || '0.00'}
                           </p>
                           <p className="text-sm text-muted-foreground">
@@ -707,9 +605,7 @@ const CopyTrading: React.FC = () => {
                         </div>
                       </div>
                     </CardContent>
-                  </Card>
-                ))
-              )}
+                  </Card>)}
             </TabsContent>
           </Tabs>
         </main>
@@ -722,8 +618,7 @@ const CopyTrading: React.FC = () => {
             <DialogTitle>Copy {selectedPlan?.trader_name}</DialogTitle>
           </DialogHeader>
           
-          {selectedPlan && (
-            <div className="space-y-4">
+          {selectedPlan && <div className="space-y-4">
               <div className="p-4 bg-muted/50 rounded-lg space-y-2">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Duration</span>
@@ -732,29 +627,18 @@ const CopyTrading: React.FC = () => {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Expected Profit</span>
                   <span className="text-success">
-                    {selectedPlan.profit_type === 'fixed' 
-                      ? `${selectedPlan.fixed_profit_percentage}%`
-                      : `${selectedPlan.random_profit_min}% - ${selectedPlan.random_profit_max}%`
-                    }
+                    {selectedPlan.profit_type === 'fixed' ? `${selectedPlan.fixed_profit_percentage}%` : `${selectedPlan.random_profit_min}% - ${selectedPlan.random_profit_max}%`}
                   </span>
                 </div>
-                {selectedPlan.allow_loss && (
-                  <div className="flex justify-between">
+                {selectedPlan.allow_loss && <div className="flex justify-between">
                     <span className="text-muted-foreground">Risk</span>
                     <span className="text-amber-500">Up to -{selectedPlan.loss_percentage_max}% loss</span>
-                  </div>
-                )}
+                  </div>}
               </div>
 
               <div className="space-y-2">
                 <Label>Investment Amount ({isDemo ? 'Demo' : 'Real'})</Label>
-                <Input
-                  type="number"
-                  value={investAmount}
-                  onChange={(e) => setInvestAmount(e.target.value)}
-                  min={selectedPlan.min_investment}
-                  max={selectedPlan.max_investment}
-                />
+                <Input type="number" value={investAmount} onChange={e => setInvestAmount(e.target.value)} min={selectedPlan.min_investment} max={selectedPlan.max_investment} />
                 <p className="text-sm text-muted-foreground">
                   Min: ${selectedPlan.min_investment} • Max: ${selectedPlan.max_investment}
                 </p>
@@ -769,35 +653,22 @@ const CopyTrading: React.FC = () => {
                   <span className="font-medium">Estimated Returns</span>
                 </div>
                 <p className="text-2xl font-bold">
-                  ${(parseFloat(investAmount || '0') * (1 + (selectedPlan.profit_type === 'fixed' 
-                    ? selectedPlan.fixed_profit_percentage 
-                    : selectedPlan.random_profit_max) / 100)).toFixed(2)}
+                  ${(parseFloat(investAmount || '0') * (1 + (selectedPlan.profit_type === 'fixed' ? selectedPlan.fixed_profit_percentage : selectedPlan.random_profit_max) / 100)).toFixed(2)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   on ${parseFloat(investAmount || '0').toFixed(2)} investment
                 </p>
               </div>
 
-              <Button 
-                className="w-full" 
-                onClick={handleConfirmInvestment}
-                disabled={processing}
-              >
+              <Button className="w-full" onClick={handleConfirmInvestment} disabled={processing}>
                 {processing ? 'Processing...' : 'Confirm Investment'}
               </Button>
-            </div>
-          )}
+            </div>}
         </DialogContent>
       </Dialog>
 
       {/* Copy Trade Details Dialog */}
-      <CopyTradeDetailsDialog 
-        open={detailsDialogOpen}
-        onOpenChange={setDetailsDialogOpen}
-        investment={selectedInvestment}
-      />
-    </div>
-  );
+      <CopyTradeDetailsDialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen} investment={selectedInvestment} />
+    </div>;
 };
-
 export default CopyTrading;
