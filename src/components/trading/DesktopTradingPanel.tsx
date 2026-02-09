@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import MarketSelector from './MarketSelector';
+import TimeTimerSelector from './TimeTimerSelector';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +25,7 @@ const DesktopTradingPanel: React.FC = () => {
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [marketSelectorOpen, setMarketSelectorOpen] = useState(false);
+  const [tradesTab, setTradesTab] = useState<'active' | 'closed'>('active');
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const profitPercentage = selectedMarket?.profit_percentage || 87;
@@ -40,6 +42,7 @@ const DesktopTradingPanel: React.FC = () => {
 
   const openTrades = getOpenTrades();
   const closedTrades = getClosedTrades();
+  const displayTrades = tradesTab === 'active' ? openTrades : closedTrades.slice(0, 15);
 
   const handleTrade = async (direction: 'call' | 'put') => {
     if (isPlacingTrade) return;
@@ -116,10 +119,12 @@ const DesktopTradingPanel: React.FC = () => {
         )}
       </div>
 
-      {/* Time Selector */}
+      {/* TIME Section with Timer/Time Selector */}
       <div className="px-3 py-2.5 border-b border-border/20">
-        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Time</span>
-        <div className="flex items-center gap-1.5 mt-1.5">
+        <div className="flex items-center justify-between mb-1.5">
+          <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Time</span>
+        </div>
+        <div className="flex items-center gap-1.5">
           <button
             onClick={() => {
               const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
@@ -129,9 +134,7 @@ const DesktopTradingPanel: React.FC = () => {
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <div className="flex-1 text-center">
-            <span className="text-base font-mono font-bold text-foreground">{selectedExpiry.label}</span>
-          </div>
+          <TimeTimerSelector className="flex-1 h-7 rounded-lg" />
           <button
             onClick={() => {
               const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
@@ -159,7 +162,7 @@ const DesktopTradingPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Investment Amount */}
+      {/* INVESTMENT Section */}
       <div className="px-3 py-2.5 border-b border-border/20">
         <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Investment</span>
         <div className="flex items-center gap-1.5 mt-1.5">
@@ -235,9 +238,9 @@ const DesktopTradingPanel: React.FC = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-white/0 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
           <span className="relative text-base font-black text-white tracking-tight">Up</span>
           {isPlacingTrade === 'call' ? (
-            <Loader2 className="relative w-4.5 h-4.5 text-white animate-spin" />
+            <Loader2 className="relative w-5 h-5 text-white animate-spin" />
           ) : (
-            <TrendingUp className="relative w-4.5 h-4.5 text-white/80" />
+            <TrendingUp className="relative w-5 h-5 text-white/80" />
           )}
         </button>
       </div>
@@ -262,18 +265,16 @@ const DesktopTradingPanel: React.FC = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-white/0 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
           <span className="relative text-base font-black text-white tracking-tight">Down</span>
           {isPlacingTrade === 'put' ? (
-            <Loader2 className="relative w-4.5 h-4.5 text-white animate-spin" />
+            <Loader2 className="relative w-5 h-5 text-white animate-spin" />
           ) : (
-            <TrendingDown className="relative w-4.5 h-4.5 text-white/80" />
+            <TrendingDown className="relative w-5 h-5 text-white/80" />
           )}
         </button>
       </div>
 
-      {/* Separator */}
-      <div className="mx-3 border-t border-border/15" />
-
-      {/* Trade History Section */}
-      <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+      {/* ==================== TRADES SECTION ==================== */}
+      <div className="flex-1 overflow-hidden flex flex-col min-h-0 border-t border-border/20">
+        {/* Trades Header with Tabs */}
         <div className="px-3 py-2 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-semibold text-foreground">Trades</span>
@@ -281,39 +282,60 @@ const DesktopTradingPanel: React.FC = () => {
               {openTrades.length}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Clock className="w-3 h-3 text-muted-foreground/40" />
-            <History className="w-3 h-3 text-muted-foreground/40" />
+          <div className="flex items-center gap-0.5 bg-muted/30 rounded-lg p-0.5">
+            <button
+              onClick={() => setTradesTab('active')}
+              className={`p-1 rounded-md transition-all ${
+                tradesTab === 'active'
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-muted-foreground/40 hover:text-muted-foreground'
+              }`}
+              title="Active trades"
+            >
+              <Clock className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setTradesTab('closed')}
+              className={`p-1 rounded-md transition-all ${
+                tradesTab === 'closed'
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-muted-foreground/40 hover:text-muted-foreground'
+              }`}
+              title="Trade history"
+            >
+              <History className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 pb-2">
-          {openTrades.length === 0 && closedTrades.length === 0 ? (
+        {/* Trade List */}
+        <div className="flex-1 overflow-y-auto px-3 pb-2 scrollbar-thin">
+          {displayTrades.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-6 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-muted/30 flex items-center justify-center mb-3">
-                <ShoppingCart className="w-6 h-6 text-muted-foreground/25" />
+              <div className="w-10 h-10 rounded-2xl bg-muted/20 flex items-center justify-center mb-2">
+                <ShoppingCart className="w-5 h-5 text-muted-foreground/20" />
               </div>
-              <p className="text-[10px] text-muted-foreground/50 leading-relaxed max-w-[180px]">
-                No trade history yet. Open a trade using the form above.
+              <p className="text-[10px] text-muted-foreground/40 leading-relaxed max-w-[160px]">
+                {tradesTab === 'active' ? 'No active trades' : 'No trade history yet'}
               </p>
             </div>
           ) : (
-            <div className="space-y-1">
-              {[...openTrades, ...closedTrades.slice(0, 8)].map((trade) => (
+            <div className="space-y-0.5">
+              {displayTrades.map((trade) => (
                 <button
                   key={trade.id}
                   onClick={() => { setSelectedTrade(trade); setDialogOpen(true); }}
-                  className="w-full flex items-center justify-between py-2 px-2 rounded-xl hover:bg-muted/30 transition-all duration-200 group"
+                  className="w-full flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-muted/20 transition-all duration-150 group"
                 >
                   <div className="flex items-center gap-2">
-                    <div className={`w-1 h-5 rounded-full ${
+                    <div className={`w-0.5 h-8 rounded-full ${
                       trade.status === 'open' ? 'bg-primary animate-pulse' :
                       trade.status === 'won' ? 'bg-emerald-400' : 
                       trade.status === 'refund' ? 'bg-amber-400' : 'bg-red-400'
                     }`} />
                     <div className="text-left">
-                      <p className="text-[10px] font-medium text-foreground leading-tight group-hover:text-primary transition-colors">{trade.market_symbol}</p>
-                      <p className="text-[9px] text-muted-foreground/60">
+                      <p className="text-[10px] font-semibold text-foreground leading-tight group-hover:text-primary transition-colors">{trade.market_symbol}</p>
+                      <p className="text-[9px] text-muted-foreground/50 font-mono">
                         {trade.direction === 'call' ? '↑' : '↓'} ${trade.amount}
                       </p>
                     </div>
