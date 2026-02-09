@@ -159,20 +159,43 @@ const DesktopTradingPanel: React.FC = () => {
         <div className="flex items-center gap-1.5 mt-1.5">
           <button
             onClick={() => {
-              const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
-              if (idx > 0) setSelectedExpiry(expiryOptions[idx - 1]);
+              if (timeMode === 'time') {
+                const idx = inlineTimePresets.findIndex(p => p.label === selectedExpiry.label);
+                if (idx > 0) {
+                  const prev = inlineTimePresets[idx - 1];
+                  setSelectedExpiry({ label: prev.label, value: prev.seconds });
+                }
+              } else {
+                const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
+                if (idx > 0) setSelectedExpiry(expiryOptions[idx - 1]);
+              }
             }}
             className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
           <div className="flex-1">
-            <TimeTimerSelector className="w-full justify-center h-7 rounded-lg bg-muted/30 border border-border/30" />
+            {timeMode === 'time' ? (
+              <div className="w-full flex items-center justify-center gap-1.5 h-7 rounded-lg bg-muted/30 border border-border/30 cursor-default">
+                <Clock className="w-3.5 h-3.5 text-primary" />
+                <span className="font-mono font-bold text-sm text-foreground">{selectedExpiry.label}</span>
+              </div>
+            ) : (
+              <TimeTimerSelector className="w-full justify-center h-7 rounded-lg bg-muted/30 border border-border/30" />
+            )}
           </div>
           <button
             onClick={() => {
-              const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
-              if (idx < expiryOptions.length - 1) setSelectedExpiry(expiryOptions[idx + 1]);
+              if (timeMode === 'time') {
+                const idx = inlineTimePresets.findIndex(p => p.label === selectedExpiry.label);
+                if (idx < inlineTimePresets.length - 1) {
+                  const next = inlineTimePresets[idx + 1];
+                  setSelectedExpiry({ label: next.label, value: next.seconds });
+                }
+              } else {
+                const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
+                if (idx < expiryOptions.length - 1) setSelectedExpiry(expiryOptions[idx + 1]);
+              }
             }}
             className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all"
           >
