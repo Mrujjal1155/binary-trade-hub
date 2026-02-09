@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2 } from 'lucide-react';
+import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
@@ -20,7 +19,6 @@ const Settings: React.FC = () => {
   const [notifications, setNotifications] = useState(true);
   const { soundEnabled, setSoundEnabled } = useSoundSettings();
   
-  // Content dialog states
   const [helpCenterOpen, setHelpCenterOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -28,7 +26,9 @@ const Settings: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+        <div className="relative">
+          <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+        </div>
       </div>
     );
   }
@@ -57,7 +57,6 @@ const Settings: React.FC = () => {
     toast.success(checked ? 'Sound effects enabled' : 'Sound effects disabled');
   };
 
-  // Build settings sections based on admin feature toggles
   const accountItems = [
     { icon: User, label: 'Profile', action: () => navigate('/profile'), enabled: true },
     featureToggles?.notifications_enabled !== false && { icon: Bell, label: 'Notifications', toggle: true, value: notifications, onChange: handleNotificationToggle, enabled: true },
@@ -83,106 +82,80 @@ const Settings: React.FC = () => {
     { title: 'Support', items: supportItems },
   ].filter(section => section.items.length > 0);
 
-  const PageContent = () => (
-    <div className="space-y-4">
-      {/* Profile Section */}
-      <div className="p-4 rounded-xl bg-card border border-border/50">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center">
-            <span className="text-xl font-bold text-primary">
-              {profile?.full_name?.charAt(0) || user?.email?.charAt(0) || '?'}
-            </span>
-          </div>
-          <div>
-            <p className="font-semibold text-foreground">{profile?.full_name || 'User'}</p>
-            <p className="text-sm text-muted-foreground">{user?.email}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Settings Sections */}
-      {settingsSections.map((section, index) => (
-        <div key={index}>
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 mb-2">
-            {section.title}
-          </h3>
-          <div className="rounded-xl bg-card border border-border/50 overflow-hidden">
-            {section.items.map((item: any, itemIndex: number) => (
-              <button
-                key={itemIndex}
-                onClick={item.toggle ? undefined : item.action}
-                className={`w-full flex items-center justify-between px-4 py-3 hover:bg-secondary/30 transition-colors ${
-                  itemIndex < section.items.length - 1 ? 'border-b border-border/30' : ''
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <item.icon className="w-5 h-5 text-muted-foreground" />
-                  <span className="text-foreground">{item.label}</span>
-                </div>
-                {item.toggle ? (
-                  <Switch checked={item.value} onCheckedChange={item.onChange} />
-                ) : item.subtitle ? (
-                  <span className="text-sm text-muted-foreground">{item.subtitle}</span>
-                ) : null}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-
-      {/* Logout Button */}
-      <button
-        onClick={handleLogout}
-        className="w-full flex items-center justify-center gap-2 p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive font-medium hover:bg-destructive/20 transition-colors"
-      >
-        <LogOut className="w-5 h-5" />
-        Logout
-      </button>
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-background">
-      {/* Desktop Sidebar */}
-      <div className="hidden lg:block">
-        <AppSidebar 
-          collapsed={sidebarCollapsed} 
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-        />
-      </div>
+      <AppSidebar 
+        collapsed={sidebarCollapsed} 
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      />
 
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
-            <ArrowLeft className="w-5 h-5 text-foreground" />
+      <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[800px] mx-auto">
+          {/* Page Header */}
+          <div>
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground">⚙️ Settings</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Manage your preferences and account settings</p>
+          </div>
+
+          {/* Profile Card */}
+          <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/5 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+            <div className="relative flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/20">
+                <span className="text-xl font-bold text-primary">
+                  {profile?.full_name?.charAt(0) || user?.email?.charAt(0) || '?'}
+                </span>
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">{profile?.full_name || 'User'}</p>
+                <p className="text-sm text-muted-foreground">{user?.email}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Settings Sections */}
+          {settingsSections.map((section, index) => (
+            <div key={index}>
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 mb-2">
+                {section.title}
+              </h3>
+              <div className="rounded-2xl bg-card/60 backdrop-blur-sm border border-border/50 overflow-hidden">
+                {section.items.map((item: any, itemIndex: number) => (
+                  <button
+                    key={itemIndex}
+                    onClick={item.toggle ? undefined : item.action}
+                    className={`w-full flex items-center justify-between px-4 py-3.5 hover:bg-muted/30 transition-colors ${
+                      itemIndex < section.items.length - 1 ? 'border-b border-border/20' : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-muted/30 flex items-center justify-center">
+                        <item.icon className="w-[18px] h-[18px] text-muted-foreground" />
+                      </div>
+                      <span className="text-sm font-medium text-foreground">{item.label}</span>
+                    </div>
+                    {item.toggle ? (
+                      <Switch checked={item.value} onCheckedChange={item.onChange} />
+                    ) : item.subtitle ? (
+                      <span className="text-xs text-muted-foreground bg-muted/30 px-2 py-1 rounded-lg">{item.subtitle}</span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          {/* Logout Button */}
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 p-4 rounded-2xl bg-red-500/5 border border-red-500/15 text-red-400 font-medium hover:bg-red-500/10 transition-colors"
+          >
+            <LogOut className="w-5 h-5" />
+            Logout
           </button>
-          <h1 className="text-lg font-bold text-foreground">Settings</h1>
-        </div>
-      </header>
-
-      {/* Mobile Layout */}
-      <div className="lg:hidden pb-20">
-        <div className="p-4">
-          <PageContent />
-        </div>
-        
-      </div>
-
-      {/* Desktop Layout */}
-      <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-6">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-            <p className="text-muted-foreground">Manage your preferences and account settings</p>
-          </div>
-          <div className="max-w-2xl">
-            <PageContent />
-          </div>
         </main>
       </div>
 
-      {/* Content Dialogs */}
       <ContentDialog contentKey="help_center" open={helpCenterOpen} onOpenChange={setHelpCenterOpen} />
       <ContentDialog contentKey="terms_of_service" open={termsOpen} onOpenChange={setTermsOpen} />
       <ContentDialog contentKey="privacy_policy" open={privacyOpen} onOpenChange={setPrivacyOpen} />

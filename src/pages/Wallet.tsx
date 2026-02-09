@@ -397,82 +397,91 @@ const WalletPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Sidebar */}
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
       
-      {/* Main Content */}
-      <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
-          {/* Page Title - Mobile */}
-          <div className="lg:hidden">
-            <h1 className="text-xl font-bold text-foreground">Wallet</h1>
-          </div>
-
-          {/* Page Title - Desktop */}
-          <div className="hidden lg:block">
-            <h1 className="text-2xl font-bold text-foreground">Wallet</h1>
-            <p className="text-muted-foreground">Manage your deposits and withdrawals</p>
+      <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[1400px] mx-auto">
+          {/* Page Header */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl lg:text-2xl font-bold text-foreground">💰 Wallet</h1>
+              <p className="text-sm text-muted-foreground mt-0.5">Manage your deposits and withdrawals</p>
+            </div>
           </div>
 
           {/* Balance Cards */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="glass-card p-4 lg:p-6">
-              <div className="flex items-center gap-2 mb-2">
-                <Wallet className="w-5 h-5 text-success" />
-                <span className="text-sm text-muted-foreground">Real Balance</span>
+          <div className="grid grid-cols-2 gap-3 lg:gap-4">
+            <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/10 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+              <div className="relative">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+                    <Wallet className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <span className="text-xs text-muted-foreground font-medium">Real Balance</span>
+                </div>
+                <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
+                  ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
+                </p>
               </div>
-              <p className="text-2xl lg:text-3xl font-bold font-mono text-foreground">
-                ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
-              </p>
             </div>
-            <div className="glass-card p-4 lg:p-6">
-              <div className="flex items-center gap-2 mb-2">
-                <Wallet className="w-5 h-5 text-primary" />
-                <span className="text-sm text-muted-foreground">Demo Balance</span>
+            <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+              <div className="relative">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center">
+                    <Wallet className="w-4 h-4 text-blue-400" />
+                  </div>
+                  <span className="text-xs text-muted-foreground font-medium">Demo Balance</span>
+                </div>
+                <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
+                  ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
+                </p>
               </div>
-              <p className="text-2xl lg:text-3xl font-bold font-mono text-foreground">
-                ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
-              </p>
             </div>
           </div>
 
           {/* Risk Warning */}
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20">
-            <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-destructive/90">
+          <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/5 border border-destructive/15">
+            <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center flex-shrink-0">
+              <AlertTriangle className="w-4 h-4 text-destructive" />
+            </div>
+            <p className="text-xs text-destructive/80 leading-relaxed">
               <strong>Risk Warning:</strong> Trading involves substantial risk. Never deposit more than you can afford to lose.
             </p>
           </div>
 
           {/* Deposit/Withdraw Tabs */}
-          <Tabs defaultValue="deposit" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="deposit" className="flex items-center gap-2">
-                <ArrowDownLeft className="w-4 h-4" />
-                Deposit
-              </TabsTrigger>
-              <TabsTrigger value="withdraw" className="flex items-center gap-2">
-                <ArrowUpRight className="w-4 h-4" />
-                Withdraw
-              </TabsTrigger>
-            </TabsList>
+          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden">
+            <Tabs defaultValue="deposit" className="w-full">
+              <div className="p-4 pb-0 lg:p-6 lg:pb-0">
+                <TabsList className="grid w-full grid-cols-2 bg-muted/50 rounded-xl h-11">
+                  <TabsTrigger value="deposit" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <ArrowDownLeft className="w-4 h-4" />
+                    Deposit
+                  </TabsTrigger>
+                  <TabsTrigger value="withdraw" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <ArrowUpRight className="w-4 h-4" />
+                    Withdraw
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
-            <TabsContent value="deposit" className="mt-4">
-              <div className="glass-card p-4 lg:p-6 space-y-4">
+              <TabsContent value="deposit" className="p-4 lg:p-6 space-y-4 mt-0">
                 {/* Payment Method Selection */}
                 <div>
-                  <Label>Payment Method</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Method</Label>
                   <div className="flex flex-wrap gap-2 mt-2">
                     {paymentSettings?.nowpaybd_enabled && (
                       <button
                         onClick={() => setDepositMethod('nowpaybd')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
                           depositMethod === 'nowpaybd' 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
+                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
                         }`}
                       >
                         <CreditCard className="w-4 h-4" />
@@ -482,10 +491,10 @@ const WalletPage: React.FC = () => {
                     {nagadSettings?.enabled && (
                       <button
                         onClick={() => setDepositMethod('nagad')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
                           depositMethod === 'nagad' 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
+                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
                         }`}
                       >
                         <Smartphone className="w-4 h-4" />
@@ -495,10 +504,10 @@ const WalletPage: React.FC = () => {
                     {nowPaymentsSettings?.enabled && (
                       <button
                         onClick={() => setDepositMethod('nowpayments')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
                           depositMethod === 'nowpayments' 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
+                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
                         }`}
                       >
                         <Coins className="w-4 h-4" />
@@ -508,10 +517,10 @@ const WalletPage: React.FC = () => {
                     {muliWalletPaySettings?.enabled && (
                       <button
                         onClick={() => setDepositMethod('muliwalletpay')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
                           depositMethod === 'muliwalletpay' 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
+                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
                         }`}
                       >
                         <Zap className="w-4 h-4" />
@@ -520,10 +529,10 @@ const WalletPage: React.FC = () => {
                     )}
                     <button
                       onClick={() => setDepositMethod('crypto')}
-                      className={`flex-1 min-w-[100px] py-3 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                      className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
                         depositMethod === 'crypto' 
-                          ? 'bg-primary text-primary-foreground' 
-                          : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                          ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
+                          : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
                       }`}
                     >
                       <Bitcoin className="w-4 h-4" />
@@ -533,7 +542,7 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label>Amount {depositMethod === 'nagad' ? '(BDT)' : '(USD)'}</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : '(USD)'}</Label>
                   <Input
                     type="number"
                     value={depositAmount}
@@ -557,7 +566,7 @@ const WalletPage: React.FC = () => {
                         ? (muliWalletPaySettings?.max_deposit || 10000)
                         : (paymentSettings?.max_deposit || 10000)
                     }
-                    className="mt-1"
+                    className="mt-1 rounded-xl"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
                     {depositMethod === 'nagad' 
@@ -573,8 +582,7 @@ const WalletPage: React.FC = () => {
 
                 {depositMethod === 'nowpaybd' && (
                   <>
-                    {/* NowPayBD Info */}
-                    <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
+                    <div className="p-4 rounded-xl bg-primary/5 border border-primary/15">
                       <div className="flex items-center gap-2 mb-2">
                         <CreditCard className="w-5 h-5 text-primary" />
                         <span className="text-sm font-medium text-foreground">Pay with NowPayBD</span>
@@ -584,31 +592,15 @@ const WalletPage: React.FC = () => {
                         Supports bKash, Nagad, Rocket, and other local payment methods.
                       </p>
                     </div>
-
-                    <Button 
-                      onClick={handleNowPayBDDeposit} 
-                      className="w-full gap-2" 
-                      disabled={submitting}
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          Pay with NowPayBD
-                          <ExternalLink className="w-4 h-4" />
-                        </>
-                      )}
+                    <Button onClick={handleNowPayBDDeposit} className="w-full gap-2 rounded-xl h-11 shadow-lg shadow-primary/20" disabled={submitting}>
+                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with NowPayBD<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>
                 )}
 
                 {depositMethod === 'nagad' && (
                   <>
-                    {/* Nagad Info */}
-                    <div className="p-4 rounded-lg bg-orange-500/10 border border-orange-500/20">
+                    <div className="p-4 rounded-xl bg-orange-500/5 border border-orange-500/15">
                       <div className="flex items-center gap-2 mb-2">
                         <Smartphone className="w-5 h-5 text-orange-500" />
                         <span className="text-sm font-medium text-foreground">Pay with Nagad</span>
@@ -617,31 +609,15 @@ const WalletPage: React.FC = () => {
                         You'll be redirected to Nagad to complete your payment securely using your Nagad mobile wallet.
                       </p>
                     </div>
-
-                    <Button 
-                      onClick={handleNagadDeposit} 
-                      className="w-full gap-2 bg-orange-500 hover:bg-orange-600" 
-                      disabled={submitting}
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          Pay with Nagad
-                          <ExternalLink className="w-4 h-4" />
-                        </>
-                      )}
+                    <Button onClick={handleNagadDeposit} className="w-full gap-2 rounded-xl h-11 bg-orange-500 hover:bg-orange-600 shadow-lg shadow-orange-500/20" disabled={submitting}>
+                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with Nagad<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>
                 )}
 
                 {depositMethod === 'nowpayments' && (
                   <>
-                    {/* NOWPayments Crypto Info */}
-                    <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                    <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/15">
                       <div className="flex items-center gap-2 mb-2">
                         <Coins className="w-5 h-5 text-amber-500" />
                         <span className="text-sm font-medium text-foreground">Pay with Cryptocurrency</span>
@@ -650,31 +626,15 @@ const WalletPage: React.FC = () => {
                         Pay securely with Bitcoin, Ethereum, USDT, and 100+ other cryptocurrencies via NOWPayments.
                       </p>
                     </div>
-
-                    <Button 
-                      onClick={handleNowPaymentsDeposit} 
-                      className="w-full gap-2 bg-amber-500 hover:bg-amber-600" 
-                      disabled={submitting}
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          Pay with Crypto
-                          <ExternalLink className="w-4 h-4" />
-                        </>
-                      )}
+                    <Button onClick={handleNowPaymentsDeposit} className="w-full gap-2 rounded-xl h-11 bg-amber-500 hover:bg-amber-600 shadow-lg shadow-amber-500/20" disabled={submitting}>
+                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with Crypto<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>
                 )}
 
                 {depositMethod === 'muliwalletpay' && (
                   <>
-                    {/* MuliWalletPay Crypto Info */}
-                    <div className="p-4 rounded-lg bg-violet-500/10 border border-violet-500/20">
+                    <div className="p-4 rounded-xl bg-violet-500/5 border border-violet-500/15">
                       <div className="flex items-center gap-2 mb-2">
                         <Zap className="w-5 h-5 text-violet-500" />
                         <span className="text-sm font-medium text-foreground">Pay with MuliWalletPay</span>
@@ -683,41 +643,25 @@ const WalletPage: React.FC = () => {
                         Pay securely with USDT, TRX, BNB, TON and other cryptocurrencies via MuliWalletPay. Supports TRON, BSC, TON and Sui networks.
                       </p>
                     </div>
-
-                    <Button 
-                      onClick={handleMuliWalletPayDeposit} 
-                      className="w-full gap-2 bg-violet-500 hover:bg-violet-600" 
-                      disabled={submitting}
-                    >
-                      {submitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          Pay with MuliWalletPay
-                          <ExternalLink className="w-4 h-4" />
-                        </>
-                      )}
+                    <Button onClick={handleMuliWalletPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-violet-500 hover:bg-violet-600 shadow-lg shadow-violet-500/20" disabled={submitting}>
+                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with MuliWalletPay<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>
                 )}
 
                 {depositMethod === 'crypto' && (
                   <>
-                    {/* Crypto Deposit */}
                     <div>
-                      <Label>Network</Label>
+                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Network</Label>
                       <div className="flex gap-2 mt-2">
                         {['TRC20', 'ERC20'].map((n) => (
                           <button
                             key={n}
                             onClick={() => setNetwork(n)}
-                            className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
+                            className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
                               network === n 
-                                ? 'bg-primary text-primary-foreground' 
-                                : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                                ? 'bg-primary/15 text-primary border-primary/30' 
+                                : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent'
                             }`}
                           >
                             {n}
@@ -726,47 +670,41 @@ const WalletPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-lg bg-secondary/30">
+                    <div className="p-4 rounded-xl bg-muted/30 border border-border/50">
                       <div className="flex items-center gap-2 mb-2">
-                        <Bitcoin className="w-5 h-5 text-warning" />
+                        <Bitcoin className="w-5 h-5 text-amber-400" />
                         <span className="text-sm font-medium text-foreground">Send USDT to:</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <code className="flex-1 p-2 bg-background rounded text-xs break-all">
+                        <code className="flex-1 p-2.5 bg-background/80 rounded-lg text-xs break-all border border-border/30">
                           {platformWallets[network as keyof typeof platformWallets]}
                         </code>
                         <button
                           onClick={() => copyAddress(platformWallets[network as keyof typeof platformWallets])}
-                          className="p-2 hover:bg-secondary rounded-lg transition-colors"
+                          className="p-2.5 hover:bg-muted/50 rounded-xl transition-colors"
                         >
                           <Copy className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
 
-                    <Button 
-                      onClick={handleCryptoDeposit} 
-                      className="w-full" 
-                      disabled={submitting}
-                    >
+                    <Button onClick={handleCryptoDeposit} className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" disabled={submitting}>
                       {submitting ? 'Submitting...' : 'Submit Deposit Request'}
                     </Button>
                   </>
                 )}
-              </div>
-            </TabsContent>
+              </TabsContent>
 
-            <TabsContent value="withdraw" className="mt-4">
-              <div className="glass-card p-4 lg:p-6 space-y-4">
+              <TabsContent value="withdraw" className="p-4 lg:p-6 space-y-4 mt-0">
                 <div>
-                  <Label>Amount (USD)</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount (USD)</Label>
                   <Input
                     type="number"
                     value={withdrawAmount}
                     onChange={(e) => setWithdrawAmount(e.target.value)}
                     placeholder="100"
                     min="10"
-                    className="mt-1"
+                    className="mt-1 rounded-xl"
                   />
                   <p className="text-xs text-muted-foreground mt-1">
                     Available: ${wallet?.real_balance?.toFixed(2) || '0.00'} • Min: $10
@@ -774,16 +712,16 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label>Network</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Network</Label>
                   <div className="flex gap-2 mt-2">
                     {['TRC20', 'ERC20'].map((n) => (
                       <button
                         key={n}
                         onClick={() => setNetwork(n)}
-                        className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
+                        className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
                           network === n 
-                            ? 'bg-primary text-primary-foreground' 
-                            : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
+                            ? 'bg-primary/15 text-primary border-primary/30' 
+                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent'
                         }`}
                       >
                         {n}
@@ -793,19 +731,18 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label>Your Wallet Address</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Wallet Address</Label>
                   <Input
                     type="text"
                     value={withdrawAddress}
                     onChange={(e) => setWithdrawAddress(e.target.value)}
                     placeholder={network === 'TRC20' ? 'T...' : '0x...'}
-                    className="mt-1"
+                    className="mt-1 rounded-xl"
                   />
                 </div>
 
-                {/* Warning about immediate deduction */}
-                <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
-                  <p className="text-xs text-warning">
+                <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/15">
+                  <p className="text-xs text-amber-500/80">
                     <strong>Note:</strong> The withdrawal amount will be immediately deducted from your balance. 
                     If rejected by admin, the funds will be refunded automatically.
                   </p>
@@ -813,36 +750,38 @@ const WalletPage: React.FC = () => {
 
                 <Button 
                   onClick={handleWithdraw} 
-                  className="w-full" 
+                  className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" 
                   disabled={submitting || (wallet?.real_balance || 0) < 10}
                 >
                   {submitting ? 'Submitting...' : 'Request Withdrawal'}
                 </Button>
-              </div>
-            </TabsContent>
-          </Tabs>
+              </TabsContent>
+            </Tabs>
+          </div>
 
           {/* Transaction History */}
-          <div className="glass-card p-4 lg:p-6">
-            <h3 className="text-lg font-semibold mb-4 text-foreground">Transaction History</h3>
+          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
+            <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Transaction History</h3>
             
             {loadingTx ? (
-              <div className="text-center py-8 text-muted-foreground">Loading...</div>
+              <div className="flex items-center justify-center py-8">
+                <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+              </div>
             ) : transactions.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <p className="text-sm">No transactions yet</p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {transactions.map((tx) => (
-                  <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                  <div key={tx.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors">
                     <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        tx.type === 'deposit' ? 'bg-success/10' : 'bg-destructive/10'
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                        tx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
                       }`}>
                         {tx.type === 'deposit' 
-                          ? <ArrowDownLeft className="w-5 h-5 text-success" />
-                          : <ArrowUpRight className="w-5 h-5 text-destructive" />
+                          ? <ArrowDownLeft className="w-5 h-5 text-emerald-400" />
+                          : <ArrowUpRight className="w-5 h-5 text-red-400" />
                         }
                       </div>
                       <div>
@@ -853,8 +792,8 @@ const WalletPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className={`font-bold font-mono ${
-                        tx.type === 'deposit' ? 'text-success' : 'text-foreground'
+                      <p className={`font-bold font-mono text-sm ${
+                        tx.type === 'deposit' ? 'text-emerald-400' : 'text-foreground'
                       }`}>
                         {tx.type === 'deposit' ? '+' : '-'}${tx.amount.toFixed(2)}
                       </p>
