@@ -458,7 +458,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       // Add trade to state first
       setTrades(prev => [formattedTrade, ...prev]);
 
-      // IMPORTANT: Refresh wallet in background - don't let failure break trade flow
+      // Refresh wallet in background - don't let failure break trade flow
       refreshWallet().catch(() => {});
 
       console.log(`Trade placed with entry price: $${result.entry_price}, new balance: $${result.new_balance}`);
