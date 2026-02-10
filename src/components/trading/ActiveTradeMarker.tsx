@@ -104,8 +104,8 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
   const arrowSize = isMobile ? 20 : 28;
   const arrowWidth = isMobile ? 14 : 18;
   
-  // Arrow position - directly on the candle
-  const arrowX = Math.min(Math.max(candleX, 20), chartWidth - 20);
+  // Arrow position - always at the right edge (near current price area) for visibility
+  const arrowX = Math.min(chartWidth - 90, chartWidth - 20);
   const stackOffset = index * (isMobile ? 20 : 24);
   
   // Arrow tip position
