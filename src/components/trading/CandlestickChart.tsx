@@ -1432,7 +1432,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                 </text>
                 
                 <rect
-                  x={chartWidth + 4}
+                  x={chartWidth - 2}
                   y={priceToY(displayPrice) - 8}
                   width="58"
                   height="16"
@@ -1441,7 +1441,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   className="transition-colors duration-150"
                 />
                 <text
-                  x={chartWidth + 33}
+                  x={chartWidth + 27}
                   y={priceToY(displayPrice) + 3}
                   textAnchor="middle"
                   fontSize="8"
