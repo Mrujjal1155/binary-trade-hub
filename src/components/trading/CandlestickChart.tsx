@@ -1407,9 +1407,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                 {/* Entry point price badge on left */}
                 <rect
                   x="2"
-                  y={priceToY(displayPrice) - 9}
-                  width={displayPrice >= 1000 ? 52 : 44}
-                  height="18"
+                  y={priceToY(displayPrice) - (isMobile ? 7 : 9)}
+                  width={isMobile ? (displayPrice >= 1000 ? 42 : 36) : (displayPrice >= 1000 ? 52 : 44)}
+                  height={isMobile ? 14 : 18}
                   fill="hsl(var(--primary))"
                   rx="3"
                   opacity="0.9"
@@ -1422,10 +1422,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   />
                 </rect>
                 <text
-                  x={displayPrice >= 1000 ? 28 : 24}
-                  y={priceToY(displayPrice) + 4}
+                  x={isMobile ? (displayPrice >= 1000 ? 23 : 20) : (displayPrice >= 1000 ? 28 : 24)}
+                  y={priceToY(displayPrice) + (isMobile ? 3 : 4)}
                   textAnchor="middle"
-                  fontSize="9"
+                  fontSize={isMobile ? 7 : 9}
                   fill="white"
                   fontWeight="bold"
                   fontFamily="monospace"
@@ -1433,20 +1433,21 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   {displayPrice >= 1000 ? displayPrice.toFixed(2) : displayPrice.toFixed(4)}
                 </text>
                 
+                {/* Right side price badge */}
                 <rect
                   x={chartWidth - 2}
-                  y={priceToY(displayPrice) - 8}
-                  width="58"
-                  height="16"
+                  y={priceToY(displayPrice) - (isMobile ? 6 : 8)}
+                  width={isMobile ? 46 : 58}
+                  height={isMobile ? 12 : 16}
                   fill={priceFlash === 'up' ? 'hsl(var(--success))' : priceFlash === 'down' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
                   rx="3"
                   className="transition-colors duration-150"
                 />
                 <text
-                  x={chartWidth + 27}
-                  y={priceToY(displayPrice) + 3}
+                  x={chartWidth + (isMobile ? 21 : 27)}
+                  y={priceToY(displayPrice) + (isMobile ? 2 : 3)}
                   textAnchor="middle"
-                  fontSize="8"
+                  fontSize={isMobile ? 6.5 : 8}
                   fill="white"
                   fontWeight="bold"
                   fontFamily="monospace"
