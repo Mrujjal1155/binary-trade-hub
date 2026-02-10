@@ -1432,19 +1432,19 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                 </text>
                 
                 <rect
-                  x={chartWidth - 70}
-                  y={priceToY(displayPrice) - 10}
-                  width="68"
-                  height="20"
+                  x={chartWidth - 62}
+                  y={priceToY(displayPrice) - 9}
+                  width="60"
+                  height="18"
                   fill={priceFlash === 'up' ? 'hsl(var(--success))' : priceFlash === 'down' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
-                  rx="4"
+                  rx="3"
                   className="transition-colors duration-150"
                 />
                 <text
-                  x={chartWidth - 36}
-                  y={priceToY(displayPrice) + 4}
+                  x={chartWidth - 32}
+                  y={priceToY(displayPrice) + 3}
                   textAnchor="middle"
-                  fontSize="10"
+                  fontSize="9"
                   fill="white"
                   fontWeight="bold"
                   fontFamily="monospace"
