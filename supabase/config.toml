@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.get-signed-url]
 verify_jwt = false
+
+[functions.process-copy-investments]
+verify_jwt = false
