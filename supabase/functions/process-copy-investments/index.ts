@@ -29,14 +29,16 @@ serve(async (req) => {
       
       if (supabaseUrl && supabaseAnonKey) {
         try {
+          const token = authHeader.replace('Bearer ', '');
           const tempClient = createClient(supabaseUrl, supabaseAnonKey, {
             global: { headers: { Authorization: authHeader } }
           });
-          const { data: { user }, error } = await tempClient.auth.getUser();
-          hasValidJwt = !!user && !error;
+          const { data, error } = await tempClient.auth.getClaims(token);
+          hasValidJwt = !!data?.claims?.sub && !error;
           if (hasValidJwt) {
-            logger.setUserId(user!.id);
-            logger.info('Authenticated via JWT', { user_id: user!.id });
+            const userId = data.claims.sub;
+            logger.setUserId(userId);
+            logger.info('Authenticated via JWT', { user_id: userId });
           }
         } catch (e) {
           logger.warn('JWT validation failed', { error: e instanceof Error ? e.message : String(e) });
