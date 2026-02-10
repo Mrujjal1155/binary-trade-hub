@@ -59,21 +59,21 @@
     --glow-success: 142 71% 45%;
     --glow-danger: 0 72% 51%;
 
-    /* Admin Panel - Light Mode (Purple/Violet theme) */
-    --admin-background: 250 20% 98%;
-    --admin-foreground: 250 30% 15%;
-    --admin-card: 250 25% 97%;
-    --admin-card-foreground: 250 30% 15%;
+    /* Admin Panel - Always Dark/Black theme (same in both modes) */
+    --admin-background: 0 0% 4%;
+    --admin-foreground: 0 0% 95%;
+    --admin-card: 0 0% 7%;
+    --admin-card-foreground: 0 0% 95%;
     --admin-primary: 262 83% 58%;
     --admin-primary-foreground: 0 0% 100%;
-    --admin-secondary: 250 20% 94%;
+    --admin-secondary: 0 0% 11%;
     --admin-accent: 280 65% 60%;
     --admin-accent-foreground: 0 0% 100%;
-    --admin-muted: 250 15% 92%;
-    --admin-muted-foreground: 250 15% 45%;
-    --admin-border: 250 20% 88%;
-    --admin-sidebar: 250 25% 96%;
-    --admin-sidebar-accent: 262 40% 92%;
+    --admin-muted: 0 0% 14%;
+    --admin-muted-foreground: 0 0% 55%;
+    --admin-border: 0 0% 15%;
+    --admin-sidebar: 0 0% 5%;
+    --admin-sidebar-accent: 262 45% 15%;
   }
 
   .dark {
@@ -121,22 +121,22 @@
     --sidebar-border: 220 20% 15%;
     --sidebar-ring: 199 89% 48%;
 
-    /* Admin Panel - Dark Mode (Purple/Violet theme - Enhanced) */
-    --admin-background: 260 30% 5%;
-    --admin-foreground: 250 20% 95%;
-    --admin-card: 260 30% 8%;
-    --admin-card-foreground: 250 20% 95%;
+    /* Admin Panel - Dark Mode (Black theme with purple accents) */
+    --admin-background: 0 0% 4%;
+    --admin-foreground: 0 0% 95%;
+    --admin-card: 0 0% 7%;
+    --admin-card-foreground: 0 0% 95%;
     --admin-primary: 262 85% 62%;
     --admin-primary-foreground: 0 0% 100%;
-    --admin-secondary: 260 25% 12%;
+    --admin-secondary: 0 0% 11%;
     --admin-accent: 285 75% 58%;
     --admin-accent-foreground: 0 0% 100%;
-    --admin-muted: 260 20% 15%;
-    --admin-muted-foreground: 250 20% 60%;
-    --admin-border: 260 25% 15%;
-    --admin-sidebar: 260 35% 6%;
-    --admin-sidebar-accent: 262 45% 18%;
-    --admin-sidebar-hover: 262 50% 22%;
+    --admin-muted: 0 0% 14%;
+    --admin-muted-foreground: 0 0% 60%;
+    --admin-border: 0 0% 15%;
+    --admin-sidebar: 0 0% 5%;
+    --admin-sidebar-accent: 262 45% 15%;
+    --admin-sidebar-hover: 262 50% 20%;
     --admin-gradient-start: 262 85% 62%;
     --admin-gradient-end: 285 75% 58%;
   }
@@ -318,20 +318,20 @@
 
   /* Admin Panel Unique Styles - Enhanced Dark Theme */
   .admin-layout {
-    background: linear-gradient(135deg, hsl(var(--admin-background)) 0%, hsl(260 35% 3%) 100%);
+    background: linear-gradient(135deg, hsl(0 0% 4%) 0%, hsl(0 0% 2%) 100%);
     color: hsl(var(--admin-foreground));
     min-height: 100vh;
   }
 
   .admin-sidebar {
-    background: linear-gradient(180deg, hsl(260 40% 8%) 0%, hsl(260 35% 4%) 100%);
+    background: linear-gradient(180deg, hsl(0 0% 6%) 0%, hsl(0 0% 3%) 100%);
     border-right: 1px solid hsl(var(--admin-border) / 0.5);
-    box-shadow: 4px 0 24px hsl(262 85% 62% / 0.05);
+    box-shadow: 4px 0 24px hsl(0 0% 0% / 0.3);
   }
 
   .admin-card {
     @apply rounded-xl border backdrop-blur-sm;
-    background: linear-gradient(145deg, hsl(var(--admin-card)) 0%, hsl(260 30% 6%) 100%);
+    background: linear-gradient(145deg, hsl(var(--admin-card)) 0%, hsl(0 0% 5%) 100%);
     border-color: hsl(var(--admin-border) / 0.5);
     box-shadow: 0 4px 24px hsl(0 0% 0% / 0.3), inset 0 1px 0 hsl(var(--admin-primary) / 0.05);
   }
@@ -393,7 +393,7 @@
 
   .admin-stat-card {
     @apply rounded-xl p-5 border transition-all duration-300 relative overflow-hidden;
-    background: linear-gradient(145deg, hsl(var(--admin-card)) 0%, hsl(260 30% 6%) 100%);
+    background: linear-gradient(145deg, hsl(var(--admin-card)) 0%, hsl(0 0% 5%) 100%);
     border-color: hsl(var(--admin-border) / 0.5);
   }
 
@@ -450,7 +450,7 @@
   }
 
   .admin-table th {
-    background: linear-gradient(180deg, hsl(260 30% 12%) 0%, hsl(260 30% 10%) 100%);
+    background: linear-gradient(180deg, hsl(0 0% 10%) 0%, hsl(0 0% 8%) 100%);
     color: hsl(var(--admin-muted-foreground));
     font-weight: 600;
     text-transform: uppercase;
@@ -477,7 +477,7 @@
 
   .admin-input {
     @apply rounded-lg px-4 py-2.5 transition-all duration-200;
-    background: hsl(260 30% 8%);
+    background: hsl(0 0% 6%);
     border: 1px solid hsl(var(--admin-border));
     color: hsl(var(--admin-foreground));
   }
