@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendingUp } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
+import ContentDialog from '@/components/ContentDialog';
 
 const Footer: React.FC = () => {
   const { branding } = useBranding();
+  const [openDialog, setOpenDialog] = useState<string | null>(null);
 
   return (
     <footer className="bg-secondary/30 border-t border-border/50">
@@ -32,9 +34,9 @@ const Footer: React.FC = () => {
             <h4 className="font-semibold text-foreground mb-4">Quick Links</h4>
             <ul className="space-y-2">
               <li><Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</Link></li>
-              <li><Link to="/markets" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</Link></li>
+              <li><Link to="/market" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</Link></li>
               <li><Link to="/trading" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Trading</Link></li>
-              <li><Link to="/demo" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Demo Account</Link></li>
+              <li><Link to="/signup" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Create Account</Link></li>
             </ul>
           </div>
 
@@ -42,9 +44,13 @@ const Footer: React.FC = () => {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Support</h4>
             <ul className="space-y-2">
-              <li><Link to="/help" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Help Center</Link></li>
-              <li><Link to="/contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact Us</Link></li>
-              <li><Link to="/faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors">FAQ</Link></li>
+              <li>
+                <button onClick={() => setOpenDialog('help_center')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Help Center
+                </button>
+              </li>
+              <li><Link to="/support" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact Us</Link></li>
+              <li><a href="/#faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors">FAQ</a></li>
             </ul>
           </div>
 
@@ -52,9 +58,21 @@ const Footer: React.FC = () => {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Legal</h4>
             <ul className="space-y-2">
-              <li><Link to="/terms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Terms of Service</Link></li>
-              <li><Link to="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Privacy Policy</Link></li>
-              <li><Link to="/risk" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Risk Disclosure</Link></li>
+              <li>
+                <button onClick={() => setOpenDialog('terms_of_service')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Terms of Service
+                </button>
+              </li>
+              <li>
+                <button onClick={() => setOpenDialog('privacy_policy')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button onClick={() => setOpenDialog('risk_disclosure')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  Risk Disclosure
+                </button>
+              </li>
             </ul>
           </div>
         </div>
@@ -63,8 +81,7 @@ const Footer: React.FC = () => {
         <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 mb-8">
           <p className="text-xs text-muted-foreground">
             <strong className="text-destructive">Risk Warning:</strong> Trading binary options involves substantial risk of loss and is not suitable for all investors. 
-            Past performance is not indicative of future results. Please trade responsibly and only with funds you can afford to lose. 
-            This platform is for demonstration purposes only.
+            Past performance is not indicative of future results. Please trade responsibly and only with funds you can afford to lose.
           </p>
         </div>
 
@@ -75,6 +92,12 @@ const Footer: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* Content Dialogs */}
+      <ContentDialog contentKey="help_center" open={openDialog === 'help_center'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+      <ContentDialog contentKey="terms_of_service" open={openDialog === 'terms_of_service'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+      <ContentDialog contentKey="privacy_policy" open={openDialog === 'privacy_policy'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+      <ContentDialog contentKey="risk_disclosure" open={openDialog === 'risk_disclosure'} onOpenChange={(open) => !open && setOpenDialog(null)} />
     </footer>
   );
 };

@@ -30,9 +30,9 @@ const Navbar: React.FC = () => {
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-6 lg:gap-8">
             <Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</Link>
-            <Link to="/markets" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</Link>
-            <Link to="/about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</Link>
-            <Link to="/contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</Link>
+            <Link to="/market" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</Link>
+            <a href="/#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</a>
+            <Link to="/support" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</Link>
           </div>
 
           <div className="hidden md:flex items-center gap-3">
@@ -80,21 +80,21 @@ const Navbar: React.FC = () => {
               Home
             </Link>
             <Link 
-              to="/markets" 
+              to="/market" 
               className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target"
               onClick={() => setIsOpen(false)}
             >
               Markets
             </Link>
-            <Link 
-              to="/about" 
+            <a 
+              href="/#features" 
               className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target"
               onClick={() => setIsOpen(false)}
             >
               About
-            </Link>
+            </a>
             <Link 
-              to="/contact" 
+              to="/support" 
               className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target"
               onClick={() => setIsOpen(false)}
             >
