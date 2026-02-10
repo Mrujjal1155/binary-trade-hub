@@ -95,29 +95,33 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
         </button>
       )}
 
-      {/* Ultra Compact Controls */}
-      <div className="px-2.5 py-2">
+      {/* Compact Controls */}
+      <div className="px-2.5 py-2 space-y-2">
         {/* Single Row: Time | Amount | Payout */}
-        <div className="flex items-center gap-2 mb-2">
-          {/* Timer */}
-          <div className="flex-1 min-w-0">
-            <TimeTimerSelector className="w-full h-9" />
+        <div className="flex items-center gap-1.5">
+          {/* Timer with label */}
+          <div className="flex-1 min-w-0 flex items-center gap-1.5 h-10 px-2.5 rounded-lg bg-secondary/40 border border-border/20">
+            <span className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide shrink-0">Time</span>
+            <div className="flex-1 min-w-0">
+              <TimeTimerSelector className="w-full h-8" />
+            </div>
           </div>
 
-          {/* Amount */}
-          <div className="flex-1 min-w-0">
-            <AmountSelector
-              amount={amount}
-              onAmountChange={onAmountChange}
-              disabled={!canTrade}
-            />
+          {/* Amount with label */}
+          <div className="flex-1 min-w-0 flex items-center gap-1.5 h-10 px-2.5 rounded-lg bg-secondary/40 border border-border/20">
+            <span className="text-[10px] text-muted-foreground uppercase font-medium tracking-wide shrink-0">Amt</span>
+            <div className="flex-1 min-w-0">
+              <AmountSelector
+                amount={amount}
+                onAmountChange={onAmountChange}
+                disabled={!canTrade}
+              />
+            </div>
           </div>
 
-          {/* Payout - inline */}
-          <div className="h-9 rounded-lg bg-success/10 border border-success/25 flex items-center gap-1.5 px-2.5 flex-shrink-0">
-            <span className="font-mono font-bold text-sm text-success leading-none">
-              +{profitPercentage}%
-            </span>
+          {/* Payout badge */}
+          <div className="h-10 rounded-lg bg-success/8 border border-success/20 flex items-center px-3 flex-shrink-0">
+            <span className="font-mono font-bold text-sm text-success">+{profitPercentage}%</span>
           </div>
         </div>
 
