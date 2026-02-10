@@ -146,17 +146,39 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         opacity="0.5"
       />
       
-      {/* Arrow removed - only line and dot remain */}
-      
-      {/* Small entry dot on the line */}
-      <circle 
-        cx={arrowX} 
-        cy={entryY} 
-        r={isMobile ? 4 : 5} 
-        fill={arrowColor}
-        stroke="#000"
-        strokeWidth={1.5}
+      {/* Entry price badge with direction arrow */}
+      <rect
+        x="2"
+        y={entryY - (isMobile ? 10 : 12)}
+        width={isMobile ? (trade.entry_price >= 1000 ? 62 : 56) : (trade.entry_price >= 1000 ? 72 : 64)}
+        height={isMobile ? 20 : 24}
+        fill={lineColor}
+        rx="4"
+        opacity="0.95"
       />
+      {/* Direction arrow symbol */}
+      <text
+        x={isMobile ? 12 : 14}
+        y={entryY + (isMobile ? 4 : 5)}
+        textAnchor="middle"
+        fontSize={isMobile ? 10 : 13}
+        fill="white"
+        fontWeight="bold"
+      >
+        {isCall ? '▲' : '▼'}
+      </text>
+      {/* Entry price text */}
+      <text
+        x={isMobile ? (trade.entry_price >= 1000 ? 38 : 35) : (trade.entry_price >= 1000 ? 44 : 40)}
+        y={entryY + (isMobile ? 4 : 5)}
+        textAnchor="middle"
+        fontSize={isMobile ? 9 : 11}
+        fill="white"
+        fontWeight="bold"
+        fontFamily="monospace"
+      >
+        {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
+      </text>
       
       {/* Countdown Timer Badge */}
       {remainingTime > 0 && (
