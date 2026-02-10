@@ -146,17 +146,26 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         opacity="0.5"
       />
       
-      {/* Arrow removed - only line and dot remain */}
-      
-      {/* Small entry dot on the line */}
-      <circle 
-        cx={arrowX} 
-        cy={entryY} 
-        r={isMobile ? 4 : 5} 
+      {/* ENTRY badge at left edge of line */}
+      <rect
+        x={2}
+        y={entryY - (isMobile ? 8 : 10)}
+        width={isMobile ? 36 : 42}
+        height={isMobile ? 16 : 20}
         fill={arrowColor}
-        stroke="#000"
-        strokeWidth={1.5}
+        rx={isMobile ? 3 : 4}
+        opacity="0.9"
       />
+      <text
+        x={isMobile ? 20 : 23}
+        y={entryY + (isMobile ? 4 : 4)}
+        textAnchor="middle"
+        fontSize={isMobile ? 8 : 9}
+        fill="#000"
+        fontWeight="bold"
+      >
+        ENTRY
+      </text>
       
       {/* Countdown Timer Badge */}
       {remainingTime > 0 && (
