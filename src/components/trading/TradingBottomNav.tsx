@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, MessageCircleQuestion, User, MoreHorizontal, Users } from 'lucide-react';
+import { Home, MessageCircleQuestion, User, MoreHorizontal, Users, TrendingUp } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
 
 interface NavItemConfig {
@@ -13,7 +13,7 @@ interface NavItemConfig {
 
 const navItemsConfig: Omit<NavItemConfig, 'icon'>[] = [
   { label: 'Home', path: '/dashboard' },
-  { label: 'Copy', path: '/copy-trading', isHighlighted: true },
+  { label: 'Trade', path: '/trading', isHighlighted: true },
   { label: 'Help', path: '/support' },
   { label: 'Profile', path: '/profile' },
   { label: 'More', action: 'more' },
@@ -29,7 +29,7 @@ const TradingBottomNav: React.FC = () => {
 
   const icons = [
     <Home key="home" className="w-5 h-5 lg:w-4 lg:h-4" />,
-    <Users key="users" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    <TrendingUp key="trade" className="w-5 h-5 lg:w-4 lg:h-4" />,
     <MessageCircleQuestion key="help" className="w-5 h-5 lg:w-4 lg:h-4" />,
     <User key="user" className="w-5 h-5 lg:w-4 lg:h-4" />,
     <MoreHorizontal key="more" className="w-5 h-5 lg:w-4 lg:h-4" />,
@@ -45,22 +45,21 @@ const TradingBottomNav: React.FC = () => {
 
             // Highlighted item (Copy Trading)
             if (item.isHighlighted && item.path) {
+              const isTradeActive = item.path && location.pathname === item.path;
               return (
                 <Link
                   key={item.label}
                   to={item.path}
-                  className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl no-underline"
+                  className="relative flex flex-col items-center gap-0.5 px-3 py-1 no-underline -mt-3"
                 >
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm pointer-events-none" />
-                  <div className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 lg:py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30 pointer-events-none">
-                    <div className="relative">
-                      <div className="text-white">{icon}</div>
-                      <span className="absolute -top-1.5 -right-3 lg:-top-1 lg:-right-2 px-1 py-0.5 rounded text-[6px] lg:text-[5px] font-bold bg-white text-orange-500 animate-pulse">
-                        HOT
-                      </span>
-                    </div>
-                    <span className="text-[9px] lg:text-xs font-bold text-white">{item.label}</span>
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg ${
+                    isTradeActive 
+                      ? 'bg-primary shadow-primary/40' 
+                      : 'bg-primary/80 shadow-primary/20'
+                  }`}>
+                    <div className="text-white">{icon}</div>
                   </div>
+                  <span className={`text-[9px] font-bold ${isTradeActive ? 'text-primary' : 'text-muted-foreground'}`}>{item.label}</span>
                 </Link>
               );
             }
