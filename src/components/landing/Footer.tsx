@@ -33,10 +33,10 @@ const Footer: React.FC = () => {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Quick Links</h4>
             <ul className="space-y-2">
-              <li><Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</Link></li>
-              <li><Link to="/market" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</Link></li>
-              <li><Link to="/trading" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Trading</Link></li>
-              <li><Link to="/signup" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Create Account</Link></li>
+              <li><a href="/#home" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</a></li>
+              <li><a href="/#markets" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</a></li>
+              <li><a href="/#about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</a></li>
+              <li><a href="/#contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</a></li>
             </ul>
           </div>
 

@@ -13,13 +13,13 @@ const Index: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <HeroSection />
-      <FeaturesSection />
+      <div id="home"><HeroSection /></div>
+      <div id="about"><FeaturesSection /></div>
       <HowItWorksSection />
-      <MarketsSection />
+      <div id="markets"><MarketsSection /></div>
       <TestimonialsSection />
-      <FAQSection />
-      <CTASection />
+      <div id="faq"><FAQSection /></div>
+      <div id="contact"><CTASection /></div>
       <Footer />
     </div>
   );
