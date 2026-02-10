@@ -458,9 +458,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       // Add trade to state first
       setTrades(prev => [formattedTrade, ...prev]);
 
-      // IMPORTANT: Immediately refresh wallet from database to get the deducted balance
-      // This ensures UI shows the correct balance after Edge Function deducted it
-      await refreshWallet();
+      // IMPORTANT: Refresh wallet in background - don't let failure break trade flow
+      refreshWallet().catch(() => {});
 
       console.log(`Trade placed with entry price: $${result.entry_price}, new balance: $${result.new_balance}`);
 
