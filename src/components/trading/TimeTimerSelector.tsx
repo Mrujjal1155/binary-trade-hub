@@ -29,7 +29,7 @@ const TIMER_PRESETS = [
   { label: '02:00:00', value: 7200 },
 ];
 
-const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = ({ className }) => {
+const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ className }) => {
   const { selectedExpiry, setSelectedExpiry, expiryOptions } = useTrading();
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
@@ -310,6 +310,8 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = ({ className }) => {
       </DialogContent>
     </Dialog>
   );
-};
+});
+
+TimeTimerSelector.displayName = 'TimeTimerSelector';
 
 export default TimeTimerSelector;

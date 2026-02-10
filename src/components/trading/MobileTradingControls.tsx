@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { TrendingUp, TrendingDown, Wallet, Timer, DollarSign, Zap, Loader2 } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,7 +13,7 @@ interface MobileTradingControlsProps {
   onAmountChange: (amount: string) => void;
 }
 
-const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
+const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo(({
   amount,
   onAmountChange,
 }) => {
@@ -24,17 +24,16 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
   const [isPlacingTrade, setIsPlacingTrade] = useState<'call' | 'put' | null>(null);
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
+  const marketSymbol = selectedMarket?.symbol;
   const profitPercentage = selectedMarket?.profit_percentage || 85;
-  const profitAmount = selectedMarket 
-    ? parseFloat(amount) * profitPercentage / 100 
-    : 0;
-  const totalPayout = parseFloat(amount) + profitAmount;
+  const hasMarket = !!selectedMarket;
+  const profitAmount = useMemo(() => parseFloat(amount) * profitPercentage / 100, [amount, profitPercentage]);
+  const totalPayout = useMemo(() => parseFloat(amount) + profitAmount, [amount, profitAmount]);
 
   const canTrade = isDemo || balance > 0;
   const insufficientRealBalance = !isDemo && balance === 0;
 
-  const handleTrade = async (direction: 'call' | 'put') => {
-    // Prevent double-clicks
+  const handleTrade = useCallback(async (direction: 'call' | 'put') => {
     if (isPlacingTrade) return;
 
     if (insufficientRealBalance) {
@@ -60,34 +59,28 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
       return;
     }
 
-    // INSTANT feedback - set loading state immediately
     setIsPlacingTrade(direction);
-    
-    // Play sound immediately for instant feedback
     playTradeOpenSound();
     
-    // Show toast immediately
     const directionEmoji = direction === 'call' ? '📈' : '📉';
     const directionText = direction === 'call' ? 'UP' : 'DOWN';
     const expiryText = selectedExpiry.label;
     toast.success(
       `${directionEmoji} ${directionText} Trade Opening...`,
       {
-        description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${expiryText}`,
+        description: `$${tradeAmount} • ${marketSymbol || 'Asset'} • ${expiryText}`,
         duration: 2000,
       }
     );
 
-    // Execute trade in background - don't await for UI
     placeTrade(tradeAmount, direction).catch((error: any) => {
       toast.error(error.message || 'Failed to place trade');
     });
     
-    // Reset loading state after minimal delay for UI feedback
     setTimeout(() => {
       setIsPlacingTrade(null);
     }, 300);
-  };
+  }, [isPlacingTrade, insufficientRealBalance, amount, balance, playTradeOpenSound, selectedExpiry.label, marketSymbol, placeTrade, navigate]);
 
   return (
     <div className="bg-gradient-to-t from-card via-card to-card/95 border-t border-border/30">
@@ -150,7 +143,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
           {/* PUT / DOWN Button */}
           <button
             onClick={() => handleTrade('put')}
-            disabled={!selectedMarket || !canTrade || isPlacingTrade !== null}
+            disabled={!hasMarket || !canTrade || isPlacingTrade !== null}
             className="group relative overflow-hidden rounded-xl py-2.5 flex flex-col items-center justify-center gap-0 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(0 75% 55%) 0%, hsl(0 75% 45%) 100%)',
@@ -170,7 +163,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
           {/* CALL / UP Button */}
           <button
             onClick={() => handleTrade('call')}
-            disabled={!selectedMarket || !canTrade || isPlacingTrade !== null}
+            disabled={!hasMarket || !canTrade || isPlacingTrade !== null}
             className="group relative overflow-hidden rounded-xl py-2.5 flex flex-col items-center justify-center gap-0 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(145 75% 50%) 0%, hsl(145 75% 40%) 100%)',
@@ -190,6 +183,8 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
       </div>
     </div>
   );
-};
+});
+
+MobileTradingControls.displayName = 'MobileTradingControls';
 
 export default MobileTradingControls;
