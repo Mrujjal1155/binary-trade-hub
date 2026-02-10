@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Menu, TrendingUp, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
@@ -10,6 +10,10 @@ interface MobileHeaderProps {
 
 const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+
+  // Hide on trading page - it has its own TradingTopBar
+  if (location.pathname === '/trading') return null;
 
   return (
     <header className="lg:hidden fixed top-0 left-0 right-0 z-[9999] bg-card/90 backdrop-blur-xl border-b border-border/30">

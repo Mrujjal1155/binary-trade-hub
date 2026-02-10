@@ -38,7 +38,7 @@ const Trading: React.FC = () => {
       />
 
       {/* ==================== MOBILE LAYOUT ==================== */}
-      <div className="lg:hidden flex flex-col h-[100dvh] pt-14 pb-16">
+      <div className="lg:hidden flex flex-col h-[100dvh] pb-16">
         {/* Trading-specific top bar (below mobile header) */}
         <div className="flex-shrink-0">
           <TradingTopBar />
