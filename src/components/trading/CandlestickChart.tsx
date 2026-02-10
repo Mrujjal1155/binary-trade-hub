@@ -1404,32 +1404,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                   className="transition-colors duration-150"
                 />
                 
-                <rect
-                  x="2"
-                  y={priceToY(displayPrice) - 10}
-                  width="40"
-                  height="20"
-                  fill="hsl(var(--primary))"
-                  rx="4"
-                  opacity="0.9"
-                >
-                  <animate
-                    attributeName="opacity"
-                    values="0.9;0.6;0.9"
-                    dur="1.5s"
-                    repeatCount="indefinite"
-                  />
-                </rect>
-                <text
-                  x="22"
-                  y={priceToY(displayPrice) + 4}
-                  textAnchor="middle"
-                  fontSize="9"
-                  fill="white"
-                  fontWeight="bold"
-                >
-                  ENTRY
-                </text>
+                {/* ENTRY badge removed - only dashed line and dot remain */}
                 
                 <rect
                   x={chartWidth - 2}
