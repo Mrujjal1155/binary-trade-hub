@@ -146,18 +146,7 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         opacity="0.5"
       />
       
-      {/* Arrow with contrasting outline for visibility */}
-      <polygon
-        points={isCall 
-          ? `${arrowX},${arrowY} ${arrowX - arrowWidth / 2},${arrowY + arrowSize} ${arrowX + arrowWidth / 2},${arrowY + arrowSize}`
-          : `${arrowX},${arrowY} ${arrowX - arrowWidth / 2},${arrowY - arrowSize} ${arrowX + arrowWidth / 2},${arrowY - arrowSize}`
-        }
-        fill={arrowColor}
-        stroke="#000"
-        strokeWidth={2}
-        opacity="1"
-        style={{ filter: `drop-shadow(0 0 4px ${arrowColor})` }}
-      />
+      {/* Arrow removed - only line and dot remain */}
       
       {/* Small entry dot on the line */}
       <circle 
