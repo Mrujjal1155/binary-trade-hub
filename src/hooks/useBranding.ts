@@ -96,13 +96,15 @@ export const useBranding = () => {
 
     // Update favicon
     if (branding.faviconUrl) {
-      let link: HTMLLinkElement | null = document.querySelector("link[rel~='icon']");
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.head.appendChild(link);
-      }
-      link.href = branding.faviconUrl;
+      // Remove all existing favicon links to prevent browser caching old one
+      const existingLinks = document.querySelectorAll("link[rel='icon'], link[rel='shortcut icon']");
+      existingLinks.forEach(el => el.remove());
+      
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.type = branding.faviconUrl.endsWith('.ico') ? 'image/x-icon' : 'image/png';
+      link.href = branding.faviconUrl + '?v=' + Date.now(); // cache bust
+      document.head.appendChild(link);
     }
   }, [branding]);
 
