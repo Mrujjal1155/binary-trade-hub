@@ -1,15 +1,13 @@
-// Allowed origins for CORS
-const allowedOrigins = [
-  'https://binarytrade26.lovable.app',
-  'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app',
-  'https://62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovableproject.com',
-  'http://localhost:5173',
-  'http://localhost:3000',
-];
+// Check if origin is allowed
+const isAllowedOrigin = (origin: string | null | undefined): boolean => {
+  if (!origin) return false;
+  if (origin.endsWith('.lovable.app') || origin.endsWith('.lovableproject.com')) return true;
+  if (origin === 'http://localhost:5173' || origin === 'http://localhost:3000') return true;
+  return false;
+};
 
 export const getCorsHeaders = (origin?: string | null): Record<string, string> => {
-  // Check if origin is in allowed list
-  const allowedOrigin = origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
+  const allowedOrigin = origin && isAllowedOrigin(origin) ? origin : 'https://binarytrade26.lovable.app';
   
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
