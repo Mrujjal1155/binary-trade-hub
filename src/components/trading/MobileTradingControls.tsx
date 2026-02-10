@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Wallet, Timer, DollarSign, Loader2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Timer, DollarSign, Zap, Loader2 } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -128,17 +128,18 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
             />
           </div>
 
-          {/* Payout Section - Flat/Pro */}
+          {/* Payout Section */}
           <div className="w-24 flex-shrink-0">
             <div className="flex items-center gap-1.5 mb-1.5 justify-center">
+              <Zap className="w-3 h-3 text-success" />
               <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Payout</span>
             </div>
-            <div className="h-11 rounded-lg bg-secondary/50 border border-border/50 flex flex-col items-center justify-center px-2">
-              <span className="font-mono font-semibold text-sm text-foreground leading-none">
-                {profitPercentage}%
+            <div className="h-11 rounded-xl bg-gradient-to-br from-success/15 to-success/5 border border-success/30 flex flex-col items-center justify-center px-2">
+              <span className="font-mono font-bold text-base text-success leading-none">
+                +{profitPercentage}%
               </span>
-              <span className="font-mono text-[10px] text-muted-foreground leading-none mt-0.5">
-                +${profitAmount.toFixed(0)}
+              <span className="font-mono text-[10px] text-success/70 leading-none mt-0.5">
+                ${totalPayout.toFixed(0)}
               </span>
             </div>
           </div>

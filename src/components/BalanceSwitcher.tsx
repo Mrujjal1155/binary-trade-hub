@@ -192,12 +192,24 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
             : 'bg-success/10 border-success/30 hover:bg-success/20'
         }`}
       >
-        {/* Account Type - Clean text */}
-        <span className={`text-[10px] font-semibold uppercase tracking-wide ${
-          isDemo ? 'text-primary' : 'text-success'
+        {/* Account Type Badge */}
+        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+          isDemo 
+            ? 'bg-primary/20 text-primary' 
+            : 'bg-success/20 text-success'
         }`}>
-          {isDemo ? 'Practice' : 'Live'}
-        </span>
+          {isDemo ? (
+            <>
+              <Sparkles className="w-3 h-3" />
+              Demo
+            </>
+          ) : (
+            <>
+              <CircleDollarSign className="w-3 h-3" />
+              Live
+            </>
+          )}
+        </div>
 
         {/* Balance Amount */}
         <span className={`font-mono font-bold text-sm ${isDemo ? 'text-primary' : 'text-success'}`}>
