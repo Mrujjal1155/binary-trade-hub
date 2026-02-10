@@ -141,9 +141,9 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         x2={chartWidth}
         y2={entryY}
         stroke={lineColor}
-        strokeWidth={isMobile ? 2.5 : 3.5}
-        strokeDasharray="10 5"
-        opacity="0.9"
+        strokeWidth={isMobile ? 1 : 1.5}
+        strokeDasharray="6 4"
+        opacity="0.5"
       />
       
       {/* Arrow with contrasting outline for visibility */}
