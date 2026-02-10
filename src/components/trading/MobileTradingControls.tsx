@@ -146,47 +146,45 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = ({
         </div>
 
         {/* Trading Buttons - IQ Option / Binolla Style */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           {/* PUT / DOWN Button */}
           <button
             onClick={() => handleTrade('put')}
             disabled={!selectedMarket || !canTrade || isPlacingTrade !== null}
-            className="group relative overflow-hidden rounded-2xl py-4 flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
+            className="group relative overflow-hidden rounded-xl py-2.5 flex flex-col items-center justify-center gap-0 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(0 75% 55%) 0%, hsl(0 75% 45%) 100%)',
-              boxShadow: '0 6px 20px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
+              boxShadow: '0 4px 12px rgba(239, 68, 68, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
             }}
           >
             <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 group-active:opacity-0 transition-opacity duration-75" />
             {isPlacingTrade === 'put' ? (
-              <Loader2 className="w-7 h-7 text-white animate-spin" />
+              <Loader2 className="w-5 h-5 text-white animate-spin" />
             ) : (
-              <TrendingDown className="w-7 h-7 text-white drop-shadow-sm" />
+              <TrendingDown className="w-5 h-5 text-white drop-shadow-sm" />
             )}
-            <span className="text-xl font-black text-white tracking-tight drop-shadow-sm">DOWN</span>
-            <span className="text-[10px] font-medium text-white/70 uppercase tracking-wider">Sell / Put</span>
-            <div className="absolute inset-0 bg-white/20 opacity-0 active:opacity-100 transition-opacity duration-75" />
+            <span className="text-base font-black text-white tracking-tight drop-shadow-sm">DOWN</span>
+            <span className="text-[9px] font-medium text-white/70 uppercase tracking-wider">Sell / Put</span>
           </button>
 
           {/* CALL / UP Button */}
           <button
             onClick={() => handleTrade('call')}
             disabled={!selectedMarket || !canTrade || isPlacingTrade !== null}
-            className="group relative overflow-hidden rounded-2xl py-4 flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
+            className="group relative overflow-hidden rounded-xl py-2.5 flex flex-col items-center justify-center gap-0 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(145 75% 50%) 0%, hsl(145 75% 40%) 100%)',
-              boxShadow: '0 6px 20px rgba(34, 197, 94, 0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
+              boxShadow: '0 4px 12px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
             }}
           >
             <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 group-active:opacity-0 transition-opacity duration-75" />
             {isPlacingTrade === 'call' ? (
-              <Loader2 className="w-7 h-7 text-white animate-spin" />
+              <Loader2 className="w-5 h-5 text-white animate-spin" />
             ) : (
-              <TrendingUp className="w-7 h-7 text-white drop-shadow-sm" />
+              <TrendingUp className="w-5 h-5 text-white drop-shadow-sm" />
             )}
-            <span className="text-xl font-black text-white tracking-tight drop-shadow-sm">UP</span>
-            <span className="text-[10px] font-medium text-white/70 uppercase tracking-wider">Buy / Call</span>
-            <div className="absolute inset-0 bg-white/20 opacity-0 active:opacity-100 transition-opacity duration-75" />
+            <span className="text-base font-black text-white tracking-tight drop-shadow-sm">UP</span>
+            <span className="text-[9px] font-medium text-white/70 uppercase tracking-wider">Buy / Call</span>
           </button>
         </div>
       </div>
