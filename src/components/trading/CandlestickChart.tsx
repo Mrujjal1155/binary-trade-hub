@@ -1407,25 +1407,25 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                 {/* Entry point price badge on left */}
                 <rect
                   x="2"
-                  y={priceToY(displayPrice) - (isMobile ? 7 : 9)}
-                  width={isMobile ? (displayPrice >= 1000 ? 42 : 36) : (displayPrice >= 1000 ? 52 : 44)}
-                  height={isMobile ? 14 : 18}
+                  y={priceToY(displayPrice) - (isMobile ? 10 : 12)}
+                  width={isMobile ? (displayPrice >= 1000 ? 56 : 50) : (displayPrice >= 1000 ? 64 : 56)}
+                  height={isMobile ? 20 : 24}
                   fill="hsl(var(--primary))"
-                  rx="3"
-                  opacity="0.9"
+                  rx="4"
+                  opacity="0.95"
                 >
                   <animate
                     attributeName="opacity"
-                    values="0.9;0.6;0.9"
+                    values="0.95;0.7;0.95"
                     dur="1.5s"
                     repeatCount="indefinite"
                   />
                 </rect>
                 <text
-                  x={isMobile ? (displayPrice >= 1000 ? 23 : 20) : (displayPrice >= 1000 ? 28 : 24)}
-                  y={priceToY(displayPrice) + (isMobile ? 3 : 4)}
+                  x={isMobile ? (displayPrice >= 1000 ? 30 : 27) : (displayPrice >= 1000 ? 34 : 30)}
+                  y={priceToY(displayPrice) + (isMobile ? 4 : 5)}
                   textAnchor="middle"
-                  fontSize={isMobile ? 7 : 9}
+                  fontSize={isMobile ? 10 : 12}
                   fill="white"
                   fontWeight="bold"
                   fontFamily="monospace"
@@ -1436,18 +1436,18 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
                 {/* Right side price badge */}
                 <rect
                   x={chartWidth - 2}
-                  y={priceToY(displayPrice) - (isMobile ? 6 : 8)}
-                  width={isMobile ? 46 : 58}
-                  height={isMobile ? 12 : 16}
+                  y={priceToY(displayPrice) - (isMobile ? 10 : 12)}
+                  width={isMobile ? 56 : 68}
+                  height={isMobile ? 20 : 24}
                   fill={priceFlash === 'up' ? 'hsl(var(--success))' : priceFlash === 'down' ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
-                  rx="3"
+                  rx="4"
                   className="transition-colors duration-150"
                 />
                 <text
-                  x={chartWidth + (isMobile ? 21 : 27)}
-                  y={priceToY(displayPrice) + (isMobile ? 2 : 3)}
+                  x={chartWidth + (isMobile ? 26 : 32)}
+                  y={priceToY(displayPrice) + (isMobile ? 4 : 5)}
                   textAnchor="middle"
-                  fontSize={isMobile ? 6.5 : 8}
+                  fontSize={isMobile ? 10 : 12}
                   fill="white"
                   fontWeight="bold"
                   fontFamily="monospace"
