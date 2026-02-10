@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { AreaChart, Area, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts';
 import { Users, TrendingUp, Clock, Shield, AlertTriangle, ChevronRight, DollarSign, Timer, CheckCircle2 } from 'lucide-react';
 import { useCopyTrading, CopyTradingPlan, CopyInvestment } from '@/hooks/useCopyTrading';
 import { useTrading } from '@/contexts/TradingContext';
@@ -63,10 +63,18 @@ const MiniPerformanceChart: React.FC<{
     return fallbackData;
   }, [planId, roi, performanceData]);
   const isPositive = roi >= 0;
+  // Calculate Y domain to amplify small differences visually
+  const values = data.map(d => d.value);
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+  const range = maxVal - minVal;
+  const padding = range < 1 ? 2 : range * 0.15;
+  const yDomain = [minVal - padding, maxVal + padding];
+
   return <div className="h-12 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{
-        top: 0,
+        top: 2,
         right: 0,
         left: 0,
         bottom: 0
@@ -77,6 +85,7 @@ const MiniPerformanceChart: React.FC<{
               <stop offset="100%" stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} stopOpacity={0} />
             </linearGradient>
           </defs>
+          <YAxis domain={yDomain} hide />
           <Area type="monotone" dataKey="value" stroke={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} strokeWidth={1.5} fill={`url(#gradient-${planId})`} dot={false} />
         </AreaChart>
       </ResponsiveContainer>
