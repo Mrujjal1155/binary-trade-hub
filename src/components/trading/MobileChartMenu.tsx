@@ -4,12 +4,6 @@ import {
   CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, ChevronRight, Trash2, BarChart
 } from 'lucide-react';
 import { TimeframeValue } from '@/hooks/useCandleEngine';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer';
 import ChartDrawingTools from './ChartDrawingTools';
 import { DrawingTool } from '@/hooks/useChartDrawings';
 
@@ -118,8 +112,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   onClearAllDrawings,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | 'drawing' | null>(null);
-  const [indicatorDrawerOpen, setIndicatorDrawerOpen] = useState(false);
+  const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | 'drawing' | 'indicators' | null>(null);
 
   const selectedTfLabel = timeframes.find(t => t.value === selectedTimeframe)?.label || '1m';
 
@@ -129,9 +122,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
         setActiveSubmenu(activeSubmenu === 'timeframe' ? null : 'timeframe');
         break;
       case 'indicators':
-        setActiveSubmenu(null);
-        setMenuOpen(false);
-        setTimeout(() => setIndicatorDrawerOpen(true), 100);
+        setActiveSubmenu(activeSubmenu === 'indicators' ? null : 'indicators');
         break;
       case 'drawing':
         setActiveSubmenu(activeSubmenu === 'drawing' ? null : 'drawing');
@@ -342,57 +333,47 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
         </div>
       )}
 
-      {/* ============ INDICATORS DRAWER ============ */}
-      <Drawer open={indicatorDrawerOpen} onOpenChange={setIndicatorDrawerOpen}>
-        <DrawerContent className="bg-background border-border !h-[92vh] !max-h-[92vh]">
-          <DrawerHeader className="border-b border-border/50 flex items-center justify-between px-4 py-3">
-            <DrawerTitle className="text-lg font-semibold">Indicators</DrawerTitle>
-          </DrawerHeader>
-          <div className="flex-1 overflow-y-auto">
-            {INDICATOR_CATEGORIES.map(category => (
-              <div key={category.name}>
-                <div className="px-4 pt-5 pb-2">
-                  <span className="text-xs font-semibold text-muted-foreground tracking-wider">{category.name}</span>
-                </div>
-                {category.items.map(item => {
-                  const functional = isIndicatorFunctional(item.id);
-                  const active = enabledIndicators.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => functional && onIndicatorToggle(item.id)}
-                      className={`w-full flex items-center justify-between px-4 py-3.5 transition-colors ${
-                        functional ? 'hover:bg-secondary/50 active:bg-secondary/70' : 'opacity-40'
-                      }`}
-                    >
-                      <span className={`text-sm font-medium ${active ? 'text-primary' : 'text-foreground'}`}>
-                        {item.name}
-                      </span>
-                      {active ? (
-                        <Check className="w-4 h-4 text-primary" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                      )}
-                    </button>
-                  );
-                })}
+      {/* ============ INDICATORS POPUP ============ */}
+      {menuOpen && activeSubmenu === 'indicators' && (
+        <div className="absolute left-12 top-[112px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[220px] max-h-[60vh] overflow-y-auto">
+          {INDICATOR_CATEGORIES.map(category => (
+            <div key={category.name}>
+              <div className="px-3 pt-3 pb-1">
+                <span className="text-[10px] font-semibold text-muted-foreground tracking-wider">{category.name}</span>
               </div>
-            ))}
-            
-            {enabledIndicators.length > 0 && (
-              <div className="p-4 mt-2">
-                <button
-                  onClick={() => enabledIndicators.forEach(id => onIndicatorToggle(id))}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span className="text-sm font-medium">Delete all</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </DrawerContent>
-      </Drawer>
+              {category.items.map(item => {
+                const functional = isIndicatorFunctional(item.id);
+                const active = enabledIndicators.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => functional && onIndicatorToggle(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 transition-colors ${
+                      functional ? 'hover:bg-secondary/50 active:bg-secondary/70' : 'opacity-40'
+                    }`}
+                  >
+                    <span className={`text-sm font-medium ${active ? 'text-primary' : 'text-foreground'}`}>
+                      {item.name}
+                    </span>
+                    {active && <Check className="w-3.5 h-3.5 text-primary" />}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {enabledIndicators.length > 0 && (
+            <div className="p-2 border-t border-border/40">
+              <button
+                onClick={() => enabledIndicators.forEach(id => onIndicatorToggle(id))}
+                className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="text-xs font-medium">Delete all</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 };
