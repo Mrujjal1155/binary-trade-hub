@@ -47,4 +47,4 @@ const CTASection: React.FC = () => {
   );
 };
 
-export default CTASection;
+export default React.memo(CTASection);

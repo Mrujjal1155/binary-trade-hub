@@ -1,28 +1,42 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
-const TradingPreview: React.FC = () => {
+const TradingPreview: React.FC = React.memo(() => {
   const [price, setPrice] = useState(67432.50);
   const [priceHistory, setPriceHistory] = useState<number[]>([]);
   const [isUp, setIsUp] = useState(true);
 
   useEffect(() => {
+    // Slower interval (1s instead of 500ms) for landing page preview
     const interval = setInterval(() => {
       setPrice(prev => {
         const change = (Math.random() - 0.48) * 50;
         const newPrice = prev + change;
         setIsUp(change > 0);
-        setPriceHistory(h => [...h.slice(-40), newPrice]);
+        setPriceHistory(h => [...h.slice(-30), newPrice]);
         return newPrice;
       });
-    }, 500);
+    }, 1000);
 
     return () => clearInterval(interval);
   }, []);
 
-  const minPrice = Math.min(...priceHistory, price);
-  const maxPrice = Math.max(...priceHistory, price);
-  const range = maxPrice - minPrice || 1;
+  const { minPrice, maxPrice, range } = useMemo(() => {
+    const min = Math.min(...priceHistory, price);
+    const max = Math.max(...priceHistory, price);
+    return { minPrice: min, maxPrice: max, range: max - min || 1 };
+  }, [priceHistory, price]);
+
+  const chartPath = useMemo(() => {
+    if (priceHistory.length < 2) return null;
+    const points = priceHistory.map((p, i) => 
+      `${(i / priceHistory.length) * 400} ${100 - ((p - minPrice) / range) * 100}`
+    );
+    const linePath = `M 0 ${100 - ((priceHistory[0] - minPrice) / range) * 100} ${points.map(p => `L ${p}`).join(' ')}`;
+    const areaPath = `${linePath} L 400 100 L 0 100 Z`;
+    const lastY = 100 - ((priceHistory[priceHistory.length - 1] - minPrice) / range) * 100;
+    return { linePath, areaPath, lastY };
+  }, [priceHistory, minPrice, range]);
 
   return (
     <div className="glass-card p-6 glow-primary float">
@@ -51,13 +65,11 @@ const TradingPreview: React.FC = () => {
       {/* Mini Chart */}
       <div className="h-32 relative mb-6">
         <svg className="w-full h-full" viewBox="0 0 400 100" preserveAspectRatio="none">
-          {/* Grid lines */}
           {[0, 25, 50, 75, 100].map(y => (
             <line key={y} x1="0" y1={y} x2="400" y2={y} stroke="hsl(var(--border))" strokeWidth="0.5" />
           ))}
           
-          {/* Price line */}
-          {priceHistory.length > 1 && (
+          {chartPath && (
             <>
               <defs>
                 <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -70,39 +82,9 @@ const TradingPreview: React.FC = () => {
                 </linearGradient>
               </defs>
               
-              {/* Area fill */}
-              <path
-                d={`
-                  M 0 ${100 - ((priceHistory[0] - minPrice) / range) * 100}
-                  ${priceHistory.map((p, i) => 
-                    `L ${(i / priceHistory.length) * 400} ${100 - ((p - minPrice) / range) * 100}`
-                  ).join(' ')}
-                  L 400 100 L 0 100 Z
-                `}
-                fill="url(#areaGradient)"
-              />
-              
-              {/* Line */}
-              <path
-                d={`
-                  M 0 ${100 - ((priceHistory[0] - minPrice) / range) * 100}
-                  ${priceHistory.map((p, i) => 
-                    `L ${(i / priceHistory.length) * 400} ${100 - ((p - minPrice) / range) * 100}`
-                  ).join(' ')}
-                `}
-                fill="none"
-                stroke="url(#lineGradient)"
-                strokeWidth="2"
-              />
-              
-              {/* Current price dot */}
-              <circle
-                cx="400"
-                cy={100 - ((priceHistory[priceHistory.length - 1] - minPrice) / range) * 100}
-                r="4"
-                fill="hsl(var(--primary))"
-                className="animate-pulse"
-              />
+              <path d={chartPath.areaPath} fill="url(#areaGradient)" />
+              <path d={chartPath.linePath} fill="none" stroke="url(#lineGradient)" strokeWidth="2" />
+              <circle cx="400" cy={chartPath.lastY} r="4" fill="hsl(var(--primary))" className="animate-pulse" />
             </>
           )}
         </svg>
@@ -139,6 +121,8 @@ const TradingPreview: React.FC = () => {
       </div>
     </div>
   );
-};
+});
+
+TradingPreview.displayName = 'TradingPreview';
 
 export default TradingPreview;
