@@ -223,7 +223,6 @@ export const MACDPanel: React.FC<MACDPanelProps> = ({
           <span className="text-[10px] sm:text-xs font-medium text-cyan-400">MACD</span>
           <span className="text-[8px] sm:text-[10px] text-muted-foreground hidden sm:inline">(12, 26, 9)</span>
         </div>
-        {/* Values - Compact on mobile */}
         <div className="flex items-center gap-1.5 sm:gap-3 text-[8px] sm:text-[9px]">
           {currentMACD !== undefined && (
             <span className="text-cyan-400">
@@ -302,6 +301,162 @@ export const MACDPanel: React.FC<MACDPanelProps> = ({
               strokeWidth="1.5"
               points={macdPoints}
             />
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============ Williams %R Panel ============
+interface WilliamsRPanelProps {
+  data: number[];
+  width: number;
+  height: number;
+  candleWidth: number;
+  candleGap: number;
+}
+
+export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({ 
+  data, width, height, candleWidth, candleGap 
+}) => {
+  const padding = 2;
+  const chartHeight = height - padding * 2;
+  
+  // Williams %R scale is -100 to 0
+  const valueToY = (value: number) => {
+    return padding + chartHeight - ((value + 100) / 100) * chartHeight;
+  };
+  
+  const points = data.map((val, i) => {
+    if (isNaN(val)) return '';
+    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+    const y = valueToY(val);
+    return `${x},${y}`;
+  }).filter(Boolean).join(' ');
+  
+  const levels = [-20, -50, -80];
+  const currentVal = data.filter(v => !isNaN(v)).pop();
+  const lineColor = currentVal !== undefined && currentVal >= -20 
+    ? '#ef4444' 
+    : currentVal !== undefined && currentVal <= -80 
+      ? '#22c55e' 
+      : '#f59e0b';
+  
+  return (
+    <div className="w-full border-t border-border/50 bg-card/50">
+      <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="text-[10px] sm:text-xs font-medium text-amber-400">Williams %R (14)</span>
+          {currentVal !== undefined && (
+            <span className="text-[10px] sm:text-xs font-bold" style={{ color: lineColor }}>
+              {currentVal.toFixed(1)}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 sm:gap-2 text-[8px] sm:text-[9px] text-muted-foreground">
+          <span className="text-destructive">-20 OB</span>
+          <span className="text-success">-80 OS</span>
+        </div>
+      </div>
+      
+      <div className="relative" style={{ height }}>
+        <div className="absolute right-0.5 sm:right-1 top-0 bottom-0 w-6 sm:w-8 flex flex-col justify-between text-[7px] sm:text-[8px] text-muted-foreground font-mono z-10 py-0.5 sm:py-1">
+          <span>-20</span>
+          <span>-50</span>
+          <span>-80</span>
+        </div>
+        
+        <div className="w-full h-full pr-7 sm:pr-9">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full" preserveAspectRatio="none">
+            <rect x="0" y={valueToY(0)} width={width} height={valueToY(-20) - valueToY(0)} fill="rgba(239, 68, 68, 0.08)" />
+            <rect x="0" y={valueToY(-80)} width={width} height={valueToY(-100) - valueToY(-80)} fill="rgba(34, 197, 94, 0.08)" />
+            
+            {levels.map(level => (
+              <line key={level} x1="0" y1={valueToY(level)} x2={width} y2={valueToY(level)}
+                stroke={level === -20 ? 'rgba(239, 68, 68, 0.5)' : level === -80 ? 'rgba(34, 197, 94, 0.5)' : 'rgba(255, 255, 255, 0.2)'}
+                strokeWidth="1" strokeDasharray={level === -50 ? '4 4' : '2 2'} />
+            ))}
+            
+            <polyline fill="none" stroke="#f59e0b" strokeWidth="1.5" points={points} />
+            
+            {currentVal !== undefined && (
+              <circle cx={data.length * candleWidth + candleWidth / 2 - candleGap} cy={valueToY(currentVal)} r="3" fill={lineColor}>
+                <animate attributeName="r" values="3;4;3" dur="1s" repeatCount="indefinite" />
+              </circle>
+            )}
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============ Momentum Panel ============
+interface MomentumPanelProps {
+  data: number[];
+  width: number;
+  height: number;
+  candleWidth: number;
+  candleGap: number;
+}
+
+export const MomentumPanel: React.FC<MomentumPanelProps> = ({ 
+  data, width, height, candleWidth, candleGap 
+}) => {
+  const padding = 2;
+  const chartHeight = height - padding * 2;
+  
+  const validData = data.filter(v => !isNaN(v));
+  if (validData.length === 0) {
+    return (
+      <div className="w-full border-t border-border/50 bg-card/50" style={{ height: height + 24 }}>
+        <div className="flex items-center gap-2 px-2 py-1 border-b border-border/30">
+          <span className="text-xs font-medium text-emerald-400">Momentum (10)</span>
+        </div>
+        <div className="flex items-center justify-center h-full text-xs text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+  
+  const maxAbs = Math.max(Math.abs(Math.min(...validData)), Math.abs(Math.max(...validData))) || 1;
+  
+  const valueToY = (value: number) => {
+    return padding + chartHeight / 2 - (value / maxAbs) * (chartHeight / 2);
+  };
+  
+  const points = data.map((val, i) => {
+    if (isNaN(val)) return '';
+    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
+    const y = valueToY(val);
+    return `${x},${y}`;
+  }).filter(Boolean).join(' ');
+  
+  const currentVal = validData[validData.length - 1];
+  const lineColor = currentVal >= 0 ? '#22c55e' : '#ef4444';
+  
+  return (
+    <div className="w-full border-t border-border/50 bg-card/50">
+      <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="text-[10px] sm:text-xs font-medium text-emerald-400">Momentum (10)</span>
+          <span className="text-[10px] sm:text-xs font-bold" style={{ color: lineColor }}>
+            {currentVal.toFixed(2)}
+          </span>
+        </div>
+      </div>
+      
+      <div className="relative" style={{ height }}>
+        <div className="w-full h-full">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full" preserveAspectRatio="none">
+            <line x1="0" y1={valueToY(0)} x2={width} y2={valueToY(0)}
+              stroke="rgba(255, 255, 255, 0.3)" strokeWidth="1" strokeDasharray="4 4" />
+            <polyline fill="none" stroke="#10b981" strokeWidth="1.5" points={points} />
+            {currentVal !== undefined && (
+              <circle cx={data.length * candleWidth + candleWidth / 2 - candleGap} cy={valueToY(currentVal)} r="3" fill={lineColor}>
+                <animate attributeName="r" values="3;4;3" dur="1s" repeatCount="indefinite" />
+              </circle>
+            )}
           </svg>
         </div>
       </div>
