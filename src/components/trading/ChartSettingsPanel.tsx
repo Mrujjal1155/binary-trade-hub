@@ -18,7 +18,12 @@ import {
   ChevronRight,
   Sparkles,
   Monitor,
-  Smartphone
+  Smartphone,
+  CandlestickChart as CandlestickIcon,
+  TrendingUp,
+  AreaChart,
+  Activity,
+  LineChart,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -41,6 +46,22 @@ import {
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
+interface IndicatorConfig {
+  id: string;
+  label: string;
+  shortLabel: string;
+  description: string;
+  color: string;
+}
+
+const INDICATOR_CONFIGS: IndicatorConfig[] = [
+  { id: 'ma', label: 'Moving Average', shortLabel: 'MA', description: 'Simple 20-period moving average', color: '#f59e0b' },
+  { id: 'ema', label: 'Exponential MA', shortLabel: 'EMA', description: '12-period exponential moving average', color: '#3b82f6' },
+  { id: 'bollinger', label: 'Bollinger Bands', shortLabel: 'BB', description: '20-period bands with 2 std deviation', color: '#8b5cf6' },
+  { id: 'rsi', label: 'RSI', shortLabel: 'RSI', description: 'Relative Strength Index (14)', color: '#22c55e' },
+  { id: 'macd', label: 'MACD', shortLabel: 'MACD', description: 'Moving Average Convergence Divergence', color: '#ef4444' },
+];
+
 interface ChartSettingsPanelProps {
   settings: ChartSettings;
   onBullishColorChange: (color: string) => void;
@@ -57,9 +78,17 @@ interface ChartSettingsPanelProps {
   onReset: () => void;
   onClose: () => void;
   isOpen: boolean;
+  // Chart type
+  chartType?: 'candles' | 'line' | 'area';
+  onChartTypeChange?: (type: 'candles' | 'line' | 'area') => void;
+  // Indicators
+  enabledIndicators?: string[];
+  onIndicatorToggle?: (indicatorId: string) => void;
 }
 
 const sections = [
+  { id: 'charttype', label: 'Chart', icon: LineChart, emoji: '📈' },
+  { id: 'indicators', label: 'Indicators', icon: Activity, emoji: '📉' },
   { id: 'colors', label: 'Colors', icon: Palette, emoji: '🎨' },
   { id: 'background', label: 'Background', icon: Image, emoji: '🖼️' },
   { id: 'timezone', label: 'Time Zone', icon: Globe, emoji: '🌍' },
@@ -83,10 +112,14 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   onReset,
   onClose,
   isOpen,
+  chartType = 'candles',
+  onChartTypeChange,
+  enabledIndicators = [],
+  onIndicatorToggle,
 }) => {
   const isMobile = useIsMobile();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [activeSection, setActiveSection] = useState<string>('colors');
+  const [activeSection, setActiveSection] = useState<string>('charttype');
   const [timezoneSearch, setTimezoneSearch] = useState('');
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
   const slideContainerRef = useRef<HTMLDivElement>(null);
@@ -300,6 +333,209 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
             transform: `translateX(calc(-${activeSectionIndex * (100 / sections.length)}% + ${swipeOffset}px))`,
           }}
         >
+          {/* ========== CHART TYPE SECTION ========== */}
+          <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
+            <div className="p-3 sm:p-5 space-y-4 sm:space-y-5 pb-24">
+              <div className="flex items-center gap-2.5 mb-1">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <LineChart className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-foreground">Chart Type</h3>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Choose how price data is displayed</p>
+                </div>
+              </div>
+
+              {[
+                { type: 'candles' as const, label: 'Candlestick', desc: 'Traditional OHLC candles showing open, high, low, close', icon: CandlestickIcon, color: 'from-green-500/20 to-red-500/20' },
+                { type: 'line' as const, label: 'Line Chart', desc: 'Clean line connecting close prices', icon: TrendingUp, color: 'from-blue-500/20 to-cyan-500/20' },
+                { type: 'area' as const, label: 'Area Chart', desc: 'Filled area chart for trend visualization', icon: AreaChart, color: 'from-purple-500/20 to-pink-500/20' },
+              ].map((item) => (
+                <button
+                  key={item.type}
+                  onClick={() => onChartTypeChange?.(item.type)}
+                  className={cn(
+                    'w-full flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl border-2 transition-all text-left group',
+                    chartType === item.type
+                      ? 'border-primary bg-primary/10 shadow-lg shadow-primary/10'
+                      : 'border-border/40 hover:border-primary/30 hover:bg-secondary/40'
+                  )}
+                >
+                  <div className={cn(
+                    'p-3 rounded-xl bg-gradient-to-br transition-all flex-shrink-0',
+                    item.color,
+                    chartType === item.type ? 'scale-110' : 'group-hover:scale-105'
+                  )}>
+                    <item.icon className={cn('w-5 h-5 sm:w-6 sm:h-6', chartType === item.type ? 'text-primary' : 'text-muted-foreground')} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={cn('text-sm sm:text-base font-bold', chartType === item.type ? 'text-primary' : 'text-foreground')}>{item.label}</p>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{item.desc}</p>
+                  </div>
+                  {chartType === item.type && (
+                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                      <Check className="w-3.5 h-3.5 text-primary-foreground" />
+                    </div>
+                  )}
+                </button>
+              ))}
+
+              {/* Chart type preview */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-secondary/50 to-secondary/20 border border-border/50">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs sm:text-sm font-semibold text-foreground">Preview</p>
+                  <span className="text-[10px] text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">{chartType === 'candles' ? 'Candlestick' : chartType === 'line' ? 'Line' : 'Area'}</span>
+                </div>
+                <svg viewBox="0 0 200 60" className="w-full h-12 sm:h-16">
+                  {chartType === 'candles' ? (
+                    <>
+                      {[
+                        { x: 15, o: 35, c: 15, h: 10, l: 40 },
+                        { x: 40, o: 20, c: 35, h: 12, l: 40 },
+                        { x: 65, o: 30, c: 18, h: 10, l: 38 },
+                        { x: 90, o: 15, c: 10, h: 5, l: 25 },
+                        { x: 115, o: 12, c: 28, h: 8, l: 35 },
+                        { x: 140, o: 25, c: 20, h: 15, l: 30 },
+                        { x: 165, o: 22, c: 12, h: 8, l: 28 },
+                      ].map((c, i) => {
+                        const bull = c.c < c.o;
+                        const color = bull ? settings.candleColors.bullish : settings.candleColors.bearish;
+                        return (
+                          <g key={i}>
+                            <line x1={c.x} y1={c.h} x2={c.x} y2={c.l} stroke={color} strokeWidth="1" opacity="0.6" />
+                            <rect x={c.x - 5} y={Math.min(c.o, c.c)} width="10" height={Math.abs(c.o - c.c) || 2} fill={color} rx="1" />
+                          </g>
+                        );
+                      })}
+                    </>
+                  ) : chartType === 'line' ? (
+                    <polyline
+                      points="10,35 35,20 60,30 85,15 110,25 135,18 160,22 185,12"
+                      fill="none"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : (
+                    <>
+                      <defs>
+                        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.3" />
+                          <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      <polygon
+                        points="10,35 35,20 60,30 85,15 110,25 135,18 160,22 185,12 185,55 10,55"
+                        fill="url(#areaGrad)"
+                      />
+                      <polyline
+                        points="10,35 35,20 60,30 85,15 110,25 135,18 160,22 185,12"
+                        fill="none"
+                        stroke="hsl(var(--primary))"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </>
+                  )}
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          {/* ========== INDICATORS SECTION ========== */}
+          <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
+            <div className="p-3 sm:p-5 space-y-3 sm:space-y-4 pb-24">
+              <div className="flex items-center gap-2.5 mb-1">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-foreground">Technical Indicators</h3>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">
+                    {enabledIndicators.length > 0 
+                      ? `${enabledIndicators.length} active indicator${enabledIndicators.length > 1 ? 's' : ''}`
+                      : 'No indicators enabled'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Active indicators summary */}
+              {enabledIndicators.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {enabledIndicators.map(id => {
+                    const config = INDICATOR_CONFIGS.find(c => c.id === id);
+                    if (!config) return null;
+                    return (
+                      <span
+                        key={id}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-semibold border"
+                        style={{ 
+                          backgroundColor: `${config.color}15`,
+                          borderColor: `${config.color}40`,
+                          color: config.color 
+                        }}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: config.color }} />
+                        {config.shortLabel}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Indicator cards */}
+              {INDICATOR_CONFIGS.map((indicator) => {
+                const isActive = enabledIndicators.includes(indicator.id);
+                const isOverlay = ['ma', 'ema', 'bollinger'].includes(indicator.id);
+                return (
+                  <button
+                    key={indicator.id}
+                    onClick={() => onIndicatorToggle?.(indicator.id)}
+                    className={cn(
+                      'w-full flex items-center gap-3 p-3 sm:p-3.5 rounded-xl border transition-all text-left group',
+                      isActive
+                        ? 'border-primary/40 bg-primary/5'
+                        : 'border-border/30 hover:border-border/60 hover:bg-secondary/30'
+                    )}
+                  >
+                    <div 
+                      className={cn('w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-all', isActive ? 'scale-105' : 'group-hover:scale-105')}
+                      style={{ backgroundColor: `${indicator.color}20` }}
+                    >
+                      <span className="text-sm sm:text-base font-black" style={{ color: indicator.color }}>
+                        {indicator.shortLabel}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className={cn('text-xs sm:text-sm font-bold', isActive ? 'text-foreground' : 'text-foreground/80')}>{indicator.label}</p>
+                        <span className={cn('text-[9px] px-1.5 py-0.5 rounded-full font-medium', isOverlay ? 'bg-blue-500/10 text-blue-400' : 'bg-orange-500/10 text-orange-400')}>
+                          {isOverlay ? 'Overlay' : 'Panel'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{indicator.description}</p>
+                    </div>
+                    <div className={cn(
+                      'w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all',
+                      isActive ? 'bg-primary border-primary' : 'border-muted-foreground/40'
+                    )}>
+                      {isActive && <Check className="w-3 h-3 text-primary-foreground" />}
+                    </div>
+                  </button>
+                );
+              })}
+
+              {/* Info card */}
+              <div className="p-3 sm:p-4 rounded-xl bg-secondary/20 border border-border/20">
+                <p className="text-[10px] sm:text-xs text-muted-foreground leading-relaxed">
+                  <span className="font-semibold text-foreground/80">💡 Tip:</span> Overlay indicators (MA, EMA, BB) appear on the chart. Panel indicators (RSI, MACD) show in dedicated sub-panels below the chart.
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* ========== COLORS SECTION ========== */}
           <div className="w-full h-full overflow-y-auto overscroll-contain" style={{ flex: `0 0 ${100 / sections.length}%` }}>
             <div className="p-3 sm:p-5 space-y-5 sm:space-y-6 pb-24">
