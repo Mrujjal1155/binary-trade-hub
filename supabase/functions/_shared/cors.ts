@@ -2,6 +2,7 @@
 const isAllowedOrigin = (origin: string | null | undefined): boolean => {
   if (!origin) return false;
   if (origin.endsWith('.lovable.app') || origin.endsWith('.lovableproject.com')) return true;
+  if (origin === 'https://bitoria.net' || origin === 'https://www.bitoria.net') return true;
   if (origin === 'http://localhost:5173' || origin === 'http://localhost:3000') return true;
   return false;
 };
