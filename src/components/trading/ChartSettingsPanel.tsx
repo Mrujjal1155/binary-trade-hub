@@ -2,18 +2,13 @@ import React, { useRef, useState, useMemo, useEffect, useCallback } from 'react'
 import { 
   X, 
   Check, 
-  Upload, 
-  Trash2, 
   RotateCcw,
   Palette,
-  Image,
   Globe,
   Sliders,
   BarChart3,
   Search,
   Clock,
-  ImagePlus,
-  Eye,
   Grid3X3,
   ChevronRight,
   Sparkles,
@@ -47,8 +42,6 @@ interface ChartSettingsPanelProps {
   settings: ChartSettings;
   onBullishColorChange: (color: string) => void;
   onBearishColorChange: (color: string) => void;
-  onBackgroundImageChange: (imageUrl: string | null) => void;
-  onBackgroundOpacityChange: (opacity: number) => void;
   onTimezoneChange: (timezone: TimezoneOption) => void;
   onShowGridChange: (show: boolean) => void;
   onShowPriceScaleChange: (show: boolean) => void;
@@ -63,7 +56,6 @@ interface ChartSettingsPanelProps {
 
 const sections = [
   { id: 'colors', label: 'Colors', icon: Palette, emoji: '🎨' },
-  { id: 'background', label: 'Background', icon: Image, emoji: '🖼️' },
   { id: 'timezone', label: 'Time Zone', icon: Globe, emoji: '🌍' },
   { id: 'behavior', label: 'Display', icon: Sliders, emoji: '⚙️' },
   { id: 'candles', label: 'Candles', icon: BarChart3, emoji: '📊' },
@@ -73,8 +65,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   settings,
   onBullishColorChange,
   onBearishColorChange,
-  onBackgroundImageChange,
-  onBackgroundOpacityChange,
   onTimezoneChange,
   onShowGridChange,
   onShowPriceScaleChange,
@@ -87,12 +77,9 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   isOpen,
 }) => {
   const isMobile = useIsMobile();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeSection, setActiveSection] = useState<string>('colors');
   const [timezoneSearch, setTimezoneSearch] = useState('');
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
-  const slideContainerRef = useRef<HTMLDivElement>(null);
-  const swipeContainerRef = useRef<HTMLDivElement>(null);
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   
@@ -100,11 +87,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
   const [touchCurrent, setTouchCurrent] = useState<number | null>(null);
   const [isSwiping, setIsSwiping] = useState(false);
-  
-  // Preview image
-  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
-  const [previewOpacity, setPreviewOpacity] = useState<number>(settings.background.opacity);
-  const [isDragOver, setIsDragOver] = useState(false);
   
   const activeSectionIndex = useMemo(() => 
     sections.findIndex(s => s.id === activeSection), 
@@ -179,13 +161,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     return Math.max(-maxOffset, Math.min(maxOffset, delta));
   }, [isSwiping, touchStart, touchCurrent, activeSectionIndex]);
   
-  useEffect(() => {
-    setPreviewOpacity(settings.background.opacity);
-    if (settings.background.imageUrl && !previewImageUrl) {
-      setPreviewImageUrl(settings.background.imageUrl);
-    }
-  }, [settings.background.imageUrl, settings.background.opacity]);
-
   // Live clock
   useEffect(() => {
     const updateClock = () => {
@@ -212,56 +187,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
       tz.label.toLowerCase().includes(search) || tz.value.toLowerCase().includes(search)
     );
   }, [timezoneSearch]);
-
-  // Handle image upload
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) processImageFile(file);
-  };
-
-  const processImageFile = (file: File) => {
-    if (previewImageUrl && previewImageUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(previewImageUrl);
-    }
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewImageUrl(objectUrl);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result;
-      if (typeof result === 'string') onBackgroundImageChange(result);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Drag and drop handlers
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-  const handleDragLeave = () => setIsDragOver(false);
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith('image/')) processImageFile(file);
-  };
-
-  const handleRemoveBackground = () => {
-    if (previewImageUrl && previewImageUrl.startsWith('blob:')) URL.revokeObjectURL(previewImageUrl);
-    setPreviewImageUrl(null);
-    onBackgroundImageChange(null);
-  };
-
-  const handleOpacityChange = (value: number) => {
-    setPreviewOpacity(value);
-    onBackgroundOpacityChange(value);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (previewImageUrl && previewImageUrl.startsWith('blob:')) URL.revokeObjectURL(previewImageUrl);
-    };
-  }, []);
 
   // Candle preview heights (stable)
   const candleHeights = useMemo(() => [65, 40, 80, 55, 35, 70, 45, 60, 75], []);
@@ -356,57 +281,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                 })}
               </div>
             </div>
-          </div>
-        )}
-
-        {/* BACKGROUND */}
-        {activeSection === 'background' && (
-          <div className="p-3 sm:p-5 space-y-4 pb-28">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-primary/10"><ImagePlus className="w-4 h-4 text-primary" /></div>
-              <div><h3 className="text-sm font-bold text-foreground">Chart Background</h3><p className="text-[10px] text-muted-foreground">Upload a custom image</p></div>
-            </div>
-            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-            {(previewImageUrl || settings.background.imageUrl) ? (
-              <div className="space-y-4">
-                <div className="relative rounded-2xl overflow-hidden border border-border/50 shadow-xl group">
-                  <div className="aspect-video">
-                    <img src={previewImageUrl || settings.background.imageUrl || ''} alt="Chart background" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-card" style={{ opacity: 1 - (previewOpacity / 100) }} />
-                  </div>
-                  {!isMobile && (
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3">
-                      <div className="flex justify-end"><Button size="sm" variant="destructive" className="h-8 w-8 p-0 rounded-full shadow-lg" onClick={handleRemoveBackground}><Trash2 className="w-3.5 h-3.5" /></Button></div>
-                      <Button size="sm" variant="secondary" className="h-9 text-xs rounded-xl shadow-lg" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1.5" />Change Image</Button>
-                    </div>
-                  )}
-                  {isMobile && (
-                    <div className="absolute bottom-2 left-2 right-2 flex gap-2">
-                      <Button size="sm" variant="secondary" className="flex-1 h-9 text-xs rounded-xl shadow-lg bg-secondary/90" onClick={() => fileInputRef.current?.click()}><Upload className="w-3.5 h-3.5 mr-1" />Change</Button>
-                      <Button size="sm" variant="destructive" className="h-9 w-9 p-0 rounded-xl shadow-lg" onClick={handleRemoveBackground}><Trash2 className="w-3.5 h-3.5" /></Button>
-                    </div>
-                  )}
-                </div>
-                <div className="p-3 rounded-xl bg-secondary/30 border border-border/30 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2"><Eye className="w-4 h-4 text-muted-foreground" /><h3 className="text-xs font-semibold text-foreground">Opacity</h3></div>
-                    <span className="text-sm font-mono font-bold text-primary">{previewOpacity}%</span>
-                  </div>
-                  <Slider value={[previewOpacity]} onValueChange={([v]) => handleOpacityChange(v)} min={5} max={100} step={5} className="w-full" />
-                  <p className="text-[10px] text-muted-foreground">Lower values make candles more visible</p>
-                </div>
-              </div>
-            ) : (
-              <div onClick={() => fileInputRef.current?.click()} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
-                className={cn('w-full rounded-2xl border-2 border-dashed transition-all duration-200 flex flex-col items-center justify-center gap-3 cursor-pointer py-10', isDragOver ? 'border-primary bg-primary/10 scale-[1.02]' : 'border-border/60 hover:border-primary/50 hover:bg-primary/5')}>
-                <div className={cn('p-4 rounded-2xl transition-colors', isDragOver ? 'bg-primary/20' : 'bg-secondary/50')}><ImagePlus className={cn('w-8 h-8', isDragOver ? 'text-primary' : 'text-muted-foreground')} /></div>
-                <div className="text-center space-y-1">
-                  <p className="text-sm font-semibold text-foreground">{isDragOver ? 'Drop image here' : 'Upload Background'}</p>
-                  <p className="text-[10px] text-muted-foreground">{isMobile ? 'Tap to select image' : 'Drag & drop or click'}</p>
-                  <p className="text-[10px] text-muted-foreground/60">PNG, JPG, WebP • Max 5MB</p>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
