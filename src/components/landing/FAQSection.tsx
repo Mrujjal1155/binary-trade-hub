@@ -90,4 +90,4 @@ const FAQSection: React.FC = () => {
   );
 };
 
-export default FAQSection;
+export default React.memo(FAQSection);

@@ -88,4 +88,4 @@ const HowItWorksSection: React.FC = () => {
   );
 };
 
-export default HowItWorksSection;
+export default React.memo(HowItWorksSection);

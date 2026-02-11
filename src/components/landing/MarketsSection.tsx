@@ -90,4 +90,4 @@ const MarketsSection: React.FC = () => {
   );
 };
 
-export default MarketsSection;
+export default React.memo(MarketsSection);

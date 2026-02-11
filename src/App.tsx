@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,62 +10,73 @@ import { TradingProvider } from "@/contexts/TradingContext";
 import { ThemeProvider } from "next-themes";
 import { useBranding } from "@/hooks/useBranding";
 
-// Pages
+// Critical path - load eagerly
 import Index from "./pages/Index";
-import Login from "./pages/auth/Login";
-import Signup from "./pages/auth/Signup";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
-import AdminLogin from "./pages/auth/AdminLogin";
-import Dashboard from "./pages/Dashboard";
-import Trading from "./pages/Trading";
-import WalletPage from "./pages/Wallet";
-import Market from "./pages/Market";
-import Analytics from "./pages/Analytics";
-import Top from "./pages/Top";
-import Signals from "./pages/Signals";
-import Transactions from "./pages/Transactions";
-import Trades from "./pages/Trades";
-import Settings from "./pages/Settings";
-import Security from "./pages/Security";
-import Profile from "./pages/Profile";
-import SupportTickets from "./pages/SupportTickets";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminMarkets from "./pages/admin/AdminMarkets";
-import AdminTrades from "./pages/admin/AdminTrades";
-import AdminDeposits from "./pages/admin/AdminDeposits";
-import AdminWithdrawals from "./pages/admin/AdminWithdrawals";
-import AdminSettings from "./pages/admin/AdminSettings";
-import AdminFeatures from "./pages/admin/AdminFeatures";
-import AdminSignals from "./pages/admin/AdminSignals";
-import AdminLeaderboard from "./pages/admin/AdminLeaderboard";
-import AdminPaymentSettings from "./pages/admin/AdminPaymentSettings";
-import AdminSupportTickets from "./pages/admin/AdminSupportTickets";
-import AdminKYC from "./pages/admin/AdminKYC";
-import AdminNotifications from "./pages/admin/AdminNotifications";
-import KYCSubmission from "./pages/KYCSubmission";
-import Referral from "./pages/Referral";
-import PaymentSuccess from "./pages/PaymentSuccess";
-import PaymentCancel from "./pages/PaymentCancel";
-import CryptoPaymentStatus from "./pages/CryptoPaymentStatus";
-import NotFound from "./pages/NotFound";
-import AdminReferral from "./pages/admin/AdminReferral";
-import AdminCopyTrading from "./pages/admin/AdminCopyTrading";
-import AdminOTCSettings from "./pages/admin/AdminOTCSettings";
-import AdminTestimonials from "./pages/admin/AdminTestimonials";
-import AdminTournaments from "./pages/admin/AdminTournaments";
-import AdminMuliWalletPaySettings from "./pages/admin/AdminMuliWalletPaySettings";
-import CopyTrading from "./pages/CopyTrading";
-import Tournaments from "./pages/Tournaments";
-import TournamentDetail from "./pages/TournamentDetail";
-import TournamentTrading from "./pages/TournamentTrading";
+
+// Lazy load all other pages
+const Login = lazy(() => import("./pages/auth/Login"));
+const Signup = lazy(() => import("./pages/auth/Signup"));
+const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
+const AdminLogin = lazy(() => import("./pages/auth/AdminLogin"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Trading = lazy(() => import("./pages/Trading"));
+const WalletPage = lazy(() => import("./pages/Wallet"));
+const Market = lazy(() => import("./pages/Market"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const Top = lazy(() => import("./pages/Top"));
+const Signals = lazy(() => import("./pages/Signals"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const Trades = lazy(() => import("./pages/Trades"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Security = lazy(() => import("./pages/Security"));
+const Profile = lazy(() => import("./pages/Profile"));
+const SupportTickets = lazy(() => import("./pages/SupportTickets"));
+const KYCSubmission = lazy(() => import("./pages/KYCSubmission"));
+const Referral = lazy(() => import("./pages/Referral"));
+const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
+const PaymentCancel = lazy(() => import("./pages/PaymentCancel"));
+const CryptoPaymentStatus = lazy(() => import("./pages/CryptoPaymentStatus"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const CopyTrading = lazy(() => import("./pages/CopyTrading"));
+const Tournaments = lazy(() => import("./pages/Tournaments"));
+const TournamentDetail = lazy(() => import("./pages/TournamentDetail"));
+const TournamentTrading = lazy(() => import("./pages/TournamentTrading"));
+
+// Admin pages - lazy loaded
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminMarkets = lazy(() => import("./pages/admin/AdminMarkets"));
+const AdminTrades = lazy(() => import("./pages/admin/AdminTrades"));
+const AdminDeposits = lazy(() => import("./pages/admin/AdminDeposits"));
+const AdminWithdrawals = lazy(() => import("./pages/admin/AdminWithdrawals"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
+const AdminFeatures = lazy(() => import("./pages/admin/AdminFeatures"));
+const AdminSignals = lazy(() => import("./pages/admin/AdminSignals"));
+const AdminLeaderboard = lazy(() => import("./pages/admin/AdminLeaderboard"));
+const AdminPaymentSettings = lazy(() => import("./pages/admin/AdminPaymentSettings"));
+const AdminSupportTickets = lazy(() => import("./pages/admin/AdminSupportTickets"));
+const AdminKYC = lazy(() => import("./pages/admin/AdminKYC"));
+const AdminNotifications = lazy(() => import("./pages/admin/AdminNotifications"));
+const AdminReferral = lazy(() => import("./pages/admin/AdminReferral"));
+const AdminCopyTrading = lazy(() => import("./pages/admin/AdminCopyTrading"));
+const AdminOTCSettings = lazy(() => import("./pages/admin/AdminOTCSettings"));
+const AdminTestimonials = lazy(() => import("./pages/admin/AdminTestimonials"));
+const AdminTournaments = lazy(() => import("./pages/admin/AdminTournaments"));
+const AdminMuliWalletPaySettings = lazy(() => import("./pages/admin/AdminMuliWalletPaySettings"));
 
 const queryClient = new QueryClient();
 
+// Loading fallback
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-background">
+    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
 // Wrapper component to apply branding
 function BrandingWrapper({ children }: { children: React.ReactNode }) {
-  useBranding(); // This will apply branding to document
+  useBranding();
   return <>{children}</>;
 }
 
@@ -81,74 +92,76 @@ function App() {
               <Sonner />
               <BrowserRouter>
                 <BrandingWrapper>
-                  <Routes>
-                    {/* Public Routes */}
-                    <Route path="/" element={<Index />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/signup" element={<Signup />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password" element={<ResetPassword />} />
-                    <Route path="/demo" element={<Trading />} />
-                    
-                    {/* User Routes */}
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/trading" element={<Trading />} />
-                    <Route path="/wallet" element={<WalletPage />} />
-                    <Route path="/market" element={<Market />} />
-                    <Route path="/analytics" element={<Analytics />} />
-                    <Route path="/top" element={<Top />} />
-                    <Route path="/leaderboard" element={<Top />} />
-                    <Route path="/signals" element={<Signals />} />
-                    <Route path="/transactions" element={<Transactions />} />
-                    <Route path="/trades" element={<Trades />} />
-                    <Route path="/history" element={<Trades />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="/security" element={<Security />} />
-                    <Route path="/support" element={<SupportTickets />} />
-                    <Route path="/support-tickets" element={<SupportTickets />} />
-                    <Route path="/kyc" element={<KYCSubmission />} />
-                    <Route path="/referral" element={<Referral />} />
-                    <Route path="/help" element={<Settings />} />
-                    <Route path="/copy-trading" element={<CopyTrading />} />
-                    <Route path="/tournaments" element={<Tournaments />} />
-                    <Route path="/tournament/:id" element={<TournamentDetail />} />
-                    <Route path="/tournament/:id/trade" element={<TournamentTrading />} />
-                    <Route path="/more" element={<Settings />} />
-                    
-                    {/* Payment Routes */}
-                    <Route path="/payment/success" element={<PaymentSuccess />} />
-                    <Route path="/payment/cancel" element={<PaymentCancel />} />
-                    <Route path="/crypto-status" element={<CryptoPaymentStatus />} />
-                    
-                    {/* Admin Routes */}
-                    <Route path="/admin/login" element={<AdminLogin />} />
-                    <Route path="/admin" element={<AdminDashboard />} />
-                    <Route path="/admin/users" element={<AdminUsers />} />
-                    <Route path="/admin/kyc" element={<AdminKYC />} />
-                    <Route path="/admin/deposits" element={<AdminDeposits />} />
-                    <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
-                    <Route path="/admin/markets" element={<AdminMarkets />} />
-                    <Route path="/admin/trades" element={<AdminTrades />} />
-                    <Route path="/admin/features" element={<AdminFeatures />} />
-                    <Route path="/admin/signals" element={<AdminSignals />} />
-                    <Route path="/admin/support" element={<AdminSupportTickets />} />
-                    <Route path="/admin/notifications" element={<AdminNotifications />} />
-                    <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
-                    <Route path="/admin/referral" element={<AdminReferral />} />
-                    <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
-                    <Route path="/admin/tournaments" element={<AdminTournaments />} />
-                    <Route path="/admin/otc" element={<AdminOTCSettings />} />
-                    <Route path="/admin/testimonials" element={<AdminTestimonials />} />
-                    <Route path="/admin/payments" element={<AdminPaymentSettings />} />
-                    <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
-                    <Route path="/admin/muliwalletpay" element={<AdminMuliWalletPaySettings />} />
-                    <Route path="/admin/muliwalletpay-settings" element={<AdminMuliWalletPaySettings />} />
-                    <Route path="/admin/settings" element={<AdminSettings />} />
-                    
-                    {/* Catch-all */}
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
+                  <Suspense fallback={<PageLoader />}>
+                    <Routes>
+                      {/* Public Routes */}
+                      <Route path="/" element={<Index />} />
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/signup" element={<Signup />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
+                      <Route path="/reset-password" element={<ResetPassword />} />
+                      <Route path="/demo" element={<Trading />} />
+                      
+                      {/* User Routes */}
+                      <Route path="/dashboard" element={<Dashboard />} />
+                      <Route path="/trading" element={<Trading />} />
+                      <Route path="/wallet" element={<WalletPage />} />
+                      <Route path="/market" element={<Market />} />
+                      <Route path="/analytics" element={<Analytics />} />
+                      <Route path="/top" element={<Top />} />
+                      <Route path="/leaderboard" element={<Top />} />
+                      <Route path="/signals" element={<Signals />} />
+                      <Route path="/transactions" element={<Transactions />} />
+                      <Route path="/trades" element={<Trades />} />
+                      <Route path="/history" element={<Trades />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/settings" element={<Settings />} />
+                      <Route path="/security" element={<Security />} />
+                      <Route path="/support" element={<SupportTickets />} />
+                      <Route path="/support-tickets" element={<SupportTickets />} />
+                      <Route path="/kyc" element={<KYCSubmission />} />
+                      <Route path="/referral" element={<Referral />} />
+                      <Route path="/help" element={<Settings />} />
+                      <Route path="/copy-trading" element={<CopyTrading />} />
+                      <Route path="/tournaments" element={<Tournaments />} />
+                      <Route path="/tournament/:id" element={<TournamentDetail />} />
+                      <Route path="/tournament/:id/trade" element={<TournamentTrading />} />
+                      <Route path="/more" element={<Settings />} />
+                      
+                      {/* Payment Routes */}
+                      <Route path="/payment/success" element={<PaymentSuccess />} />
+                      <Route path="/payment/cancel" element={<PaymentCancel />} />
+                      <Route path="/crypto-status" element={<CryptoPaymentStatus />} />
+                      
+                      {/* Admin Routes */}
+                      <Route path="/admin/login" element={<AdminLogin />} />
+                      <Route path="/admin" element={<AdminDashboard />} />
+                      <Route path="/admin/users" element={<AdminUsers />} />
+                      <Route path="/admin/kyc" element={<AdminKYC />} />
+                      <Route path="/admin/deposits" element={<AdminDeposits />} />
+                      <Route path="/admin/withdrawals" element={<AdminWithdrawals />} />
+                      <Route path="/admin/markets" element={<AdminMarkets />} />
+                      <Route path="/admin/trades" element={<AdminTrades />} />
+                      <Route path="/admin/features" element={<AdminFeatures />} />
+                      <Route path="/admin/signals" element={<AdminSignals />} />
+                      <Route path="/admin/support" element={<AdminSupportTickets />} />
+                      <Route path="/admin/notifications" element={<AdminNotifications />} />
+                      <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
+                      <Route path="/admin/referral" element={<AdminReferral />} />
+                      <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
+                      <Route path="/admin/tournaments" element={<AdminTournaments />} />
+                      <Route path="/admin/otc" element={<AdminOTCSettings />} />
+                      <Route path="/admin/testimonials" element={<AdminTestimonials />} />
+                      <Route path="/admin/payments" element={<AdminPaymentSettings />} />
+                      <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
+                      <Route path="/admin/muliwalletpay" element={<AdminMuliWalletPaySettings />} />
+                      <Route path="/admin/muliwalletpay-settings" element={<AdminMuliWalletPaySettings />} />
+                      <Route path="/admin/settings" element={<AdminSettings />} />
+                      
+                      {/* Catch-all */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
                 </BrandingWrapper>
               </BrowserRouter>
             </TooltipProvider>

@@ -1,26 +1,36 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
-import FeaturesSection from '@/components/landing/FeaturesSection';
-import HowItWorksSection from '@/components/landing/HowItWorksSection';
-import MarketsSection from '@/components/landing/MarketsSection';
-import TestimonialsSection from '@/components/landing/TestimonialsSection';
-import FAQSection from '@/components/landing/FAQSection';
-import CTASection from '@/components/landing/CTASection';
-import Footer from '@/components/landing/Footer';
+
+// Lazy load below-the-fold sections
+const FeaturesSection = lazy(() => import('@/components/landing/FeaturesSection'));
+const HowItWorksSection = lazy(() => import('@/components/landing/HowItWorksSection'));
+const MarketsSection = lazy(() => import('@/components/landing/MarketsSection'));
+const TestimonialsSection = lazy(() => import('@/components/landing/TestimonialsSection'));
+const FAQSection = lazy(() => import('@/components/landing/FAQSection'));
+const CTASection = lazy(() => import('@/components/landing/CTASection'));
+const Footer = lazy(() => import('@/components/landing/Footer'));
+
+const SectionFallback = () => (
+  <div className="py-24 flex items-center justify-center">
+    <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+  </div>
+);
 
 const Index: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <div id="home"><HeroSection /></div>
-      <div id="about"><FeaturesSection /></div>
-      <HowItWorksSection />
-      <div id="markets"><MarketsSection /></div>
-      <TestimonialsSection />
-      <div id="faq"><FAQSection /></div>
-      <div id="contact"><CTASection /></div>
-      <Footer />
+      <Suspense fallback={<SectionFallback />}>
+        <div id="about"><FeaturesSection /></div>
+        <HowItWorksSection />
+        <div id="markets"><MarketsSection /></div>
+        <TestimonialsSection />
+        <div id="faq"><FAQSection /></div>
+        <div id="contact"><CTASection /></div>
+        <Footer />
+      </Suspense>
     </div>
   );
 };
