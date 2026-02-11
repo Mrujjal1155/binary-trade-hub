@@ -130,11 +130,12 @@ serve(async (req) => {
             global: { headers: { Authorization: authHeader } }
           });
           
-          const { data: { user }, error } = await tempClient.auth.getUser(token);
-          hasValidJwt = !!user && !error;
+          const { data, error } = await tempClient.auth.getClaims(token);
+          hasValidJwt = !!data?.claims && !error;
           if (hasValidJwt) {
-            logger.setUserId(user!.id);
-            logger.info('Authenticated via JWT', { user_id: user!.id });
+            const userId = data!.claims.sub as string;
+            logger.setUserId(userId);
+            logger.info('Authenticated via JWT', { user_id: userId });
           }
         } catch (e) {
           logger.warn('JWT validation failed', { error: e instanceof Error ? e.message : String(e) });
