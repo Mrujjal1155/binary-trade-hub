@@ -1,24 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  MoreHorizontal, X, Pencil, BarChart3, History, Settings, RotateCcw, Check,
-  CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, ChevronRight, Trash2, BarChart
-} from 'lucide-react';
+import { MoreHorizontal, X, Pencil, History, Settings, RotateCcw, Check, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, ChevronRight, Trash2, BarChart, Activity } from 'lucide-react';
 import { TimeframeValue } from '@/hooks/useCandleEngine';
 import ChartDrawingTools from './ChartDrawingTools';
 import { DrawingTool } from '@/hooks/useChartDrawings';
-
 interface TimeframeItem {
   label: string;
   value: TimeframeValue;
 }
-
 interface IndicatorItem {
   id: string;
   name: string;
   description: string;
   color: string;
 }
-
 interface MobileChartMenuProps {
   timeframes: TimeframeItem[];
   selectedTimeframe: TimeframeValue;
@@ -45,49 +39,99 @@ interface MobileChartMenuProps {
 }
 
 // Indicator categories (matching Quotex style)
-const INDICATOR_CATEGORIES = [
-  {
-    name: 'TREND INDICATORS',
-    items: [
-      { id: 'ma', name: 'Moving Average' },
-      { id: 'ema', name: 'EMA' },
-      { id: 'bollinger', name: 'Bollinger Bands' },
-      { id: 'alligator', name: 'Alligator' },
-      { id: 'envelopes', name: 'Envelopes' },
-      { id: 'fractal', name: 'Fractal' },
-      { id: 'ichimoku', name: 'Ichimoku Cloud' },
-      { id: 'keltner', name: 'Keltner channel' },
-      { id: 'donchian', name: 'Donchian channel' },
-      { id: 'supertrend', name: 'Supertrend' },
-      { id: 'parabolic', name: 'Parabolic SAR' },
-      { id: 'zigzag', name: 'Zig Zag' },
-    ]
-  },
-  {
-    name: 'OSCILLATORS',
-    items: [
-      { id: 'rsi', name: 'RSI' },
-      { id: 'macd', name: 'MACD' },
-      { id: 'adx', name: 'ADX' },
-      { id: 'aroon', name: 'Aroon' },
-      { id: 'awesome', name: 'Awesome Oscillator' },
-      { id: 'bears', name: 'Bears power' },
-      { id: 'bulls', name: 'Bulls power' },
-      { id: 'cci', name: 'CCI' },
-      { id: 'stochastic', name: 'Stochastic' },
-      { id: 'williams', name: 'Williams %R' },
-      { id: 'momentum', name: 'Momentum' },
-    ]
-  }
-];
-
-const CHART_TYPE_OPTIONS = [
-  { type: 'area' as const, icon: AreaChart, label: 'Area' },
-  { type: 'candles' as const, icon: CandlestickIcon, label: 'Candles' },
-  { type: 'line' as const, icon: TrendingUp, label: 'Line' },
-  { type: 'candles' as const, icon: BarChart, label: 'Heiken Ashi' },
-];
-
+const INDICATOR_CATEGORIES = [{
+  name: 'TREND INDICATORS',
+  items: [{
+    id: 'ma',
+    name: 'Moving Average'
+  }, {
+    id: 'ema',
+    name: 'EMA'
+  }, {
+    id: 'bollinger',
+    name: 'Bollinger Bands'
+  }, {
+    id: 'alligator',
+    name: 'Alligator'
+  }, {
+    id: 'envelopes',
+    name: 'Envelopes'
+  }, {
+    id: 'fractal',
+    name: 'Fractal'
+  }, {
+    id: 'ichimoku',
+    name: 'Ichimoku Cloud'
+  }, {
+    id: 'keltner',
+    name: 'Keltner channel'
+  }, {
+    id: 'donchian',
+    name: 'Donchian channel'
+  }, {
+    id: 'supertrend',
+    name: 'Supertrend'
+  }, {
+    id: 'parabolic',
+    name: 'Parabolic SAR'
+  }, {
+    id: 'zigzag',
+    name: 'Zig Zag'
+  }]
+}, {
+  name: 'OSCILLATORS',
+  items: [{
+    id: 'rsi',
+    name: 'RSI'
+  }, {
+    id: 'macd',
+    name: 'MACD'
+  }, {
+    id: 'adx',
+    name: 'ADX'
+  }, {
+    id: 'aroon',
+    name: 'Aroon'
+  }, {
+    id: 'awesome',
+    name: 'Awesome Oscillator'
+  }, {
+    id: 'bears',
+    name: 'Bears power'
+  }, {
+    id: 'bulls',
+    name: 'Bulls power'
+  }, {
+    id: 'cci',
+    name: 'CCI'
+  }, {
+    id: 'stochastic',
+    name: 'Stochastic'
+  }, {
+    id: 'williams',
+    name: 'Williams %R'
+  }, {
+    id: 'momentum',
+    name: 'Momentum'
+  }]
+}];
+const CHART_TYPE_OPTIONS = [{
+  type: 'area' as const,
+  icon: AreaChart,
+  label: 'Area'
+}, {
+  type: 'candles' as const,
+  icon: CandlestickIcon,
+  label: 'Candles'
+}, {
+  type: 'line' as const,
+  icon: TrendingUp,
+  label: 'Line'
+}, {
+  type: 'candles' as const,
+  icon: BarChart,
+  label: 'Heiken Ashi'
+}];
 const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   timeframes,
   selectedTimeframe,
@@ -109,12 +153,11 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   drawingColor = '#fbbf24',
   setDrawingColor,
   onUndoDrawing,
-  onClearAllDrawings,
+  onClearAllDrawings
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | 'drawing' | 'indicators' | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-
   const selectedTfLabel = timeframes.find(t => t.value === selectedTimeframe)?.label || '1m';
 
   // Click outside to close removed per user request
@@ -150,235 +193,127 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
         break;
     }
   };
-
   const isIndicatorFunctional = (id: string) => availableIndicators.some(i => i.id === id);
-
-  return (
-    <>
+  return <>
       {/* Floating Menu Container - Top Left */}
       <div ref={menuRef} className="absolute top-2 left-2 z-30 flex flex-col items-start gap-1.5">
         {/* 3-Dot Toggle + Close */}
-        <button
-          onClick={() => {
-            setMenuOpen(!menuOpen);
-            if (menuOpen) setActiveSubmenu(null);
-          }}
-          className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg ${
-            menuOpen
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'
-          }`}
-        >
+        <button onClick={() => {
+        setMenuOpen(!menuOpen);
+        if (menuOpen) setActiveSubmenu(null);
+      }} className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg ${menuOpen ? 'bg-primary text-primary-foreground' : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'}`}>
           {menuOpen ? <X className="w-4 h-4" /> : <MoreHorizontal className="w-5 h-5" />}
         </button>
 
         {/* Expanded Vertical Menu */}
-        {menuOpen && (
-          <div className="flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
+        {menuOpen && <div className="flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
             {/* Timeframe */}
-            <button
-              onClick={() => handleMenuItemClick('timeframe')}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center text-[11px] font-bold transition-all shadow-lg ${
-                activeSubmenu === 'timeframe'
-                  ? 'bg-foreground text-background'
-                  : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'
-              }`}
-            >
+            <button onClick={() => handleMenuItemClick('timeframe')} className={`w-10 h-10 rounded-xl flex items-center justify-center text-[11px] font-bold transition-all shadow-lg ${activeSubmenu === 'timeframe' ? 'bg-foreground text-background' : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'}`}>
               {selectedTfLabel}
             </button>
 
             {/* Drawing Tools */}
-            <button
-              onClick={() => handleMenuItemClick('drawing')}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg relative ${
-                showDrawingTools || drawingsCount > 0
-                  ? 'bg-warning/20 text-warning border border-warning/40'
-                  : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'
-              }`}
-            >
+            <button onClick={() => handleMenuItemClick('drawing')} className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg relative ${showDrawingTools || drawingsCount > 0 ? 'bg-warning/20 text-warning border border-warning/40' : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'}`}>
               <Pencil className="w-4 h-4" />
-              {drawingsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-warning text-warning-foreground text-[8px] font-bold flex items-center justify-center">
+              {drawingsCount > 0 && <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-warning text-warning-foreground text-[8px] font-bold flex items-center justify-center">
                   {drawingsCount}
-                </span>
-              )}
+                </span>}
             </button>
 
             {/* Indicators */}
-            <button
-              onClick={() => handleMenuItemClick('indicators')}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg relative ${
-                enabledIndicators.length > 0
-                  ? 'bg-primary/20 text-primary border border-primary/40'
-                  : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'
-              }`}
-            >
-              <BarChart3 className="w-4 h-4" />
-              {enabledIndicators.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-primary text-primary-foreground text-[8px] font-bold flex items-center justify-center">
+            <button onClick={() => handleMenuItemClick('indicators')} className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg relative ${enabledIndicators.length > 0 ? 'bg-primary/20 text-primary border border-primary/40' : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'}`}>
+              <Activity className="w-4 h-4" />
+              {enabledIndicators.length > 0 && <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-primary text-primary-foreground text-[8px] font-bold flex items-center justify-center">
                   {enabledIndicators.length}
-                </span>
-              )}
+                </span>}
             </button>
 
             {/* Chart Type */}
-            <button
-              onClick={() => handleMenuItemClick('chartType')}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg ${
-                activeSubmenu === 'chartType'
-                  ? 'bg-foreground text-background'
-                  : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'
-              }`}
-            >
-              {chartType === 'candles' ? <CandlestickIcon className="w-4 h-4" /> :
-               chartType === 'line' ? <TrendingUp className="w-4 h-4" /> :
-               <AreaChart className="w-4 h-4" />}
+            <button onClick={() => handleMenuItemClick('chartType')} className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg ${activeSubmenu === 'chartType' ? 'bg-foreground text-background' : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'}`}>
+              {chartType === 'candles' ? <CandlestickIcon className="w-4 h-4" /> : chartType === 'line' ? <TrendingUp className="w-4 h-4" /> : <AreaChart className="w-4 h-4" />}
             </button>
 
             {/* Settings */}
-            <button
-              onClick={() => handleMenuItemClick('settings')}
-              className="w-10 h-10 rounded-xl flex items-center justify-center bg-card/90 backdrop-blur-sm border border-border/60 text-foreground transition-all shadow-lg"
-            >
+            <button onClick={() => handleMenuItemClick('settings')} className="w-10 h-10 rounded-xl flex items-center justify-center bg-card/90 backdrop-blur-sm border border-border/60 text-foreground transition-all shadow-lg">
               <Settings className="w-4 h-4" />
             </button>
 
             {/* Reset */}
-            <button
-              onClick={() => handleMenuItemClick('reset')}
-              className="w-10 h-10 rounded-xl flex items-center justify-center bg-card/90 backdrop-blur-sm border border-border/60 text-foreground transition-all shadow-lg"
-            >
+            <button onClick={() => handleMenuItemClick('reset')} className="w-10 h-10 rounded-xl flex items-center justify-center bg-card/90 backdrop-blur-sm border border-border/60 text-foreground transition-all shadow-lg">
               <RotateCcw className="w-4 h-4" />
             </button>
-          </div>
-        )}
+          </div>}
 
         {/* Timeframe Popup */}
-        {menuOpen && activeSubmenu === 'timeframe' && (
-          <div className="absolute left-12 top-12 bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-3 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40">
+        {menuOpen && activeSubmenu === 'timeframe' && <div className="absolute left-12 top-12 bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-3 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40">
             <div className="grid grid-cols-3 gap-2 min-w-[180px]">
-              {timeframes.map((tf) => (
-                <button
-                  key={tf.value}
-                  onClick={() => {
-                    onTimeframeChange(tf.value);
-                    setActiveSubmenu(null);
-                  }}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                    selectedTimeframe === tf.value
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'
-                  }`}
-                >
+              {timeframes.map(tf => <button key={tf.value} onClick={() => {
+            onTimeframeChange(tf.value);
+            setActiveSubmenu(null);
+          }} className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${selectedTimeframe === tf.value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'}`}>
                   {tf.label}
-                </button>
-              ))}
+                </button>)}
             </div>
-          </div>
-        )}
+          </div>}
 
         {/* Chart Type Popup */}
-        {menuOpen && activeSubmenu === 'chartType' && (
-          <div className="absolute left-12 top-[168px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-2 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[160px]">
-            {CHART_TYPE_OPTIONS.map(({ type, icon: Icon, label }) => (
-              <button
-                key={label}
-                onClick={() => {
-                  onChartTypeChange(type);
-                  setActiveSubmenu(null);
-                }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                  chartType === type
-                    ? 'text-foreground bg-secondary/50'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
-                }`}
-              >
+        {menuOpen && activeSubmenu === 'chartType' && <div className="absolute left-12 top-[168px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-2 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[160px]">
+            {CHART_TYPE_OPTIONS.map(({
+          type,
+          icon: Icon,
+          label
+        }) => <button key={label} onClick={() => {
+          onChartTypeChange(type);
+          setActiveSubmenu(null);
+        }} className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${chartType === type ? 'text-foreground bg-secondary/50' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'}`}>
                 <Icon className="w-4 h-4" />
                 {label}
-              </button>
-            ))}
-          </div>
-        )}
+              </button>)}
+          </div>}
 
         {/* Drawing Tools Popup */}
-        {menuOpen && activeSubmenu === 'drawing' && (
-          <div className="absolute left-12 top-[56px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-3 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[220px]">
-            <ChartDrawingTools
-              activeTool={activeTool}
-              setActiveTool={(tool) => {
-                setActiveTool?.(tool);
-                setActiveSubmenu(null);
-              }}
-              drawingColor={drawingColor}
-              setDrawingColor={setDrawingColor || (() => {})}
-              onUndo={onUndoDrawing || (() => {})}
-              onClearAll={onClearAllDrawings || (() => {})}
-              hasDrawings={drawingsCount > 0}
-            />
-          </div>
-        )}
+        {menuOpen && activeSubmenu === 'drawing' && <div className="absolute left-12 top-[56px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-3 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[220px]">
+            <ChartDrawingTools activeTool={activeTool} setActiveTool={tool => {
+          setActiveTool?.(tool);
+          setActiveSubmenu(null);
+        }} drawingColor={drawingColor} setDrawingColor={setDrawingColor || (() => {})} onUndo={onUndoDrawing || (() => {})} onClearAll={onClearAllDrawings || (() => {})} hasDrawings={drawingsCount > 0} />
+          </div>}
       </div>
 
       {/* Trades Button - Always visible below menu */}
-      {!menuOpen && (
-        <div className="absolute top-14 left-2 z-20">
-          <button
-            onClick={onTradesClick}
-            className="w-10 h-10 rounded-xl flex items-center justify-center bg-card/90 backdrop-blur-sm border border-border/60 text-foreground transition-all shadow-lg relative"
-          >
+      {!menuOpen && <div className="absolute top-14 left-2 z-20">
+          <button onClick={onTradesClick} className="w-10 h-10 rounded-xl flex items-center justify-center bg-card/90 backdrop-blur-sm border border-border/60 text-foreground transition-all shadow-lg relative">
             <History className="w-4 h-4" />
-            {openTradesCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-success text-success-foreground text-[8px] font-bold flex items-center justify-center animate-pulse">
+            {openTradesCount > 0 && <span className="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-success text-success-foreground text-[8px] font-bold flex items-center justify-center animate-pulse">
                 {openTradesCount}
-              </span>
-            )}
+              </span>}
           </button>
-        </div>
-      )}
+        </div>}
 
       {/* ============ INDICATORS POPUP ============ */}
-      {menuOpen && activeSubmenu === 'indicators' && (
-        <div className="absolute left-12 top-[112px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[220px] max-h-[60vh] overflow-y-auto">
-          {INDICATOR_CATEGORIES.map(category => (
-            <div key={category.name}>
+      {menuOpen && activeSubmenu === 'indicators' && <div className="absolute left-12 top-[112px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[220px] max-h-[60vh] overflow-y-auto">
+          {INDICATOR_CATEGORIES.map(category => <div key={category.name}>
               <div className="px-3 pt-3 pb-1">
                 <span className="text-[10px] font-semibold text-muted-foreground tracking-wider">{category.name}</span>
               </div>
               {category.items.map(item => {
-                const functional = isIndicatorFunctional(item.id);
-                const active = enabledIndicators.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => functional && onIndicatorToggle(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 transition-colors ${
-                      functional ? 'hover:bg-secondary/50 active:bg-secondary/70' : 'opacity-40'
-                    }`}
-                  >
+          const functional = isIndicatorFunctional(item.id);
+          const active = enabledIndicators.includes(item.id);
+          return <button key={item.id} onClick={() => functional && onIndicatorToggle(item.id)} className={`w-full flex items-center justify-between px-3 py-2.5 transition-colors ${functional ? 'hover:bg-secondary/50 active:bg-secondary/70' : 'opacity-40'}`}>
                     <span className={`text-sm font-medium ${active ? 'text-primary' : 'text-foreground'}`}>
                       {item.name}
                     </span>
                     {active && <Check className="w-3.5 h-3.5 text-primary" />}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-          {enabledIndicators.length > 0 && (
-            <div className="p-2 border-t border-border/40">
-              <button
-                onClick={() => enabledIndicators.forEach(id => onIndicatorToggle(id))}
-                className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
-              >
+                  </button>;
+        })}
+            </div>)}
+          {enabledIndicators.length > 0 && <div className="p-2 border-t border-border/40">
+              <button onClick={() => enabledIndicators.forEach(id => onIndicatorToggle(id))} className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors">
                 <Trash2 className="w-3.5 h-3.5" />
                 <span className="text-xs font-medium">Delete all</span>
               </button>
-            </div>
-          )}
-        </div>
-      )}
-    </>
-  );
+            </div>}
+        </div>}
+    </>;
 };
-
 export default MobileChartMenu;
