@@ -311,7 +311,55 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   // Close expired trades and fetch updated trades on mount and periodically
   const pollIntervalRef = useRef(7000); // Start at 7s, back off on 429
+  const immediateSettleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
+  // Immediate settlement: when open trades exist, calculate when the soonest one expires
+  // and trigger close-expired-trades RIGHT at that moment instead of waiting for next poll
+  useEffect(() => {
+    if (immediateSettleTimeoutRef.current) {
+      clearTimeout(immediateSettleTimeoutRef.current);
+      immediateSettleTimeoutRef.current = null;
+    }
+
+    const openTrades = trades.filter(t => t.status === 'open');
+    if (openTrades.length === 0 || !user) return;
+
+    // Find the soonest expiring trade
+    const now = Date.now();
+    let soonestMs = Infinity;
+    
+    for (const trade of openTrades) {
+      const createdAt = new Date(trade.created_at).getTime();
+      const expiresAt = createdAt + trade.expiry_time * 1000;
+      const remainingMs = expiresAt - now;
+      if (remainingMs < soonestMs) {
+        soonestMs = remainingMs;
+      }
+    }
+
+    // Add 500ms buffer to ensure the trade is actually expired server-side
+    const delayMs = Math.max(500, soonestMs + 500);
+    
+    // Only set immediate settle if it's within 60 seconds
+    if (delayMs < 60000) {
+      immediateSettleTimeoutRef.current = setTimeout(async () => {
+        await closeExpiredTrades();
+        const latestTrades = await fetchTrades();
+        const currentlyHasOpenTrades = latestTrades.some(t => t.status === 'open');
+        if (!currentlyHasOpenTrades) {
+          await refreshWallet();
+        }
+      }, delayMs);
+    }
+
+    return () => {
+      if (immediateSettleTimeoutRef.current) {
+        clearTimeout(immediateSettleTimeoutRef.current);
+        immediateSettleTimeoutRef.current = null;
+      }
+    };
+  }, [trades, user]);
+
   useEffect(() => {
     if (!user) return;
     
