@@ -970,11 +970,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
 
       {/* Active Indicators Legend */}
       {enabledIndicators.length > 0 && (
-        <div className="px-2 py-1 border-b border-border/50 flex items-center gap-2 flex-wrap">
+        <div className={`px-2 py-1 border-b border-border/50 flex items-center gap-2 ${isMobile ? 'overflow-x-auto scrollbar-hide pl-14' : 'flex-wrap'}`}>
           {availableIndicators.filter(i => enabledIndicators.includes(i.id)).map(ind => (
             <div 
               key={ind.id}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs flex-shrink-0"
               style={{ backgroundColor: `${ind.color}20`, color: ind.color }}
             >
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: ind.color }} />
