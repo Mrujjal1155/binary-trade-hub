@@ -158,6 +158,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error('Admin session not found');
+        setImpersonating(false);
         return;
       }
 
@@ -165,19 +166,26 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
         body: { target_user_id: user.id },
       });
 
-      if (response.error || !response.data?.access_token) {
-        toast.error(response.data?.error || 'Failed to impersonate user');
+      console.log('Impersonate response:', response);
+
+      const responseData = response.data;
+
+      if (response.error || !responseData?.access_token) {
+        toast.error(responseData?.error || response.error?.message || 'Failed to impersonate user');
+        setImpersonating(false);
         return;
       }
 
       // Set the new session
       const { error: setError } = await supabase.auth.setSession({
-        access_token: response.data.access_token,
-        refresh_token: response.data.refresh_token,
+        access_token: responseData.access_token,
+        refresh_token: responseData.refresh_token,
       });
 
       if (setError) {
-        toast.error('Failed to set session');
+        console.error('Set session error:', setError);
+        toast.error('Failed to set session: ' + setError.message);
+        setImpersonating(false);
         return;
       }
 
@@ -185,9 +193,9 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
       onClose();
       // Redirect to dashboard
       window.location.href = '/dashboard';
-    } catch (error) {
+    } catch (error: any) {
       console.error('Impersonate error:', error);
-      toast.error('Failed to login as user');
+      toast.error('Failed to login as user: ' + (error?.message || 'Unknown error'));
     } finally {
       setImpersonating(false);
     }
