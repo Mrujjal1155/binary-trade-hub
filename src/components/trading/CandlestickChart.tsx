@@ -971,6 +971,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
         onReset={resetChartSettings}
         onClose={() => setSettingsPanelOpen(false)}
         isOpen={settingsPanelOpen}
+        chartType={chartType}
+        onChartTypeChange={setChartType}
+        enabledIndicators={enabledIndicators}
+        onIndicatorToggle={(id) => {
+          setEnabledIndicators(prev => 
+            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+          );
+        }}
       />
 
       {/* Trade History Popup */}
