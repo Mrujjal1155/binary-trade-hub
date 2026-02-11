@@ -94,8 +94,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     settings: chartSettings,
     setBullishColor,
     setBearishColor,
-    setBackgroundImage,
-    setBackgroundOpacity,
     setTimezone,
     setShowGrid,
     setShowPriceScale,
@@ -797,7 +795,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
       </div>}
 
       {/* Chart Settings Panel */}
-      <ChartSettingsPanel settings={chartSettings} onBullishColorChange={setBullishColor} onBearishColorChange={setBearishColor} onBackgroundImageChange={setBackgroundImage} onBackgroundOpacityChange={setBackgroundOpacity} onTimezoneChange={setTimezone} onShowGridChange={setShowGrid} onShowPriceScaleChange={setShowPriceScale} onShowTimeScaleChange={setShowTimeScale} onSmoothAnimationsChange={setSmoothAnimations} onCandleSpacingChange={setCandleSpacing} onCandleThicknessChange={setCandleThickness} onReset={resetChartSettings} onClose={() => setSettingsPanelOpen(false)} isOpen={settingsPanelOpen} />
+      <ChartSettingsPanel settings={chartSettings} onBullishColorChange={setBullishColor} onBearishColorChange={setBearishColor} onTimezoneChange={setTimezone} onShowGridChange={setShowGrid} onShowPriceScaleChange={setShowPriceScale} onShowTimeScaleChange={setShowTimeScale} onSmoothAnimationsChange={setSmoothAnimations} onCandleSpacingChange={setCandleSpacing} onCandleThicknessChange={setCandleThickness} onReset={resetChartSettings} onClose={() => setSettingsPanelOpen(false)} isOpen={settingsPanelOpen} />
 
       {/* Trade History Popup */}
       <TradeHistoryPopup externalOpen={tradesPopupOpen} onExternalOpenChange={setTradesPopupOpen} hideButton={true} />
@@ -825,12 +823,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
 
       {/* Chart Area */}
       <div className="flex-1 p-2 sm:p-4 relative overflow-hidden">
-        {/* Custom Background Image */}
-        {chartSettings.background.imageUrl && <div className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none transition-opacity duration-300" style={{
-        backgroundImage: `url(${chartSettings.background.imageUrl})`,
-        opacity: chartSettings.background.opacity / 100
-      }} />}
-        
         {/* Mobile Zoom Indicator */}
         {isMobile && showZoomIndicator && <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
             <div className="bg-background/90 backdrop-blur-sm border border-border rounded-xl px-4 py-2 shadow-lg">
