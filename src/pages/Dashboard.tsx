@@ -6,6 +6,7 @@ import TradeHistory from '@/components/trading/TradeHistory';
 import PerformanceChart from '@/components/dashboard/PerformanceChart';
 import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
 import ReferralBalanceWidget from '@/components/dashboard/ReferralBalanceWidget';
+import KYCPopup from '@/components/dashboard/KYCPopup';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { 
@@ -46,6 +47,7 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <KYCPopup />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
