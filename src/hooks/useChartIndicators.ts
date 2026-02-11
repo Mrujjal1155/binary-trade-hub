@@ -14,6 +14,8 @@ interface IndicatorData {
   rsi?: number[];
   macd?: { macd: number[]; signal: number[]; histogram: number[] };
   bollinger?: { upper: number[]; middle: number[]; lower: number[] };
+  williams?: number[];
+  momentum?: number[];
 }
 
 // Simple Moving Average
@@ -35,7 +37,6 @@ const calculateEMA = (data: number[], period: number): number[] => {
   const result: number[] = [];
   const multiplier = 2 / (period + 1);
   
-  // Start with SMA for first value
   let ema = data.slice(0, period).reduce((a, b) => a + b, 0) / period;
   
   for (let i = 0; i < data.length; i++) {
@@ -81,7 +82,7 @@ const calculateRSI = (data: number[], period: number = 14): number[] => {
   return result;
 };
 
-// MACD (Moving Average Convergence Divergence)
+// MACD
 const calculateMACD = (data: number[], fastPeriod = 12, slowPeriod = 26, signalPeriod = 9) => {
   const fastEMA = calculateEMA(data, fastPeriod);
   const slowEMA = calculateEMA(data, slowPeriod);
@@ -133,6 +134,41 @@ const calculateBollingerBands = (data: number[], period = 20, stdDev = 2) => {
   return { upper, middle, lower };
 };
 
+// Williams %R
+const calculateWilliamsR = (highs: number[], lows: number[], closes: number[], period = 14): number[] => {
+  const result: number[] = [];
+  for (let i = 0; i < closes.length; i++) {
+    if (i < period - 1) {
+      result.push(NaN);
+    } else {
+      const highSlice = highs.slice(i - period + 1, i + 1);
+      const lowSlice = lows.slice(i - period + 1, i + 1);
+      const highestHigh = Math.max(...highSlice);
+      const lowestLow = Math.min(...lowSlice);
+      const range = highestHigh - lowestLow;
+      if (range === 0) {
+        result.push(-50);
+      } else {
+        result.push(((highestHigh - closes[i]) / range) * -100);
+      }
+    }
+  }
+  return result;
+};
+
+// Momentum
+const calculateMomentum = (data: number[], period = 10): number[] => {
+  const result: number[] = [];
+  for (let i = 0; i < data.length; i++) {
+    if (i < period) {
+      result.push(NaN);
+    } else {
+      result.push(data[i] - data[i - period]);
+    }
+  }
+  return result;
+};
+
 export const useChartIndicators = (
   candles: Candle[],
   enabledIndicators: string[]
@@ -141,6 +177,8 @@ export const useChartIndicators = (
     if (candles.length === 0) return {};
     
     const closePrices = candles.map(c => c.close);
+    const highPrices = candles.map(c => c.high);
+    const lowPrices = candles.map(c => c.low);
     const result: IndicatorData = {};
     
     if (enabledIndicators.includes('ma')) {
@@ -161,6 +199,14 @@ export const useChartIndicators = (
     
     if (enabledIndicators.includes('bollinger')) {
       result.bollinger = calculateBollingerBands(closePrices);
+    }
+    
+    if (enabledIndicators.includes('williams')) {
+      result.williams = calculateWilliamsR(highPrices, lowPrices, closePrices, 14);
+    }
+    
+    if (enabledIndicators.includes('momentum')) {
+      result.momentum = calculateMomentum(closePrices, 10);
     }
     
     return result;

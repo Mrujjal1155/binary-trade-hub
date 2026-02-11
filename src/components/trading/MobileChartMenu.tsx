@@ -10,6 +10,8 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import ChartDrawingTools from './ChartDrawingTools';
+import { DrawingTool } from '@/hooks/useChartDrawings';
 
 interface TimeframeItem {
   label: string;
@@ -39,17 +41,14 @@ interface MobileChartMenuProps {
   onReset: () => void;
   chartType: 'candles' | 'line' | 'area';
   onChartTypeChange: (type: 'candles' | 'line' | 'area') => void;
+  // Drawing tools props
+  activeTool?: DrawingTool;
+  setActiveTool?: (tool: DrawingTool) => void;
+  drawingColor?: string;
+  setDrawingColor?: (color: string) => void;
+  onUndoDrawing?: () => void;
+  onClearAllDrawings?: () => void;
 }
-
-// Drawing tools list (matching Quotex style)
-const DRAWING_ITEMS = [
-  'Arc', 'Cross Line', 'Curve', 'Cyclic Lines', 'Date Range',
-  'Date and Price Range', 'Disjoint Channel', 'Extended Line',
-  'Fibonacci Fan', 'Fibonacci Retracement', 'Flat Top/Bottom',
-  'Gann Box', 'Horizontal line', 'Parallel Channel', 'Pitchfan',
-  'Pitchfork', 'Price Range', 'Ray', 'Rectangle', 'Trend Line',
-  'Triangle', 'Vertical Line',
-];
 
 // Indicator categories (matching Quotex style)
 const INDICATOR_CATEGORIES = [
@@ -88,6 +87,13 @@ const INDICATOR_CATEGORIES = [
   }
 ];
 
+const CHART_TYPE_OPTIONS = [
+  { type: 'area' as const, icon: AreaChart, label: 'Area' },
+  { type: 'candles' as const, icon: CandlestickIcon, label: 'Candles' },
+  { type: 'line' as const, icon: TrendingUp, label: 'Line' },
+  { type: 'candles' as const, icon: BarChart, label: 'Heiken Ashi' },
+];
+
 const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   timeframes,
   selectedTimeframe,
@@ -104,12 +110,17 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   onReset,
   chartType,
   onChartTypeChange,
+  activeTool = 'none' as DrawingTool,
+  setActiveTool,
+  drawingColor = '#fbbf24',
+  setDrawingColor,
+  onUndoDrawing,
+  onClearAllDrawings,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | null>(null);
+  const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | null>(null);
   const [indicatorDrawerOpen, setIndicatorDrawerOpen] = useState(false);
   const [drawingDrawerOpen, setDrawingDrawerOpen] = useState(false);
-  const [chartTypeDrawerOpen, setChartTypeDrawerOpen] = useState(false);
 
   const selectedTfLabel = timeframes.find(t => t.value === selectedTimeframe)?.label || '1m';
 
@@ -129,9 +140,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
         setTimeout(() => setDrawingDrawerOpen(true), 100);
         break;
       case 'chartType':
-        setActiveSubmenu(null);
-        setMenuOpen(false);
-        setTimeout(() => setChartTypeDrawerOpen(true), 100);
+        setActiveSubmenu(activeSubmenu === 'chartType' ? null : 'chartType');
         break;
       case 'trades':
         setActiveSubmenu(null);
@@ -151,7 +160,6 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
     }
   };
 
-  // Check if an indicator is actually functional (exists in availableIndicators)
   const isIndicatorFunctional = (id: string) => availableIndicators.some(i => i.id === id);
 
   return (
@@ -225,7 +233,11 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
             {/* Chart Type */}
             <button
               onClick={() => handleMenuItemClick('chartType')}
-              className="w-10 h-10 rounded-xl flex items-center justify-center bg-card/90 backdrop-blur-sm border border-border/60 text-foreground transition-all shadow-lg"
+              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-lg ${
+                activeSubmenu === 'chartType'
+                  ? 'bg-foreground text-background'
+                  : 'bg-card/90 backdrop-blur-sm border border-border/60 text-foreground'
+              }`}
             >
               {chartType === 'candles' ? <CandlestickIcon className="w-4 h-4" /> :
                chartType === 'line' ? <TrendingUp className="w-4 h-4" /> :
@@ -271,6 +283,29 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Chart Type Popup */}
+        {menuOpen && activeSubmenu === 'chartType' && (
+          <div className="absolute left-12 top-[168px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-2 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[160px]">
+            {CHART_TYPE_OPTIONS.map(({ type, icon: Icon, label }) => (
+              <button
+                key={label}
+                onClick={() => {
+                  onChartTypeChange(type);
+                  setActiveSubmenu(null);
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                  chartType === type
+                    ? 'text-foreground bg-secondary/50'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -345,75 +380,25 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
         </DrawerContent>
       </Drawer>
 
-      {/* ============ DRAWINGS DRAWER (Full Screen, Quotex Style) ============ */}
+      {/* ============ DRAWINGS DRAWER (Shows actual ChartDrawingTools) ============ */}
       <Drawer open={drawingDrawerOpen} onOpenChange={setDrawingDrawerOpen}>
-        <DrawerContent className="bg-background border-border !h-[92vh] !max-h-[92vh]">
-          <DrawerHeader className="border-b border-border/50 flex items-center justify-between px-4 py-3">
-            <DrawerTitle className="text-lg font-semibold">Drawings</DrawerTitle>
-          </DrawerHeader>
-          <div className="flex-1 overflow-y-auto">
-            <div className="px-4 pt-5 pb-2">
-              <span className="text-xs font-semibold text-muted-foreground tracking-wider">DRAWINGS</span>
-            </div>
-            {DRAWING_ITEMS.map(item => (
-              <button
-                key={item}
-                onClick={() => {
-                  setDrawingDrawerOpen(false);
-                  onDrawingToolsToggle();
-                }}
-                className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-secondary/50 active:bg-secondary/70 transition-colors"
-              >
-                <span className="text-sm font-medium text-foreground">{item}</span>
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-              </button>
-            ))}
-
-            {/* Delete All button */}
-            {drawingsCount > 0 && (
-              <div className="p-4 mt-2">
-                <button
-                  onClick={() => {
-                    onReset();
-                    setDrawingDrawerOpen(false);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span className="text-sm font-medium">Delete all</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </DrawerContent>
-      </Drawer>
-
-      {/* ============ CHART TYPE DRAWER (Quotex Style) ============ */}
-      <Drawer open={chartTypeDrawerOpen} onOpenChange={setChartTypeDrawerOpen}>
         <DrawerContent className="bg-background border-border">
-          <div className="p-4 space-y-1">
-            {[
-              { type: 'area' as const, icon: AreaChart, label: 'Area' },
-              { type: 'candles' as const, icon: CandlestickIcon, label: 'Candles' },
-              { type: 'line' as const, icon: TrendingUp, label: 'Line' },
-              { type: 'candles' as const, icon: BarChart, label: 'Heiken Ashi' },
-            ].map(({ type, icon: Icon, label }) => (
-              <button
-                key={type}
-                onClick={() => {
-                  onChartTypeChange(type);
-                  setChartTypeDrawerOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-4 py-4 rounded-lg text-sm font-medium transition-all ${
-                  chartType === type
-                    ? 'text-foreground bg-secondary/50'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                {label}
-              </button>
-            ))}
+          <DrawerHeader className="border-b border-border/50 flex items-center justify-between px-4 py-3">
+            <DrawerTitle className="text-lg font-semibold">Drawing Tools</DrawerTitle>
+          </DrawerHeader>
+          <div className="p-4">
+            <ChartDrawingTools
+              activeTool={activeTool}
+              setActiveTool={(tool) => {
+                setActiveTool?.(tool);
+                setDrawingDrawerOpen(false);
+              }}
+              drawingColor={drawingColor}
+              setDrawingColor={setDrawingColor || (() => {})}
+              onUndo={onUndoDrawing || (() => {})}
+              onClearAll={onClearAllDrawings || (() => {})}
+              hasDrawings={drawingsCount > 0}
+            />
           </div>
         </DrawerContent>
       </Drawer>

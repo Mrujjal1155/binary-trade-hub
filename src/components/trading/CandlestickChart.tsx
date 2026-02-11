@@ -16,7 +16,7 @@ import ChartOHLCTooltip from './ChartOHLCTooltip';
 import ChartCrosshair from './ChartCrosshair';
 import BackToLiveButton from './BackToLiveButton';
 import ChartSettingsPanel from './ChartSettingsPanel';
-import { RSIPanel, MACDPanel } from './IndicatorPanel';
+import { RSIPanel, MACDPanel, WilliamsRPanel, MomentumPanel } from './IndicatorPanel';
 import ActiveTradeMarker from './ActiveTradeMarker';
 import { TradeResultToastContainer, TradeResult } from './TradeResultToast';
 import TradeHistoryPopup from './TradeHistoryPopup';
@@ -310,11 +310,15 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
     { id: 'bollinger', name: 'Bollinger', description: 'Bollinger Bands', color: '#06b6d4' },
     { id: 'rsi', name: 'RSI (14)', description: 'Relative Strength Index', color: '#a855f7', panel: true },
     { id: 'macd', name: 'MACD', description: 'MACD (12, 26, 9)', color: '#06b6d4', panel: true },
+    { id: 'williams', name: 'Williams %R', description: 'Williams %R (14)', color: '#f59e0b', panel: true },
+    { id: 'momentum', name: 'Momentum', description: 'Momentum (10)', color: '#10b981', panel: true },
   ];
 
   // Check if panel indicators are enabled
   const hasRSI = enabledIndicators.includes('rsi');
   const hasMACD = enabledIndicators.includes('macd');
+  const hasWilliams = enabledIndicators.includes('williams');
+  const hasMomentum = enabledIndicators.includes('momentum');
 
   // === CHART INTERACTION HANDLERS ===
 
@@ -679,6 +683,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           onReset={handleReset}
           chartType={chartType}
           onChartTypeChange={setChartType}
+          activeTool={activeTool}
+          setActiveTool={setActiveTool}
+          drawingColor={drawingColor}
+          setDrawingColor={setDrawingColor}
+          onUndoDrawing={undoLastDrawing}
+          onClearAllDrawings={clearAllDrawings}
         />
       )}
 
@@ -1513,6 +1523,28 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           data={indicators.macd}
           width={chartWidth}
           height={70}
+          candleWidth={candleWidth}
+          candleGap={candleGap}
+        />
+      )}
+
+      {/* Williams %R Sub-Panel */}
+      {hasWilliams && indicators.williams && (
+        <WilliamsRPanel
+          data={indicators.williams}
+          width={chartWidth}
+          height={60}
+          candleWidth={candleWidth}
+          candleGap={candleGap}
+        />
+      )}
+
+      {/* Momentum Sub-Panel */}
+      {hasMomentum && indicators.momentum && (
+        <MomentumPanel
+          data={indicators.momentum}
+          width={chartWidth}
+          height={60}
           candleWidth={candleWidth}
           candleGap={candleGap}
         />
