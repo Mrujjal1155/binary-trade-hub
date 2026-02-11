@@ -21,7 +21,7 @@ const defaultBranding: BrandingSettings = {
   faviconUrl: '',
   ogTitle: 'Bitoria Option - Trade Smarter',
   ogDescription: 'Start trading binary options on Forex and Crypto markets with our advanced platform.',
-  ogImage: 'https://lovable.dev/opengraph-image-p98pqg.png',
+  ogImage: 'https://bitoria.net/og-image.png',
   twitterCard: 'summary_large_image',
   twitterSite: '@BitoriaOption',
 };
