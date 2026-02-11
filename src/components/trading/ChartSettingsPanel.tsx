@@ -39,9 +39,19 @@ import {
 } from '@/types/chartSettings';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import presetGoldenCircle from '@/assets/chart-bg-golden-circle.png';
+import presetBlueMandala from '@/assets/chart-bg-blue-mandala.png';
+import presetGreenRadar from '@/assets/chart-bg-green-radar.png';
+import presetPurpleGeometry from '@/assets/chart-bg-purple-geometry.png';
+import presetSilverCompass from '@/assets/chart-bg-silver-compass.png';
 
-
-
+const PRESET_BACKGROUNDS = [
+  { id: 'golden-circle', label: 'Golden', src: presetGoldenCircle },
+  { id: 'blue-mandala', label: 'Mandala', src: presetBlueMandala },
+  { id: 'green-radar', label: 'Radar', src: presetGreenRadar },
+  { id: 'purple-geometry', label: 'Geometry', src: presetPurpleGeometry },
+  { id: 'silver-compass', label: 'Compass', src: presetSilverCompass },
+];
 
 interface ChartSettingsPanelProps {
   settings: ChartSettings;
@@ -362,12 +372,60 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
         {/* BACKGROUND */}
         {activeSection === 'background' && (
           <div className="p-3 sm:p-5 space-y-4 pb-28">
+            {/* Preset Patterns */}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-primary/10"><Sparkles className="w-4 h-4 text-primary" /></div>
+                <div><h3 className="text-sm font-bold text-foreground">Preset Patterns</h3><p className="text-[10px] text-muted-foreground">Choose a ready-made design</p></div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {PRESET_BACKGROUNDS.map((preset) => {
+                  const isActive = settings.background.imageUrl === preset.src;
+                  return (
+                    <button
+                      key={preset.id}
+                      onClick={() => {
+                        if (isActive) {
+                          handleRemoveBackground();
+                        } else {
+                          setPreviewImageUrl(preset.src);
+                          onBackgroundImageChange(preset.src);
+                        }
+                      }}
+                      className={cn(
+                        'relative aspect-square rounded-xl border-2 overflow-hidden transition-all hover:scale-105 active:scale-95',
+                        isActive
+                          ? 'border-primary ring-2 ring-primary/30 ring-offset-1 ring-offset-card'
+                          : 'border-border/40 hover:border-primary/50'
+                      )}
+                    >
+                      <img src={preset.src} alt={preset.label} className="w-full h-full object-cover" />
+                      {isActive && (
+                        <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                          <Check className="w-5 h-5 text-primary drop-shadow-lg" />
+                        </div>
+                      )}
+                      <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[8px] text-white/80 text-center py-0.5 font-medium">{preset.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Divider */}
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-px bg-border/40" />
+              <span className="text-[10px] text-muted-foreground font-medium">OR</span>
+              <div className="flex-1 h-px bg-border/40" />
+            </div>
+
+            {/* Custom Upload */}
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-lg bg-primary/10"><ImagePlus className="w-4 h-4 text-primary" /></div>
-              <div><h3 className="text-sm font-bold text-foreground">Chart Background</h3><p className="text-[10px] text-muted-foreground">Upload a custom image</p></div>
+              <div><h3 className="text-sm font-bold text-foreground">Custom Image</h3><p className="text-[10px] text-muted-foreground">Upload your own background</p></div>
             </div>
             <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-            {(previewImageUrl || settings.background.imageUrl) ? (
+            {(previewImageUrl || settings.background.imageUrl) && !PRESET_BACKGROUNDS.some(p => p.src === settings.background.imageUrl) ? (
               <div className="space-y-4">
                 <div className="relative rounded-2xl overflow-hidden border border-border/50 shadow-xl group">
                   <div className="aspect-video">
@@ -387,16 +445,8 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                     </div>
                   )}
                 </div>
-                <div className="p-3 rounded-xl bg-secondary/30 border border-border/30 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2"><Eye className="w-4 h-4 text-muted-foreground" /><h3 className="text-xs font-semibold text-foreground">Opacity</h3></div>
-                    <span className="text-sm font-mono font-bold text-primary">{previewOpacity}%</span>
-                  </div>
-                  <Slider value={[previewOpacity]} onValueChange={([v]) => handleOpacityChange(v)} min={5} max={100} step={5} className="w-full" />
-                  <p className="text-[10px] text-muted-foreground">Lower values make candles more visible</p>
-                </div>
               </div>
-            ) : (
+            ) : !PRESET_BACKGROUNDS.some(p => p.src === settings.background.imageUrl) && (
               <div onClick={() => fileInputRef.current?.click()} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
                 className={cn('w-full rounded-2xl border-2 border-dashed transition-all duration-200 flex flex-col items-center justify-center gap-3 cursor-pointer py-10', isDragOver ? 'border-primary bg-primary/10 scale-[1.02]' : 'border-border/60 hover:border-primary/50 hover:bg-primary/5')}>
                 <div className={cn('p-4 rounded-2xl transition-colors', isDragOver ? 'bg-primary/20' : 'bg-secondary/50')}><ImagePlus className={cn('w-8 h-8', isDragOver ? 'text-primary' : 'text-muted-foreground')} /></div>
@@ -406,6 +456,26 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
                   <p className="text-[10px] text-muted-foreground/60">PNG, JPG, WebP • Max 5MB</p>
                 </div>
               </div>
+            )}
+
+            {/* Opacity Slider - always show when any background is set */}
+            {settings.background.imageUrl && (
+              <div className="p-3 rounded-xl bg-secondary/30 border border-border/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2"><Eye className="w-4 h-4 text-muted-foreground" /><h3 className="text-xs font-semibold text-foreground">Opacity</h3></div>
+                  <span className="text-sm font-mono font-bold text-primary">{previewOpacity}%</span>
+                </div>
+                <Slider value={[previewOpacity]} onValueChange={([v]) => handleOpacityChange(v)} min={5} max={100} step={5} className="w-full" />
+                <p className="text-[10px] text-muted-foreground">Lower values make candles more visible</p>
+              </div>
+            )}
+
+            {/* Remove background button */}
+            {settings.background.imageUrl && (
+              <Button variant="outline" size="sm" className="w-full text-xs rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10" onClick={handleRemoveBackground}>
+                <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                Remove Background
+              </Button>
             )}
           </div>
         )}
