@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   MoreHorizontal, X, Pencil, BarChart3, History, Settings, RotateCcw, Check,
   CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, ChevronRight, Trash2, BarChart
@@ -113,8 +113,26 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | 'drawing' | 'indicators' | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const selectedTfLabel = timeframes.find(t => t.value === selectedTimeframe)?.label || '1m';
+
+  // Close menu and submenus on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+        setActiveSubmenu(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [menuOpen]);
 
   const handleMenuItemClick = (action: string) => {
     switch (action) {
@@ -153,7 +171,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   return (
     <>
       {/* Floating Menu Container - Top Left */}
-      <div className="absolute top-2 left-2 z-30 flex flex-col items-start gap-1.5">
+      <div ref={menuRef} className="absolute top-2 left-2 z-30 flex flex-col items-start gap-1.5">
         {/* 3-Dot Toggle + Close */}
         <button
           onClick={() => {
