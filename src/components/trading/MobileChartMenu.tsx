@@ -118,9 +118,8 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   onClearAllDrawings,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | null>(null);
+  const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | 'drawing' | null>(null);
   const [indicatorDrawerOpen, setIndicatorDrawerOpen] = useState(false);
-  const [drawingDrawerOpen, setDrawingDrawerOpen] = useState(false);
 
   const selectedTfLabel = timeframes.find(t => t.value === selectedTimeframe)?.label || '1m';
 
@@ -135,9 +134,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
         setTimeout(() => setIndicatorDrawerOpen(true), 100);
         break;
       case 'drawing':
-        setActiveSubmenu(null);
-        setMenuOpen(false);
-        setTimeout(() => setDrawingDrawerOpen(true), 100);
+        setActiveSubmenu(activeSubmenu === 'drawing' ? null : 'drawing');
         break;
       case 'chartType':
         setActiveSubmenu(activeSubmenu === 'chartType' ? null : 'chartType');
@@ -308,6 +305,24 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
             ))}
           </div>
         )}
+
+        {/* Drawing Tools Popup */}
+        {menuOpen && activeSubmenu === 'drawing' && (
+          <div className="absolute left-12 top-[56px] bg-card/95 backdrop-blur-md border border-border/60 rounded-xl p-3 shadow-2xl animate-in fade-in slide-in-from-left-2 duration-200 z-40 min-w-[220px]">
+            <ChartDrawingTools
+              activeTool={activeTool}
+              setActiveTool={(tool) => {
+                setActiveTool?.(tool);
+                setActiveSubmenu(null);
+              }}
+              drawingColor={drawingColor}
+              setDrawingColor={setDrawingColor || (() => {})}
+              onUndo={onUndoDrawing || (() => {})}
+              onClearAll={onClearAllDrawings || (() => {})}
+              hasDrawings={drawingsCount > 0}
+            />
+          </div>
+        )}
       </div>
 
       {/* Trades Button - Always visible below menu */}
@@ -327,7 +342,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
         </div>
       )}
 
-      {/* ============ INDICATORS DRAWER (Full Screen, Quotex Style) ============ */}
+      {/* ============ INDICATORS DRAWER ============ */}
       <Drawer open={indicatorDrawerOpen} onOpenChange={setIndicatorDrawerOpen}>
         <DrawerContent className="bg-background border-border !h-[92vh] !max-h-[92vh]">
           <DrawerHeader className="border-b border-border/50 flex items-center justify-between px-4 py-3">
@@ -364,7 +379,6 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
               </div>
             ))}
             
-            {/* Delete All button */}
             {enabledIndicators.length > 0 && (
               <div className="p-4 mt-2">
                 <button
@@ -376,29 +390,6 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
                 </button>
               </div>
             )}
-          </div>
-        </DrawerContent>
-      </Drawer>
-
-      {/* ============ DRAWINGS DRAWER (Shows actual ChartDrawingTools) ============ */}
-      <Drawer open={drawingDrawerOpen} onOpenChange={setDrawingDrawerOpen}>
-        <DrawerContent className="bg-background border-border">
-          <DrawerHeader className="border-b border-border/50 flex items-center justify-between px-4 py-3">
-            <DrawerTitle className="text-lg font-semibold">Drawing Tools</DrawerTitle>
-          </DrawerHeader>
-          <div className="p-4">
-            <ChartDrawingTools
-              activeTool={activeTool}
-              setActiveTool={(tool) => {
-                setActiveTool?.(tool);
-                setDrawingDrawerOpen(false);
-              }}
-              drawingColor={drawingColor}
-              setDrawingColor={setDrawingColor || (() => {})}
-              onUndo={onUndoDrawing || (() => {})}
-              onClearAll={onClearAllDrawings || (() => {})}
-              hasDrawings={drawingsCount > 0}
-            />
           </div>
         </DrawerContent>
       </Drawer>
