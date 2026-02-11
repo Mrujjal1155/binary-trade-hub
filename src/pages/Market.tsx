@@ -6,6 +6,7 @@ import { useTrading } from '@/contexts/TradingContext';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppSidebar from '@/components/dashboard/AppSidebar';
+import CurrencyIcon from '@/components/CurrencyIcon';
 
 
 const Market: React.FC = () => {
@@ -54,11 +55,7 @@ const Market: React.FC = () => {
             className="w-full flex items-center justify-between p-4 rounded-xl bg-card border border-border/50 hover:border-primary/30 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                market.type === 'crypto' ? 'bg-warning/10 text-warning' : 'bg-primary/10 text-primary'
-              }`}>
-                <span className="font-bold text-sm">{market.symbol.split('/')[0].slice(0, 3)}</span>
-              </div>
+              <CurrencyIcon symbol={market.symbol} size="md" />
               <div className="text-left">
                 <p className="font-semibold text-foreground">{market.symbol}</p>
                 <p className="text-xs text-muted-foreground">{market.name}</p>

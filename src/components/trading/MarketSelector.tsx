@@ -2,43 +2,7 @@ import React, { useState } from 'react';
 import { Search, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Market } from '@/contexts/TradingContext';
-
-// Icon colors for different trading pairs
-const getMarketIconStyle = (symbol: string): { bg: string; text: string } => {
-  // Check for OTC symbols
-  if (symbol.startsWith('OTC-')) {
-    return { bg: 'bg-purple-500/20', text: 'text-purple-400' };
-  }
-  
-  const base = symbol.split('/')[0].toUpperCase();
-  
-  const iconStyles: Record<string, { bg: string; text: string }> = {
-    // Crypto pairs
-    'BTC': { bg: 'bg-amber-500/20', text: 'text-amber-500' },
-    'ETH': { bg: 'bg-purple-500/20', text: 'text-purple-500' },
-    'BNB': { bg: 'bg-yellow-500/20', text: 'text-yellow-500' },
-    'SOL': { bg: 'bg-gradient-to-br from-purple-500/20 to-cyan-500/20', text: 'text-purple-400' },
-    'XRP': { bg: 'bg-slate-400/20', text: 'text-slate-400' },
-    'ADA': { bg: 'bg-blue-500/20', text: 'text-blue-500' },
-    'DOGE': { bg: 'bg-yellow-400/20', text: 'text-yellow-400' },
-    'DOT': { bg: 'bg-pink-500/20', text: 'text-pink-500' },
-    'MATIC': { bg: 'bg-purple-600/20', text: 'text-purple-600' },
-    'LTC': { bg: 'bg-gray-400/20', text: 'text-gray-400' },
-    'LINK': { bg: 'bg-blue-400/20', text: 'text-blue-400' },
-    'AVAX': { bg: 'bg-red-500/20', text: 'text-red-500' },
-    // Forex pairs
-    'EUR': { bg: 'bg-blue-600/20', text: 'text-blue-500' },
-    'GBP': { bg: 'bg-indigo-500/20', text: 'text-indigo-400' },
-    'USD': { bg: 'bg-emerald-500/20', text: 'text-emerald-500' },
-    'JPY': { bg: 'bg-red-400/20', text: 'text-red-400' },
-    'AUD': { bg: 'bg-yellow-600/20', text: 'text-yellow-500' },
-    'CAD': { bg: 'bg-red-500/20', text: 'text-red-500' },
-    'CHF': { bg: 'bg-red-600/20', text: 'text-red-500' },
-    'NZD': { bg: 'bg-cyan-500/20', text: 'text-cyan-500' },
-  };
-  
-  return iconStyles[base] || { bg: 'bg-primary/20', text: 'text-primary' };
-};
+import CurrencyIcon from '@/components/CurrencyIcon';
 
 interface MarketSelectorProps {
   onSelect?: () => void;
@@ -134,11 +98,7 @@ interface MarketItemProps {
 }
 
 const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, variant }) => {
-  const iconStyle = getMarketIconStyle(market.symbol);
   const isOTC = market.type === 'otc';
-  const baseSymbol = isOTC 
-    ? market.symbol.replace('OTC-', '').split('/')[0]
-    : market.symbol.split('/')[0];
   
   if (variant === 'card') {
     return (
@@ -152,9 +112,7 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, v
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-bold ${iconStyle.bg} ${iconStyle.text}`}>
-              {baseSymbol.slice(0, 3)}
-            </div>
+            <CurrencyIcon symbol={market.symbol} size="lg" />
             <div className="text-left">
               <div className="flex items-center gap-2">
                 <p className="font-semibold text-foreground">{market.symbol}</p>
@@ -196,9 +154,7 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, v
       }`}
     >
       <div className="flex items-center gap-3">
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${iconStyle.bg} ${iconStyle.text}`}>
-          {baseSymbol.slice(0, 3)}
-        </div>
+        <CurrencyIcon symbol={market.symbol} size="sm" />
         <div className="text-left">
           <div className="flex items-center gap-1">
             <p className="font-medium text-sm text-foreground">{market.symbol}</p>
