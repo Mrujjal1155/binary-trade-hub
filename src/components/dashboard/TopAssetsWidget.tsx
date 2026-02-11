@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useTrading } from '@/contexts/TradingContext';
 import { TrendingUp, TrendingDown, Star, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import CurrencyIcon from '@/components/CurrencyIcon';
 
 const TopAssetsWidget: React.FC = () => {
   const { markets, trades } = useTrading();
@@ -132,16 +133,10 @@ const TopAssetsWidget: React.FC = () => {
             </div>
 
             {/* Asset Icon & Info */}
+            <CurrencyIcon symbol={asset.symbol} size="sm" />
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                {asset.icon && (
-                  <span className="text-lg">{asset.icon}</span>
-                )}
-                <div>
-                  <p className="font-medium text-sm text-foreground truncate">{asset.symbol}</p>
-                  <p className="text-[10px] text-muted-foreground truncate">{asset.name}</p>
-                </div>
-              </div>
+              <p className="font-medium text-sm text-foreground truncate">{asset.symbol}</p>
+              <p className="text-[10px] text-muted-foreground truncate">{asset.name}</p>
             </div>
 
             {/* Price & Change */}
