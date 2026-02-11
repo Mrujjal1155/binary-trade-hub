@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
+import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -91,7 +92,8 @@ function App() {
               <Toaster />
               <Sonner />
               <BrowserRouter>
-                <BrandingWrapper>
+              <BrandingWrapper>
+                  <ImpersonationBanner />
                   <Suspense fallback={<PageLoader />}>
                     <Routes>
                       {/* Public Routes */}

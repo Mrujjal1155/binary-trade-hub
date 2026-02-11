@@ -176,6 +176,9 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
         return;
       }
 
+      // Save impersonation info before switching session
+      const adminEmail = (await supabase.auth.getUser()).data.user?.email || 'admin';
+      
       // Set the new session
       const { error: setError } = await supabase.auth.setSession({
         access_token: responseData.access_token,
@@ -189,9 +192,14 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
         return;
       }
 
+      // Store impersonation data in sessionStorage
+      sessionStorage.setItem('admin_impersonation', JSON.stringify({
+        adminEmail,
+        targetUserName: user.full_name || user.email,
+      }));
+
       toast.success(`Logged in as ${user.full_name || user.email}`);
       onClose();
-      // Redirect to dashboard
       window.location.href = '/dashboard';
     } catch (error: any) {
       console.error('Impersonate error:', error);
