@@ -1,25 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createLogger, extractHeaders } from "../_shared/logger.ts";
-
-// Allowed origins - production and preview
-const allowedOrigins = [
-  'https://binarytrade26.lovable.app',
-  'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app',
-  'https://62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovableproject.com',
-  'http://localhost:5173',
-  'http://localhost:3000',
-];
-
-const getCorsHeaders = (origin?: string | null) => {
-  const allowedOrigin = origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Credentials': 'true',
-  };
-};
+import { getCorsHeaders } from "../_shared/cors.ts";
 
 serve(async (req) => {
   const logger = createLogger('get-signed-url');
