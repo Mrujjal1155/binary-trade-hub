@@ -27,8 +27,8 @@ interface MobileChartMenuProps {
   onTradesClick: () => void;
   onSettingsClick: () => void;
   onReset: () => void;
-  chartType: 'candles' | 'line' | 'area';
-  onChartTypeChange: (type: 'candles' | 'line' | 'area') => void;
+  chartType: 'candles' | 'line' | 'area' | 'heikenAshi';
+  onChartTypeChange: (type: 'candles' | 'line' | 'area' | 'heikenAshi') => void;
   // Drawing tools props
   activeTool?: DrawingTool;
   setActiveTool?: (tool: DrawingTool) => void;
@@ -128,7 +128,7 @@ const CHART_TYPE_OPTIONS = [{
   icon: TrendingUp,
   label: 'Line'
 }, {
-  type: 'candles' as const,
+  type: 'heikenAshi' as const,
   icon: BarChart,
   label: 'Heiken Ashi'
 }];
