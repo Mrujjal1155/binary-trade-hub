@@ -299,10 +299,14 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   const candleHeights2 = useMemo(() => [50, 70, 40, 85, 55, 65, 45], []);
 
   const SettingsContent = () => (
-    <div className="flex flex-col h-full overflow-hidden">
-      {/* Section Tabs */}
+    <div className="flex flex-col h-full">
+      {/* Section Tabs - Horizontal scrollable */}
       <div className="flex-shrink-0 bg-card border-b border-border/40">
-        <div ref={tabsContainerRef} className="flex items-center gap-0.5 p-1.5 sm:p-2 overflow-x-auto scrollbar-hide scroll-smooth">
+        <div 
+          ref={tabsContainerRef} 
+          className="flex items-center gap-0.5 p-1.5 sm:p-2 overflow-x-auto scroll-smooth"
+          style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
           {sections.map((section, idx) => (
             <button
               key={section.id}
@@ -322,8 +326,11 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
         </div>
       </div>
 
-      {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
+      {/* Scrollable Content - native touch scrolling */}
+      <div 
+        className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
 
         {/* CHART TYPE */}
         {activeSection === 'charttype' && (
@@ -650,7 +657,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent className="bg-card border-border h-[88vh] max-h-[88vh]">
+      <DrawerContent className="bg-card border-border h-[88vh] max-h-[88vh] flex flex-col">
           <DrawerHeader className="flex-shrink-0 border-b border-border/50 pb-2 pt-1">
             <DrawerTitle className="flex items-center gap-2.5 text-base">
               <div className="p-1.5 rounded-lg bg-primary/10">
@@ -659,7 +666,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
               Chart Settings
             </DrawerTitle>
           </DrawerHeader>
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 min-h-0">
             <SettingsContent />
           </div>
         </DrawerContent>
@@ -689,7 +696,7 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
           <X className="w-5 h-5" />
         </Button>
       </div>
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 min-h-0">
         <SettingsContent />
       </div>
     </div>
