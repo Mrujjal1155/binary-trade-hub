@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   MoreHorizontal, X, Pencil, BarChart3, History, Settings, RotateCcw, Check,
-  CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, ChevronRight, Trash2
+  CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, ChevronRight, Trash2, BarChart
 } from 'lucide-react';
 import { TimeframeValue } from '@/hooks/useCandleEngine';
 import {
@@ -82,6 +82,8 @@ const INDICATOR_CATEGORIES = [
       { id: 'bulls', name: 'Bulls power' },
       { id: 'cci', name: 'CCI' },
       { id: 'stochastic', name: 'Stochastic' },
+      { id: 'williams', name: 'Williams %R' },
+      { id: 'momentum', name: 'Momentum' },
     ]
   }
 ];
@@ -394,6 +396,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
               { type: 'area' as const, icon: AreaChart, label: 'Area' },
               { type: 'candles' as const, icon: CandlestickIcon, label: 'Candles' },
               { type: 'line' as const, icon: TrendingUp, label: 'Line' },
+              { type: 'candles' as const, icon: BarChart, label: 'Heiken Ashi' },
             ].map(({ type, icon: Icon, label }) => (
               <button
                 key={type}
