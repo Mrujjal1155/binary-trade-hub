@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, History, Check, Settings, Activity } from 'lucide-react';
+import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, BarChart, History, Check, Settings, Activity } from 'lucide-react';
 import MobileChartMenu from './MobileChartMenu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
@@ -38,7 +38,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   const [showIndicatorsMenu, setShowIndicatorsMenu] = useState(false);
   const [enabledIndicators, setEnabledIndicators] = useState<string[]>([]);
   const [showDrawingTools, setShowDrawingTools] = useState(false);
-  const [chartType, setChartType] = useState<'candles' | 'line' | 'area'>('candles');
+  const [chartType, setChartType] = useState<'candles' | 'line' | 'area' | 'heikenAshi'>('candles');
   const [tradesPopupOpen, setTradesPopupOpen] = useState(false);
   const [settingsPanelOpen, setSettingsPanelOpen] = useState(false);
 
@@ -695,6 +695,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
             <button onClick={() => setChartType('candles')} className={`p-1.5 rounded transition-all ${chartType === 'candles' ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary'}`} title="Candlestick Chart">
               <CandlestickIcon className="w-4 h-4" />
             </button>
+            <button onClick={() => setChartType('heikenAshi')} className={`p-1.5 rounded transition-all ${chartType === 'heikenAshi' ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary'}`} title="Heiken Ashi">
+              <BarChart className="w-4 h-4" />
+            </button>
             <button onClick={() => setChartType('line')} className={`p-1.5 rounded transition-all ${chartType === 'line' ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary'}`} title="Line Chart">
               <TrendingUp className="w-4 h-4" />
             </button>
@@ -912,21 +915,29 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
           }).filter(Boolean).join(' ')} />}
 
             {/* Chart Visualization based on chartType */}
-            {chartType === 'candles' ? (/* Candlestick Chart */
-          displayCandles.map((candle, i) => {
+            {(chartType === 'candles' || chartType === 'heikenAshi') ? (() => {
+          // Calculate Heiken Ashi candles if needed
+          const renderCandles = chartType === 'heikenAshi' ? displayCandles.map((candle, i, arr) => {
+            const haClose = (candle.open + candle.high + candle.low + candle.close) / 4;
+            const prev = i > 0 ? arr[i - 1] : candle;
+            const prevHaOpen = i > 0 ? ((prev.open + prev.close) / 2) : candle.open;
+            const prevHaClose = i > 0 ? ((prev.open + prev.high + prev.low + prev.close) / 4) : candle.close;
+            const haOpen = (prevHaOpen + prevHaClose) / 2;
+            const haHigh = Math.max(candle.high, haOpen, haClose);
+            const haLow = Math.min(candle.low, haOpen, haClose);
+            return { open: haOpen, close: haClose, high: haHigh, low: haLow, time: candle.time };
+          }) : displayCandles;
+
+          return renderCandles.map((candle, i) => {
             const x = (i + 1) * candleWidth;
             const isUp = candle.close >= candle.open;
-            // Use custom colors from settings
             const color = isUp ? chartSettings.candleColors.bullish : chartSettings.candleColors.bearish;
-            const isActiveCandle = i === displayCandles.length - 1 && currentCandle && isAtLive;
+            const isActiveCandle = i === renderCandles.length - 1 && currentCandle && isAtLive;
             const bodyTop = Math.min(priceToY(candle.open), priceToY(candle.close));
             const bodyBottom = Math.max(priceToY(candle.open), priceToY(candle.close));
             const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
-
-            // Apply candle thickness from settings
             const adjustedBodyWidth = candleBodyWidth;
             return <g key={i} className={chartSettings.behavior.smoothAnimations ? 'transition-all duration-150' : ''}>
-                    {/* Glow effect for active candle */}
                     {isActiveCandle && chartSettings.behavior.smoothAnimations && <>
                         <rect x={x - 2} y={bodyTop - 2} width={adjustedBodyWidth + 4} height={bodyHeight + 4} fill="none" stroke={color} strokeWidth="2" rx="2" opacity="0.4">
                           <animate attributeName="opacity" values="0.4;0.2;0.4" dur="1s" repeatCount="indefinite" />
@@ -935,12 +946,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
                           <animate attributeName="opacity" values="0.2;0.05;0.2" dur="1.5s" repeatCount="indefinite" />
                         </rect>
                       </>}
-                    {/* Wick */}
                     <line x1={x + candleWidth / 2 - candleGap} y1={priceToY(candle.high)} x2={x + candleWidth / 2 - candleGap} y2={priceToY(candle.low)} stroke={color} strokeWidth={isActiveCandle ? "1.5" : "1"} />
-                    {/* Body */}
                     <rect x={x + (candleWidth - candleGap * 2 - adjustedBodyWidth) / 2} y={bodyTop} width={adjustedBodyWidth} height={bodyHeight} fill={color} rx="1" />
                   </g>;
-          })) : chartType === 'area' ? (/* Area Chart */
+          });
+          })() : chartType === 'area' ? (/* Area Chart */
           <>
                 <defs>
                   <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
