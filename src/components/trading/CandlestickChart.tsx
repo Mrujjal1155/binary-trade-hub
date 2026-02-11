@@ -287,7 +287,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     const ratio = seconds / total;
     if (ratio <= 0.2) return 'text-destructive';
     if (ratio <= 0.4) return 'text-warning';
-    return 'text-accent-foreground';
+    return 'text-foreground';
   };
 
   // All candles including current
