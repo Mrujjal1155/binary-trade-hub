@@ -84,6 +84,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
             ref={inputRef}
             type="text"
             inputMode="decimal"
+            enterKeyHint="done"
             value={inputValue}
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
