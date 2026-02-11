@@ -18,12 +18,6 @@ import {
   ChevronRight,
   Sparkles,
   Monitor,
-  Smartphone,
-  CandlestickChart as CandlestickIcon,
-  TrendingUp,
-  AreaChart,
-  Activity,
-  LineChart,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -46,21 +40,8 @@ import {
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-interface IndicatorConfig {
-  id: string;
-  label: string;
-  shortLabel: string;
-  description: string;
-  color: string;
-}
 
-const INDICATOR_CONFIGS: IndicatorConfig[] = [
-  { id: 'ma', label: 'Moving Average', shortLabel: 'MA', description: 'Simple 20-period moving average', color: '#f59e0b' },
-  { id: 'ema', label: 'Exponential MA', shortLabel: 'EMA', description: '12-period exponential moving average', color: '#3b82f6' },
-  { id: 'bollinger', label: 'Bollinger Bands', shortLabel: 'BB', description: '20-period bands with 2 std deviation', color: '#8b5cf6' },
-  { id: 'rsi', label: 'RSI', shortLabel: 'RSI', description: 'Relative Strength Index (14)', color: '#22c55e' },
-  { id: 'macd', label: 'MACD', shortLabel: 'MACD', description: 'Moving Average Convergence Divergence', color: '#ef4444' },
-];
+
 
 interface ChartSettingsPanelProps {
   settings: ChartSettings;
@@ -78,12 +59,6 @@ interface ChartSettingsPanelProps {
   onReset: () => void;
   onClose: () => void;
   isOpen: boolean;
-  // Chart type
-  chartType?: 'candles' | 'line' | 'area';
-  onChartTypeChange?: (type: 'candles' | 'line' | 'area') => void;
-  // Indicators
-  enabledIndicators?: string[];
-  onIndicatorToggle?: (indicatorId: string) => void;
 }
 
 const sections = [
@@ -110,10 +85,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   onReset,
   onClose,
   isOpen,
-  chartType = 'candles',
-  onChartTypeChange,
-  enabledIndicators = [],
-  onIndicatorToggle,
 }) => {
   const isMobile = useIsMobile();
   const fileInputRef = useRef<HTMLInputElement>(null);
