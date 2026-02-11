@@ -825,17 +825,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
 
       {/* Chart Area */}
       <div className="flex-1 p-2 sm:p-4 relative overflow-hidden">
-        {/* Custom Background Image - Centered like Quotex style */}
-        {chartSettings.background.imageUrl && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-300" style={{ opacity: chartSettings.background.opacity / 100 }}>
-            <img
-              src={chartSettings.background.imageUrl}
-              alt=""
-              className="max-w-[70%] max-h-[70%] object-contain select-none"
-              draggable={false}
-            />
-          </div>
-        )}
+        {/* Custom Background Image */}
+        {chartSettings.background.imageUrl && <div className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none transition-opacity duration-300" style={{
+        backgroundImage: `url(${chartSettings.background.imageUrl})`,
+        opacity: chartSettings.background.opacity / 100
+      }} />}
         
         {/* Mobile Zoom Indicator */}
         {isMobile && showZoomIndicator && <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
