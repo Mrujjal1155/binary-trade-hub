@@ -1,12 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, TrendingUp, Shield, Zap, Play } from 'lucide-react';
+import { ArrowRight, TrendingUp, Zap, Play, AlignHorizontalDistributeCenter } from 'lucide-react';
 import TradingPreview from './TradingPreview';
-
 const HeroSection: React.FC = () => {
-  return (
-    <section className="relative min-h-screen flex items-center pt-16 lg:pt-20 overflow-hidden">
+  return <section className="relative min-h-screen flex items-center pt-16 lg:pt-20 overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-background/95" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
@@ -63,7 +61,7 @@ const HeroSection: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-primary" />
+                  <AlignHorizontalDistributeCenter className="w-5 h-5 text-primary" />
                 </div>
                 <div className="text-left">
                   <p className="text-sm font-semibold text-foreground">100K+</p>
@@ -90,8 +88,6 @@ const HeroSection: React.FC = () => {
           </div>
         </div>
       </div>
-    </section>
-  );
+    </section>;
 };
-
 export default HeroSection;
