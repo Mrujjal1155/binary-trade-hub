@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.cleanup-rate-limits]
 verify_jwt = false
+
+[functions.admin-impersonate]
+verify_jwt = false

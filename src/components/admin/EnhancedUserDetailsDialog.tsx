@@ -15,7 +15,7 @@ import {
   User, Mail, Calendar, Shield, Wallet, Phone, Globe,
   DollarSign, TrendingUp, TrendingDown, Save, Loader2,
   UserCheck, UserX, Ban, History, ArrowDownLeft, ArrowUpRight,
-  Clock, CheckCircle, XCircle, AlertTriangle, RefreshCw
+  Clock, CheckCircle, XCircle, AlertTriangle, RefreshCw, LogIn
 } from 'lucide-react';
 import { AdminUser, useUpdateUserBalance, useToggleUserBlock } from '@/hooks/useAdminData';
 import { supabase } from '@/integrations/supabase/client';
@@ -60,6 +60,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [loading, setLoading] = useState(true);
+  const [impersonating, setImpersonating] = useState(false);
   
   const updateBalance = useUpdateUserBalance();
   const toggleBlock = useToggleUserBlock();
@@ -148,6 +149,48 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
       isBlocked: !user.is_blocked,
     });
     onClose();
+  };
+
+  const handleImpersonate = async () => {
+    if (!user) return;
+    setImpersonating(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error('Admin session not found');
+        return;
+      }
+
+      const response = await supabase.functions.invoke('admin-impersonate', {
+        body: { target_user_id: user.id },
+      });
+
+      if (response.error || !response.data?.access_token) {
+        toast.error(response.data?.error || 'Failed to impersonate user');
+        return;
+      }
+
+      // Set the new session
+      const { error: setError } = await supabase.auth.setSession({
+        access_token: response.data.access_token,
+        refresh_token: response.data.refresh_token,
+      });
+
+      if (setError) {
+        toast.error('Failed to set session');
+        return;
+      }
+
+      toast.success(`Logged in as ${user.full_name || user.email}`);
+      onClose();
+      // Redirect to dashboard
+      window.location.href = '/dashboard';
+    } catch (error) {
+      console.error('Impersonate error:', error);
+      toast.error('Failed to login as user');
+    } finally {
+      setImpersonating(false);
+    }
   };
 
   const getKycBadge = (status: string | null) => {
@@ -530,6 +573,20 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                 
                 <div className="space-y-3">
                   <Button
+                    variant="outline"
+                    onClick={handleImpersonate}
+                    disabled={impersonating}
+                    className="w-full gap-2"
+                  >
+                    {impersonating ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <LogIn className="w-4 h-4" />
+                    )}
+                    {impersonating ? 'Logging in...' : 'Login as This User'}
+                  </Button>
+
+                  <Button
                     variant={user.is_blocked ? 'default' : 'destructive'}
                     onClick={handleToggleBlock}
                     disabled={toggleBlock.isPending}
@@ -544,6 +601,15 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     )}
                     {user.is_blocked ? 'Unblock User' : 'Block User'}
                   </Button>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
+                <div className="flex items-start gap-2">
+                  <LogIn className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-muted-foreground">
+                    "Login as This User" will log you out of the admin panel and sign you in as this user. You'll need to log back in as admin afterwards.
+                  </p>
                 </div>
               </div>
 
