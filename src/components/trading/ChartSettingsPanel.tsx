@@ -124,6 +124,8 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
   const slideContainerRef = useRef<HTMLDivElement>(null);
   const swipeContainerRef = useRef<HTMLDivElement>(null);
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   
   // Swipe gesture state
   const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
@@ -142,6 +144,10 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 
   const handleSectionChange = useCallback((sectionId: string) => {
     setActiveSection(sectionId);
+    const idx = sections.findIndex(s => s.id === sectionId);
+    if (idx >= 0 && tabRefs.current[idx]) {
+      tabRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
   }, []);
 
   // Swipe gesture handlers
@@ -176,10 +182,17 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     const deltaX = touchCurrent - touchStart.x;
     const threshold = 50;
     if (Math.abs(deltaX) > threshold) {
+      let newIdx = activeSectionIndex;
       if (deltaX < 0 && activeSectionIndex < sections.length - 1) {
-        setActiveSection(sections[activeSectionIndex + 1].id);
+        newIdx = activeSectionIndex + 1;
+        setActiveSection(sections[newIdx].id);
       } else if (deltaX > 0 && activeSectionIndex > 0) {
-        setActiveSection(sections[activeSectionIndex - 1].id);
+        newIdx = activeSectionIndex - 1;
+        setActiveSection(sections[newIdx].id);
+      }
+      // Auto-scroll tab into view
+      if (newIdx !== activeSectionIndex && tabRefs.current[newIdx]) {
+        tabRefs.current[newIdx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       }
     }
     setTouchStart(null);
@@ -289,19 +302,20 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     <div className="flex flex-col h-full overflow-hidden">
       {/* Section Tabs - Enhanced pill design */}
       <div className="flex-shrink-0 bg-card/95 backdrop-blur-sm sticky top-0 z-10">
-        <div className="flex items-center gap-1 p-2 sm:p-2.5 overflow-x-auto scrollbar-hide">
+        <div ref={tabsContainerRef} className="flex items-center gap-1 p-2 sm:p-2.5 overflow-x-auto scrollbar-hide scroll-smooth">
           {sections.map((section, idx) => (
             <button
               key={section.id}
+              ref={(el) => { tabRefs.current[idx] = el; }}
               onClick={() => handleSectionChange(section.id)}
               className={cn(
-                'flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0',
+                'flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0',
                 activeSection === section.id
                   ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25 scale-[1.02]'
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
               )}
             >
-              <section.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <section.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               <span>{section.label}</span>
             </button>
           ))}
