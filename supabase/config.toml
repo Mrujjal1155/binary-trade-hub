@@ -29,3 +29,15 @@ verify_jwt = false
 
 [functions.process-copy-investments]
 verify_jwt = false
+
+[functions.close-expired-trades]
+verify_jwt = false
+
+[functions.close-tournament-trades]
+verify_jwt = false
+
+[functions.place-trade]
+verify_jwt = false
+
+[functions.cleanup-rate-limits]
+verify_jwt = false
