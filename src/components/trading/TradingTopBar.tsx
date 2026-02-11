@@ -4,22 +4,18 @@ import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
 import NotificationPanel from '@/components/notifications/NotificationPanel';
 import { Gift, Wallet } from 'lucide-react';
-
 const TradingTopBar: React.FC = () => {
-  const { data: featureToggles } = useFeatureToggles();
+  const {
+    data: featureToggles
+  } = useFeatureToggles();
   const navigate = useNavigate();
-
-  return (
-    <div className="bg-card/80 backdrop-blur-xl border-b border-border/30">
+  return <div className="bg-card/80 backdrop-blur-xl border-b border-border/30">
       {/* Main Top Bar */}
       <div className="flex items-center justify-between px-2 sm:px-3 py-1.5">
         {/* Left: HOT 5% - Referral */}
-        <button
-          onClick={() => navigate('/referral')}
-          className="relative flex items-center transition-all duration-300 ease-out hover:scale-105 active:scale-95 shrink-0"
-        >
+        <button onClick={() => navigate('/referral')} className="relative flex items-center transition-all duration-300 ease-out hover:scale-105 active:scale-95 shrink-0">
           <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-violet-500/20 to-fuchsia-500/20 blur-sm" />
-          <div className="relative flex items-center gap-1 px-2 py-1 rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-md shadow-violet-500/25">
+          <div className="relative flex items-center gap-1 rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-md shadow-violet-500/25 px-[10px] py-[5px]">
             <Gift className="w-3 h-3 text-white" />
             <span className="text-[9px] font-bold text-white">5%</span>
           </div>
@@ -35,10 +31,7 @@ const TradingTopBar: React.FC = () => {
           <NotificationPanel />
 
           {/* Deposit Button - compact on mobile */}
-          <button
-            onClick={() => navigate('/wallet')}
-            className="group relative overflow-hidden px-2 sm:px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-xs transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-95"
-          >
+          <button onClick={() => navigate('/wallet')} className="group relative overflow-hidden sm:px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-xs transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-95 px-[10px]">
             <div className="relative flex items-center gap-1">
               <Wallet className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Deposit</span>
@@ -48,18 +41,14 @@ const TradingTopBar: React.FC = () => {
       </div>
 
       {/* Promo Banner - Controlled by Admin */}
-      {featureToggles?.bonus_enabled && (
-        <div className="px-3 pb-2">
+      {featureToggles?.bonus_enabled && <div className="px-3 pb-2">
           <div className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-emerald-500/10 border border-emerald-500/20 backdrop-blur-sm">
             <span className="px-2 py-0.5 rounded-lg bg-emerald-500 text-white text-xs font-bold shadow-sm shadow-emerald-500/30">
               {featureToggles.bonus_percentage}%
             </span>
             <span className="text-xs text-emerald-400 font-medium">{featureToggles.bonus_text}</span>
           </div>
-        </div>
-      )}
-    </div>
-  );
+        </div>}
+    </div>;
 };
-
 export default TradingTopBar;
