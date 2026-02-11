@@ -117,22 +117,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
 
   const selectedTfLabel = timeframes.find(t => t.value === selectedTimeframe)?.label || '1m';
 
-  // Close menu and submenus on outside click
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-        setActiveSubmenu(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
-    };
-  }, [menuOpen]);
+  // Click outside to close removed per user request
 
   const handleMenuItemClick = (action: string) => {
     switch (action) {
