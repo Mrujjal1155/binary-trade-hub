@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, BarChart3, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, History, Check, Settings } from 'lucide-react';
+import MobileChartMenu from './MobileChartMenu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
 import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
@@ -660,7 +661,29 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
       className={`w-full h-full bg-card rounded-lg flex flex-col select-none touch-none ${isFullscreen ? 'fixed inset-0 z-50' : 'relative'}`}
       style={{ touchAction: 'none' }}
     >
-      {/* Toolbar */}
+      {/* Mobile Floating Menu */}
+      {isMobile && (
+        <MobileChartMenu
+          timeframes={timeframes}
+          selectedTimeframe={selectedTimeframe}
+          onTimeframeChange={setSelectedTimeframe}
+          availableIndicators={availableIndicators}
+          enabledIndicators={enabledIndicators}
+          onIndicatorToggle={toggleIndicator}
+          showDrawingTools={showDrawingTools}
+          onDrawingToolsToggle={() => setShowDrawingTools(!showDrawingTools)}
+          drawingsCount={drawings.length}
+          openTradesCount={allOpenTrades.length}
+          onTradesClick={() => setTradesPopupOpen(true)}
+          onSettingsClick={() => setSettingsPanelOpen(true)}
+          onReset={handleReset}
+          chartType={chartType}
+          onChartTypeChange={setChartType}
+        />
+      )}
+
+      {/* Desktop Toolbar */}
+      {!isMobile && (
       <div className="flex items-center justify-between p-2 bg-card/80 border-b border-border/50 flex-wrap gap-2">
         {/* Timeframe Selector with Countdown */}
         <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
@@ -670,7 +693,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
               <button
                 key={tf.value}
                 onClick={() => setSelectedTimeframe(tf.value)}
-                className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded text-[9px] sm:text-xs font-medium transition-all ${
+                className={`px-2 py-1 rounded text-xs font-medium transition-all ${
                   selectedTimeframe === tf.value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
@@ -685,54 +708,54 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           <div className="flex items-center gap-0.5 p-0.5 sm:p-1 rounded-lg bg-secondary/50">
             <button
               onClick={() => setChartType('candles')}
-              className={`p-1 sm:p-1.5 rounded transition-all ${
+              className={`p-1.5 rounded transition-all ${
                 chartType === 'candles'
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
               }`}
               title="Candlestick Chart"
             >
-              <CandlestickIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <CandlestickIcon className="w-4 h-4" />
             </button>
             <button
               onClick={() => setChartType('line')}
-              className={`p-1 sm:p-1.5 rounded transition-all ${
+              className={`p-1.5 rounded transition-all ${
                 chartType === 'line'
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
               }`}
               title="Line Chart"
             >
-              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <TrendingUp className="w-4 h-4" />
             </button>
             <button
               onClick={() => setChartType('area')}
-              className={`p-1 sm:p-1.5 rounded transition-all ${
+              className={`p-1.5 rounded transition-all ${
                 chartType === 'area'
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
               }`}
               title="Area Chart"
             >
-              <AreaChart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <AreaChart className="w-4 h-4" />
             </button>
           </div>
           
           {/* Countdown Timer */}
-          <div className={`flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg border transition-all duration-300 ${
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all duration-300 ${
             candleTimeRemaining <= selectedTimeframe * 0.2 
               ? 'bg-destructive/20 border-destructive/50' 
               : candleTimeRemaining <= selectedTimeframe * 0.4
                 ? 'bg-warning/20 border-warning/50'
                 : 'bg-accent/30 border-accent/50'
           }`}>
-            <Timer className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${getCountdownColor(candleTimeRemaining, selectedTimeframe)} ${
+            <Timer className={`w-3.5 h-3.5 ${getCountdownColor(candleTimeRemaining, selectedTimeframe)} ${
               candleTimeRemaining <= 5 ? 'animate-pulse' : ''
             }`} />
-            <span className={`text-[10px] sm:text-sm font-mono font-bold tabular-nums ${getCountdownColor(candleTimeRemaining, selectedTimeframe)}`}>
+            <span className={`text-sm font-mono font-bold tabular-nums ${getCountdownColor(candleTimeRemaining, selectedTimeframe)}`}>
               {formatCountdown(candleTimeRemaining)}
             </span>
-            <div className="w-10 sm:w-16 h-1.5 sm:h-2 bg-secondary/50 rounded-full overflow-hidden">
+            <div className="w-16 h-2 bg-secondary/50 rounded-full overflow-hidden">
               <div 
                 className={`h-full transition-all duration-75 ease-linear rounded-full ${
                   candleTimeRemaining <= selectedTimeframe * 0.2 
@@ -760,140 +783,83 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           {dataSource === 'otc' ? (
             <>
               <Radio className="w-3 h-3 animate-pulse" />
-              <span className="hidden sm:inline">OTC · 24/7</span>
-              <span className="sm:hidden">OTC</span>
+              <span>OTC · 24/7</span>
             </>
           ) : dataSource === 'forex' ? (
             <>
               <Radio className="w-3 h-3 animate-pulse" />
-              <span className="hidden sm:inline">Forex Live</span>
-              <span className="sm:hidden">FX</span>
+              <span>Forex Live</span>
             </>
           ) : dataSource === 'binance' ? (
             <>
               <Wifi className="w-3 h-3" />
-              <span className="hidden sm:inline">Binance Live</span>
-              <span className="sm:hidden">Live</span>
+              <span>Binance Live</span>
             </>
           ) : (
             <>
               <Radio className="w-3 h-3 animate-pulse" />
-              <span className="hidden sm:inline">Simulated</span>
-              <span className="sm:hidden">Sim</span>
+              <span>Simulated</span>
             </>
           )}
         </div>
 
         {/* Controls */}
-        <div className="flex items-center gap-1 sm:gap-2">
-
-          {/* Indicators Button - Drawer for Mobile */}
-          {isMobile ? (
-            <Drawer open={showIndicatorsMenu} onOpenChange={setShowIndicatorsMenu}>
-              <DrawerTrigger asChild>
-                <button
-                  className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
-                    enabledIndicators.length > 0 
-                      ? 'bg-primary/20 text-primary border border-primary/30' 
-                      : 'bg-secondary/50 hover:bg-secondary'
-                  }`}
-                  title="Indicators"
-                >
-                  <BarChart3 className="w-4 h-4" />
-                  {enabledIndicators.length > 0 && (
-                    <span className="text-xs font-bold">{enabledIndicators.length}</span>
-                  )}
-                </button>
-              </DrawerTrigger>
-              <DrawerContent className="bg-card border-border">
-                <DrawerHeader className="border-b border-border/50">
-                  <DrawerTitle className="flex items-center gap-2">
-                    <BarChart3 className="w-5 h-5 text-primary" />
-                    Technical Indicators
-                  </DrawerTitle>
-                </DrawerHeader>
-                <div className="p-4 max-h-[60vh] overflow-y-auto space-y-1">
-                  {availableIndicators.map(ind => (
-                    <button
-                      key={ind.id}
-                      onClick={() => toggleIndicator(ind.id)}
-                      className="w-full flex items-center justify-between px-4 py-3 rounded-lg hover:bg-secondary/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors`}
-                          style={{ 
-                            borderColor: ind.color,
-                            backgroundColor: enabledIndicators.includes(ind.id) ? ind.color : 'transparent'
-                          }}
-                        >
-                          {enabledIndicators.includes(ind.id) && <Check className="w-3 h-3 text-white" />}
-                        </div>
-                        <div className="text-left">
-                          <div className="text-sm font-medium">{ind.name}</div>
-                          <div className="text-xs text-muted-foreground">{ind.description}</div>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </DrawerContent>
-            </Drawer>
-          ) : (
-            <Popover open={showIndicatorsMenu} onOpenChange={setShowIndicatorsMenu}>
-              <PopoverTrigger asChild>
-                <button
-                  className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
-                    enabledIndicators.length > 0 
-                      ? 'bg-primary/20 text-primary border border-primary/30' 
-                      : 'bg-secondary/50 hover:bg-secondary'
-                  }`}
-                  title="Indicators"
-                >
-                  <BarChart3 className="w-4 h-4" />
-                  {enabledIndicators.length > 0 && (
-                    <span className="text-xs font-bold">{enabledIndicators.length}</span>
-                  )}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent 
-                className="w-52 p-0 bg-card border-border z-[9999]" 
-                align="end" 
-                side="bottom" 
-                sideOffset={6}
+        <div className="flex items-center gap-2">
+          {/* Indicators Button */}
+          <Popover open={showIndicatorsMenu} onOpenChange={setShowIndicatorsMenu}>
+            <PopoverTrigger asChild>
+              <button
+                className={`p-1.5 rounded-lg transition-colors flex items-center gap-1 ${
+                  enabledIndicators.length > 0 
+                    ? 'bg-primary/20 text-primary border border-primary/30' 
+                    : 'bg-secondary/50 hover:bg-secondary'
+                }`}
+                title="Indicators"
               >
-                <div className="px-3 py-2 border-b border-border flex items-center justify-between">
-                  <span className="text-sm font-medium">Indicators</span>
-                  <button 
-                    onClick={() => setShowIndicatorsMenu(false)}
-                    className="p-1 hover:bg-secondary rounded"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-                {availableIndicators.map(ind => (
-                  <button
-                    key={ind.id}
-                    onClick={() => toggleIndicator(ind.id)}
-                    className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-secondary/50 transition-colors ${
-                      enabledIndicators.includes(ind.id) ? 'bg-secondary/30' : ''
-                    }`}
-                  >
-                    <div 
-                      className="w-3 h-3 rounded-full border-2"
-                      style={{ 
-                        borderColor: ind.color,
-                        backgroundColor: enabledIndicators.includes(ind.id) ? ind.color : 'transparent'
-                      }}
-                    />
-                    <div>
-                      <div className="text-sm font-medium">{ind.name}</div>
-                      <div className="text-xs text-muted-foreground">{ind.description}</div>
-                    </div>
-                  </button>
-                ))}
-              </PopoverContent>
-            </Popover>
-          )}
+                <BarChart3 className="w-4 h-4" />
+                {enabledIndicators.length > 0 && (
+                  <span className="text-xs font-bold">{enabledIndicators.length}</span>
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent 
+              className="w-52 p-0 bg-card border-border z-[9999]" 
+              align="end" 
+              side="bottom" 
+              sideOffset={6}
+            >
+              <div className="px-3 py-2 border-b border-border flex items-center justify-between">
+                <span className="text-sm font-medium">Indicators</span>
+                <button 
+                  onClick={() => setShowIndicatorsMenu(false)}
+                  className="p-1 hover:bg-secondary rounded"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+              {availableIndicators.map(ind => (
+                <button
+                  key={ind.id}
+                  onClick={() => toggleIndicator(ind.id)}
+                  className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-secondary/50 transition-colors ${
+                    enabledIndicators.includes(ind.id) ? 'bg-secondary/30' : ''
+                  }`}
+                >
+                  <div 
+                    className="w-3 h-3 rounded-full border-2"
+                    style={{ 
+                      borderColor: ind.color,
+                      backgroundColor: enabledIndicators.includes(ind.id) ? ind.color : 'transparent'
+                    }}
+                  />
+                  <div>
+                    <div className="text-sm font-medium">{ind.name}</div>
+                    <div className="text-xs text-muted-foreground">{ind.description}</div>
+                  </div>
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
 
           {/* Trades Button */}
           <button
@@ -942,17 +908,16 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
             <RotateCcw className="w-4 h-4" />
           </button>
 
-          {!isMobile && (
-            <button
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </button>
-          )}
+          <button
+            onClick={() => setIsFullscreen(!isFullscreen)}
+            className="p-1.5 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
+            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
         </div>
       </div>
+      )}
 
       {/* Chart Settings Panel */}
       <ChartSettingsPanel
@@ -1059,10 +1024,32 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({ currentPrice, symbo
           </div>
         )}
 
-        {/* Info overlay */}
-        <div className="absolute top-2 left-2 px-2 py-1 rounded bg-secondary/70 text-muted-foreground text-[10px] font-medium z-10">
-          {allCandles.length} candles • {symbol} • {timeframes.find(t => t.value === selectedTimeframe)?.label}
-        </div>
+        {/* Info overlay - desktop only */}
+        {!isMobile && (
+          <div className="absolute top-2 left-2 px-2 py-1 rounded bg-secondary/70 text-muted-foreground text-[10px] font-medium z-10">
+            {allCandles.length} candles • {symbol} • {timeframes.find(t => t.value === selectedTimeframe)?.label}
+          </div>
+        )}
+
+        {/* Mobile Countdown Timer Overlay */}
+        {isMobile && (
+          <div className="absolute top-2 right-16 z-20">
+            <div className={`flex items-center gap-1 px-2 py-1 rounded-lg border transition-all duration-300 ${
+              candleTimeRemaining <= selectedTimeframe * 0.2 
+                ? 'bg-destructive/20 border-destructive/50' 
+                : candleTimeRemaining <= selectedTimeframe * 0.4
+                  ? 'bg-warning/20 border-warning/50'
+                  : 'bg-card/80 backdrop-blur-sm border-border/50'
+            }`}>
+              <Timer className={`w-3 h-3 ${getCountdownColor(candleTimeRemaining, selectedTimeframe)} ${
+                candleTimeRemaining <= 5 ? 'animate-pulse' : ''
+              }`} />
+              <span className={`text-[10px] font-mono font-bold tabular-nums ${getCountdownColor(candleTimeRemaining, selectedTimeframe)}`}>
+                {formatCountdown(candleTimeRemaining)}
+              </span>
+            </div>
+          </div>
+        )}
         
         {/* OHLC Tooltip */}
         <ChartOHLCTooltip
