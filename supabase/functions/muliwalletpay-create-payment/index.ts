@@ -74,10 +74,11 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     )
 
-    // Get the authenticated user
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    // Get the authenticated user using getClaims for ES256 compatibility
+    const token = authHeader!.replace('Bearer ', '');
+    const { data: claimsData, error: userError } = await supabase.auth.getClaims(token)
     
-    if (userError || !user) {
+    if (userError || !claimsData?.claims) {
       logger.error('Auth error', userError);
       return new Response(
         JSON.stringify({ error: 'Invalid token' }),
@@ -85,11 +86,12 @@ Deno.serve(async (req) => {
       )
     }
 
+    const user = { id: claimsData.claims.sub as string, email: (claimsData.claims.email as string) || '' };
     logger.setUserId(user.id);
     logger.info('User authenticated', { email: user.email });
 
     const userId = user.id
-    const userEmail = user.email || ''
+    const userEmail = user.email
 
     // Parse request body
     const { amount, currency = 'USDT', network = 'tron' }: PaymentRequest = await req.json()

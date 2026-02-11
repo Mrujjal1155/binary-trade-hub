@@ -137,18 +137,20 @@ Deno.serve(async (req) => {
       throw new Error('No authorization header');
     }
 
-    const { data: { user }, error: authError } = await createClient(
+    const token = authHeader.replace('Bearer ', '');
+    const { data: claimsData, error: authError } = await createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       { global: { headers: { Authorization: authHeader } } }
-    ).auth.getUser();
+    ).auth.getClaims(token);
 
-    if (authError || !user) {
+    if (authError || !claimsData?.claims) {
       logger.error('Auth error', authError);
       logger.logResponse(401);
       throw new Error('Unauthorized');
     }
 
+    const user = { id: claimsData.claims.sub as string, email: claimsData.claims.email as string };
     logger.setUserId(user.id);
     logger.info('User authenticated', { email: user.email });
 
