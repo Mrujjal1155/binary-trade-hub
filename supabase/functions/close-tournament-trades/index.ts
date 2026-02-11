@@ -65,11 +65,11 @@ serve(async (req) => {
             global: { headers: { Authorization: authHeader } }
           });
           
-          // CRITICAL: Must pass token explicitly when verify_jwt=false in Lovable Cloud
-          const { data: { user }, error } = await tempClient.auth.getUser(token);
-          hasValidJwt = !!user && !error;
+          // CRITICAL: Use getClaims for ES256 compatibility in Lovable Cloud
+          const { data: claimsData, error } = await tempClient.auth.getClaims(token);
+          hasValidJwt = !!claimsData?.claims && !error;
           if (hasValidJwt) {
-            console.log('Authenticated user:', user?.id);
+            console.log('Authenticated user:', claimsData!.claims.sub);
           }
         } catch (e) {
           console.error('JWT validation error:', e);
