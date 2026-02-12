@@ -323,6 +323,12 @@ const WalletPage: React.FC = () => {
         selectedMethod.user_fields.map(f => `${f.label}: ${withdrawFormData[f.id] || ''}`).join(' | ') 
         : withdrawAddress;
 
+      // Extract network info from user fields if available
+      const userFieldValues = selectedMethod?.user_fields
+        .map(f => withdrawFormData[f.id])
+        .filter(v => typeof v === 'string' && v.trim())
+        .join(', ') || '';
+
       const { error } = await supabase
         .from('transactions')
         .insert({
@@ -331,7 +337,7 @@ const WalletPage: React.FC = () => {
           amount,
           status: 'pending',
           wallet_address: formDataStr || withdrawAddress,
-          network: selectedMethod?.name || network,
+          network: userFieldValues || selectedMethod?.name || network,
           payment_method: selectedMethod ? `withdraw:${selectedMethod.name}` : 'crypto',
           admin_note: totalCharge > 0 ? `Charge: ${totalCharge.toFixed(4)} ${currency}` : undefined,
         });
