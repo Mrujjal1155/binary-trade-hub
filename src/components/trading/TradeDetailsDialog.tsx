@@ -158,7 +158,7 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md p-0 bg-card border-border/50 rounded-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-md p-0 bg-card border-border/50 rounded-2xl max-h-[90vh] overflow-y-auto [&>button.absolute]:hidden">
         {/* Header */}
         <div className="p-4 border-b border-border/30">
           <div className="flex items-center justify-between mb-3">
