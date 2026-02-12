@@ -30,6 +30,21 @@ const Signup: React.FC = () => {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    document.title = 'Sign Up - Bitoria Option | Create Your Free Trading Account';
+    const metaDesc = document.querySelector('meta[name="description"]');
+    const descContent = 'Create your free Bitoria Option account. Get a $10,000 demo balance, trade Forex & Crypto binary options with up to 90% profit, and join 100K+ active traders worldwide.';
+    if (metaDesc) {
+      metaDesc.setAttribute('content', descContent);
+    } else {
+      const meta = document.createElement('meta');
+      meta.name = 'description';
+      meta.content = descContent;
+      document.head.appendChild(meta);
+    }
+    return () => { document.title = 'Bitoria Option'; };
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
