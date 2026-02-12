@@ -112,18 +112,18 @@ const PerformanceChart: React.FC = () => {
   return (
     <div className="glass-card p-4 lg:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <Calendar className="w-5 h-5 text-primary" />
           <h3 className="text-base lg:text-lg font-semibold text-foreground">Performance</h3>
         </div>
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Demo/Real Toggle */}
-          <div className="flex gap-1 p-1 rounded-lg bg-secondary/50">
+          <div className="flex gap-0.5 sm:gap-1 p-0.5 sm:p-1 rounded-lg bg-secondary/50">
             <button
               onClick={() => setShowDemo(true)}
-              className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-xs font-medium transition-all ${
                 showDemo ? 'bg-blue-500 text-white' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -131,7 +131,7 @@ const PerformanceChart: React.FC = () => {
             </button>
             <button
               onClick={() => setShowDemo(false)}
-              className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-xs font-medium transition-all ${
                 !showDemo ? 'bg-orange-500 text-white' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -140,10 +140,10 @@ const PerformanceChart: React.FC = () => {
           </div>
           
           {/* Time Range Toggle */}
-          <div className="flex gap-1 p-1 rounded-lg bg-secondary/50">
+          <div className="flex gap-0.5 sm:gap-1 p-0.5 sm:p-1 rounded-lg bg-secondary/50">
             <button
               onClick={() => setTimeRange('week')}
-              className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-xs font-medium transition-all ${
                 timeRange === 'week' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -151,7 +151,7 @@ const PerformanceChart: React.FC = () => {
             </button>
             <button
               onClick={() => setTimeRange('month')}
-              className={`px-2 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-xs font-medium transition-all ${
                 timeRange === 'month' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -162,20 +162,20 @@ const PerformanceChart: React.FC = () => {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
         <div className="text-center p-2 rounded-lg bg-secondary/30">
-          <p className={`text-lg font-bold font-mono ${totalPnL >= 0 ? 'text-success' : 'text-destructive'}`}>
+          <p className={`text-sm sm:text-lg font-bold font-mono ${totalPnL >= 0 ? 'text-success' : 'text-destructive'}`}>
             {totalPnL >= 0 ? '+' : ''}${totalPnL.toFixed(2)}
           </p>
-          <p className="text-[10px] text-muted-foreground uppercase">Net P&L</p>
+          <p className="text-[9px] sm:text-[10px] text-muted-foreground uppercase">Net P&L</p>
         </div>
         <div className="text-center p-2 rounded-lg bg-secondary/30">
-          <p className="text-lg font-bold font-mono text-foreground">{totalTrades}</p>
-          <p className="text-[10px] text-muted-foreground uppercase">Trades</p>
+          <p className="text-sm sm:text-lg font-bold font-mono text-foreground">{totalTrades}</p>
+          <p className="text-[9px] sm:text-[10px] text-muted-foreground uppercase">Trades</p>
         </div>
         <div className="text-center p-2 rounded-lg bg-secondary/30">
-          <p className="text-lg font-bold font-mono text-primary">{winRate.toFixed(0)}%</p>
-          <p className="text-[10px] text-muted-foreground uppercase">Win Rate</p>
+          <p className="text-sm sm:text-lg font-bold font-mono text-primary">{winRate.toFixed(0)}%</p>
+          <p className="text-[9px] sm:text-[10px] text-muted-foreground uppercase">Win Rate</p>
         </div>
       </div>
 

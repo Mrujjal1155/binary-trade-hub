@@ -42,25 +42,25 @@ const ReferralBalanceWidget: React.FC = () => {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-4">
         {/* Available Balance */}
-        <div className="p-3 rounded-xl bg-success/10 border border-success/20">
-          <div className="flex items-center gap-2 mb-2">
-            <Wallet className="w-4 h-4 text-success" />
-            <span className="text-xs text-muted-foreground">Available</span>
+        <div className="p-2.5 sm:p-3 rounded-xl bg-success/10 border border-success/20">
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
+            <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-success" />
+            <span className="text-[10px] sm:text-xs text-muted-foreground">Available</span>
           </div>
-          <p className="text-lg lg:text-xl font-bold text-success">
+          <p className="text-base sm:text-lg lg:text-xl font-bold text-success">
             ${balance.toFixed(2)}
           </p>
         </div>
 
         {/* Total Referrals */}
-        <div className="p-3 rounded-xl bg-primary/10 border border-primary/20">
-          <div className="flex items-center gap-2 mb-2">
-            <Users className="w-4 h-4 text-primary" />
-            <span className="text-xs text-muted-foreground">Referrals</span>
+        <div className="p-2.5 sm:p-3 rounded-xl bg-primary/10 border border-primary/20">
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
+            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
+            <span className="text-[10px] sm:text-xs text-muted-foreground">Referrals</span>
           </div>
-          <p className="text-lg lg:text-xl font-bold text-primary">
+          <p className="text-base sm:text-lg lg:text-xl font-bold text-primary">
             {referralCount}
           </p>
         </div>
