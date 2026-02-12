@@ -359,38 +359,30 @@ const SupportTickets: React.FC = () => {
         />
       </div>
 
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
-              <ArrowLeft className="w-5 h-5 text-foreground" />
-            </button>
-            <h1 className="text-lg font-bold text-foreground">Support Tickets</h1>
-          </div>
-          <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" className="gap-2">
-                <Plus className="w-4 h-4" />
-                New
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="bg-card border-border max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Create Support Ticket</DialogTitle>
-              </DialogHeader>
-              <CreateTicketForm />
-            </DialogContent>
-          </Dialog>
-        </div>
-      </header>
+
+
 
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20">
         <div className="p-4">
+          <div className="flex justify-end mb-3">
+            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="gap-2">
+                  <Plus className="w-4 h-4" />
+                  New Ticket
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="bg-card border-border max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Create Support Ticket</DialogTitle>
+                </DialogHeader>
+                <CreateTicketForm />
+              </DialogContent>
+            </Dialog>
+          </div>
           <PageContent />
         </div>
-        
       </div>
 
       {/* Desktop Layout */}

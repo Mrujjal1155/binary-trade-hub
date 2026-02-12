@@ -95,17 +95,11 @@ const Market: React.FC = () => {
         />
       </div>
 
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <h1 className="text-lg font-bold text-foreground">Market</h1>
-        </div>
-        
-        {/* Search */}
-        <div className="px-4 pb-3">
+
+      {/* Mobile Layout */}
+      <div className="lg:hidden pb-20">
+        <div className="p-4 space-y-3">
+          {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -115,25 +109,17 @@ const Market: React.FC = () => {
               className="pl-10 bg-secondary/50 border-border/50"
             />
           </div>
-        </div>
-
-        {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="px-4 pb-3">
-          <TabsList className="w-full bg-secondary/50">
-            <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
-            <TabsTrigger value="crypto" className="flex-1">Crypto</TabsTrigger>
-            <TabsTrigger value="forex" className="flex-1">Forex</TabsTrigger>
-            <TabsTrigger value="otc" className="flex-1">OTC</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </header>
-
-      {/* Mobile Layout */}
-      <div className="lg:hidden pb-20">
-        <div className="p-4">
+          {/* Tabs */}
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="w-full bg-secondary/50">
+              <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
+              <TabsTrigger value="crypto" className="flex-1">Crypto</TabsTrigger>
+              <TabsTrigger value="forex" className="flex-1">Forex</TabsTrigger>
+              <TabsTrigger value="otc" className="flex-1">OTC</TabsTrigger>
+            </TabsList>
+          </Tabs>
           <MarketList />
         </div>
-        
       </div>
 
       {/* Desktop Layout */}

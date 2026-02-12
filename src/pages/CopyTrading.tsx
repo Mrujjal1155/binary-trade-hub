@@ -246,15 +246,8 @@ const CopyTrading: React.FC = () => {
         <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       </div>
 
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border/50 safe-area-inset-top">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50 active:scale-95 transition-transform min-w-[44px] min-h-[44px] flex items-center justify-center">
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <h1 className="text-lg font-bold text-foreground">Copy Trading</h1>
-        </div>
-      </header>
+
+
 
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20">

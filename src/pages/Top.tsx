@@ -111,21 +111,8 @@ const Top: React.FC = () => {
         />
       </div>
 
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
-              <ArrowLeft className="w-5 h-5 text-foreground" />
-            </button>
-            <h1 className="text-lg font-bold text-foreground">Leaderboard</h1>
-          </div>
-          <Badge className="bg-warning/20 text-warning border-warning/30">
-            <Crown className="w-3 h-3 mr-1" />
-            PRO
-          </Badge>
-        </div>
-      </header>
+
+
 
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20">
