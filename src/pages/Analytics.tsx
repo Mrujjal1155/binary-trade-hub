@@ -136,15 +136,8 @@ const Analytics: React.FC = () => {
         />
       </div>
 
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50">
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <h1 className="text-lg font-bold text-foreground">Analytics</h1>
-        </div>
-      </header>
+
+
 
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20">
