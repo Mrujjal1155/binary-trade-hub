@@ -179,7 +179,7 @@ const EmailTemplateEditor: React.FC = () => {
     }
   }, [savedTemplates]);
 
-  const currentTemplate = templates[activeType];
+  const currentTemplate = templates[activeType] || defaultTemplates[activeType];
   const siteName = branding?.siteName || 'Bitoria Option';
   const logoUrl = branding?.logoUrl || '';
 
