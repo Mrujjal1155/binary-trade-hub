@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { 
   Menu, Save, Loader2, CreditCard, DollarSign, 
   ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link, Bitcoin,
-  Plus, Trash2, Image, Pencil, Eye, EyeOff, X
+  Plus, Trash2, Image, Pencil, Eye, EyeOff, X, Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,6 +54,14 @@ interface NowPaymentsSettings {
   default_currency: string;
 }
 
+interface MuliWalletPaySettings {
+  enabled: boolean;
+  min_deposit: number;
+  max_deposit: number;
+  default_currency: string;
+  default_network: string;
+}
+
 const defaultPaymentSettings: PaymentSettings = {
   nowpaybd_enabled: true,
   min_deposit: 10,
@@ -78,12 +86,21 @@ const defaultNowPaymentsSettings: NowPaymentsSettings = {
   default_currency: 'btc',
 };
 
+const defaultMuliWalletPaySettings: MuliWalletPaySettings = {
+  enabled: false,
+  min_deposit: 10,
+  max_deposit: 10000,
+  default_currency: 'USDT',
+  default_network: 'tron',
+};
+
 const AdminPaymentSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(defaultPaymentSettings);
   const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
   const [nowPaymentsSettings, setNowPaymentsSettings] = useState<NowPaymentsSettings>(defaultNowPaymentsSettings);
+  const [muliWalletPaySettings, setMuliWalletPaySettings] = useState<MuliWalletPaySettings>(defaultMuliWalletPaySettings);
   const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
   const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -149,6 +166,25 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Fetch MuliWalletPay settings
+  const { data: dbMuliWalletPaySettings, isLoading: loadingMuliWalletPay } = useQuery({
+    queryKey: ['admin-muliwalletpay-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'muliwalletpay_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+      
+      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+        return data.value as unknown as MuliWalletPaySettings;
+      }
+      return null;
+    },
+  });
+
   // Update settings when loaded
   useEffect(() => {
     if (dbPaymentSettings) {
@@ -167,6 +203,12 @@ const AdminPaymentSettings: React.FC = () => {
       setNowPaymentsSettings({ ...defaultNowPaymentsSettings, ...dbNowPaymentsSettings });
     }
   }, [dbNowPaymentsSettings]);
+
+  useEffect(() => {
+    if (dbMuliWalletPaySettings) {
+      setMuliWalletPaySettings({ ...defaultMuliWalletPaySettings, ...dbMuliWalletPaySettings });
+    }
+  }, [dbMuliWalletPaySettings]);
 
   useEffect(() => {
     if (dbManualGateways) {
@@ -273,6 +315,39 @@ const AdminPaymentSettings: React.FC = () => {
     onError: (error) => {
       console.error('Error saving NOWPayments settings:', error);
       toast.error('Failed to save NOWPayments settings');
+    },
+  });
+
+  // Save MuliWalletPay mutation
+  const saveMuliWalletPayMutation = useMutation({
+    mutationFn: async (newSettings: MuliWalletPaySettings) => {
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'muliwalletpay_gateway')
+        .maybeSingle();
+
+      const jsonValue = JSON.parse(JSON.stringify(newSettings));
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .eq('key', 'muliwalletpay_gateway');
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{ key: 'muliwalletpay_gateway', value: jsonValue }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-muliwalletpay-settings'] });
+    },
+    onError: (error) => {
+      console.error('Error saving MuliWalletPay settings:', error);
+      toast.error('Failed to save MuliWalletPay settings');
     },
   });
 
@@ -393,6 +468,7 @@ const AdminPaymentSettings: React.FC = () => {
         savePaymentMutation.mutateAsync(paymentSettings),
         saveNagadMutation.mutateAsync(nagadSettings),
         saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
+        saveMuliWalletPayMutation.mutateAsync(muliWalletPaySettings),
         saveManualGatewaysMutation.mutateAsync(manualGateways),
       ]);
       toast.success('Payment settings saved successfully');
@@ -401,8 +477,8 @@ const AdminPaymentSettings: React.FC = () => {
     }
   };
 
-  const isLoading = loadingPayment || loadingNagad || loadingNowPayments;
-  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveManualGatewaysMutation.isPending;
+  const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingMuliWalletPay;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveMuliWalletPayMutation.isPending || saveManualGatewaysMutation.isPending;
 
   return (
     <div className="min-h-screen admin-layout">
@@ -814,6 +890,127 @@ const AdminPaymentSettings: React.FC = () => {
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
                       API Key and IPN Secret are set up and ready to use.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* MuliWalletPay Gateway Settings */}
+              <div className="glass-card p-6">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center">
+                    <Zap className="w-6 h-6 text-violet-500" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-foreground">MuliWalletPay</h2>
+                    <p className="text-sm text-muted-foreground">Accept crypto payments via MuliWalletPay</p>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  {/* Enable/Disable Toggle */}
+                  <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
+                    <div className="flex items-center gap-3">
+                      {muliWalletPaySettings.enabled ? (
+                        <ToggleRight className="w-5 h-5 text-success" />
+                      ) : (
+                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
+                      )}
+                      <div>
+                        <p className="font-medium text-foreground">Enable MuliWalletPay</p>
+                        <p className="text-sm text-muted-foreground">
+                          {muliWalletPaySettings.enabled ? 'Crypto payments active' : 'Crypto payments disabled'}
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={muliWalletPaySettings.enabled}
+                      onCheckedChange={(checked) => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: checked })}
+                    />
+                  </div>
+
+                  {/* Deposit Limits */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <DollarSign className="w-4 h-4 text-muted-foreground" />
+                        Minimum Deposit (USD)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={muliWalletPaySettings.min_deposit}
+                        onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, min_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <DollarSign className="w-4 h-4 text-muted-foreground" />
+                        Maximum Deposit (USD)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={muliWalletPaySettings.max_deposit}
+                        onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, max_deposit: parseInt(e.target.value) || 0 })}
+                        className="bg-secondary/50 border-border/50"
+                        min={1}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Default Currency & Network */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Bitcoin className="w-4 h-4 text-muted-foreground" />
+                        Default Currency
+                      </Label>
+                      <Select
+                        value={muliWalletPaySettings.default_currency}
+                        onValueChange={(value) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_currency: value })}
+                      >
+                        <SelectTrigger className="bg-secondary/50 border-border/50">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="USDT">USDT</SelectItem>
+                          <SelectItem value="TRX">TRX</SelectItem>
+                          <SelectItem value="BNB">BNB</SelectItem>
+                          <SelectItem value="TON">TON</SelectItem>
+                          <SelectItem value="SUI">SUI</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Globe className="w-4 h-4 text-muted-foreground" />
+                        Default Network
+                      </Label>
+                      <Select
+                        value={muliWalletPaySettings.default_network}
+                        onValueChange={(value) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_network: value })}
+                      >
+                        <SelectTrigger className="bg-secondary/50 border-border/50">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="tron">TRON (TRC20)</SelectItem>
+                          <SelectItem value="bsc">BSC (BEP20)</SelectItem>
+                          <SelectItem value="ton">TON</SelectItem>
+                          <SelectItem value="sui">Sui</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* API Status */}
+                  <div className="p-4 rounded-lg bg-violet-500/10 border border-violet-500/20">
+                    <p className="text-sm text-foreground font-medium">
+                      ✓ MuliWalletPay API key is configured
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      MULIWALLETPAY_SECRET_KEY is set up and ready to use.
                     </p>
                   </div>
                 </div>
