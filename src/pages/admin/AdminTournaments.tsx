@@ -69,8 +69,9 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 
 const AVAILABLE_ASSETS = [
-  'BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 
-  'XAUUSD', 'BNBUSD', 'SOLUSD', 'ADAUSD', 'DOTUSD'
+  'BTC/USDT', 'ETH/USDT', 'EUR/USD', 'GBP/USD', 'USD/JPY', 
+  'AUD/USD', 'USD/CAD', 'BNB/USDT', 'SOL/USDT', 'XRP/USDT',
+  'OTC-EUR/USD', 'OTC-GBP/USD', 'OTC-BTC/USD', 'OTC-ETH/USD', 'OTC-GOLD'
 ];
 
 const EXPIRY_OPTIONS = [
@@ -112,7 +113,7 @@ const defaultFormData: TournamentFormData = {
   registration_deadline: '',
   max_participants: null,
   initial_balance: 10000,
-  allowed_assets: ['BTCUSD', 'ETHUSD', 'EURUSD'],
+  allowed_assets: ['BTC/USDT', 'ETH/USDT', 'EUR/USD'],
   fixed_payout_percentage: 85,
   min_trades_required: 0,
   allowed_expiry_times: [30, 60, 120, 300],
@@ -385,52 +386,56 @@ const AdminTournamentsPage: React.FC = () => {
                           </div>
                         </td>
                         <td className="p-4">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => handleOpenParticipants(tournament)}
-                              title="View Participants"
-                            >
-                              <Users className="w-4 h-4" />
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => handleOpenPrizes(tournament)}
-                              title="Manage Prizes"
-                            >
-                              <Award className="w-4 h-4" />
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => handleOpenEdit(tournament)}
-                              title="Edit"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            {tournament.status === 'active' && (
+                          <div className="flex flex-col items-end gap-2">
+                            <div className="flex items-center gap-1">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleOpenPrizes(tournament)}
+                                className="text-xs"
+                              >
+                                <Award className="w-3.5 h-3.5 mr-1" />
+                                Prizes
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleOpenParticipants(tournament)}
+                                className="text-xs"
+                              >
+                                <Users className="w-3.5 h-3.5 mr-1" />
+                                Users
+                              </Button>
                               <Button 
                                 variant="ghost" 
                                 size="icon"
-                                onClick={() => handleFinalize(tournament)}
-                                title="Finalize Tournament"
+                                onClick={() => handleOpenEdit(tournament)}
+                                title="Edit"
                               >
-                                <CheckCircle className="w-4 h-4 text-success" />
+                                <Edit className="w-4 h-4" />
                               </Button>
-                            )}
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => {
-                                setDeletingTournament(tournament);
-                                setDeleteDialogOpen(true);
-                              }}
-                              title="Delete"
-                            >
-                              <Trash2 className="w-4 h-4 text-destructive" />
-                            </Button>
+                              {tournament.status === 'active' && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon"
+                                  onClick={() => handleFinalize(tournament)}
+                                  title="Finalize Tournament"
+                                >
+                                  <CheckCircle className="w-4 h-4 text-success" />
+                                </Button>
+                              )}
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                onClick={() => {
+                                  setDeletingTournament(tournament);
+                                  setDeleteDialogOpen(true);
+                                }}
+                                title="Delete"
+                              >
+                                <Trash2 className="w-4 h-4 text-destructive" />
+                              </Button>
+                            </div>
                           </div>
                         </td>
                       </tr>
