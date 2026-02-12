@@ -1,14 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+export interface ManualGatewayUserField {
+  id: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select' | 'checkbox';
+  options?: string[];
+  required?: boolean;
+}
+
 export interface ManualGateway {
   id: string;
   name: string;
+  currency: string;
   icon_url: string;
   min_deposit: number;
   max_deposit: number;
+  fixed_charge: number;
+  percent_charge: number;
   wallet_address: string;
   network: string;
+  instruction: string;
+  user_fields: ManualGatewayUserField[];
   is_enabled: boolean;
 }
 
