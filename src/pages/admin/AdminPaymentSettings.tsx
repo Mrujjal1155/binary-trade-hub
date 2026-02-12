@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { 
   Menu, Save, Loader2, CreditCard, DollarSign, 
   ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link, Bitcoin,
-  Plus, Trash2, Image
+  Plus, Trash2, Image, Pencil, Eye, EyeOff, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,12 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from '@/components/ui/textarea';
 import { useAllManualGateways, type ManualGateway } from '@/hooks/useManualGateways';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface PaymentSettings {
   nowpaybd_enabled: boolean;
@@ -79,6 +85,8 @@ const AdminPaymentSettings: React.FC = () => {
   const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
   const [nowPaymentsSettings, setNowPaymentsSettings] = useState<NowPaymentsSettings>(defaultNowPaymentsSettings);
   const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
+  const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: dbManualGateways } = useAllManualGateways();
@@ -316,7 +324,8 @@ const AdminPaymentSettings: React.FC = () => {
       network: 'TRC20',
       is_enabled: true,
     };
-    setManualGateways([...manualGateways, newGw]);
+    setEditingGateway(newGw);
+    setEditDialogOpen(true);
   };
 
   const removeManualGateway = (id: string) => {
@@ -325,6 +334,31 @@ const AdminPaymentSettings: React.FC = () => {
 
   const updateManualGateway = (id: string, field: keyof ManualGateway, value: any) => {
     setManualGateways(manualGateways.map(g => g.id === id ? { ...g, [field]: value } : g));
+  };
+
+  const openEditGateway = (gw: ManualGateway) => {
+    setEditingGateway({ ...gw });
+    setEditDialogOpen(true);
+  };
+
+  const saveEditingGateway = () => {
+    if (!editingGateway) return;
+    if (!editingGateway.name.trim()) {
+      toast.error('Gateway name is required');
+      return;
+    }
+    const exists = manualGateways.find(g => g.id === editingGateway.id);
+    if (exists) {
+      setManualGateways(manualGateways.map(g => g.id === editingGateway.id ? editingGateway : g));
+    } else {
+      setManualGateways([...manualGateways, editingGateway]);
+    }
+    setEditDialogOpen(false);
+    setEditingGateway(null);
+  };
+
+  const toggleGatewayEnabled = (id: string) => {
+    setManualGateways(manualGateways.map(g => g.id === id ? { ...g, is_enabled: !g.is_enabled } : g));
   };
 
   const handleSaveAll = async () => {
@@ -750,107 +784,191 @@ const AdminPaymentSettings: React.FC = () => {
                 </div>
               </div>
 
-              {/* Manual/Custom Gateways */}
+              {/* Manual/Custom Gateways - Table Style */}
               <div className="glass-card p-6">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center">
-                      <Image className="w-6 h-6 text-cyan-500" />
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <Image className="w-6 h-6 text-primary" />
                     </div>
                     <div>
                       <h2 className="text-lg font-semibold text-foreground">Manual Gateways</h2>
-                      <p className="text-sm text-muted-foreground">Add custom deposit methods with icons</p>
+                      <p className="text-sm text-muted-foreground">Add custom deposit methods with wallet addresses</p>
                     </div>
                   </div>
                   <Button variant="outline" size="sm" onClick={addManualGateway} className="gap-1">
-                    <Plus className="w-4 h-4" /> Add
+                    <Plus className="w-4 h-4" /> Add Gateway
                   </Button>
                 </div>
 
-                <div className="space-y-4">
-                  {manualGateways.length === 0 && (
-                    <p className="text-sm text-muted-foreground text-center py-6">No manual gateways added yet. Click "Add" to create one.</p>
-                  )}
-                  {manualGateways.map((gw, idx) => (
-                    <div key={gw.id} className="p-4 rounded-xl border border-border/50 bg-secondary/20 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-foreground">Gateway #{idx + 1}</span>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={gw.is_enabled}
-                            onCheckedChange={(v) => updateManualGateway(gw.id, 'is_enabled', v)}
-                          />
-                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => removeManualGateway(gw.id)}>
-                            <Trash2 className="w-4 h-4" />
+                {/* Gateway Table */}
+                <div className="rounded-xl border border-border/50 overflow-hidden">
+                  {/* Table Header */}
+                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 bg-primary/10 text-xs font-bold text-primary uppercase tracking-wider">
+                    <span>Gateway</span>
+                    <span className="text-center">Network</span>
+                    <span className="text-center">Status</span>
+                    <span className="text-right">Action</span>
+                  </div>
+
+                  {/* Table Body */}
+                  {manualGateways.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                      No manual gateways added yet. Click "Add Gateway" to create one.
+                    </div>
+                  ) : (
+                    manualGateways.map((gw) => (
+                      <div key={gw.id} className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                        {/* Gateway Name + Icon */}
+                        <div className="flex items-center gap-3 min-w-0">
+                          {gw.icon_url ? (
+                            <img src={gw.icon_url} alt={gw.name} className="w-8 h-8 rounded-lg object-contain bg-muted/30 flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg bg-muted/30 flex items-center justify-center flex-shrink-0">
+                              <CreditCard className="w-4 h-4 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground truncate">{gw.name || 'Unnamed'}</p>
+                            <p className="text-[10px] text-muted-foreground">Min: ${gw.min_deposit} • Max: ${gw.max_deposit}</p>
+                          </div>
+                        </div>
+
+                        {/* Network */}
+                        <span className="text-xs text-muted-foreground text-center">{gw.network || '—'}</span>
+
+                        {/* Status Badge */}
+                        <div className="flex justify-center">
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                            gw.is_enabled
+                              ? 'bg-success/10 text-success border-success/30'
+                              : 'bg-warning/10 text-warning border-warning/30'
+                          }`}>
+                            {gw.is_enabled ? 'Enabled' : 'Disabled'}
+                          </span>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-1.5 justify-end">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1 text-xs"
+                            onClick={() => openEditGateway(gw)}
+                          >
+                            <Pencil className="w-3 h-3" /> Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className={`h-8 gap-1 text-xs ${gw.is_enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                            onClick={() => toggleGatewayEnabled(gw.id)}
+                          >
+                            {gw.is_enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                            {gw.is_enabled ? 'Disable' : 'Enable'}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => removeManualGateway(gw.id)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </Button>
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <Label className="text-xs">Gateway Name</Label>
-                          <Input
-                            value={gw.name}
-                            onChange={(e) => updateManualGateway(gw.id, 'name', e.target.value)}
-                            placeholder="e.g. USDT (TRC-20)"
-                            className="bg-secondary/50 border-border/50"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs">Icon/Logo URL</Label>
-                          <Input
-                            value={gw.icon_url}
-                            onChange={(e) => updateManualGateway(gw.id, 'icon_url', e.target.value)}
-                            placeholder="https://example.com/icon.png"
-                            className="bg-secondary/50 border-border/50"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs">Network</Label>
-                          <Input
-                            value={gw.network}
-                            onChange={(e) => updateManualGateway(gw.id, 'network', e.target.value)}
-                            placeholder="e.g. TRC20, BEP20, ERC20"
-                            className="bg-secondary/50 border-border/50"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs">Wallet Address</Label>
-                          <Input
-                            value={gw.wallet_address}
-                            onChange={(e) => updateManualGateway(gw.id, 'wallet_address', e.target.value)}
-                            placeholder="Deposit wallet address"
-                            className="bg-secondary/50 border-border/50"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs">Min Deposit ($)</Label>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Edit Gateway Dialog */}
+              <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>{editingGateway && manualGateways.find(g => g.id === editingGateway.id) ? 'Edit Gateway' : 'Add New Gateway'}</DialogTitle>
+                  </DialogHeader>
+                  {editingGateway && (
+                    <div className="space-y-4 pt-2">
+                      <div className="space-y-2">
+                        <Label>Gateway Name *</Label>
+                        <Input
+                          value={editingGateway.name}
+                          onChange={(e) => setEditingGateway({ ...editingGateway, name: e.target.value })}
+                          placeholder="e.g. USDT (TRC-20)"
+                          className="bg-secondary/50 border-border/50"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Icon/Logo URL</Label>
+                        <Input
+                          value={editingGateway.icon_url}
+                          onChange={(e) => setEditingGateway({ ...editingGateway, icon_url: e.target.value })}
+                          placeholder="https://example.com/icon.png"
+                          className="bg-secondary/50 border-border/50"
+                        />
+                        {editingGateway.icon_url && (
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span>Preview:</span>
+                            <img src={editingGateway.icon_url} alt="icon" className="w-8 h-8 rounded object-contain bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                          </div>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Network</Label>
+                        <Input
+                          value={editingGateway.network}
+                          onChange={(e) => setEditingGateway({ ...editingGateway, network: e.target.value })}
+                          placeholder="e.g. TRC20, BEP20, ERC20"
+                          className="bg-secondary/50 border-border/50"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Wallet Address</Label>
+                        <Input
+                          value={editingGateway.wallet_address}
+                          onChange={(e) => setEditingGateway({ ...editingGateway, wallet_address: e.target.value })}
+                          placeholder="Deposit wallet address"
+                          className="bg-secondary/50 border-border/50"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Min Deposit ($)</Label>
                           <Input
                             type="number"
-                            value={gw.min_deposit}
-                            onChange={(e) => updateManualGateway(gw.id, 'min_deposit', parseFloat(e.target.value) || 0)}
+                            value={editingGateway.min_deposit}
+                            onChange={(e) => setEditingGateway({ ...editingGateway, min_deposit: parseFloat(e.target.value) || 0 })}
                             className="bg-secondary/50 border-border/50"
                           />
                         </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs">Max Deposit ($)</Label>
+                        <div className="space-y-2">
+                          <Label>Max Deposit ($)</Label>
                           <Input
                             type="number"
-                            value={gw.max_deposit}
-                            onChange={(e) => updateManualGateway(gw.id, 'max_deposit', parseFloat(e.target.value) || 0)}
+                            value={editingGateway.max_deposit}
+                            onChange={(e) => setEditingGateway({ ...editingGateway, max_deposit: parseFloat(e.target.value) || 0 })}
                             className="bg-secondary/50 border-border/50"
                           />
                         </div>
                       </div>
-                      {gw.icon_url && (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>Preview:</span>
-                          <img src={gw.icon_url} alt="icon" className="w-8 h-8 rounded object-contain bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                      <div className="flex items-center justify-between pt-2">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={editingGateway.is_enabled}
+                            onCheckedChange={(v) => setEditingGateway({ ...editingGateway, is_enabled: v })}
+                          />
+                          <span className="text-sm text-muted-foreground">{editingGateway.is_enabled ? 'Enabled' : 'Disabled'}</span>
                         </div>
-                      )}
+                        <div className="flex gap-2">
+                          <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
+                          <Button onClick={saveEditingGateway}>Save Gateway</Button>
+                        </div>
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  )}
+                </DialogContent>
+              </Dialog>
 
               {/* API Configuration Overview */}
               <div className="glass-card p-6">
