@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign, RefreshCw, Star } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import MarketSelector from './MarketSelector';
+import CurrencyIcon from '@/components/CurrencyIcon';
 import TimeTimerSelector from './TimeTimerSelector';
 import {
   DropdownMenu,
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 const DesktopTradingPanel: React.FC = () => {
-  const { selectedMarket, isDemo, expiryOptions, selectedExpiry, setSelectedExpiry, placeTrade, getOpenTrades, getClosedTrades } = useTrading();
+  const { selectedMarket, setSelectedMarket, markets, isDemo, expiryOptions, selectedExpiry, setSelectedExpiry, placeTrade, getOpenTrades, getClosedTrades } = useTrading();
   const { wallet } = useAuth();
   const navigate = useNavigate();
   const { playTradeOpenSound } = useTradeSounds();
@@ -31,6 +32,21 @@ const DesktopTradingPanel: React.FC = () => {
   });
   const [inlineTimePresets, setInlineTimePresets] = useState<{ label: string; seconds: number }[]>([]);
   const presetsScrollRef = useRef<HTMLDivElement>(null);
+
+  // Favorites
+  const FAVORITES_KEY = 'market_favorites';
+  const [favIds, setFavIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'); } catch { return []; }
+  });
+  // Re-sync when market selector closes
+  useEffect(() => {
+    if (!marketSelectorOpen) {
+      try { setFavIds(JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]')); } catch {}
+    }
+  }, [marketSelectorOpen]);
+  const favoriteMarkets = useMemo(() => {
+    return markets.filter(m => favIds.includes(m.id) && m.is_active);
+  }, [markets, favIds]);
 
   // Auto-scroll to selected preset
   useEffect(() => {
@@ -152,6 +168,38 @@ const DesktopTradingPanel: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Favorite Assets Quick Access */}
+      {favoriteMarkets.length > 0 && (
+        <div className="px-3 py-2 border-b border-border/20">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+            <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Favorites</span>
+          </div>
+          <div className="flex flex-col gap-1 max-h-[120px] overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
+            {favoriteMarkets.map((market) => (
+              <button
+                key={market.id}
+                onClick={() => setSelectedMarket(market)}
+                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all ${
+                  selectedMarket?.id === market.id
+                    ? 'bg-primary/15 border border-primary/30'
+                    : 'hover:bg-muted/40 border border-transparent'
+                }`}
+              >
+                <CurrencyIcon symbol={market.symbol} size="xs" />
+                <span className="text-xs font-semibold text-foreground flex-1 text-left">{market.symbol}</span>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
+                </span>
+                <span className={`text-[10px] font-bold ${market.change_24h >= 0 ? 'text-success' : 'text-destructive'}`}>
+                  {market.change_24h >= 0 ? '+' : ''}{market.change_24h.toFixed(2)}%
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* TIME Section - Quotex Style with inline SWITCH */}
       <div className="px-3 py-2.5 border-b border-border/20">
