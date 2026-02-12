@@ -987,7 +987,8 @@ const WalletPage: React.FC = () => {
                           {field.type === 'checkbox' && field.options && field.options.length > 0 ? (
                             <div className="flex flex-wrap gap-2 mt-2">
                               {field.options.map((opt) => {
-                                const selectedOpts = ((withdrawFormData[field.id] as string) || '').split(',').filter(Boolean);
+                                const raw = withdrawFormData[field.id];
+                                const selectedOpts = (typeof raw === 'string' ? raw : '').split(',').filter(Boolean);
                                 const isChecked = selectedOpts.includes(opt);
                                 return (
                                   <label key={opt} className="flex items-center gap-2 cursor-pointer">
