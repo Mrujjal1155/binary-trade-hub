@@ -38,11 +38,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
   const isSubPage = !!subPageTitle;
 
   const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate('/dashboard');
-    }
+    navigate('/dashboard');
   };
 
   return (
