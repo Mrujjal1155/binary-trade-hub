@@ -65,6 +65,7 @@ const WalletPage: React.FC = () => {
   const { data: muliWalletPaySettings } = useMuliWalletPayGatewaySettings();
   const { data: manualGateways } = useManualGateways();
   const [selectedManualGateway, setSelectedManualGateway] = useState<string | null>(null);
+  const [txHash, setTxHash] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -225,6 +226,11 @@ const WalletPage: React.FC = () => {
       return;
     }
 
+    if (!txHash.trim()) {
+      toast.error('Please enter your Transaction ID / Hash');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const { error } = await supabase
@@ -235,12 +241,14 @@ const WalletPage: React.FC = () => {
           amount,
           status: 'pending',
           network,
-          payment_method: 'crypto',
+          payment_method: selectedManualGateway ? 'manual' : 'crypto',
+          external_transaction_id: txHash.trim(),
         });
 
       if (error) throw error;
       
-      toast.success('Deposit request submitted! Please send crypto to the address shown.');
+      toast.success('Deposit request submitted! Admin will verify your transaction.');
+      setTxHash('');
       await fetchTransactions();
     } catch (error) {
       toast.error('Failed to submit deposit request');
@@ -774,7 +782,19 @@ const WalletPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <Button onClick={handleCryptoDeposit} className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" disabled={submitting}>
+                      {/* Transaction Hash Input */}
+                      <div>
+                        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Transaction ID / Hash</Label>
+                        <Input
+                          value={txHash}
+                          onChange={(e) => setTxHash(e.target.value)}
+                          placeholder="Enter your TRX hash after sending payment"
+                          className="mt-1.5 rounded-xl font-mono text-xs"
+                        />
+                        <p className="text-[11px] text-muted-foreground mt-1">Paste your transaction hash so admin can verify your deposit.</p>
+                      </div>
+
+                      <Button onClick={handleCryptoDeposit} className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" disabled={submitting || !txHash.trim()}>
                         {submitting ? 'Submitting...' : 'Submit Deposit Request'}
                       </Button>
                     </>
