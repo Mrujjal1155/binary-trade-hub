@@ -105,6 +105,7 @@ const AdminPaymentSettings: React.FC = () => {
   const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual'>('automatic');
+  const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'muliwalletpay' | null>(null);
   const queryClient = useQueryClient();
 
   const { data: dbManualGateways } = useAllManualGateways();
@@ -561,460 +562,351 @@ const AdminPaymentSettings: React.FC = () => {
 
               {gatewayTab === 'automatic' && (
               <>
-              {/* NowPayBD Gateway Settings */}
+              {/* Automatic Gateways - Table Style */}
               <div className="glass-card p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <CreditCard className="w-6 h-6 text-primary" />
+                    <Globe className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-semibold text-foreground">NowPayBD Gateway</h2>
-                    <p className="text-sm text-muted-foreground">Accept payments via NowPayBD</p>
+                    <h2 className="text-lg font-semibold text-foreground">Automatic Gateways</h2>
+                    <p className="text-sm text-muted-foreground">Manage integrated payment gateways</p>
                   </div>
                 </div>
 
-                <div className="space-y-6">
-                  {/* Enable/Disable Toggle */}
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
-                    <div className="flex items-center gap-3">
-                      {paymentSettings.nowpaybd_enabled ? (
-                        <ToggleRight className="w-5 h-5 text-success" />
-                      ) : (
-                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
-                      )}
-                      <div>
-                        <p className="font-medium text-foreground">Enable NowPayBD</p>
-                        <p className="text-sm text-muted-foreground">
-                          {paymentSettings.nowpaybd_enabled ? 'Gateway is active' : 'Gateway is disabled'}
-                        </p>
+                {/* Gateway Table */}
+                <div className="rounded-xl border border-border/50 overflow-hidden">
+                  {/* Table Header */}
+                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 bg-primary/10 text-xs font-bold text-primary uppercase tracking-wider">
+                    <span>Gateway</span>
+                    <span className="text-center">Limits</span>
+                    <span className="text-center">Status</span>
+                    <span className="text-right">Action</span>
+                  </div>
+
+                  {/* NowPayBD Row */}
+                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <CreditCard className="w-4 h-4 text-primary" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">NowPayBD</p>
+                        <p className="text-[10px] text-muted-foreground">Mobile Payment Gateway</p>
                       </div>
                     </div>
-                    <Switch
-                      checked={paymentSettings.nowpaybd_enabled}
-                      onCheckedChange={(checked) => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: checked })}
-                    />
-                  </div>
-
-                  {/* Deposit Limits */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Minimum Deposit (USD)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={paymentSettings.min_deposit}
-                        onChange={(e) => setPaymentSettings({ ...paymentSettings, min_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
+                    <div className="text-center">
+                      <p className="text-[10px] text-muted-foreground">${paymentSettings.min_deposit} - ${paymentSettings.max_deposit}</p>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Maximum Deposit (USD)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={paymentSettings.max_deposit}
-                        onChange={(e) => setPaymentSettings({ ...paymentSettings, max_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
+                    <div className="flex justify-center">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        paymentSettings.nowpaybd_enabled
+                          ? 'bg-success/10 text-success border-success/30'
+                          : 'bg-warning/10 text-warning border-warning/30'
+                      }`}>
+                        {paymentSettings.nowpaybd_enabled ? 'Enabled' : 'Disabled'}
+                      </span>
                     </div>
-                  </div>
-
-                  {/* API Status */}
-                  <div className="p-4 rounded-lg bg-success/10 border border-success/20">
-                    <p className="text-sm text-success font-medium">
-                      ✓ NowPayBD API keys are configured
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      API Key, Secret Key, and Brand Key are set up and ready to use.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Nagad Gateway Settings */}
-              <div className="glass-card p-6">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                    <Smartphone className="w-6 h-6 text-orange-500" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">Nagad Gateway</h2>
-                    <p className="text-sm text-muted-foreground">Accept payments via Nagad mobile wallet</p>
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  {/* Enable/Disable Toggle */}
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
-                    <div className="flex items-center gap-3">
-                      {nagadSettings.enabled ? (
-                        <ToggleRight className="w-5 h-5 text-success" />
-                      ) : (
-                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
-                      )}
-                      <div>
-                        <p className="font-medium text-foreground">Enable Nagad</p>
-                        <p className="text-sm text-muted-foreground">
-                          {nagadSettings.enabled ? 'Gateway is active' : 'Gateway is disabled'}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={nagadSettings.enabled}
-                      onCheckedChange={(checked) => setNagadSettings({ ...nagadSettings, enabled: checked })}
-                    />
-                  </div>
-
-                  {/* Environment Mode */}
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <Globe className="w-4 h-4 text-muted-foreground" />
-                      Environment Mode
-                    </Label>
-                    <Select
-                      value={nagadSettings.environment}
-                      onValueChange={(value: 'sandbox' | 'live') => setNagadSettings({ ...nagadSettings, environment: value })}
-                    >
-                      <SelectTrigger className="bg-secondary/50 border-border/50">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="sandbox">Sandbox (Testing)</SelectItem>
-                        <SelectItem value="live">Live (Production)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      Use Sandbox for testing, switch to Live for real payments
-                    </p>
-                  </div>
-
-                  {/* Deposit Limits */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Minimum Deposit (BDT)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={nagadSettings.min_deposit}
-                        onChange={(e) => setNagadSettings({ ...nagadSettings, min_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Maximum Deposit (BDT)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={nagadSettings.max_deposit}
-                        onChange={(e) => setNagadSettings({ ...nagadSettings, max_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
-                    </div>
-                  </div>
-
-                  {/* URLs */}
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Link className="w-4 h-4 text-muted-foreground" />
-                        Callback URL (optional)
-                      </Label>
-                      <Input
-                        type="url"
-                        value={nagadSettings.callback_url}
-                        onChange={(e) => setNagadSettings({ ...nagadSettings, callback_url: e.target.value })}
-                        className="bg-secondary/50 border-border/50"
-                        placeholder="Leave empty for default"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Server-to-server callback URL for payment verification
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Link className="w-4 h-4 text-muted-foreground" />
-                        Redirect URL (optional)
-                      </Label>
-                      <Input
-                        type="url"
-                        value={nagadSettings.redirect_url}
-                        onChange={(e) => setNagadSettings({ ...nagadSettings, redirect_url: e.target.value })}
-                        className="bg-secondary/50 border-border/50"
-                        placeholder="Leave empty for default"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Where users are redirected after payment
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Nagad Public Key */}
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <Key className="w-4 h-4 text-muted-foreground" />
-                      Nagad Public Key (optional)
-                    </Label>
-                    <Textarea
-                      value={nagadSettings.nagad_public_key}
-                      onChange={(e) => setNagadSettings({ ...nagadSettings, nagad_public_key: e.target.value })}
-                      className="bg-secondary/50 border-border/50 font-mono text-xs"
-                      placeholder="Nagad's public key for encryption (uses default if empty)"
-                      rows={4}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      The public key provided by Nagad for data encryption
-                    </p>
-                  </div>
-
-                  {/* API Status */}
-                  <div className="p-4 rounded-lg bg-success/10 border border-success/20">
-                    <p className="text-sm text-success font-medium">
-                      ✓ Nagad merchant credentials are configured
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Merchant ID, Merchant Number, and Private Key are set up.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* NOWPayments Crypto Gateway Settings */}
-              <div className="glass-card p-6">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                    <Bitcoin className="w-6 h-6 text-amber-500" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">NOWPayments (Crypto)</h2>
-                    <p className="text-sm text-muted-foreground">Accept cryptocurrency payments</p>
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  {/* Enable/Disable Toggle */}
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
-                    <div className="flex items-center gap-3">
-                      {nowPaymentsSettings.enabled ? (
-                        <ToggleRight className="w-5 h-5 text-success" />
-                      ) : (
-                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
-                      )}
-                      <div>
-                        <p className="font-medium text-foreground">Enable NOWPayments</p>
-                        <p className="text-sm text-muted-foreground">
-                          {nowPaymentsSettings.enabled ? 'Crypto payments active' : 'Crypto payments disabled'}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={nowPaymentsSettings.enabled}
-                      onCheckedChange={(checked) => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: checked })}
-                    />
-                  </div>
-
-                  {/* Deposit Limits */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Minimum Deposit (USD)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={nowPaymentsSettings.min_deposit}
-                        onChange={(e) => setNowPaymentsSettings({ ...nowPaymentsSettings, min_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Maximum Deposit (USD)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={nowPaymentsSettings.max_deposit}
-                        onChange={(e) => setNowPaymentsSettings({ ...nowPaymentsSettings, max_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Default Currency */}
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <Bitcoin className="w-4 h-4 text-muted-foreground" />
-                      Default Cryptocurrency
-                    </Label>
-                    <Select
-                      value={nowPaymentsSettings.default_currency}
-                      onValueChange={(value) => setNowPaymentsSettings({ ...nowPaymentsSettings, default_currency: value })}
-                    >
-                      <SelectTrigger className="bg-secondary/50 border-border/50">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="btc">Bitcoin (BTC)</SelectItem>
-                        <SelectItem value="eth">Ethereum (ETH)</SelectItem>
-                        <SelectItem value="usdttrc20">USDT (TRC20)</SelectItem>
-                        <SelectItem value="usdterc20">USDT (ERC20)</SelectItem>
-                        <SelectItem value="ltc">Litecoin (LTC)</SelectItem>
-                        <SelectItem value="trx">Tron (TRX)</SelectItem>
-                        <SelectItem value="bnbbsc">BNB (BSC)</SelectItem>
-                        <SelectItem value="sol">Solana (SOL)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      Default crypto for new payments (users can choose other options)
-                    </p>
-                  </div>
-
-                  {/* API Status */}
-                  <div className="p-4 rounded-lg bg-success/10 border border-success/20">
-                    <p className="text-sm text-success font-medium">
-                      ✓ NOWPayments API keys are configured
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      API Key and IPN Secret are set up and ready to use.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* MuliWalletPay Gateway Settings */}
-              <div className="glass-card p-6">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center">
-                    <Zap className="w-6 h-6 text-violet-500" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">MuliWalletPay</h2>
-                    <p className="text-sm text-muted-foreground">Accept crypto payments via MuliWalletPay</p>
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  {/* Enable/Disable Toggle */}
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-secondary/30">
-                    <div className="flex items-center gap-3">
-                      {muliWalletPaySettings.enabled ? (
-                        <ToggleRight className="w-5 h-5 text-success" />
-                      ) : (
-                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
-                      )}
-                      <div>
-                        <p className="font-medium text-foreground">Enable MuliWalletPay</p>
-                        <p className="text-sm text-muted-foreground">
-                          {muliWalletPaySettings.enabled ? 'Crypto payments active' : 'Crypto payments disabled'}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={muliWalletPaySettings.enabled}
-                      onCheckedChange={(checked) => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: checked })}
-                    />
-                  </div>
-
-                  {/* Deposit Limits */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Minimum Deposit (USD)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={muliWalletPaySettings.min_deposit}
-                        onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, min_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="w-4 h-4 text-muted-foreground" />
-                        Maximum Deposit (USD)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={muliWalletPaySettings.max_deposit}
-                        onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, max_deposit: parseInt(e.target.value) || 0 })}
-                        className="bg-secondary/50 border-border/50"
-                        min={1}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Default Currency & Network */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Bitcoin className="w-4 h-4 text-muted-foreground" />
-                        Default Currency
-                      </Label>
-                      <Select
-                        value={muliWalletPaySettings.default_currency}
-                        onValueChange={(value) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_currency: value })}
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('nowpaybd')}>
+                        <Pencil className="w-3 h-3" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className={`h-8 gap-1 text-xs ${paymentSettings.nowpaybd_enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: !paymentSettings.nowpaybd_enabled })}
                       >
-                        <SelectTrigger className="bg-secondary/50 border-border/50">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="USDT">USDT</SelectItem>
-                          <SelectItem value="TRX">TRX</SelectItem>
-                          <SelectItem value="BNB">BNB</SelectItem>
-                          <SelectItem value="TON">TON</SelectItem>
-                          <SelectItem value="SUI">SUI</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Globe className="w-4 h-4 text-muted-foreground" />
-                        Default Network
-                      </Label>
-                      <Select
-                        value={muliWalletPaySettings.default_network}
-                        onValueChange={(value) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_network: value })}
-                      >
-                        <SelectTrigger className="bg-secondary/50 border-border/50">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="tron">TRON (TRC20)</SelectItem>
-                          <SelectItem value="bsc">BSC (BEP20)</SelectItem>
-                          <SelectItem value="ton">TON</SelectItem>
-                          <SelectItem value="sui">Sui</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        {paymentSettings.nowpaybd_enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
                     </div>
                   </div>
 
-                  {/* API Status */}
-                  <div className="p-4 rounded-lg bg-violet-500/10 border border-violet-500/20">
-                    <p className="text-sm text-foreground font-medium">
-                      ✓ MuliWalletPay API key is configured
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      MULIWALLETPAY_SECRET_KEY is set up and ready to use.
-                    </p>
+                  {/* Nagad Row */}
+                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center flex-shrink-0">
+                        <Smartphone className="w-4 h-4 text-orange-500" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">Nagad</p>
+                        <p className="text-[10px] text-muted-foreground">Mobile Wallet (BDT)</p>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[10px] text-muted-foreground">৳{nagadSettings.min_deposit} - ৳{nagadSettings.max_deposit}</p>
+                    </div>
+                    <div className="flex justify-center">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        nagadSettings.enabled
+                          ? 'bg-success/10 text-success border-success/30'
+                          : 'bg-warning/10 text-warning border-warning/30'
+                      }`}>
+                        {nagadSettings.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('nagad')}>
+                        <Pencil className="w-3 h-3" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className={`h-8 gap-1 text-xs ${nagadSettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled })}
+                      >
+                        {nagadSettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* NOWPayments Row */}
+                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+                        <Bitcoin className="w-4 h-4 text-amber-500" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">NOWPayments</p>
+                        <p className="text-[10px] text-muted-foreground">Crypto Gateway</p>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[10px] text-muted-foreground">${nowPaymentsSettings.min_deposit} - ${nowPaymentsSettings.max_deposit}</p>
+                    </div>
+                    <div className="flex justify-center">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        nowPaymentsSettings.enabled
+                          ? 'bg-success/10 text-success border-success/30'
+                          : 'bg-warning/10 text-warning border-warning/30'
+                      }`}>
+                        {nowPaymentsSettings.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('nowpayments')}>
+                        <Pencil className="w-3 h-3" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className={`h-8 gap-1 text-xs ${nowPaymentsSettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled })}
+                      >
+                        {nowPaymentsSettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* MuliWalletPay Row */}
+                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0">
+                        <Zap className="w-4 h-4 text-violet-500" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">MuliWalletPay</p>
+                        <p className="text-[10px] text-muted-foreground">Crypto Gateway</p>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[10px] text-muted-foreground">${muliWalletPaySettings.min_deposit} - ${muliWalletPaySettings.max_deposit}</p>
+                    </div>
+                    <div className="flex justify-center">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        muliWalletPaySettings.enabled
+                          ? 'bg-success/10 text-success border-success/30'
+                          : 'bg-warning/10 text-warning border-warning/30'
+                      }`}>
+                        {muliWalletPaySettings.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('muliwalletpay')}>
+                        <Pencil className="w-3 h-3" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className={`h-8 gap-1 text-xs ${muliWalletPaySettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: !muliWalletPaySettings.enabled })}
+                      >
+                        {muliWalletPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
+
+              {/* Auto Gateway Edit Dialog */}
+              <Dialog open={editAutoGateway !== null} onOpenChange={(open) => !open && setEditAutoGateway(null)}>
+                <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {editAutoGateway === 'nowpaybd' && 'Edit NowPayBD Settings'}
+                      {editAutoGateway === 'nagad' && 'Edit Nagad Settings'}
+                      {editAutoGateway === 'nowpayments' && 'Edit NOWPayments Settings'}
+                      {editAutoGateway === 'muliwalletpay' && 'Edit MuliWalletPay Settings'}
+                    </DialogTitle>
+                  </DialogHeader>
+
+                  {/* NowPayBD Edit Form */}
+                  {editAutoGateway === 'nowpaybd' && (
+                    <div className="space-y-4 pt-2">
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                        <span className="text-sm font-medium">Enable NowPayBD</span>
+                        <Switch checked={paymentSettings.nowpaybd_enabled} onCheckedChange={(v) => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: v })} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Min Deposit (USD)</Label>
+                          <Input type="number" value={paymentSettings.min_deposit} onChange={(e) => setPaymentSettings({ ...paymentSettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Max Deposit (USD)</Label>
+                          <Input type="number" value={paymentSettings.max_deposit} onChange={(e) => setPaymentSettings({ ...paymentSettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-lg bg-success/10 border border-success/20">
+                        <p className="text-xs text-success font-medium">✓ API keys configured</p>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Nagad Edit Form */}
+                  {editAutoGateway === 'nagad' && (
+                    <div className="space-y-4 pt-2">
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                        <span className="text-sm font-medium">Enable Nagad</span>
+                        <Switch checked={nagadSettings.enabled} onCheckedChange={(v) => setNagadSettings({ ...nagadSettings, enabled: v })} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Environment</Label>
+                        <Select value={nagadSettings.environment} onValueChange={(v: 'sandbox' | 'live') => setNagadSettings({ ...nagadSettings, environment: v })}>
+                          <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="sandbox">Sandbox (Testing)</SelectItem>
+                            <SelectItem value="live">Live (Production)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Min Deposit (BDT)</Label>
+                          <Input type="number" value={nagadSettings.min_deposit} onChange={(e) => setNagadSettings({ ...nagadSettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Max Deposit (BDT)</Label>
+                          <Input type="number" value={nagadSettings.max_deposit} onChange={(e) => setNagadSettings({ ...nagadSettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Callback URL</Label>
+                        <Input value={nagadSettings.callback_url} onChange={(e) => setNagadSettings({ ...nagadSettings, callback_url: e.target.value })} placeholder="Leave empty for default" className="bg-secondary/50 border-border/50" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Redirect URL</Label>
+                        <Input value={nagadSettings.redirect_url} onChange={(e) => setNagadSettings({ ...nagadSettings, redirect_url: e.target.value })} placeholder="Leave empty for default" className="bg-secondary/50 border-border/50" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Nagad Public Key</Label>
+                        <Textarea value={nagadSettings.nagad_public_key} onChange={(e) => setNagadSettings({ ...nagadSettings, nagad_public_key: e.target.value })} className="bg-secondary/50 border-border/50 font-mono text-xs" rows={3} placeholder="Optional" />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* NOWPayments Edit Form */}
+                  {editAutoGateway === 'nowpayments' && (
+                    <div className="space-y-4 pt-2">
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                        <span className="text-sm font-medium">Enable NOWPayments</span>
+                        <Switch checked={nowPaymentsSettings.enabled} onCheckedChange={(v) => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: v })} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Min Deposit (USD)</Label>
+                          <Input type="number" value={nowPaymentsSettings.min_deposit} onChange={(e) => setNowPaymentsSettings({ ...nowPaymentsSettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Max Deposit (USD)</Label>
+                          <Input type="number" value={nowPaymentsSettings.max_deposit} onChange={(e) => setNowPaymentsSettings({ ...nowPaymentsSettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Default Cryptocurrency</Label>
+                        <Select value={nowPaymentsSettings.default_currency} onValueChange={(v) => setNowPaymentsSettings({ ...nowPaymentsSettings, default_currency: v })}>
+                          <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="btc">Bitcoin (BTC)</SelectItem>
+                            <SelectItem value="eth">Ethereum (ETH)</SelectItem>
+                            <SelectItem value="usdttrc20">USDT (TRC20)</SelectItem>
+                            <SelectItem value="usdterc20">USDT (ERC20)</SelectItem>
+                            <SelectItem value="ltc">Litecoin (LTC)</SelectItem>
+                            <SelectItem value="trx">Tron (TRX)</SelectItem>
+                            <SelectItem value="bnbbsc">BNB (BSC)</SelectItem>
+                            <SelectItem value="sol">Solana (SOL)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MuliWalletPay Edit Form */}
+                  {editAutoGateway === 'muliwalletpay' && (
+                    <div className="space-y-4 pt-2">
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                        <span className="text-sm font-medium">Enable MuliWalletPay</span>
+                        <Switch checked={muliWalletPaySettings.enabled} onCheckedChange={(v) => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: v })} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Min Deposit (USD)</Label>
+                          <Input type="number" value={muliWalletPaySettings.min_deposit} onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Max Deposit (USD)</Label>
+                          <Input type="number" value={muliWalletPaySettings.max_deposit} onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Default Currency</Label>
+                          <Select value={muliWalletPaySettings.default_currency} onValueChange={(v) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_currency: v })}>
+                            <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="USDT">USDT</SelectItem>
+                              <SelectItem value="TRX">TRX</SelectItem>
+                              <SelectItem value="BNB">BNB</SelectItem>
+                              <SelectItem value="TON">TON</SelectItem>
+                              <SelectItem value="SUI">SUI</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Default Network</Label>
+                          <Select value={muliWalletPaySettings.default_network} onValueChange={(v) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_network: v })}>
+                            <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="tron">TRON (TRC20)</SelectItem>
+                              <SelectItem value="bsc">BSC (BEP20)</SelectItem>
+                              <SelectItem value="ton">TON</SelectItem>
+                              <SelectItem value="sui">Sui</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
+                      </div>
+                    </div>
+                  )}
+                </DialogContent>
+              </Dialog>
               </>
               )}
 
