@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { ChevronDown, Star } from 'lucide-react';
 import { useTrading, Market } from '@/contexts/TradingContext';
 import {
@@ -24,7 +24,14 @@ const getFavorites = (): string[] => {
 const TradingAssetSelector: React.FC = () => {
   const { selectedMarket, markets, setSelectedMarket } = useTrading();
   const [showMarkets, setShowMarkets] = useState(false);
-  const [favIds] = useState(getFavorites);
+  const [favIds, setFavIds] = useState(getFavorites);
+
+  // Re-sync favorites when sheet closes (user may have toggled stars)
+  useEffect(() => {
+    if (!showMarkets) {
+      setFavIds(getFavorites());
+    }
+  }, [showMarkets]);
 
   const favoriteMarkets = useMemo(() => {
     return markets.filter(m => favIds.includes(m.id) && m.is_active);
@@ -55,7 +62,12 @@ const TradingAssetSelector: React.FC = () => {
             >
               <CurrencyIcon symbol={market.symbol} size="xs" />
               <span className="text-xs font-semibold text-foreground whitespace-nowrap">{market.symbol}</span>
-              <span className="text-[10px] font-bold text-success">{market.profit_percentage}%</span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
+              </span>
+              <span className={`text-[10px] font-bold ${market.change_24h >= 0 ? 'text-success' : 'text-destructive'}`}>
+                {market.change_24h >= 0 ? '+' : ''}{market.change_24h.toFixed(2)}%
+              </span>
             </button>
           ))}
         </div>
