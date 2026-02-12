@@ -4,7 +4,8 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Menu, Save, Loader2, CreditCard, DollarSign, 
-  ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link, Bitcoin
+  ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link, Bitcoin,
+  Plus, Trash2, Image
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from '@/components/ui/textarea';
+import { useAllManualGateways, type ManualGateway } from '@/hooks/useManualGateways';
 
 interface PaymentSettings {
   nowpaybd_enabled: boolean;
@@ -76,7 +78,10 @@ const AdminPaymentSettings: React.FC = () => {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(defaultPaymentSettings);
   const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
   const [nowPaymentsSettings, setNowPaymentsSettings] = useState<NowPaymentsSettings>(defaultNowPaymentsSettings);
+  const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
   const queryClient = useQueryClient();
+
+  const { data: dbManualGateways } = useAllManualGateways();
 
   // Fetch NowPayBD settings
   const { data: dbPaymentSettings, isLoading: loadingPayment } = useQuery({
@@ -153,6 +158,12 @@ const AdminPaymentSettings: React.FC = () => {
       setNowPaymentsSettings({ ...defaultNowPaymentsSettings, ...dbNowPaymentsSettings });
     }
   }, [dbNowPaymentsSettings]);
+
+  useEffect(() => {
+    if (dbManualGateways) {
+      setManualGateways(dbManualGateways);
+    }
+  }, [dbManualGateways]);
 
   // Save NowPayBD mutation
   const savePaymentMutation = useMutation({
@@ -256,9 +267,65 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Save manual gateways
+  const saveManualGatewaysMutation = useMutation({
+    mutationFn: async (gateways: ManualGateway[]) => {
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'manual_gateways')
+        .maybeSingle();
+
+      const jsonValue = JSON.parse(JSON.stringify(gateways));
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .eq('key', 'manual_gateways');
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{ key: 'manual_gateways', value: jsonValue }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-manual-gateways'] });
+      queryClient.invalidateQueries({ queryKey: ['manual-gateways'] });
+    },
+    onError: (error) => {
+      console.error('Error saving manual gateways:', error);
+      toast.error('Failed to save manual gateways');
+    },
+  });
+
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
   }
+
+  const addManualGateway = () => {
+    const newGw: ManualGateway = {
+      id: crypto.randomUUID(),
+      name: '',
+      icon_url: '',
+      min_deposit: 10,
+      max_deposit: 10000,
+      wallet_address: '',
+      network: 'TRC20',
+      is_enabled: true,
+    };
+    setManualGateways([...manualGateways, newGw]);
+  };
+
+  const removeManualGateway = (id: string) => {
+    setManualGateways(manualGateways.filter(g => g.id !== id));
+  };
+
+  const updateManualGateway = (id: string, field: keyof ManualGateway, value: any) => {
+    setManualGateways(manualGateways.map(g => g.id === id ? { ...g, [field]: value } : g));
+  };
 
   const handleSaveAll = async () => {
     if (paymentSettings.min_deposit <= 0) {
@@ -291,6 +358,7 @@ const AdminPaymentSettings: React.FC = () => {
         savePaymentMutation.mutateAsync(paymentSettings),
         saveNagadMutation.mutateAsync(nagadSettings),
         saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
+        saveManualGatewaysMutation.mutateAsync(manualGateways),
       ]);
       toast.success('Payment settings saved successfully');
     } catch {
@@ -299,7 +367,7 @@ const AdminPaymentSettings: React.FC = () => {
   };
 
   const isLoading = loadingPayment || loadingNagad || loadingNowPayments;
-  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveManualGatewaysMutation.isPending;
 
   return (
     <div className="min-h-screen admin-layout">
@@ -679,6 +747,108 @@ const AdminPaymentSettings: React.FC = () => {
                       API Key and IPN Secret are set up and ready to use.
                     </p>
                   </div>
+                </div>
+              </div>
+
+              {/* Manual/Custom Gateways */}
+              <div className="glass-card p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center">
+                      <Image className="w-6 h-6 text-cyan-500" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-semibold text-foreground">Manual Gateways</h2>
+                      <p className="text-sm text-muted-foreground">Add custom deposit methods with icons</p>
+                    </div>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={addManualGateway} className="gap-1">
+                    <Plus className="w-4 h-4" /> Add
+                  </Button>
+                </div>
+
+                <div className="space-y-4">
+                  {manualGateways.length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-6">No manual gateways added yet. Click "Add" to create one.</p>
+                  )}
+                  {manualGateways.map((gw, idx) => (
+                    <div key={gw.id} className="p-4 rounded-xl border border-border/50 bg-secondary/20 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium text-foreground">Gateway #{idx + 1}</span>
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={gw.is_enabled}
+                            onCheckedChange={(v) => updateManualGateway(gw.id, 'is_enabled', v)}
+                          />
+                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => removeManualGateway(gw.id)}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label className="text-xs">Gateway Name</Label>
+                          <Input
+                            value={gw.name}
+                            onChange={(e) => updateManualGateway(gw.id, 'name', e.target.value)}
+                            placeholder="e.g. USDT (TRC-20)"
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Icon/Logo URL</Label>
+                          <Input
+                            value={gw.icon_url}
+                            onChange={(e) => updateManualGateway(gw.id, 'icon_url', e.target.value)}
+                            placeholder="https://example.com/icon.png"
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Network</Label>
+                          <Input
+                            value={gw.network}
+                            onChange={(e) => updateManualGateway(gw.id, 'network', e.target.value)}
+                            placeholder="e.g. TRC20, BEP20, ERC20"
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Wallet Address</Label>
+                          <Input
+                            value={gw.wallet_address}
+                            onChange={(e) => updateManualGateway(gw.id, 'wallet_address', e.target.value)}
+                            placeholder="Deposit wallet address"
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Min Deposit ($)</Label>
+                          <Input
+                            type="number"
+                            value={gw.min_deposit}
+                            onChange={(e) => updateManualGateway(gw.id, 'min_deposit', parseFloat(e.target.value) || 0)}
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs">Max Deposit ($)</Label>
+                          <Input
+                            type="number"
+                            value={gw.max_deposit}
+                            onChange={(e) => updateManualGateway(gw.id, 'max_deposit', parseFloat(e.target.value) || 0)}
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                      </div>
+                      {gw.icon_url && (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span>Preview:</span>
+                          <img src={gw.icon_url} alt="icon" className="w-8 h-8 rounded object-contain bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
 

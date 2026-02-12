@@ -28,7 +28,8 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs';
 import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useMuliWalletPayGatewaySettings } from '@/hooks/usePaymentGateway';
-import { Smartphone, Coins, Zap } from 'lucide-react';
+import { useManualGateways } from '@/hooks/useManualGateways';
+import { Smartphone, Coins, Zap, ChevronRight } from 'lucide-react';
 
 interface Transaction {
   id: string;
@@ -52,14 +53,15 @@ const WalletPage: React.FC = () => {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [network, setNetwork] = useState('TRC20');
-  const [depositMethod, setDepositMethod] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'muliwalletpay' | 'crypto'>('nowpaybd');
+  const [depositMethod, setDepositMethod] = useState<string>('nowpaybd');
   const [submitting, setSubmitting] = useState(false);
 
   const { data: paymentSettings } = usePaymentGatewaySettings();
   const { data: nagadSettings } = useNagadGatewaySettings();
   const { data: nowPaymentsSettings } = useNowPaymentsGatewaySettings();
   const { data: muliWalletPaySettings } = useMuliWalletPayGatewaySettings();
-
+  const { data: manualGateways } = useManualGateways();
+  const [selectedManualGateway, setSelectedManualGateway] = useState<string | null>(null);
   // Platform wallet addresses (demo)
   const platformWallets = {
     TRC20: 'TQza1234567890abcdefghijklmnopqrst',
@@ -471,131 +473,128 @@ const WalletPage: React.FC = () => {
               </div>
 
               <TabsContent value="deposit" className="p-4 lg:p-6 space-y-4 mt-0">
-                {/* Payment Method Selection - Card Grid */}
+                {/* Payment Method Selection - Horizontal Row List */}
                 <div>
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">Select Payment Gateway</Label>
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {paymentSettings?.nowpaybd_enabled && (
                       <button
-                        onClick={() => setDepositMethod('nowpaybd')}
-                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
-                          depositMethod === 'nowpaybd' 
-                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
+                        onClick={() => { setDepositMethod('nowpaybd'); setSelectedManualGateway(null); }}
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                          depositMethod === 'nowpaybd' && !selectedManualGateway
+                            ? 'bg-primary/10 border-primary/40' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                          depositMethod === 'nowpaybd' ? 'bg-primary/20' : 'bg-muted/60 group-hover:bg-muted'
-                        }`}>
-                          <CreditCard className={`w-6 h-6 ${depositMethod === 'nowpaybd' ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center shrink-0">
+                          <CreditCard className="w-5 h-5 text-primary" />
                         </div>
-                        <div className="text-center">
-                          <p className={`text-sm font-semibold ${depositMethod === 'nowpaybd' ? 'text-primary' : 'text-foreground'}`}>NowPayBD</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">
-                            {paymentSettings?.min_deposit ? `Min $${paymentSettings.min_deposit}` : 'Min $10'}
-                          </p>
+                        <div className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">NowPayBD</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${paymentSettings?.min_deposit || 10}.00</p>
                         </div>
-                        {depositMethod === 'nowpaybd' && (
-                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-                        )}
+                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
                     {nagadSettings?.enabled && (
                       <button
-                        onClick={() => setDepositMethod('nagad')}
-                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
-                          depositMethod === 'nagad' 
-                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
+                        onClick={() => { setDepositMethod('nagad'); setSelectedManualGateway(null); }}
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                          depositMethod === 'nagad' && !selectedManualGateway
+                            ? 'bg-primary/10 border-primary/40' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                          depositMethod === 'nagad' ? 'bg-orange-500/20' : 'bg-muted/60 group-hover:bg-muted'
-                        }`}>
-                          <Smartphone className={`w-6 h-6 ${depositMethod === 'nagad' ? 'text-orange-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        <div className="w-10 h-10 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0">
+                          <Smartphone className="w-5 h-5 text-orange-400" />
                         </div>
-                        <div className="text-center">
-                          <p className={`text-sm font-semibold ${depositMethod === 'nagad' ? 'text-primary' : 'text-foreground'}`}>Nagad</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">
-                            {nagadSettings?.min_deposit ? `Min ৳${nagadSettings.min_deposit}` : 'Min ৳100'}
-                          </p>
+                        <div className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">Nagad</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ৳{nagadSettings?.min_deposit || 100}.00</p>
                         </div>
-                        {depositMethod === 'nagad' && (
-                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-                        )}
+                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
                     {nowPaymentsSettings?.enabled && (
                       <button
-                        onClick={() => setDepositMethod('nowpayments')}
-                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
-                          depositMethod === 'nowpayments' 
-                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
+                        onClick={() => { setDepositMethod('nowpayments'); setSelectedManualGateway(null); }}
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                          depositMethod === 'nowpayments' && !selectedManualGateway
+                            ? 'bg-primary/10 border-primary/40' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                          depositMethod === 'nowpayments' ? 'bg-emerald-500/20' : 'bg-muted/60 group-hover:bg-muted'
-                        }`}>
-                          <Coins className={`w-6 h-6 ${depositMethod === 'nowpayments' ? 'text-emerald-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        <div className="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
+                          <Coins className="w-5 h-5 text-emerald-400" />
                         </div>
-                        <div className="text-center">
-                          <p className={`text-sm font-semibold ${depositMethod === 'nowpayments' ? 'text-primary' : 'text-foreground'}`}>NOWPayments</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">
-                            {nowPaymentsSettings?.min_deposit ? `Min $${nowPaymentsSettings.min_deposit}` : 'Min $10'}
-                          </p>
+                        <div className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">NOWPayments</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${nowPaymentsSettings?.min_deposit || 10}.00</p>
                         </div>
-                        {depositMethod === 'nowpayments' && (
-                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-                        )}
+                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
                     {muliWalletPaySettings?.enabled && (
                       <button
-                        onClick={() => setDepositMethod('muliwalletpay')}
-                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
-                          depositMethod === 'muliwalletpay' 
-                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
+                        onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                          depositMethod === 'muliwalletpay' && !selectedManualGateway
+                            ? 'bg-primary/10 border-primary/40' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                          depositMethod === 'muliwalletpay' ? 'bg-violet-500/20' : 'bg-muted/60 group-hover:bg-muted'
-                        }`}>
-                          <Zap className={`w-6 h-6 ${depositMethod === 'muliwalletpay' ? 'text-violet-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0">
+                          <Zap className="w-5 h-5 text-violet-400" />
                         </div>
-                        <div className="text-center">
-                          <p className={`text-sm font-semibold ${depositMethod === 'muliwalletpay' ? 'text-primary' : 'text-foreground'}`}>MuliWallet</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">
-                            {muliWalletPaySettings?.min_deposit ? `Min $${muliWalletPaySettings.min_deposit}` : 'Min $10'}
-                          </p>
+                        <div className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">MuliWallet</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${muliWalletPaySettings?.min_deposit || 10}.00</p>
                         </div>
-                        {depositMethod === 'muliwalletpay' && (
-                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-                        )}
+                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
                     <button
-                      onClick={() => setDepositMethod('crypto')}
-                      className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
-                        depositMethod === 'crypto' 
-                          ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
-                          : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
+                      onClick={() => { setDepositMethod('crypto'); setSelectedManualGateway(null); }}
+                      className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                        depositMethod === 'crypto' && !selectedManualGateway
+                          ? 'bg-primary/10 border-primary/40' 
+                          : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                       }`}
                     >
-                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                        depositMethod === 'crypto' ? 'bg-amber-500/20' : 'bg-muted/60 group-hover:bg-muted'
-                      }`}>
-                        <Bitcoin className={`w-6 h-6 ${depositMethod === 'crypto' ? 'text-amber-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                      <div className="w-10 h-10 rounded-lg bg-amber-500/15 flex items-center justify-center shrink-0">
+                        <Bitcoin className="w-5 h-5 text-amber-400" />
                       </div>
-                      <div className="text-center">
-                        <p className={`text-sm font-semibold ${depositMethod === 'crypto' ? 'text-primary' : 'text-foreground'}`}>Manual</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">Min $10</p>
+                      <div className="flex-1 text-left min-w-0">
+                        <p className="text-sm font-semibold text-foreground truncate">Manual Crypto</p>
+                        <p className="text-[11px] text-muted-foreground">Min. $10.00</p>
                       </div>
-                      {depositMethod === 'crypto' && (
-                        <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-                      )}
+                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                     </button>
+                    {/* Manual/Custom Gateways from Admin */}
+                    {manualGateways?.map((gw) => (
+                      <button
+                        key={gw.id}
+                        onClick={() => { setDepositMethod('manual'); setSelectedManualGateway(gw.id); setNetwork(gw.network); }}
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                          selectedManualGateway === gw.id
+                            ? 'bg-primary/10 border-primary/40' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
+                        }`}
+                      >
+                        <div className="w-10 h-10 rounded-lg bg-muted/60 flex items-center justify-center shrink-0 overflow-hidden">
+                          {gw.icon_url ? (
+                            <img src={gw.icon_url} alt={gw.name} className="w-7 h-7 rounded object-contain" />
+                          ) : (
+                            <Bitcoin className="w-5 h-5 text-muted-foreground" />
+                          )}
+                        </div>
+                        <div className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">{gw.name}</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${gw.min_deposit.toFixed(2)}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -751,6 +750,39 @@ const WalletPage: React.FC = () => {
                     </Button>
                   </>
                 )}
+
+                {depositMethod === 'manual' && selectedManualGateway && (() => {
+                  const gw = manualGateways?.find(g => g.id === selectedManualGateway);
+                  if (!gw) return null;
+                  return (
+                    <>
+                      <div className="p-4 rounded-xl bg-muted/30 border border-border/50">
+                        <div className="flex items-center gap-2 mb-2">
+                          {gw.icon_url ? (
+                            <img src={gw.icon_url} alt={gw.name} className="w-5 h-5 rounded object-contain" />
+                          ) : (
+                            <Bitcoin className="w-5 h-5 text-amber-400" />
+                          )}
+                          <span className="text-sm font-medium text-foreground">Send to {gw.name} ({gw.network}):</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <code className="flex-1 p-2.5 bg-background/80 rounded-lg text-xs break-all border border-border/30">
+                            {gw.wallet_address}
+                          </code>
+                          <button
+                            onClick={() => copyAddress(gw.wallet_address)}
+                            className="p-2.5 hover:bg-muted/50 rounded-xl transition-colors"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      <Button onClick={handleCryptoDeposit} className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" disabled={submitting}>
+                        {submitting ? 'Submitting...' : 'Submit Deposit Request'}
+                      </Button>
+                    </>
+                  );
+                })()}
               </TabsContent>
 
               <TabsContent value="withdraw" className="p-4 lg:p-6 space-y-4 mt-0">
