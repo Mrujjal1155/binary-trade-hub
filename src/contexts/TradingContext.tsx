@@ -225,12 +225,12 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   
   const closeExpiredTrades = async () => {
     // Skip if too many consecutive failures (will reset on success)
-    if (closeExpiredFailCountRef.current >= 5) return;
+    if (closeExpiredFailCountRef.current >= 8) return;
     // Dedup: skip if already in-flight
     if (closeExpiredLockRef.current) return;
-    // Throttle: minimum 3s between calls
+    // Throttle: minimum 5s between calls
     const now = Date.now();
-    if (now - lastCloseCallRef.current < 3000) return;
+    if (now - lastCloseCallRef.current < 5000) return;
     
     closeExpiredLockRef.current = true;
     lastCloseCallRef.current = now;
@@ -387,11 +387,11 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         await refreshWallet();
       }
       
-      // If we've been rate limited, back off
+      // If we've been rate limited, back off aggressively
       if (closeExpiredFailCountRef.current > 0) {
-        pollIntervalRef.current = Math.min(30000, 7000 + closeExpiredFailCountRef.current * 5000);
+        pollIntervalRef.current = Math.min(60000, 10000 + closeExpiredFailCountRef.current * 8000);
       } else {
-        pollIntervalRef.current = 7000;
+        pollIntervalRef.current = 10000;
       }
       
       if (mounted) {
