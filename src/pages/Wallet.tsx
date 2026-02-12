@@ -19,7 +19,9 @@ import {
   Bitcoin,
   CreditCard,
   Loader2,
-  ExternalLink
+  ExternalLink,
+  ChevronLeft,
+  Shield
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -691,51 +693,87 @@ const WalletPage: React.FC = () => {
                   if (!gw) return null;
                   return (
                     <>
-                      <div className="p-4 rounded-xl bg-muted/30 border border-border/50 space-y-4">
-                        <div className="flex items-center gap-2">
-                          {gw.icon_url ? (
-                            <img src={gw.icon_url} alt={gw.name} className="w-5 h-5 rounded object-contain" />
-                          ) : (
-                            <Bitcoin className="w-5 h-5 text-amber-400" />
-                          )}
-                          <span className="text-sm font-medium text-foreground">Send to {gw.name} ({gw.network}):</span>
-                        </div>
+                      {/* Header */}
+                      <div className="flex items-center gap-3 pb-3 border-b border-border/30">
+                        <button onClick={() => { setSelectedManualGateway(null); setDepositMethod(null); }} className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors">
+                          <ChevronLeft className="w-5 h-5 text-muted-foreground" />
+                        </button>
+                        <h3 className="text-base font-semibold text-foreground">
+                          Deposit ${depositAmount || '0.00'} via {gw.name} ({gw.network})
+                        </h3>
+                      </div>
 
-                        {/* QR Code with gateway icon overlay */}
-                        <div className="flex justify-center">
-                          <div className="relative p-3 bg-white rounded-xl">
-                            <QRCodeSVG
-                              value={gw.wallet_address}
-                              size={180}
-                              level="H"
-                              bgColor="#ffffff"
-                              fgColor="#000000"
-                            />
-                            {/* Gateway icon in center */}
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                              <div className="w-10 h-10 rounded-lg bg-white p-1 shadow-md flex items-center justify-center">
-                                {gw.icon_url ? (
-                                  <img src={gw.icon_url} alt={gw.name} className="w-7 h-7 rounded object-contain" />
-                                ) : (
-                                  <Bitcoin className="w-6 h-6 text-amber-500" />
-                                )}
-                              </div>
-                            </div>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {/* Warning notices */}
+                        <div className="space-y-2">
+                          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/30">
+                            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                            <p className="text-xs text-muted-foreground">Only {gw.network} {gw.name}. Do not send other coins — they will be lost.</p>
+                          </div>
+                          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/30">
+                            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                            <p className="text-xs text-muted-foreground">A new address is generated for each transaction. Do not reuse.</p>
+                          </div>
+                          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/30">
+                            <Shield className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                            <p className="text-xs text-muted-foreground">Make sure your payment covers network fees.</p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <code className="flex-1 p-2.5 bg-background/80 rounded-lg text-xs break-all border border-border/30">
-                            {gw.wallet_address}
-                          </code>
-                          <button
-                            onClick={() => copyAddress(gw.wallet_address)}
-                            className="p-2.5 hover:bg-muted/50 rounded-xl transition-colors"
-                          >
-                            <Copy className="w-4 h-4" />
-                          </button>
+                        {/* QR Code + Address */}
+                        <div className="p-4 rounded-xl bg-muted/30 border border-border/50 space-y-4">
+                          <div className="flex flex-col sm:flex-row items-center gap-4">
+                            {/* QR with gateway icon */}
+                            <div className="relative p-2.5 bg-white rounded-xl shrink-0">
+                              <QRCodeSVG
+                                value={gw.wallet_address}
+                                size={140}
+                                level="H"
+                                bgColor="#ffffff"
+                                fgColor="#000000"
+                              />
+                              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <div className="w-9 h-9 rounded-lg bg-white p-0.5 shadow-md flex items-center justify-center">
+                                  {gw.icon_url ? (
+                                    <img src={gw.icon_url} alt={gw.name} className="w-7 h-7 rounded object-contain" />
+                                  ) : (
+                                    <Bitcoin className="w-6 h-6 text-amber-500" />
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            {/* Amount + Address */}
+                            <div className="space-y-1.5 text-center sm:text-left">
+                              <p className="text-xs text-muted-foreground">To complete the payment transfer <span className="font-bold text-foreground">{depositAmount || '0'} USD</span> to address</p>
+                              <p className="text-sm font-mono font-semibold text-foreground break-all">{gw.wallet_address}</p>
+                            </div>
+                          </div>
+
+                          {/* Copy buttons */}
+                          <div className="flex gap-2">
+                            <Button
+                              variant="default"
+                              size="sm"
+                              className="flex-1 rounded-xl"
+                              onClick={() => {
+                                navigator.clipboard.writeText(depositAmount || '0');
+                                toast.success('Amount copied!');
+                              }}
+                            >
+                              <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy amount
+                            </Button>
+                            <Button
+                              variant="default"
+                              size="sm"
+                              className="flex-1 rounded-xl"
+                              onClick={() => copyAddress(gw.wallet_address)}
+                            >
+                              <Copy className="w-3.5 h-3.5 mr-1.5" /> Copy Address
+                            </Button>
+                          </div>
                         </div>
                       </div>
+
                       <Button onClick={handleCryptoDeposit} className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" disabled={submitting}>
                         {submitting ? 'Submitting...' : 'Submit Deposit Request'}
                       </Button>
