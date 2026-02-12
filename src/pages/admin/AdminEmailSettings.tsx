@@ -12,8 +12,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Mail, Send, Loader2, Save } from 'lucide-react';
+import { Mail, Send, Loader2, Save, Settings, Palette } from 'lucide-react';
+import EmailTemplateEditor from '@/components/admin/EmailTemplateEditor';
 import {
   Dialog,
   DialogContent,
@@ -150,110 +152,97 @@ const AdminEmailSettings: React.FC = () => {
             </Button>
           </div>
 
-          {/* Settings Form */}
-          <div className="bg-card rounded-xl border border-border p-6">
-            {isLoading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Email Send Method */}
-                <div className="space-y-2">
-                  <Label className="font-semibold">Email Send Method</Label>
-                  <Select value={formData.method} onValueChange={(v) => updateField('method', v)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="smtp">SMTP</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+          {/* Tabs for SMTP Settings & Email Templates */}
+          <Tabs defaultValue="smtp" className="space-y-4">
+            <TabsList className="grid w-full grid-cols-2 max-w-md">
+              <TabsTrigger value="smtp" className="gap-2">
+                <Settings className="w-4 h-4" /> SMTP Settings
+              </TabsTrigger>
+              <TabsTrigger value="templates" className="gap-2">
+                <Palette className="w-4 h-4" /> Email Templates
+              </TabsTrigger>
+            </TabsList>
 
-                {/* SMTP Configuration */}
-                <div>
-                  <h3 className="text-lg font-semibold text-primary mb-4">SMTP Configuration</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <TabsContent value="smtp">
+              <div className="bg-card rounded-xl border border-border p-6">
+                {isLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* Email Send Method */}
                     <div className="space-y-2">
-                      <Label className="font-semibold">Host</Label>
-                      <Input
-                        value={formData.host}
-                        onChange={(e) => updateField('host', e.target.value)}
-                        placeholder="smtp.example.com"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="font-semibold">Port</Label>
-                      <Input
-                        value={formData.port}
-                        onChange={(e) => updateField('port', e.target.value)}
-                        placeholder="465"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="font-semibold">Encryption</Label>
-                      <Select value={formData.encryption} onValueChange={(v) => updateField('encryption', v)}>
+                      <Label className="font-semibold">Email Send Method</Label>
+                      <Select value={formData.method} onValueChange={(v) => updateField('method', v)}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="ssl">SSL</SelectItem>
-                          <SelectItem value="tls">TLS</SelectItem>
-                          <SelectItem value="none">None</SelectItem>
+                          <SelectItem value="smtp">SMTP</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div className="space-y-2">
-                      <Label className="font-semibold">Username</Label>
-                      <Input
-                        value={formData.username}
-                        onChange={(e) => updateField('username', e.target.value)}
-                        placeholder="user@example.com"
-                      />
+                    {/* SMTP Configuration */}
+                    <div>
+                      <h3 className="text-lg font-semibold text-primary mb-4">SMTP Configuration</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div className="space-y-2">
+                          <Label className="font-semibold">Host</Label>
+                          <Input value={formData.host} onChange={(e) => updateField('host', e.target.value)} placeholder="smtp.example.com" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="font-semibold">Port</Label>
+                          <Input value={formData.port} onChange={(e) => updateField('port', e.target.value)} placeholder="465" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="font-semibold">Encryption</Label>
+                          <Select value={formData.encryption} onValueChange={(v) => updateField('encryption', v)}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="ssl">SSL</SelectItem>
+                              <SelectItem value="tls">TLS</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div className="space-y-2">
+                          <Label className="font-semibold">Username</Label>
+                          <Input value={formData.username} onChange={(e) => updateField('username', e.target.value)} placeholder="user@example.com" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="font-semibold">Password</Label>
+                          <Input type="password" value={formData.password} onChange={(e) => updateField('password', e.target.value)} placeholder="••••••••" />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="font-semibold">From Name</Label>
+                          <Input value={formData.from_name} onChange={(e) => updateField('from_name', e.target.value)} placeholder="Platform Name" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="font-semibold">From Email</Label>
+                          <Input type="email" value={formData.from_email} onChange={(e) => updateField('from_email', e.target.value)} placeholder="noreply@example.com" />
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="font-semibold">Password</Label>
-                      <Input
-                        type="password"
-                        value={formData.password}
-                        onChange={(e) => updateField('password', e.target.value)}
-                        placeholder="••••••••"
-                      />
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="font-semibold">From Name</Label>
-                      <Input
-                        value={formData.from_name}
-                        onChange={(e) => updateField('from_name', e.target.value)}
-                        placeholder="Platform Name"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="font-semibold">From Email</Label>
-                      <Input
-                        type="email"
-                        value={formData.from_email}
-                        onChange={(e) => updateField('from_email', e.target.value)}
-                        placeholder="noreply@example.com"
-                      />
-                    </div>
-                  </div>
-                </div>
+                    <Button type="submit" className="w-full admin-primary-btn gap-2" disabled={saveMutation.isPending}>
+                      {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                      Save Settings
+                    </Button>
+                  </form>
+                )}
+              </div>
+            </TabsContent>
 
-                <Button type="submit" className="w-full admin-primary-btn gap-2" disabled={saveMutation.isPending}>
-                  {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save Settings
-                </Button>
-              </form>
-            )}
-          </div>
+            <TabsContent value="templates">
+              <EmailTemplateEditor />
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
 

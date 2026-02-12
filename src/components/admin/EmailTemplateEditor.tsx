@@ -1,0 +1,320 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from '@/hooks/use-toast';
+import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle } from 'lucide-react';
+
+interface EmailTemplate {
+  subject: string;
+  heading: string;
+  body: string;
+  buttonText: string;
+  buttonUrl: string;
+}
+
+type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected';
+
+const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode; color: string }> = {
+  registration: { label: 'Registration', icon: <UserPlus className="w-4 h-4" />, color: '#6366f1' },
+  deposit_approved: { label: 'Deposit Approved', icon: <CheckCircle className="w-4 h-4" />, color: '#22c55e' },
+  deposit_rejected: { label: 'Deposit Rejected', icon: <XCircle className="w-4 h-4" />, color: '#ef4444' },
+  withdrawal_approved: { label: 'Withdrawal Approved', icon: <ArrowUpCircle className="w-4 h-4" />, color: '#22c55e' },
+  withdrawal_rejected: { label: 'Withdrawal Rejected', icon: <ArrowDownCircle className="w-4 h-4" />, color: '#ef4444' },
+};
+
+const defaultTemplates: Record<TemplateType, EmailTemplate> = {
+  registration: {
+    subject: 'Welcome to {{siteName}}! 🎉',
+    heading: 'Welcome Aboard!',
+    body: 'Hello <strong>{{name}}</strong>,\n\nWelcome to <strong>{{siteName}}</strong>! Your account has been successfully created.\n\nStart exploring the platform, make your first deposit, and begin trading with confidence.',
+    buttonText: 'Start Trading →',
+    buttonUrl: '{{loginUrl}}',
+  },
+  deposit_approved: {
+    subject: 'Deposit Approved ✅ - ${{amount}}',
+    heading: 'Deposit Approved!',
+    body: 'Hello <strong>{{name}}</strong>,\n\nGreat news! Your deposit of <strong style="color:#22c55e;">${{amount}}</strong> has been approved and credited to your account.\n\nMethod: {{method}}\n\nYour balance has been updated. Happy trading! 🚀',
+    buttonText: 'View Wallet →',
+    buttonUrl: '{{loginUrl}}',
+  },
+  deposit_rejected: {
+    subject: 'Deposit Rejected ❌ - ${{amount}}',
+    heading: 'Deposit Rejected',
+    body: 'Hello <strong>{{name}}</strong>,\n\nUnfortunately, your deposit request of <strong>${{amount}}</strong> has been rejected.\n\n{{#note}}Reason: {{note}}{{/note}}\n\nIf you believe this was an error, please contact our support team.',
+    buttonText: 'Contact Support →',
+    buttonUrl: '{{loginUrl}}',
+  },
+  withdrawal_approved: {
+    subject: 'Withdrawal Approved ✅ - ${{amount}}',
+    heading: 'Withdrawal Approved!',
+    body: 'Hello <strong>{{name}}</strong>,\n\nYour withdrawal request of <strong style="color:#22c55e;">${{amount}}</strong> has been approved and is being processed.\n\nMethod: {{method}}\n\nThe funds will be transferred to your account shortly.',
+    buttonText: 'View Transactions →',
+    buttonUrl: '{{loginUrl}}',
+  },
+  withdrawal_rejected: {
+    subject: 'Withdrawal Rejected ❌ - ${{amount}}',
+    heading: 'Withdrawal Rejected',
+    body: 'Hello <strong>{{name}}</strong>,\n\nYour withdrawal request of <strong>${{amount}}</strong> has been rejected.\n\n{{#note}}Reason: {{note}}{{/note}}\n\nYour balance has been refunded. Contact support if you need assistance.',
+    buttonText: 'Contact Support →',
+    buttonUrl: '{{loginUrl}}',
+  },
+};
+
+const sampleData: Record<string, string> = {
+  '{{name}}': 'John Doe',
+  '{{email}}': 'john@example.com',
+  '{{siteName}}': 'Bitoria Option',
+  '{{amount}}': '500.00',
+  '{{method}}': 'Bank Transfer',
+  '{{note}}': 'Invalid payment proof',
+  '{{loginUrl}}': '#',
+};
+
+function renderPreview(template: EmailTemplate, logoUrl: string, siteName: string): string {
+  const replaceVars = (text: string) => {
+    let result = text.replace(/\{\{siteName\}\}/g, siteName);
+    Object.entries(sampleData).forEach(([key, val]) => {
+      if (key !== '{{siteName}}') result = result.split(key).join(val);
+    });
+    // Handle conditional blocks {{#note}}...{{/note}}
+    result = result.replace(/\{\{#(\w+)\}\}(.*?)\{\{\/\1\}\}/gs, (_, key, content) => {
+      return sampleData[`{{${key}}}`] ? content.replace(`{{${key}}}`, sampleData[`{{${key}}}`]) : '';
+    });
+    return result;
+  };
+
+  const subject = replaceVars(template.subject);
+  const heading = replaceVars(template.heading);
+  const body = replaceVars(template.body).replace(/\n/g, '<br/>');
+  const buttonText = replaceVars(template.buttonText);
+
+  const logoHtml = logoUrl
+    ? `<img src="${logoUrl}" alt="${siteName}" style="max-height:48px;margin-bottom:16px;" />`
+    : `<h1 style="margin:0 0 16px;font-size:28px;font-weight:800;color:#6366f1;">${siteName}</h1>`;
+
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#0f0f14;font-family:'Segoe UI',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f14;padding:40px 16px;">
+<tr><td align="center">
+<table width="100%" style="max-width:560px;background:#1a1a24;border-radius:16px;overflow:hidden;border:1px solid #2a2a3a;">
+<tr><td style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%);padding:32px 32px 28px;text-align:center;">
+${logoHtml}
+<h2 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;">${heading}</h2>
+</td></tr>
+<tr><td style="padding:32px;color:#e2e2ef;font-size:15px;line-height:1.7;">
+${body}
+${buttonText ? `<table cellpadding="0" cellspacing="0" style="margin:20px auto 0;">
+<tr><td style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:10px;padding:14px 36px;">
+<a href="#" style="color:#fff;text-decoration:none;font-weight:700;font-size:15px;">${buttonText}</a>
+</td></tr></table>` : ''}
+</td></tr>
+<tr><td style="padding:24px 32px;background:#12121a;text-align:center;border-top:1px solid #2a2a3a;">
+<p style="margin:0;color:#6b6b80;font-size:12px;">© ${new Date().getFullYear()} ${siteName}. All rights reserved.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
+const EmailTemplateEditor: React.FC = () => {
+  const queryClient = useQueryClient();
+  const [activeType, setActiveType] = useState<TemplateType>('registration');
+  const [mode, setMode] = useState<'preview' | 'edit'>('preview');
+  const [templates, setTemplates] = useState<Record<TemplateType, EmailTemplate>>(defaultTemplates);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Fetch saved templates
+  const { data: savedTemplates } = useQuery({
+    queryKey: ['email-templates'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'email_templates')
+        .maybeSingle();
+      if (error) throw error;
+      return data?.value as unknown as Record<TemplateType, EmailTemplate> | null;
+    },
+  });
+
+  // Fetch branding
+  const { data: branding } = useQuery({
+    queryKey: ['branding-settings'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'branding')
+        .maybeSingle();
+      return data?.value as unknown as { siteName?: string; logoUrl?: string } | null;
+    },
+  });
+
+  useEffect(() => {
+    if (savedTemplates) {
+      setTemplates(prev => ({ ...prev, ...savedTemplates }));
+    }
+  }, [savedTemplates]);
+
+  const currentTemplate = templates[activeType];
+  const siteName = branding?.siteName || 'Bitoria Option';
+  const logoUrl = branding?.logoUrl || '';
+
+  const updateTemplate = (field: keyof EmailTemplate, value: string) => {
+    setTemplates(prev => ({
+      ...prev,
+      [activeType]: { ...prev[activeType], [field]: value },
+    }));
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const { error } = await supabase
+        .from('platform_settings')
+        .upsert({ key: 'email_templates', value: templates as any, is_public: false }, { onConflict: 'key' });
+      if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ['email-templates'] });
+      toast({ title: 'Success', description: 'Email templates saved!' });
+    } catch (e: any) {
+      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleReset = () => {
+    setTemplates(prev => ({ ...prev, [activeType]: defaultTemplates[activeType] }));
+    toast({ title: 'Reset', description: 'Template reset to default' });
+  };
+
+  const previewHtml = renderPreview(currentTemplate, logoUrl, siteName);
+
+  return (
+    <div className="space-y-6">
+      {/* Template Type Selector */}
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(templateMeta) as TemplateType[]).map((type) => {
+          const meta = templateMeta[type];
+          return (
+            <Button
+              key={type}
+              variant={activeType === type ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveType(type)}
+              className="gap-2"
+            >
+              {meta.icon}
+              {meta.label}
+            </Button>
+          );
+        })}
+      </div>
+
+      {/* Mode Toggle */}
+      <div className="flex items-center justify-between">
+        <Tabs value={mode} onValueChange={(v) => setMode(v as 'preview' | 'edit')}>
+          <TabsList>
+            <TabsTrigger value="preview" className="gap-2">
+              <Eye className="w-4 h-4" /> Preview
+            </TabsTrigger>
+            <TabsTrigger value="edit" className="gap-2">
+              <Edit3 className="w-4 h-4" /> Edit
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleReset} className="gap-1">
+            <RotateCcw className="w-3 h-3" /> Reset
+          </Button>
+          <Button size="sm" onClick={handleSave} disabled={isSaving} className="gap-1 admin-primary-btn">
+            {isSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+            Save Templates
+          </Button>
+        </div>
+      </div>
+
+      {mode === 'edit' ? (
+        <div className="bg-card rounded-xl border border-border p-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="font-semibold">Subject Line</Label>
+              <Input
+                value={currentTemplate.subject}
+                onChange={(e) => updateTemplate('subject', e.target.value)}
+                placeholder="Email subject..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="font-semibold">Heading</Label>
+              <Input
+                value={currentTemplate.heading}
+                onChange={(e) => updateTemplate('heading', e.target.value)}
+                placeholder="Email heading..."
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="font-semibold">Body Content</Label>
+            <Textarea
+              value={currentTemplate.body}
+              onChange={(e) => updateTemplate('body', e.target.value)}
+              placeholder="Email body content..."
+              rows={8}
+              className="font-mono text-sm"
+            />
+            <p className="text-xs text-muted-foreground">
+              Variables: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> <code className="bg-muted px-1 rounded">{'{{email}}'}</code> <code className="bg-muted px-1 rounded">{'{{siteName}}'}</code> <code className="bg-muted px-1 rounded">{'{{amount}}'}</code> <code className="bg-muted px-1 rounded">{'{{method}}'}</code> <code className="bg-muted px-1 rounded">{'{{note}}'}</code> • Conditional: <code className="bg-muted px-1 rounded">{'{{#note}}...{{/note}}'}</code>
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="font-semibold">Button Text</Label>
+              <Input
+                value={currentTemplate.buttonText}
+                onChange={(e) => updateTemplate('buttonText', e.target.value)}
+                placeholder="Click here →"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="font-semibold">Button URL</Label>
+              <Input
+                value={currentTemplate.buttonUrl}
+                onChange={(e) => updateTemplate('buttonUrl', e.target.value)}
+                placeholder="{{loginUrl}}"
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-card rounded-xl border border-border overflow-hidden">
+          <div className="p-3 border-b border-border flex items-center gap-2 bg-muted/30">
+            <div className="flex gap-1.5">
+              <div className="w-3 h-3 rounded-full bg-red-500/70" />
+              <div className="w-3 h-3 rounded-full bg-yellow-500/70" />
+              <div className="w-3 h-3 rounded-full bg-green-500/70" />
+            </div>
+            <span className="text-xs text-muted-foreground ml-2 truncate">
+              Subject: {currentTemplate.subject.replace(/\{\{(\w+)\}\}/g, (_, k) => sampleData[`{{${k}}}`] || k)}
+            </span>
+          </div>
+          <iframe
+            srcDoc={previewHtml}
+            className="w-full border-0"
+            style={{ height: '600px', background: '#0f0f14' }}
+            title="Email Preview"
+            sandbox="allow-same-origin"
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default EmailTemplateEditor;
