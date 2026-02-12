@@ -730,7 +730,7 @@ const WalletPage: React.FC = () => {
 
                         {/* QR Code + Address */}
                         <div className="p-4 rounded-xl bg-muted/30 border border-border/50 space-y-4">
-                          <div className="flex flex-col sm:flex-row items-center gap-4">
+                          <div className="flex flex-col items-center gap-4">
                             {/* QR with gateway icon */}
                             <div className="relative p-2.5 bg-white rounded-xl shrink-0">
                               <QRCodeSVG
@@ -751,7 +751,7 @@ const WalletPage: React.FC = () => {
                               </div>
                             </div>
                             {/* Amount + Address */}
-                            <div className="space-y-1.5 text-center sm:text-left">
+                            <div className="space-y-1.5 text-center">
                               <p className="text-xs text-muted-foreground">To complete the payment transfer <span className="font-bold text-foreground">{depositAmount || '0'} USD</span> to address</p>
                               <p className="text-sm font-mono font-semibold text-foreground break-all">{gw.wallet_address}</p>
                             </div>

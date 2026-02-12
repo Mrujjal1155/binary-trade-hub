@@ -4,8 +4,9 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Menu, Search, CheckCircle, XCircle, Clock, Eye,
-  DollarSign, Loader2
+  DollarSign, Loader2, Copy, Hash
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -40,7 +41,8 @@ const AdminDeposits: React.FC = () => {
     const matchesSearch = 
       deposit.user?.email?.toLowerCase().includes(search.toLowerCase()) ||
       deposit.user?.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-      deposit.wallet_address?.toLowerCase().includes(search.toLowerCase());
+      deposit.wallet_address?.toLowerCase().includes(search.toLowerCase()) ||
+      (deposit as any).external_transaction_id?.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'all' || deposit.status === statusFilter;
     return matchesSearch && matchesStatus;
   }) || [];
@@ -99,15 +101,34 @@ const AdminDeposits: React.FC = () => {
         </div>
       </div>
       
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex items-center gap-2 text-sm flex-wrap">
         <Badge variant={(deposit as any).payment_method === 'nowpaybd' ? 'default' : 'secondary'}>
           {(deposit as any).payment_method === 'nowpaybd' ? 'NowPayBD' : 
-           (deposit as any).payment_method === 'nagad' ? 'Nagad' : 'Crypto'}
+           (deposit as any).payment_method === 'nagad' ? 'Nagad' :
+           (deposit as any).payment_method === 'manual' ? 'Manual' : 'Crypto'}
         </Badge>
         <span className="text-xs text-muted-foreground truncate">
-          {deposit.network || (deposit as any).external_transaction_id || 'N/A'}
+          {deposit.network || 'N/A'}
         </span>
       </div>
+
+      {(deposit as any).external_transaction_id && (
+        <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-border/30">
+          <Hash className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+          <code className="text-[11px] font-mono text-muted-foreground break-all flex-1">
+            {(deposit as any).external_transaction_id}
+          </code>
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText((deposit as any).external_transaction_id);
+              toast.success('TRX Hash copied!');
+            }}
+            className="p-1 hover:bg-muted/50 rounded transition-colors shrink-0"
+          >
+            <Copy className="w-3 h-3 text-muted-foreground" />
+          </button>
+        </div>
+      )}
 
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -231,7 +252,8 @@ const AdminDeposits: React.FC = () => {
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">User</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Amount</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Method</th>
-                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Network/ID</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Network</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">TRX Hash</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Status</th>
                     <th className="text-left p-4 text-sm font-medium text-muted-foreground">Date</th>
                     <th className="text-right p-4 text-sm font-medium text-muted-foreground">Actions</th>
@@ -244,6 +266,7 @@ const AdminDeposits: React.FC = () => {
                         <td className="p-4"><Skeleton className="h-10 w-40" /></td>
                         <td className="p-4"><Skeleton className="h-6 w-20" /></td>
                         <td className="p-4"><Skeleton className="h-6 w-16" /></td>
+                        <td className="p-4"><Skeleton className="h-6 w-20" /></td>
                         <td className="p-4"><Skeleton className="h-6 w-32" /></td>
                         <td className="p-4"><Skeleton className="h-6 w-20" /></td>
                         <td className="p-4"><Skeleton className="h-6 w-24" /></td>
@@ -252,7 +275,7 @@ const AdminDeposits: React.FC = () => {
                     ))
                   ) : filteredDeposits.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
                         No deposits found
                       </td>
                     </tr>
@@ -276,15 +299,36 @@ const AdminDeposits: React.FC = () => {
                           <span className="font-mono font-bold text-success">${deposit.amount.toLocaleString()}</span>
                         </td>
                         <td className="p-4">
-                          <Badge variant={(deposit as any).payment_method === 'nowpaybd' ? 'default' : 'secondary'}>
+                          <Badge variant={(deposit as any).payment_method === 'nowpaybd' ? 'default' : (deposit as any).payment_method === 'manual' ? 'outline' : 'secondary'}>
                             {(deposit as any).payment_method === 'nowpaybd' ? 'NowPayBD' : 
-                             (deposit as any).payment_method === 'nagad' ? 'Nagad' : 'Crypto'}
+                             (deposit as any).payment_method === 'nagad' ? 'Nagad' :
+                             (deposit as any).payment_method === 'manual' ? 'Manual' : 'Crypto'}
                           </Badge>
                         </td>
                         <td className="p-4">
                           <span className="font-mono text-xs text-muted-foreground">
-                            {deposit.network || (deposit as any).external_transaction_id || 'N/A'}
+                            {deposit.network || 'N/A'}
                           </span>
+                        </td>
+                        <td className="p-4">
+                          {(deposit as any).external_transaction_id ? (
+                            <div className="flex items-center gap-1.5 max-w-[200px]">
+                              <code className="font-mono text-xs text-muted-foreground truncate">
+                                {(deposit as any).external_transaction_id}
+                              </code>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText((deposit as any).external_transaction_id);
+                                  toast.success('TRX Hash copied!');
+                                }}
+                                className="p-1 hover:bg-muted/50 rounded transition-colors shrink-0"
+                              >
+                                <Copy className="w-3 h-3 text-muted-foreground" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
                         </td>
                         <td className="p-4">
                           {getStatusBadge(deposit.status)}
@@ -349,10 +393,29 @@ const AdminDeposits: React.FC = () => {
                 <span className="text-muted-foreground">Amount</span>
                 <span className="font-mono font-bold text-success">${selectedTransaction?.amount.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between mb-2">
                 <span className="text-muted-foreground">Network</span>
-                <span>{selectedTransaction?.network}</span>
+                <span>{selectedTransaction?.network || 'N/A'}</span>
               </div>
+              {(selectedTransaction as any)?.external_transaction_id && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">TRX Hash</span>
+                  <div className="flex items-center gap-1.5">
+                    <code className="font-mono text-xs text-foreground max-w-[180px] truncate">
+                      {(selectedTransaction as any).external_transaction_id}
+                    </code>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText((selectedTransaction as any).external_transaction_id);
+                        toast.success('Copied!');
+                      }}
+                      className="p-1 hover:bg-muted/50 rounded"
+                    >
+                      <Copy className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Admin Note (Optional)</label>
