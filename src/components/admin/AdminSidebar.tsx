@@ -79,7 +79,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits', badge: pendingDepositCount },
     { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals', badge: pendingWithdrawalCount },
     { icon: CreditCard, label: 'Payments', path: '/admin/payment-settings', badge: 0 },
-    { icon: Wallet, label: 'MuliWalletPay', path: '/admin/muliwalletpay', badge: 0 },
     { icon: Share2, label: 'Referral', path: '/admin/referral', badge: 0 },
     { icon: TrendingUp, label: 'Markets', path: '/admin/markets', badge: 0 },
     { icon: Radio, label: 'OTC Settings', path: '/admin/otc', badge: 0 },
