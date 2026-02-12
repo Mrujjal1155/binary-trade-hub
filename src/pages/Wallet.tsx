@@ -984,7 +984,31 @@ const WalletPage: React.FC = () => {
                               </SelectContentUI>
                             </SelectUI>
                           )}
-                          {field.type === 'checkbox' && (
+                          {field.type === 'checkbox' && field.options && field.options.length > 0 ? (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {field.options.map((opt) => {
+                                const selectedOpts = ((withdrawFormData[field.id] as string) || '').split(',').filter(Boolean);
+                                const isChecked = selectedOpts.includes(opt);
+                                return (
+                                  <label key={opt} className="flex items-center gap-2 cursor-pointer">
+                                    <Checkbox
+                                      checked={isChecked}
+                                      onCheckedChange={(v) => {
+                                        let updated: string[];
+                                        if (v) {
+                                          updated = [...selectedOpts, opt];
+                                        } else {
+                                          updated = selectedOpts.filter(o => o !== opt);
+                                        }
+                                        setWithdrawFormData({ ...withdrawFormData, [field.id]: updated.join(',') });
+                                      }}
+                                    />
+                                    <span className="text-sm text-muted-foreground">{opt}</span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          ) : field.type === 'checkbox' ? (
                             <div className="flex items-center gap-2 mt-2">
                               <Checkbox
                                 checked={!!withdrawFormData[field.id]}
@@ -992,7 +1016,7 @@ const WalletPage: React.FC = () => {
                               />
                               <span className="text-sm text-muted-foreground">{field.label}</span>
                             </div>
-                          )}
+                          ) : null}
                         </div>
                       ))}
 
