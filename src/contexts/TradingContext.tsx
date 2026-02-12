@@ -218,12 +218,22 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     fetchMarkets();
   }, []);
 
-  // Close expired trades on the server - with failure tracking to avoid spam
+  // Close expired trades on the server - with failure tracking and dedup lock
   const closeExpiredFailCountRef = useRef(0);
+  const closeExpiredLockRef = useRef(false);
+  const lastCloseCallRef = useRef(0);
   
   const closeExpiredTrades = async () => {
     // Skip if too many consecutive failures (will reset on success)
     if (closeExpiredFailCountRef.current >= 5) return;
+    // Dedup: skip if already in-flight
+    if (closeExpiredLockRef.current) return;
+    // Throttle: minimum 3s between calls
+    const now = Date.now();
+    if (now - lastCloseCallRef.current < 3000) return;
+    
+    closeExpiredLockRef.current = true;
+    lastCloseCallRef.current = now;
     
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -244,14 +254,15 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (response.ok) {
         closeExpiredFailCountRef.current = 0;
       } else if (response.status === 429) {
-        // Rate limited - back off significantly
-        closeExpiredFailCountRef.current += 2;
+        // Rate limited - back off aggressively
+        closeExpiredFailCountRef.current += 3;
       } else {
         closeExpiredFailCountRef.current++;
       }
     } catch (error) {
       closeExpiredFailCountRef.current++;
-      // Silently fail - don't spam console
+    } finally {
+      closeExpiredLockRef.current = false;
     }
   };
 
