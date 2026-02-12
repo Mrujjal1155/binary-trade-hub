@@ -4,7 +4,7 @@ import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { DemoModeProvider } from "@/contexts/DemoModeContext";
 import { TradingProvider } from "@/contexts/TradingContext";
@@ -156,8 +156,8 @@ function App() {
                       <Route path="/admin/testimonials" element={<AdminTestimonials />} />
                       <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                       <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
-                      <Route path="/admin/muliwalletpay" element={<AdminMuliWalletPaySettings />} />
-                      <Route path="/admin/muliwalletpay-settings" element={<AdminMuliWalletPaySettings />} />
+                      <Route path="/admin/muliwalletpay" element={<Navigate to="/admin/payment-settings" replace />} />
+                      <Route path="/admin/muliwalletpay-settings" element={<Navigate to="/admin/payment-settings" replace />} />
                       <Route path="/admin/settings" element={<AdminSettings />} />
                       
                       {/* Catch-all */}
