@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle } from 'lucide-react';
+import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX } from 'lucide-react';
 
 interface EmailTemplate {
   subject: string;
@@ -17,7 +17,7 @@ interface EmailTemplate {
   buttonUrl: string;
 }
 
-type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected';
+type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected';
 
 const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode; color: string }> = {
   registration: { label: 'Registration', icon: <UserPlus className="w-4 h-4" />, color: '#6366f1' },
@@ -25,6 +25,8 @@ const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode;
   deposit_rejected: { label: 'Deposit Rejected', icon: <XCircle className="w-4 h-4" />, color: '#ef4444' },
   withdrawal_approved: { label: 'Withdrawal Approved', icon: <ArrowUpCircle className="w-4 h-4" />, color: '#22c55e' },
   withdrawal_rejected: { label: 'Withdrawal Rejected', icon: <ArrowDownCircle className="w-4 h-4" />, color: '#ef4444' },
+  kyc_approved: { label: 'KYC Approved', icon: <ShieldCheck className="w-4 h-4" />, color: '#22c55e' },
+  kyc_rejected: { label: 'KYC Rejected', icon: <ShieldX className="w-4 h-4" />, color: '#ef4444' },
 };
 
 const defaultTemplates: Record<TemplateType, EmailTemplate> = {
@@ -63,6 +65,20 @@ const defaultTemplates: Record<TemplateType, EmailTemplate> = {
     buttonText: 'Contact Support →',
     buttonUrl: '{{loginUrl}}',
   },
+  kyc_approved: {
+    subject: 'KYC Verified ✅ - Identity Approved',
+    heading: 'KYC Verification Approved!',
+    body: 'Hello <strong>{{name}}</strong>,\n\nGreat news! Your identity verification ({{document_type}}) has been approved.\n\nYou now have full access to all platform features. Happy trading! 🚀',
+    buttonText: 'Start Trading →',
+    buttonUrl: '{{loginUrl}}',
+  },
+  kyc_rejected: {
+    subject: 'KYC Rejected ❌ - Verification Failed',
+    heading: 'KYC Verification Rejected',
+    body: 'Hello <strong>{{name}}</strong>,\n\nUnfortunately, your identity verification ({{document_type}}) has been rejected.\n\n{{#note}}Reason: {{note}}{{/note}}\n\nPlease re-submit your documents with clear images. Contact support if you need help.',
+    buttonText: 'Re-submit KYC →',
+    buttonUrl: '{{loginUrl}}',
+  },
 };
 
 const sampleData: Record<string, string> = {
@@ -72,6 +88,7 @@ const sampleData: Record<string, string> = {
   '{{amount}}': '500.00',
   '{{method}}': 'Bank Transfer',
   '{{note}}': 'Invalid payment proof',
+  '{{document_type}}': 'National ID',
   '{{loginUrl}}': '#',
 };
 
@@ -270,7 +287,7 @@ const EmailTemplateEditor: React.FC = () => {
               className="font-mono text-sm"
             />
             <p className="text-xs text-muted-foreground">
-              Variables: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> <code className="bg-muted px-1 rounded">{'{{email}}'}</code> <code className="bg-muted px-1 rounded">{'{{siteName}}'}</code> <code className="bg-muted px-1 rounded">{'{{amount}}'}</code> <code className="bg-muted px-1 rounded">{'{{method}}'}</code> <code className="bg-muted px-1 rounded">{'{{note}}'}</code> • Conditional: <code className="bg-muted px-1 rounded">{'{{#note}}...{{/note}}'}</code>
+              Variables: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> <code className="bg-muted px-1 rounded">{'{{email}}'}</code> <code className="bg-muted px-1 rounded">{'{{siteName}}'}</code> <code className="bg-muted px-1 rounded">{'{{amount}}'}</code> <code className="bg-muted px-1 rounded">{'{{method}}'}</code> <code className="bg-muted px-1 rounded">{'{{note}}'}</code> <code className="bg-muted px-1 rounded">{'{{document_type}}'}</code> • Conditional: <code className="bg-muted px-1 rounded">{'{{#note}}...{{/note}}'}</code>
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
