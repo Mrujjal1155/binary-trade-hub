@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { useTrading } from '@/contexts/TradingContext';
+import React, { useState, useMemo } from 'react';
+import { ChevronDown, Star } from 'lucide-react';
+import { useTrading, Market } from '@/contexts/TradingContext';
 import {
   Sheet,
   SheetContent,
@@ -11,16 +11,56 @@ import {
 import MarketSelector from './MarketSelector';
 import CurrencyIcon from '@/components/CurrencyIcon';
 
+const FAVORITES_KEY = 'market_favorites';
+
+const getFavorites = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+  } catch {
+    return [];
+  }
+};
+
 const TradingAssetSelector: React.FC = () => {
-  const { selectedMarket } = useTrading();
+  const { selectedMarket, markets, setSelectedMarket } = useTrading();
   const [showMarkets, setShowMarkets] = useState(false);
+  const [favIds] = useState(getFavorites);
+
+  const favoriteMarkets = useMemo(() => {
+    return markets.filter(m => favIds.includes(m.id) && m.is_active);
+  }, [markets, favIds]);
 
   if (!selectedMarket) return null;
 
   const isOTC = selectedMarket.type === 'otc';
 
+  const handleQuickSelect = (market: Market) => {
+    setSelectedMarket(market);
+  };
+
   return (
-    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between z-20">
+    <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-col items-start gap-2">
+      {/* Favorite quick-access strip */}
+      {favoriteMarkets.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1 scrollbar-none">
+          {favoriteMarkets.map((market) => (
+            <button
+              key={market.id}
+              onClick={() => handleQuickSelect(market)}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg backdrop-blur-sm border shadow-md transition-all active:scale-95 flex-shrink-0 ${
+                selectedMarket.id === market.id
+                  ? 'bg-primary/20 border-primary/50'
+                  : 'bg-card/80 border-border/50'
+              }`}
+            >
+              <CurrencyIcon symbol={market.symbol} size="xs" />
+              <span className="text-xs font-semibold text-foreground whitespace-nowrap">{market.symbol}</span>
+              <span className="text-[10px] font-bold text-success">{market.profit_percentage}%</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Asset Selector */}
       <Sheet open={showMarkets} onOpenChange={setShowMarkets}>
         <SheetTrigger asChild>
