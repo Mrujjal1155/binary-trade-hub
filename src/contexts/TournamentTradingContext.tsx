@@ -370,12 +370,13 @@ export const TournamentTradingProvider: React.FC<TournamentTradingProviderProps>
 
   // Fetch participant and trades after markets are loaded
   useEffect(() => {
-    if (user && markets.length > 0) {
+    if (user && tournament) {
       fetchParticipantInfo();
       fetchTrades();
+      // Set loading false once we've attempted to fetch, even if markets are empty
       setIsLoading(false);
     }
-  }, [user, markets.length, fetchParticipantInfo, fetchTrades]);
+  }, [user, tournament, fetchParticipantInfo, fetchTrades]);
 
   // Realtime subscription for instant updates
   useEffect(() => {
