@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from '@/components/ui/textarea';
-import { useAllManualGateways, type ManualGateway } from '@/hooks/useManualGateways';
+import { useAllManualGateways, type ManualGateway, type ManualGatewayUserField } from '@/hooks/useManualGateways';
 import {
   Dialog,
   DialogContent,
@@ -439,11 +439,16 @@ const AdminPaymentSettings: React.FC = () => {
     const newGw: ManualGateway = {
       id: crypto.randomUUID(),
       name: '',
+      currency: 'USD',
       icon_url: '',
       min_deposit: 10,
       max_deposit: 10000,
+      fixed_charge: 0,
+      percent_charge: 0,
       wallet_address: '',
       network: 'TRC20',
+      instruction: '',
+      user_fields: [],
       is_enabled: true,
     };
     setEditingGateway(newGw);
@@ -481,6 +486,36 @@ const AdminPaymentSettings: React.FC = () => {
 
   const toggleGatewayEnabled = (id: string) => {
     setManualGateways(manualGateways.map(g => g.id === id ? { ...g, is_enabled: !g.is_enabled } : g));
+  };
+
+  const addGatewayUserField = () => {
+    if (!editingGateway) return;
+    const newField: ManualGatewayUserField = {
+      id: crypto.randomUUID(),
+      label: '',
+      type: 'text',
+      required: true,
+    };
+    setEditingGateway({
+      ...editingGateway,
+      user_fields: [...(editingGateway.user_fields || []), newField],
+    });
+  };
+
+  const removeGatewayUserField = (fieldId: string) => {
+    if (!editingGateway) return;
+    setEditingGateway({
+      ...editingGateway,
+      user_fields: (editingGateway.user_fields || []).filter(f => f.id !== fieldId),
+    });
+  };
+
+  const updateGatewayUserField = (fieldId: string, updates: Partial<ManualGatewayUserField>) => {
+    if (!editingGateway) return;
+    setEditingGateway({
+      ...editingGateway,
+      user_fields: (editingGateway.user_fields || []).map(f => f.id === fieldId ? { ...f, ...updates } : f),
+    });
   };
 
   // Withdrawal method helpers
@@ -1586,9 +1621,9 @@ const AdminPaymentSettings: React.FC = () => {
               </Dialog>
 
               <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle>{editingGateway && manualGateways.find(g => g.id === editingGateway.id) ? 'Edit Gateway' : 'Add New Gateway'}</DialogTitle>
+                    <DialogTitle>{editingGateway && manualGateways.find(g => g.id === editingGateway.id) ? 'Edit Gateway' : 'Add Manual Gateway'}</DialogTitle>
                   </DialogHeader>
                   {editingGateway && (
                     <div className="space-y-4 pt-2">
@@ -1601,21 +1636,38 @@ const AdminPaymentSettings: React.FC = () => {
                           className="bg-secondary/50 border-border/50"
                         />
                       </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Currency *</Label>
+                          <Input
+                            value={editingGateway.currency || ''}
+                            onChange={(e) => setEditingGateway({ ...editingGateway, currency: e.target.value })}
+                            placeholder="e.g. USDT, BTC, USD"
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Icon/Logo URL</Label>
+                          <Input
+                            value={editingGateway.icon_url}
+                            onChange={(e) => setEditingGateway({ ...editingGateway, icon_url: e.target.value })}
+                            placeholder="https://..."
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                      </div>
+
                       <div className="space-y-2">
-                        <Label>Icon/Logo URL</Label>
+                        <Label>Deposit Address *</Label>
                         <Input
-                          value={editingGateway.icon_url}
-                          onChange={(e) => setEditingGateway({ ...editingGateway, icon_url: e.target.value })}
-                          placeholder="https://example.com/icon.png"
+                          value={editingGateway.wallet_address}
+                          onChange={(e) => setEditingGateway({ ...editingGateway, wallet_address: e.target.value })}
+                          placeholder="Deposit wallet address"
                           className="bg-secondary/50 border-border/50"
                         />
-                        {editingGateway.icon_url && (
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <span>Preview:</span>
-                            <img src={editingGateway.icon_url} alt="icon" className="w-8 h-8 rounded object-contain bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                          </div>
-                        )}
                       </div>
+
                       <div className="space-y-2">
                         <Label>Network</Label>
                         <Input
@@ -1625,35 +1677,154 @@ const AdminPaymentSettings: React.FC = () => {
                           className="bg-secondary/50 border-border/50"
                         />
                       </div>
+
+                      {/* Range */}
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+                        <p className="text-xs font-bold text-primary uppercase tracking-wider">Range</p>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Minimum Amount *</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                value={editingGateway.min_deposit}
+                                onChange={(e) => setEditingGateway({ ...editingGateway, min_deposit: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-16"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{editingGateway.currency || 'USD'}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Maximum Amount *</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                value={editingGateway.max_deposit}
+                                onChange={(e) => setEditingGateway({ ...editingGateway, max_deposit: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-16"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{editingGateway.currency || 'USD'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Charge */}
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+                        <p className="text-xs font-bold text-primary uppercase tracking-wider">Charge</p>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Fixed Charge *</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                step="0.001"
+                                value={editingGateway.fixed_charge || 0}
+                                onChange={(e) => setEditingGateway({ ...editingGateway, fixed_charge: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-16"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{editingGateway.currency || 'USD'}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Percent Charge *</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                step="0.01"
+                                value={editingGateway.percent_charge || 0}
+                                onChange={(e) => setEditingGateway({ ...editingGateway, percent_charge: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-8"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Deposit Instruction */}
                       <div className="space-y-2">
-                        <Label>Wallet Address</Label>
-                        <Input
-                          value={editingGateway.wallet_address}
-                          onChange={(e) => setEditingGateway({ ...editingGateway, wallet_address: e.target.value })}
-                          placeholder="Deposit wallet address"
-                          className="bg-secondary/50 border-border/50"
+                        <Label>Deposit Instruction</Label>
+                        <Textarea
+                          value={editingGateway.instruction || ''}
+                          onChange={(e) => setEditingGateway({ ...editingGateway, instruction: e.target.value })}
+                          placeholder="Instructions shown to user during deposit..."
+                          className="bg-secondary/50 border-border/50 min-h-[80px]"
+                          rows={3}
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-2">
-                          <Label>Min Deposit ($)</Label>
-                          <Input
-                            type="number"
-                            value={editingGateway.min_deposit}
-                            onChange={(e) => setEditingGateway({ ...editingGateway, min_deposit: parseFloat(e.target.value) || 0 })}
-                            className="bg-secondary/50 border-border/50"
-                          />
+
+                      {/* User Data Fields */}
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-bold text-primary uppercase tracking-wider">User Data Fields</p>
+                          <Button variant="outline" size="sm" onClick={addGatewayUserField} className="h-7 gap-1 text-xs">
+                            <Plus className="w-3 h-3" /> Add New
+                          </Button>
                         </div>
-                        <div className="space-y-2">
-                          <Label>Max Deposit ($)</Label>
-                          <Input
-                            type="number"
-                            value={editingGateway.max_deposit}
-                            onChange={(e) => setEditingGateway({ ...editingGateway, max_deposit: parseFloat(e.target.value) || 0 })}
-                            className="bg-secondary/50 border-border/50"
-                          />
-                        </div>
+
+                        {(!editingGateway.user_fields || editingGateway.user_fields.length === 0) ? (
+                          <p className="text-xs text-muted-foreground text-center py-2">No custom fields. Click "Add New" to add user input fields.</p>
+                        ) : (
+                          <div className="space-y-3">
+                            {editingGateway.user_fields.map((field) => (
+                              <div key={field.id} className="p-3 rounded-lg bg-card border border-border/50 space-y-2">
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Label</Label>
+                                  <Input
+                                    value={field.label}
+                                    onChange={(e) => updateGatewayUserField(field.id, { label: e.target.value })}
+                                    placeholder="e.g. Transaction Hash"
+                                    className="bg-secondary/50 border-border/50 h-8 text-xs"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Type</Label>
+                                  <Select value={field.type} onValueChange={(v: 'text' | 'textarea' | 'select' | 'checkbox') => updateGatewayUserField(field.id, { type: v })}>
+                                    <SelectTrigger className="bg-secondary/50 border-border/50 h-8 text-xs">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="text">Text</SelectItem>
+                                      <SelectItem value="textarea">Textarea</SelectItem>
+                                      <SelectItem value="select">Select/Dropdown</SelectItem>
+                                      <SelectItem value="checkbox">Checkbox</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                {field.type === 'select' && (
+                                  <div className="space-y-1">
+                                    <Label className="text-xs">Options (comma separated)</Label>
+                                    <Input
+                                      value={field.options?.join(', ') || ''}
+                                      onChange={(e) => updateGatewayUserField(field.id, { options: e.target.value.split(',').map(o => o.trim()).filter(Boolean) })}
+                                      placeholder="Option 1, Option 2, Option 3"
+                                      className="bg-secondary/50 border-border/50 h-8 text-xs"
+                                    />
+                                  </div>
+                                )}
+                                <div className="flex items-center justify-between pt-1">
+                                  <div className="flex items-center gap-2">
+                                    <Switch
+                                      checked={field.required !== false}
+                                      onCheckedChange={(v) => updateGatewayUserField(field.id, { required: v })}
+                                    />
+                                    <span className="text-[11px] text-muted-foreground">Required</span>
+                                  </div>
+                                  <Button
+                                    variant="ghost" size="sm"
+                                    className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                    onClick={() => removeGatewayUserField(field.id)}
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
+
                       <div className="flex items-center justify-between pt-2">
                         <div className="flex items-center gap-2">
                           <Switch
