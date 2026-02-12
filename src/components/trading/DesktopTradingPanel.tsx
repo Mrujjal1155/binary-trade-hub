@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign, RefreshCw, Star } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign, RefreshCw, Star, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,6 +23,12 @@ const DesktopTradingPanel: React.FC = () => {
   const { playTradeOpenSound } = useTradeSounds();
   const [amount, setAmount] = useState('1');
   const [isPlacingTrade, setIsPlacingTrade] = useState<'call' | 'put' | null>(null);
+  const [tradeNotification, setTradeNotification] = useState<{
+    direction: 'call' | 'put';
+    amount: number;
+    symbol: string;
+    expiry: string;
+  } | null>(null);
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [marketSelectorOpen, setMarketSelectorOpen] = useState(false);
@@ -77,6 +83,14 @@ const DesktopTradingPanel: React.FC = () => {
     return () => clearInterval(interval);
   }, [generateTimePresets]);
 
+  // Auto-dismiss trade notification
+  useEffect(() => {
+    if (tradeNotification) {
+      const timer = setTimeout(() => setTradeNotification(null), 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [tradeNotification]);
+
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const profitPercentage = selectedMarket?.profit_percentage || 87;
   const profitAmount = selectedMarket ? (parseFloat(amount) * profitPercentage / 100) : 0;
@@ -111,11 +125,12 @@ const DesktopTradingPanel: React.FC = () => {
     setIsPlacingTrade(direction);
     playTradeOpenSound();
     
-    const directionEmoji = direction === 'call' ? '📈' : '📉';
-    const directionText = direction === 'call' ? 'UP' : 'DOWN';
-    toast.success(`${directionEmoji} ${directionText} Trade Opening...`, {
-      description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${selectedExpiry.label}`,
-      duration: 2000,
+    // Show inline notification instead of sonner toast
+    setTradeNotification({
+      direction,
+      amount: tradeAmount,
+      symbol: selectedMarket?.symbol || 'Asset',
+      expiry: selectedExpiry.label,
     });
 
     try {
@@ -386,6 +401,29 @@ const DesktopTradingPanel: React.FC = () => {
             <Wallet className="w-3 h-3" />
             Deposit to Start Trading
           </button>
+        </div>
+      )}
+
+      {/* Inline Trade Notification */}
+      {tradeNotification && (
+        <div className={`mx-3 mt-2 flex items-center gap-2 px-3 py-2 rounded-lg border animate-fade-in ${
+          tradeNotification.direction === 'call'
+            ? 'bg-success/10 border-success/20'
+            : 'bg-destructive/10 border-destructive/20'
+        }`}>
+          <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${
+            tradeNotification.direction === 'call' ? 'text-success' : 'text-destructive'
+          }`} />
+          <div className="flex-1 min-w-0">
+            <p className={`text-[11px] font-semibold ${
+              tradeNotification.direction === 'call' ? 'text-success' : 'text-destructive'
+            }`}>
+              {tradeNotification.direction === 'call' ? '📈 UP' : '📉 DOWN'} Trade Opening...
+            </p>
+            <p className="text-[10px] text-muted-foreground">
+              ${tradeNotification.amount} • {tradeNotification.symbol} • {tradeNotification.expiry}
+            </p>
+          </div>
         </div>
       )}
 
