@@ -975,10 +975,68 @@ const AdminPaymentSettings: React.FC = () => {
                   </Button>
                 </div>
 
-                {/* Gateway Table */}
-                <div className="rounded-xl border border-border/50 overflow-hidden">
+                {/* Mobile Card View */}
+                <div className="sm:hidden space-y-3">
+                  {manualGateways.length === 0 ? (
+                    <div className="py-8 text-center text-sm text-muted-foreground">
+                      No manual gateways added yet. Click "Add Gateway" to create one.
+                    </div>
+                  ) : (
+                    manualGateways.map((gw) => (
+                      <div key={gw.id} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            {gw.icon_url ? (
+                              <img src={gw.icon_url} alt={gw.name} className="w-10 h-10 rounded-lg object-contain bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-muted/30 flex items-center justify-center">
+                                <CreditCard className="w-4 h-4 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div>
+                              <p className="text-sm font-semibold text-foreground">{gw.name || 'Unnamed'}</p>
+                              <p className="text-[11px] text-muted-foreground">{gw.network || 'No network'}</p>
+                            </div>
+                          </div>
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                            gw.is_enabled
+                              ? 'bg-success/10 text-success border-success/30'
+                              : 'bg-warning/10 text-warning border-warning/30'
+                          }`}>
+                            {gw.is_enabled ? 'Enabled' : 'Disabled'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs text-muted-foreground">Limits: ${gw.min_deposit} - ${gw.max_deposit}</p>
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => openEditGateway(gw)}>
+                              <Pencil className="w-3 h-3" /> Edit
+                            </Button>
+                            <Button
+                              variant="outline" size="sm"
+                              className={`h-8 w-8 p-0 ${gw.is_enabled ? 'text-warning border-warning/30' : 'text-success border-success/30'}`}
+                              onClick={() => toggleGatewayEnabled(gw.id)}
+                            >
+                              {gw.is_enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                            </Button>
+                            <Button
+                              variant="ghost" size="sm"
+                              className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => removeManualGateway(gw.id)}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden sm:block rounded-xl border border-border/50 overflow-hidden">
                   {/* Table Header */}
-                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 bg-primary/10 text-xs font-bold text-primary uppercase tracking-wider">
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 bg-primary/10 text-xs font-bold text-primary uppercase tracking-wider">
                     <span>Gateway</span>
                     <span className="text-center">Network</span>
                     <span className="text-center">Status</span>
@@ -992,8 +1050,7 @@ const AdminPaymentSettings: React.FC = () => {
                     </div>
                   ) : (
                     manualGateways.map((gw) => (
-                      <div key={gw.id} className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
-                        {/* Gateway Name + Icon */}
+                      <div key={gw.id} className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                         <div className="flex items-center gap-3 min-w-0">
                           {gw.icon_url ? (
                             <img src={gw.icon_url} alt={gw.name} className="w-8 h-8 rounded-lg object-contain bg-muted/30 flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
@@ -1007,11 +1064,7 @@ const AdminPaymentSettings: React.FC = () => {
                             <p className="text-[10px] text-muted-foreground">Min: ${gw.min_deposit} • Max: ${gw.max_deposit}</p>
                           </div>
                         </div>
-
-                        {/* Network */}
                         <span className="text-xs text-muted-foreground text-center">{gw.network || '—'}</span>
-
-                        {/* Status Badge */}
                         <div className="flex justify-center">
                           <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
                             gw.is_enabled
@@ -1021,29 +1074,19 @@ const AdminPaymentSettings: React.FC = () => {
                             {gw.is_enabled ? 'Enabled' : 'Disabled'}
                           </span>
                         </div>
-
-                        {/* Actions */}
                         <div className="flex items-center gap-1.5 justify-end">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 gap-1 text-xs"
-                            onClick={() => openEditGateway(gw)}
-                          >
+                          <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => openEditGateway(gw)}>
                             <Pencil className="w-3 h-3" /> Edit
                           </Button>
                           <Button
-                            variant="outline"
-                            size="sm"
+                            variant="outline" size="sm"
                             className={`h-8 gap-1 text-xs ${gw.is_enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
                             onClick={() => toggleGatewayEnabled(gw.id)}
                           >
                             {gw.is_enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                            {gw.is_enabled ? 'Disable' : 'Enable'}
                           </Button>
                           <Button
-                            variant="ghost"
-                            size="icon"
+                            variant="ghost" size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                             onClick={() => removeManualGateway(gw.id)}
                           >
