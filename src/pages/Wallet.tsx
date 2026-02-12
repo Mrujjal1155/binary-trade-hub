@@ -55,11 +55,13 @@ interface Transaction {
   admin_note?: string;
   created_at: string;
   processed_at?: string;
+  external_transaction_id?: string;
 }
 
 const WalletPage: React.FC = () => {
   const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet, updateBalance } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
   const [depositAmount, setDepositAmount] = useState('100');
@@ -1122,7 +1124,7 @@ const WalletPage: React.FC = () => {
             ) : (
               <div className="space-y-2">
                 {transactions.map((tx) => (
-                  <div key={tx.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors">
+                  <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors cursor-pointer">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                         tx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
@@ -1155,6 +1157,96 @@ const WalletPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Transaction Details Dialog */}
+          {selectedTx && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setSelectedTx(null)}>
+              <div className="w-full max-w-md rounded-2xl border border-border/50 bg-card p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                      selectedTx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
+                    }`}>
+                      {selectedTx.type === 'deposit'
+                        ? <ArrowDownLeft className="w-5 h-5 text-emerald-400" />
+                        : <ArrowUpRight className="w-5 h-5 text-red-400" />
+                      }
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-foreground capitalize">{selectedTx.type}</h3>
+                      <div className="flex items-center gap-1.5">
+                        {getStatusIcon(selectedTx.status)}
+                        <span className="text-xs capitalize text-muted-foreground">{selectedTx.status}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button onClick={() => setSelectedTx(null)} className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors">
+                    <XCircle className="w-5 h-5 text-muted-foreground" />
+                  </button>
+                </div>
+
+                {/* Amount */}
+                <div className="text-center py-3 rounded-xl bg-muted/20 border border-border/30">
+                  <p className={`text-2xl font-bold font-mono ${
+                    selectedTx.type === 'deposit' ? 'text-emerald-400' : 'text-foreground'
+                  }`}>
+                    {selectedTx.type === 'deposit' ? '+' : '-'}${selectedTx.amount.toFixed(2)}
+                  </p>
+                </div>
+
+                {/* Details Grid */}
+                <div className="space-y-2.5">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Transaction ID</span>
+                    <span className="text-foreground font-mono text-xs max-w-[180px] truncate">{selectedTx.id}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Date</span>
+                    <span className="text-foreground">{new Date(selectedTx.created_at).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Method</span>
+                    <span className="text-foreground">{getPaymentMethodLabel(selectedTx.payment_method)}</span>
+                  </div>
+                  {selectedTx.network && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Network</span>
+                      <span className="text-foreground">{selectedTx.network}</span>
+                    </div>
+                  )}
+                  {selectedTx.wallet_address && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Details</span>
+                      <span className="text-foreground text-xs max-w-[200px] truncate text-right">{selectedTx.wallet_address}</span>
+                    </div>
+                  )}
+                  {selectedTx.external_transaction_id && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">TX Hash</span>
+                      <span className="text-foreground font-mono text-xs max-w-[180px] truncate">{selectedTx.external_transaction_id}</span>
+                    </div>
+                  )}
+                  {selectedTx.processed_at && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Processed</span>
+                      <span className="text-foreground">{new Date(selectedTx.processed_at).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {selectedTx.admin_note && (
+                    <div className="pt-2 border-t border-border/30">
+                      <p className="text-xs text-muted-foreground mb-1">Admin Note</p>
+                      <p className="text-sm text-foreground bg-muted/20 rounded-lg p-2">{selectedTx.admin_note}</p>
+                    </div>
+                  )}
+                </div>
+
+                <Button variant="outline" className="w-full rounded-xl" onClick={() => setSelectedTx(null)}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
         </main>
       </div>
     </div>
