@@ -1570,14 +1570,48 @@ const AdminPaymentSettings: React.FC = () => {
                                   </Select>
                                 </div>
                                 {(field.type === 'select' || field.type === 'checkbox') && (
-                                  <div className="space-y-1">
-                                    <Label className="text-xs">Options (comma separated)</Label>
-                                    <Input
-                                      value={field.options?.join(', ') || ''}
-                                      onChange={(e) => updateUserField(field.id, { options: e.target.value.split(',').map(o => o.trim()).filter(Boolean) })}
-                                      placeholder="Option 1, Option 2, Option 3"
-                                      className="bg-secondary/50 border-border/50 h-8 text-xs"
-                                    />
+                                  <div className="space-y-1.5">
+                                    <Label className="text-xs">Options</Label>
+                                    <div className="flex gap-1.5">
+                                      <Input
+                                        placeholder="Type option & press Add"
+                                        className="bg-secondary/50 border-border/50 h-8 text-xs flex-1"
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            const val = (e.target as HTMLInputElement).value.trim();
+                                            if (val) {
+                                              updateUserField(field.id, { options: [...(field.options || []), val] });
+                                              (e.target as HTMLInputElement).value = '';
+                                            }
+                                          }
+                                        }}
+                                        id={`wm-opt-${field.id}`}
+                                      />
+                                      <Button type="button" variant="outline" size="sm" className="h-8 text-xs px-2.5 border-border/50"
+                                        onClick={() => {
+                                          const input = document.getElementById(`wm-opt-${field.id}`) as HTMLInputElement;
+                                          const val = input?.value.trim();
+                                          if (val) {
+                                            updateUserField(field.id, { options: [...(field.options || []), val] });
+                                            input.value = '';
+                                          }
+                                        }}>
+                                        <Plus className="w-3 h-3 mr-1" /> Add
+                                      </Button>
+                                    </div>
+                                    {field.options && field.options.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5 pt-1">
+                                        {field.options.map((opt, oi) => (
+                                          <span key={oi} className="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-md px-2 py-0.5 text-[11px]">
+                                            {opt}
+                                            <button type="button" className="hover:text-destructive" onClick={() => updateUserField(field.id, { options: field.options!.filter((_, i) => i !== oi) })}>
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
                                   </div>
                                 )}
                                 <div className="flex items-center justify-between pt-1">
@@ -1793,14 +1827,48 @@ const AdminPaymentSettings: React.FC = () => {
                                   </Select>
                                 </div>
                                 {(field.type === 'select' || field.type === 'checkbox') && (
-                                  <div className="space-y-1">
-                                    <Label className="text-xs">Options (comma separated)</Label>
-                                    <Input
-                                      value={field.options?.join(', ') || ''}
-                                      onChange={(e) => updateGatewayUserField(field.id, { options: e.target.value.split(',').map(o => o.trim()).filter(Boolean) })}
-                                      placeholder="Option 1, Option 2, Option 3"
-                                      className="bg-secondary/50 border-border/50 h-8 text-xs"
-                                    />
+                                  <div className="space-y-1.5">
+                                    <Label className="text-xs">Options</Label>
+                                    <div className="flex gap-1.5">
+                                      <Input
+                                        placeholder="Type option & press Add"
+                                        className="bg-secondary/50 border-border/50 h-8 text-xs flex-1"
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            const val = (e.target as HTMLInputElement).value.trim();
+                                            if (val) {
+                                              updateGatewayUserField(field.id, { options: [...(field.options || []), val] });
+                                              (e.target as HTMLInputElement).value = '';
+                                            }
+                                          }
+                                        }}
+                                        id={`mg-opt-${field.id}`}
+                                      />
+                                      <Button type="button" variant="outline" size="sm" className="h-8 text-xs px-2.5 border-border/50"
+                                        onClick={() => {
+                                          const input = document.getElementById(`mg-opt-${field.id}`) as HTMLInputElement;
+                                          const val = input?.value.trim();
+                                          if (val) {
+                                            updateGatewayUserField(field.id, { options: [...(field.options || []), val] });
+                                            input.value = '';
+                                          }
+                                        }}>
+                                        <Plus className="w-3 h-3 mr-1" /> Add
+                                      </Button>
+                                    </div>
+                                    {field.options && field.options.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5 pt-1">
+                                        {field.options.map((opt, oi) => (
+                                          <span key={oi} className="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-md px-2 py-0.5 text-[11px]">
+                                            {opt}
+                                            <button type="button" className="hover:text-destructive" onClick={() => updateGatewayUserField(field.id, { options: field.options!.filter((_, i) => i !== oi) })}>
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
                                   </div>
                                 )}
                                 <div className="flex items-center justify-between pt-1">
