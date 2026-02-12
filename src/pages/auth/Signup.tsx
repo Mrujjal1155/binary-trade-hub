@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { TrendingUp, Mail, Lock, Eye, EyeOff, User, Gift, AlertTriangle, Shield, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+
 
 const Signup: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -51,38 +51,8 @@ const Signup: React.FC = () => {
     setLoading(true);
 
     try {
-      const { success, error } = await signup(email, password, name);
+      const { success, error } = await signup(email, password, name, referralCode || undefined);
       if (success) {
-        // If there's a referral code, create the referral relationship
-        if (referralCode) {
-          try {
-            // Get the current user
-            const { data: { user } } = await supabase.auth.getUser();
-            if (user) {
-              // Find the referrer by code
-              const { data: referrerData } = await supabase
-                .from('referral_codes')
-                .select('user_id')
-                .eq('code', referralCode.toUpperCase())
-                .maybeSingle();
-
-              if (referrerData) {
-                // Create the referral relationship
-                await supabase
-                  .from('referral_relationships')
-                  .insert({
-                    referrer_id: referrerData.user_id,
-                    referred_id: user.id,
-                    level: 1,
-                  });
-              }
-            }
-          } catch (refError) {
-            console.error('Error processing referral:', refError);
-            // Don't fail signup if referral fails
-          }
-        }
-
         toast.success('Account created! Welcome to Bitoria Option!');
         navigate('/dashboard');
       } else {
