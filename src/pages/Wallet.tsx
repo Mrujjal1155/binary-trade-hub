@@ -62,11 +62,6 @@ const WalletPage: React.FC = () => {
   const { data: muliWalletPaySettings } = useMuliWalletPayGatewaySettings();
   const { data: manualGateways } = useManualGateways();
   const [selectedManualGateway, setSelectedManualGateway] = useState<string | null>(null);
-  // Platform wallet addresses (demo)
-  const platformWallets = {
-    TRC20: 'TQza1234567890abcdefghijklmnopqrst',
-    ERC20: '0x1234567890abcdefABCDEF1234567890abcdef12',
-  };
 
   useEffect(() => {
     if (user) {
@@ -553,23 +548,6 @@ const WalletPage: React.FC = () => {
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
-                    <button
-                      onClick={() => { setDepositMethod('crypto'); setSelectedManualGateway(null); }}
-                      className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
-                        depositMethod === 'crypto' && !selectedManualGateway
-                          ? 'bg-primary/10 border-primary/40' 
-                          : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
-                      }`}
-                    >
-                      <div className="w-10 h-10 rounded-lg bg-amber-500/15 flex items-center justify-center shrink-0">
-                        <Bitcoin className="w-5 h-5 text-amber-400" />
-                      </div>
-                      <div className="flex-1 text-left min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">Manual Crypto</p>
-                        <p className="text-[11px] text-muted-foreground">Min. $10.00</p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                    </button>
                     {/* Manual/Custom Gateways from Admin */}
                     {manualGateways?.map((gw) => (
                       <button
@@ -706,50 +684,6 @@ const WalletPage: React.FC = () => {
                   </>
                 )}
 
-                {depositMethod === 'crypto' && (
-                  <>
-                    <div>
-                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Network</Label>
-                      <div className="flex gap-2 mt-2">
-                        {['TRC20', 'ERC20'].map((n) => (
-                          <button
-                            key={n}
-                            onClick={() => setNetwork(n)}
-                            className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
-                              network === n 
-                                ? 'bg-primary/15 text-primary border-primary/30' 
-                                : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent'
-                            }`}
-                          >
-                            {n}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="p-4 rounded-xl bg-muted/30 border border-border/50">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Bitcoin className="w-5 h-5 text-amber-400" />
-                        <span className="text-sm font-medium text-foreground">Send USDT to:</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <code className="flex-1 p-2.5 bg-background/80 rounded-lg text-xs break-all border border-border/30">
-                          {platformWallets[network as keyof typeof platformWallets]}
-                        </code>
-                        <button
-                          onClick={() => copyAddress(platformWallets[network as keyof typeof platformWallets])}
-                          className="p-2.5 hover:bg-muted/50 rounded-xl transition-colors"
-                        >
-                          <Copy className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <Button onClick={handleCryptoDeposit} className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" disabled={submitting}>
-                      {submitting ? 'Submitting...' : 'Submit Deposit Request'}
-                    </Button>
-                  </>
-                )}
 
                 {depositMethod === 'manual' && selectedManualGateway && (() => {
                   const gw = manualGateways?.find(g => g.id === selectedManualGateway);
