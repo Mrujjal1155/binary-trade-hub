@@ -513,7 +513,7 @@ const AdminPaymentSettings: React.FC = () => {
           </Button>
         </header>
         
-        <main className="p-4 lg:p-6 space-y-6 max-w-4xl">
+        <main className="p-4 lg:p-6 pb-24 sm:pb-6 space-y-6 max-w-4xl">
           {/* Mobile Header */}
           <div className="lg:hidden flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -574,10 +574,56 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Gateway Table */}
-                <div className="rounded-xl border border-border/50 overflow-hidden">
+                {/* Mobile Card View */}
+                <div className="sm:hidden space-y-3">
+                  {[
+                    { key: 'nowpaybd' as const, name: 'NowPayBD', desc: 'Mobile Payment Gateway', icon: <CreditCard className="w-4 h-4 text-primary" />, iconBg: 'bg-primary/10', enabled: paymentSettings.nowpaybd_enabled, limits: `$${paymentSettings.min_deposit} - $${paymentSettings.max_deposit}`, onToggle: () => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: !paymentSettings.nowpaybd_enabled }) },
+                    { key: 'nagad' as const, name: 'Nagad', desc: 'Mobile Wallet (BDT)', icon: <Smartphone className="w-4 h-4 text-orange-500" />, iconBg: 'bg-orange-500/10', enabled: nagadSettings.enabled, limits: `৳${nagadSettings.min_deposit} - ৳${nagadSettings.max_deposit}`, onToggle: () => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled }) },
+                    { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
+                    { key: 'muliwalletpay' as const, name: 'MuliWalletPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', enabled: muliWalletPaySettings.enabled, limits: `$${muliWalletPaySettings.min_deposit} - $${muliWalletPaySettings.max_deposit}`, onToggle: () => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: !muliWalletPaySettings.enabled }) },
+                  ].map((gw) => (
+                    <div key={gw.key} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-lg ${gw.iconBg} flex items-center justify-center`}>
+                            {gw.icon}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-foreground">{gw.name}</p>
+                            <p className="text-[11px] text-muted-foreground">{gw.desc}</p>
+                          </div>
+                        </div>
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                          gw.enabled
+                            ? 'bg-success/10 text-success border-success/30'
+                            : 'bg-warning/10 text-warning border-warning/30'
+                        }`}>
+                          {gw.enabled ? 'Enabled' : 'Disabled'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs text-muted-foreground">Limits: {gw.limits}</p>
+                        <div className="flex gap-2">
+                          <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway(gw.key)}>
+                            <Pencil className="w-3 h-3" /> Edit
+                          </Button>
+                          <Button
+                            variant="outline" size="sm"
+                            className={`h-8 w-8 p-0 ${gw.enabled ? 'text-warning border-warning/30' : 'text-success border-success/30'}`}
+                            onClick={gw.onToggle}
+                          >
+                            {gw.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden sm:block rounded-xl border border-border/50 overflow-hidden">
                   {/* Table Header */}
-                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 bg-primary/10 text-xs font-bold text-primary uppercase tracking-wider">
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 bg-primary/10 text-xs font-bold text-primary uppercase tracking-wider">
                     <span>Gateway</span>
                     <span className="text-center">Limits</span>
                     <span className="text-center">Status</span>
@@ -585,7 +631,7 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
 
                   {/* NowPayBD Row */}
-                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                         <CreditCard className="w-4 h-4 text-primary" />
@@ -622,7 +668,7 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
 
                   {/* Nagad Row */}
-                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center flex-shrink-0">
                         <Smartphone className="w-4 h-4 text-orange-500" />
@@ -659,7 +705,7 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
 
                   {/* NOWPayments Row */}
-                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
                         <Bitcoin className="w-4 h-4 text-amber-500" />
@@ -696,7 +742,7 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
 
                   {/* MuliWalletPay Row */}
-                  <div className="grid grid-cols-[1fr_100px_100px_auto] sm:grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0">
                         <Zap className="w-4 h-4 text-violet-500" />
@@ -1161,6 +1207,18 @@ const AdminPaymentSettings: React.FC = () => {
             </>
           )}
         </main>
+      </div>
+
+      {/* Mobile Floating Save Button */}
+      <div className="sm:hidden fixed bottom-4 left-4 right-4 z-50">
+        <Button 
+          className="w-full gap-2 h-12 rounded-xl shadow-lg admin-primary-btn" 
+          onClick={handleSaveAll}
+          disabled={isSaving}
+        >
+          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          Save All Changes
+        </Button>
       </div>
     </div>
   );
