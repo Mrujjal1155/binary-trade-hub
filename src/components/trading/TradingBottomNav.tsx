@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, MessageCircleQuestion, User, MoreHorizontal, Users } from 'lucide-react';
+import { Home, Receipt, User, MoreHorizontal, Users } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
 
 interface NavItemConfig {
@@ -14,7 +14,7 @@ interface NavItemConfig {
 const navItemsConfig: Omit<NavItemConfig, 'icon'>[] = [
   { label: 'Home', path: '/dashboard' },
   { label: 'Copy', path: '/copy-trading', isHighlighted: true },
-  { label: 'Help', path: '/support' },
+  { label: 'Transactions', path: '/transactions' },
   { label: 'Profile', path: '/profile' },
   { label: 'More', action: 'more' },
 ];
@@ -30,7 +30,7 @@ const TradingBottomNav: React.FC = () => {
   const icons = [
     <Home key="home" className="w-5 h-5 lg:w-4 lg:h-4" />,
     <Users key="users" className="w-5 h-5 lg:w-4 lg:h-4" />,
-    <MessageCircleQuestion key="help" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    <Receipt key="transactions" className="w-5 h-5 lg:w-4 lg:h-4" />,
     <User key="user" className="w-5 h-5 lg:w-4 lg:h-4" />,
     <MoreHorizontal key="more" className="w-5 h-5 lg:w-4 lg:h-4" />,
   ];
