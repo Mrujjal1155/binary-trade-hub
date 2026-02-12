@@ -250,7 +250,7 @@ const CopyTrading: React.FC = () => {
 
 
       {/* Mobile Layout */}
-      <div className="lg:hidden pb-20">
+      <div className="lg:hidden pb-20 pt-16">
         <main className="px-3 py-4 space-y-4">
           <Tabs defaultValue="traders" className="w-full">
             <TabsList className="w-full bg-secondary/50 mb-4 h-11 p-1 grid grid-cols-3">

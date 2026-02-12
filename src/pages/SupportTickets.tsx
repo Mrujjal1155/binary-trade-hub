@@ -363,7 +363,7 @@ const SupportTickets: React.FC = () => {
 
 
       {/* Mobile Layout */}
-      <div className="lg:hidden pb-20">
+      <div className="lg:hidden pb-20 pt-16">
         <div className="p-4">
           <div className="flex justify-end mb-3">
             <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>

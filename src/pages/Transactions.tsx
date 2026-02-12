@@ -310,7 +310,7 @@ const Transactions: React.FC = () => {
 
 
 
-      <div className="lg:hidden pb-20">
+      <div className="lg:hidden pb-20 pt-16">
         <div className="p-4">
           <PageContent />
         </div>
