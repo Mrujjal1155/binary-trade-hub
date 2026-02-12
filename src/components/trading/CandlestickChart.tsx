@@ -127,7 +127,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     selectedMarket,
     getOpenTrades
   } = useTrading();
-  const allOpenTrades = getOpenTrades();
+  const regularOpenTrades = getOpenTrades();
+  const allOpenTrades = externalTrades && externalTrades.length > 0 
+    ? externalTrades.filter(t => t.status === 'open') 
+    : regularOpenTrades;
 
   // Sound effects
   const {
@@ -224,8 +227,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   }, [trades, symbol, externalTrades]);
 
   // Play sounds and show popup for completed trades
+  const tradesToWatch = externalTrades && externalTrades.length > 0 ? externalTrades : trades;
   useEffect(() => {
-    const completedTrades = trades.filter(trade => trade.market_symbol === symbol && trade.status !== 'open' && trade.closed_at);
+    const completedTrades = tradesToWatch.filter(trade => trade.market_symbol === symbol && trade.status !== 'open' && trade.closed_at);
     completedTrades.forEach(trade => {
       const closedTime = new Date(trade.closed_at!).getTime();
       const timeSinceClosed = Date.now() - closedTime;
@@ -260,7 +264,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
         }, 10000);
       }
     });
-  }, [trades, symbol, playWinSound, playLossSound, playRefundSound]);
+  }, [tradesToWatch, symbol, playWinSound, playLossSound, playRefundSound]);
 
   // Handle toast dismiss
   const handleDismissResult = useCallback((id: string) => {
