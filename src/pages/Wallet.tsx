@@ -386,13 +386,16 @@ const WalletPage: React.FC = () => {
   };
 
   const getPaymentMethodLabel = (method?: string) => {
+    if (!method) return 'N/A';
+    if (method === 'manual') return 'Manual Deposit';
+    if (method.startsWith('withdraw:')) return method.replace('withdraw:', '');
     switch (method) {
       case 'nowpaybd': return 'NowPayBD';
       case 'nagad': return 'Nagad';
       case 'nowpayments': return 'NOWPayments';
       case 'muliwalletpay': return 'MuliWalletPay';
       case 'crypto': return 'Crypto';
-      default: return 'N/A';
+      default: return method;
     }
   };
 
