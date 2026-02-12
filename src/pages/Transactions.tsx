@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import AppSidebar from '@/components/dashboard/AppSidebar';
+import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface UnifiedTransaction {
   id: string;
@@ -18,12 +20,17 @@ interface UnifiedTransaction {
   network?: string | null;
   payment_method?: string | null;
   label?: string;
+  external_transaction_id?: string | null;
+  wallet_address?: string | null;
+  admin_note?: string | null;
+  processed_at?: string | null;
 }
 
 const Transactions: React.FC = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [selectedTx, setSelectedTx] = useState<UnifiedTransaction | null>(null);
 
   const { data: transactions, isLoading: transactionsLoading } = useQuery({
     queryKey: ['user-transactions', user?.id],
@@ -44,6 +51,10 @@ const Transactions: React.FC = () => {
         created_at: tx.created_at || '',
         network: tx.network,
         payment_method: tx.payment_method,
+        external_transaction_id: tx.external_transaction_id,
+        wallet_address: tx.wallet_address,
+        admin_note: tx.admin_note,
+        processed_at: tx.processed_at,
       })) as UnifiedTransaction[];
     },
     enabled: !!user,
@@ -64,7 +75,6 @@ const Transactions: React.FC = () => {
       const items: UnifiedTransaction[] = [];
       for (const p of data || []) {
         const t = p.tournaments as any;
-        // Join entry
         items.push({
           id: `tj-${p.id}`,
           type: 'tournament_join',
@@ -73,7 +83,6 @@ const Transactions: React.FC = () => {
           created_at: p.joined_at,
           label: t?.name || 'Tournament',
         });
-        // Prize win
         if (p.prize_won && p.prize_won > 0 && p.prize_credited) {
           items.push({
             id: `tp-${p.id}`,
@@ -175,11 +184,51 @@ const Transactions: React.FC = () => {
     }
   };
 
+  const getPaymentMethodLabel = (method?: string | null) => {
+    if (!method) return null;
+    if (method === 'manual') return 'Manual Deposit';
+    if (method.startsWith('withdraw:')) return method.replace('withdraw:', '');
+    switch (method) {
+      case 'nowpaybd': return 'NowPayBD';
+      case 'nagad': return 'Nagad';
+      case 'nowpayments': return 'NOWPayments';
+      case 'muliwalletpay': return 'MuliWalletPay';
+      case 'crypto': return 'Crypto';
+      default: return method;
+    }
+  };
+
+  const copyText = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Copied!');
+  };
+
+  const DetailRow = ({ label, value, copyable }: { label: string; value?: string | null; copyable?: boolean }) => {
+    if (!value) return null;
+    return (
+      <div className="flex items-start justify-between py-2.5 border-b border-border/30 last:border-b-0">
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <div className="flex items-center gap-1.5 max-w-[60%]">
+          <span className="text-sm text-foreground font-medium text-right break-all">{value}</span>
+          {copyable && (
+            <button onClick={() => copyText(value)} className="p-1 rounded hover:bg-secondary/50 shrink-0">
+              <Copy className="w-3 h-3 text-muted-foreground" />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const TransactionList = ({ items }: { items: UnifiedTransaction[] }) => (
     <div className="space-y-2">
       {items && items.length > 0 ? (
         items.map((tx) => (
-          <div key={tx.id} className="p-4 rounded-xl bg-card border border-border/50">
+          <div 
+            key={tx.id} 
+            className="p-4 rounded-xl bg-card border border-border/50 cursor-pointer active:scale-[0.98] transition-transform"
+            onClick={() => setSelectedTx(tx)}
+          >
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
                 {getIcon(tx.type)}
@@ -284,6 +333,52 @@ const Transactions: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Transaction Details Dialog */}
+      <Dialog open={!!selectedTx} onOpenChange={(open) => !open && setSelectedTx(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              {selectedTx && getIcon(selectedTx.type)}
+              <span>Transaction Details</span>
+            </DialogTitle>
+          </DialogHeader>
+          {selectedTx && (
+            <div className="space-y-1">
+              {/* Amount highlight */}
+              <div className="text-center py-4 rounded-xl bg-secondary/30">
+                <p className={`text-2xl font-bold font-mono ${getAmountColor(selectedTx.type)}`}>
+                  {selectedTx.type === 'tournament_join' && selectedTx.amount === 0
+                    ? 'Free Entry'
+                    : `${getAmountPrefix(selectedTx.type)}$${selectedTx.amount.toFixed(2)}`}
+                </p>
+                <p className="text-sm text-muted-foreground mt-1 capitalize">
+                  {selectedTx.type.replace('_', ' ')}
+                </p>
+              </div>
+
+              {/* Details */}
+              <div className="px-1">
+                <DetailRow label="Transaction ID" value={selectedTx.id.startsWith('tj-') || selectedTx.id.startsWith('tp-') ? undefined : selectedTx.id} copyable />
+                <DetailRow label="Date" value={new Date(selectedTx.created_at).toLocaleString()} />
+                <DetailRow label="Status" value={selectedTx.status?.charAt(0).toUpperCase() + selectedTx.status?.slice(1)} />
+                <DetailRow label="Type" value={getLabel(selectedTx)} />
+                {selectedTx.label && (selectedTx.type === 'tournament_join' || selectedTx.type === 'tournament_prize') && (
+                  <DetailRow label="Tournament" value={selectedTx.label} />
+                )}
+                <DetailRow label="Method" value={getPaymentMethodLabel(selectedTx.payment_method)} />
+                <DetailRow label="Network" value={selectedTx.network} />
+                <DetailRow label="TX Hash" value={selectedTx.external_transaction_id} copyable />
+                <DetailRow label="Address" value={selectedTx.wallet_address} copyable />
+                {selectedTx.processed_at && (
+                  <DetailRow label="Processed At" value={new Date(selectedTx.processed_at).toLocaleString()} />
+                )}
+                <DetailRow label="Note" value={selectedTx.admin_note} />
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
