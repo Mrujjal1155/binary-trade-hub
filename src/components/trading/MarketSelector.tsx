@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Search, TrendingUp, TrendingDown, ChevronRight } from 'lucide-react';
+import React, { useState, useCallback, useMemo } from 'react';
+import { Search, TrendingUp, TrendingDown, ChevronRight, Star } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Market } from '@/contexts/TradingContext';
 import CurrencyIcon from '@/components/CurrencyIcon';
@@ -8,22 +8,51 @@ interface MarketSelectorProps {
   onSelect?: () => void;
 }
 
+const FAVORITES_KEY = 'market_favorites';
+
+const getFavorites = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]');
+  } catch {
+    return [];
+  }
+};
+
 const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
   const { markets, selectedMarket, setSelectedMarket } = useTrading();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'all' | 'forex' | 'crypto' | 'otc'>('all');
+  const [activeTab, setActiveTab] = useState<'favorites' | 'all' | 'forex' | 'crypto' | 'otc'>('all');
+  const [favorites, setFavorites] = useState<string[]>(getFavorites);
 
-  const filteredMarkets = markets.filter(market => {
-    const matchesSearch = market.symbol.toLowerCase().includes(search.toLowerCase()) ||
-                          market.name.toLowerCase().includes(search.toLowerCase());
-    const matchesType = activeTab === 'all' || market.type === activeTab;
-    return matchesSearch && matchesType && market.is_active;
-  });
+  const toggleFavorite = useCallback((marketId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavorites(prev => {
+      const next = prev.includes(marketId)
+        ? prev.filter(id => id !== marketId)
+        : [...prev, marketId];
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const filteredMarkets = useMemo(() => {
+    return markets.filter(market => {
+      const matchesSearch = market.symbol.toLowerCase().includes(search.toLowerCase()) ||
+                            market.name.toLowerCase().includes(search.toLowerCase());
+      const matchesType = activeTab === 'all' || activeTab === 'favorites'
+        ? true
+        : market.type === activeTab;
+      const matchesFav = activeTab === 'favorites' ? favorites.includes(market.id) : true;
+      return matchesSearch && matchesType && market.is_active && matchesFav;
+    });
+  }, [markets, search, activeTab, favorites]);
 
   const handleSelect = (market: Market) => {
     setSelectedMarket(market);
     onSelect?.();
   };
+
+  const favCount = useMemo(() => markets.filter(m => favorites.includes(m.id) && m.is_active).length, [markets, favorites]);
 
   return (
     <div className="h-full flex flex-col">
@@ -41,26 +70,36 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-3 p-1 bg-secondary/30 rounded-lg">
-        {(['all', 'forex', 'crypto', 'otc'] as const).map((tab) => (
+      <div className="flex gap-1 mb-3 p-1 bg-secondary/30 rounded-lg overflow-x-auto">
+        {([
+          { key: 'favorites' as const, label: <span className="flex items-center gap-1 justify-center"><Star className="w-3 h-3" />{favCount > 0 && <span className="text-[10px]">({favCount})</span>}</span> },
+          { key: 'all' as const, label: 'All' },
+          { key: 'forex' as const, label: 'Forex' },
+          { key: 'crypto' as const, label: 'Crypto' },
+          { key: 'otc' as const, label: <span className="flex items-center gap-1 justify-center"><span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />OTC</span> },
+        ]).map((tab) => (
           <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`flex-1 px-2 py-2 rounded-md text-xs font-medium transition-all touch-target ${
-              activeTab === tab 
-                ? 'bg-primary text-primary-foreground shadow-sm' 
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`flex-1 px-2 py-2 rounded-md text-xs font-medium transition-all touch-target whitespace-nowrap ${
+              activeTab === tab.key 
+                ? tab.key === 'favorites' ? 'bg-amber-500 text-white shadow-sm' : 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            {tab === 'all' ? 'All' : tab === 'forex' ? 'Forex' : tab === 'crypto' ? 'Crypto' : 
-              <span className="flex items-center gap-1 justify-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                OTC
-              </span>
-            }
+            {tab.label}
           </button>
         ))}
       </div>
+
+      {/* Empty favorites state */}
+      {activeTab === 'favorites' && filteredMarkets.length === 0 && (
+        <div className="flex-1 flex flex-col items-center justify-center text-center py-12">
+          <Star className="w-10 h-10 text-muted-foreground/30 mb-3" />
+          <p className="text-sm text-muted-foreground font-medium">No favorites yet</p>
+          <p className="text-xs text-muted-foreground/70 mt-1">Tap the ★ icon on any asset to add it here</p>
+        </div>
+      )}
 
       {/* Market List - Desktop */}
       <div className="hidden lg:block flex-1 overflow-y-auto space-y-2">
@@ -69,7 +108,9 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
             key={market.id} 
             market={market} 
             isSelected={selectedMarket?.id === market.id}
+            isFavorite={favorites.includes(market.id)}
             onSelect={() => handleSelect(market)}
+            onToggleFavorite={toggleFavorite}
             variant="compact"
           />
         ))}
@@ -82,7 +123,9 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
             key={market.id} 
             market={market} 
             isSelected={selectedMarket?.id === market.id}
+            isFavorite={favorites.includes(market.id)}
             onSelect={() => handleSelect(market)}
+            onToggleFavorite={toggleFavorite}
             variant="card"
           />
         ))}
@@ -90,14 +133,17 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
     </div>
   );
 };
+
 interface MarketItemProps {
   market: Market;
   isSelected: boolean;
+  isFavorite: boolean;
   onSelect: () => void;
+  onToggleFavorite: (id: string, e: React.MouseEvent) => void;
   variant: 'compact' | 'card';
 }
 
-const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, variant }) => {
+const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, isFavorite, onSelect, onToggleFavorite, variant }) => {
   const isOTC = market.type === 'otc';
   
   if (variant === 'card') {
@@ -112,6 +158,15 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, v
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
+            {/* Favorite star */}
+            <button
+              onClick={(e) => onToggleFavorite(market.id, e)}
+              className="p-1 -ml-1 rounded-full active:scale-90 transition-transform"
+            >
+              <Star className={`w-4 h-4 transition-colors ${
+                isFavorite ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40'
+              }`} />
+            </button>
             <CurrencyIcon symbol={market.symbol} size="lg" />
             <div className="text-left">
               <div className="flex items-center gap-2">
@@ -153,7 +208,16 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, onSelect, v
           : 'bg-secondary/30 hover:bg-secondary/50 border border-transparent'
       }`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
+        {/* Favorite star */}
+        <button
+          onClick={(e) => onToggleFavorite(market.id, e)}
+          className="p-1 rounded-full active:scale-90 transition-transform"
+        >
+          <Star className={`w-3.5 h-3.5 transition-colors ${
+            isFavorite ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40'
+          }`} />
+        </button>
         <CurrencyIcon symbol={market.symbol} size="sm" />
         <div className="text-left">
           <div className="flex items-center gap-1">
