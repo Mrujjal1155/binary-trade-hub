@@ -290,7 +290,7 @@ const CopyTradeDetailsDialog: React.FC<CopyTradeDetailsDialogProps> = ({
               </Badge>
             </div>
           </DrawerHeader>
-          <ScrollArea className="h-[calc(90vh-60px)] px-4 pb-6 pt-3">
+          <ScrollArea className="h-[calc(90vh-60px)] px-4 pb-24 pt-3">
             {content}
           </ScrollArea>
         </DrawerContent>
