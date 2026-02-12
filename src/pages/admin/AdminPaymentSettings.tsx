@@ -87,6 +87,7 @@ const AdminPaymentSettings: React.FC = () => {
   const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
   const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual'>('automatic');
   const queryClient = useQueryClient();
 
   const { data: dbManualGateways } = useAllManualGateways();
@@ -450,6 +451,40 @@ const AdminPaymentSettings: React.FC = () => {
             </div>
           ) : (
             <>
+              {/* Payment Gateways Tab Switcher */}
+              <div className="glass-card p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <CreditCard className="w-5 h-5 text-primary" />
+                  <h2 className="text-lg font-semibold text-foreground">Payment Gateways</h2>
+                </div>
+                <div className="flex rounded-lg border border-border/50 overflow-hidden">
+                  <button
+                    onClick={() => setGatewayTab('automatic')}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium transition-all ${
+                      gatewayTab === 'automatic'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary/30 text-muted-foreground hover:text-foreground hover:bg-secondary/50'
+                    }`}
+                  >
+                    <Globe className="w-4 h-4" />
+                    Automatic Gateways
+                  </button>
+                  <button
+                    onClick={() => setGatewayTab('manual')}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium transition-all ${
+                      gatewayTab === 'manual'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary/30 text-muted-foreground hover:text-foreground hover:bg-secondary/50'
+                    }`}
+                  >
+                    <Image className="w-4 h-4" />
+                    Manual Gateways
+                  </button>
+                </div>
+              </div>
+
+              {gatewayTab === 'automatic' && (
+              <>
               {/* NowPayBD Gateway Settings */}
               <div className="glass-card p-6">
                 <div className="flex items-center gap-3 mb-6">
@@ -783,7 +818,11 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
                 </div>
               </div>
+              </>
+              )}
 
+              {gatewayTab === 'manual' && (
+              <>
               {/* Manual/Custom Gateways - Table Style */}
               <div className="glass-card p-6">
                 <div className="flex items-center justify-between mb-6">
@@ -881,8 +920,10 @@ const AdminPaymentSettings: React.FC = () => {
                   )}
                 </div>
               </div>
+              </>
+              )}
 
-              {/* Edit Gateway Dialog */}
+              {/* Edit Gateway Dialog (rendered outside conditional tabs) */}
               <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
