@@ -115,15 +115,15 @@ const TopAssetsWidget: React.FC = () => {
         </Link>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2 sm:space-y-3">
         {topAssets.map((asset, index) => (
           <Link
             key={asset.symbol}
             to="/trading"
-            className="flex items-center gap-3 p-3 rounded-xl bg-secondary/30 hover:bg-secondary/50 transition-all group"
+            className="flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-xl bg-secondary/30 hover:bg-secondary/50 transition-all group"
           >
             {/* Rank */}
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+            <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-bold shrink-0 ${
               index === 0 ? 'bg-warning/20 text-warning' :
               index === 1 ? 'bg-muted text-muted-foreground' :
               index === 2 ? 'bg-orange-500/20 text-orange-500' :
@@ -135,16 +135,16 @@ const TopAssetsWidget: React.FC = () => {
             {/* Asset Icon & Info */}
             <CurrencyIcon symbol={asset.symbol} size="sm" />
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm text-foreground truncate">{asset.symbol}</p>
+              <p className="font-medium text-xs sm:text-sm text-foreground truncate">{asset.symbol}</p>
               <p className="text-[10px] text-muted-foreground truncate">{asset.name}</p>
             </div>
 
             {/* Price & Change */}
-            <div className="text-right">
-              <p className="text-sm font-mono text-foreground">
+            <div className="text-right shrink-0">
+              <p className="text-xs sm:text-sm font-mono text-foreground">
                 ${formatPrice(asset.currentPrice, asset.type)}
               </p>
-              <div className={`flex items-center justify-end gap-0.5 text-xs ${
+              <div className={`flex items-center justify-end gap-0.5 text-[10px] sm:text-xs ${
                 asset.change24h >= 0 ? 'text-success' : 'text-destructive'
               }`}>
                 {asset.change24h >= 0 ? (
@@ -156,9 +156,9 @@ const TopAssetsWidget: React.FC = () => {
               </div>
             </div>
 
-            {/* Performance (if user has trades) */}
+            {/* Performance (if user has trades) - hide on very small screens */}
             {hasUserTrades && asset.trades > 0 && (
-              <div className="text-right pl-2 border-l border-border/50">
+              <div className="text-right pl-2 border-l border-border/50 hidden sm:block shrink-0">
                 <p className={`text-sm font-mono font-bold ${
                   asset.netPnL >= 0 ? 'text-success' : 'text-destructive'
                 }`}>
@@ -171,7 +171,7 @@ const TopAssetsWidget: React.FC = () => {
             )}
 
             {/* Arrow */}
-            <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0 hidden sm:block" />
           </Link>
         ))}
 
