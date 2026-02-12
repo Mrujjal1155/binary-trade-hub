@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Navigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -690,8 +691,8 @@ const WalletPage: React.FC = () => {
                   if (!gw) return null;
                   return (
                     <>
-                      <div className="p-4 rounded-xl bg-muted/30 border border-border/50">
-                        <div className="flex items-center gap-2 mb-2">
+                      <div className="p-4 rounded-xl bg-muted/30 border border-border/50 space-y-4">
+                        <div className="flex items-center gap-2">
                           {gw.icon_url ? (
                             <img src={gw.icon_url} alt={gw.name} className="w-5 h-5 rounded object-contain" />
                           ) : (
@@ -699,6 +700,30 @@ const WalletPage: React.FC = () => {
                           )}
                           <span className="text-sm font-medium text-foreground">Send to {gw.name} ({gw.network}):</span>
                         </div>
+
+                        {/* QR Code with gateway icon overlay */}
+                        <div className="flex justify-center">
+                          <div className="relative p-3 bg-white rounded-xl">
+                            <QRCodeSVG
+                              value={gw.wallet_address}
+                              size={180}
+                              level="H"
+                              bgColor="#ffffff"
+                              fgColor="#000000"
+                            />
+                            {/* Gateway icon in center */}
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                              <div className="w-10 h-10 rounded-lg bg-white p-1 shadow-md flex items-center justify-center">
+                                {gw.icon_url ? (
+                                  <img src={gw.icon_url} alt={gw.name} className="w-7 h-7 rounded object-contain" />
+                                ) : (
+                                  <Bitcoin className="w-6 h-6 text-amber-500" />
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
                         <div className="flex items-center gap-2">
                           <code className="flex-1 p-2.5 bg-background/80 rounded-lg text-xs break-all border border-border/30">
                             {gw.wallet_address}
