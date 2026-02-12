@@ -165,9 +165,9 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
             <DialogTitle className="text-lg font-bold text-foreground">Trade ID</DialogTitle>
             <button 
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-secondary/50 transition-colors"
+              className="p-2.5 rounded-xl bg-secondary/80 hover:bg-secondary transition-colors active:scale-95"
             >
-              <X className="w-5 h-5 text-muted-foreground" />
+              <X className="w-6 h-6 text-foreground" />
             </button>
           </div>
           
