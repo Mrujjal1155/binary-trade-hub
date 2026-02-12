@@ -152,27 +152,27 @@ const TournamentDetailPage: React.FC = () => {
           </Button>
           
           {/* Tournament Header */}
-          <div className="glass-card p-6">
+          <div className="glass-card p-4 sm:p-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex items-start gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                  <Trophy className="w-8 h-8 text-primary" />
+              <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center flex-shrink-0">
+                  <Trophy className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <h1 className="text-2xl font-bold text-foreground">{tournament.name}</h1>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <h1 className="text-lg sm:text-2xl font-bold text-foreground truncate">{tournament.name}</h1>
                     {tournament.status === 'active' && (
-                      <Badge className="bg-success/20 text-success border-success/30 animate-pulse">🔴 LIVE</Badge>
+                      <Badge className="bg-success/20 text-success border-success/30 animate-pulse text-xs">🔴 LIVE</Badge>
                     )}
                     {tournament.status === 'upcoming' && (
-                      <Badge className="bg-primary/20 text-primary border-primary/30">Upcoming</Badge>
+                      <Badge className="bg-primary/20 text-primary border-primary/30 text-xs">Upcoming</Badge>
                     )}
                     {tournament.status === 'finished' && (
-                      <Badge variant="secondary">Finished</Badge>
+                      <Badge variant="secondary" className="text-xs">Finished</Badge>
                     )}
                   </div>
                   {tournament.description && (
-                    <p className="text-muted-foreground">{tournament.description}</p>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{tournament.description}</p>
                   )}
                 </div>
               </div>
@@ -191,65 +191,65 @@ const TournamentDetailPage: React.FC = () => {
             </div>
             
             {/* Stats Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-              <div className="p-4 rounded-xl bg-success/10 border border-success/20">
-                <div className="flex items-center gap-2 mb-1">
-                  <DollarSign className="w-4 h-4 text-success" />
-                  <span className="text-sm text-muted-foreground">Prize Pool</span>
+            <div className="grid grid-cols-2 gap-2 sm:gap-4 mt-4 sm:mt-6">
+              <div className="p-3 sm:p-4 rounded-xl bg-success/10 border border-success/20">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-success" />
+                  <span className="text-xs sm:text-sm text-muted-foreground">Prize Pool</span>
                 </div>
-                <p className="text-2xl font-bold text-success">${tournament.prize_pool.toLocaleString()}</p>
+                <p className="text-lg sm:text-2xl font-bold text-success">${tournament.prize_pool.toLocaleString()}</p>
               </div>
-              <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
-                <div className="flex items-center gap-2 mb-1">
-                  <Users className="w-4 h-4 text-primary" />
-                  <span className="text-sm text-muted-foreground">Participants</span>
+              <div className="p-3 sm:p-4 rounded-xl bg-primary/10 border border-primary/20">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
+                  <span className="text-xs sm:text-sm text-muted-foreground">Participants</span>
                 </div>
-                <p className="text-2xl font-bold text-foreground">
+                <p className="text-lg sm:text-2xl font-bold text-foreground">
                   {tournament.participant_count}
                   {tournament.max_participants && (
-                    <span className="text-lg text-muted-foreground">/{tournament.max_participants}</span>
+                    <span className="text-sm sm:text-lg text-muted-foreground">/{tournament.max_participants}</span>
                   )}
                 </p>
               </div>
-              <div className="p-4 rounded-xl bg-warning/10 border border-warning/20">
-                <div className="flex items-center gap-2 mb-1">
-                  <Timer className="w-4 h-4 text-warning" />
-                  <span className="text-sm text-muted-foreground">Entry Fee</span>
+              <div className="p-3 sm:p-4 rounded-xl bg-warning/10 border border-warning/20">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Timer className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-warning" />
+                  <span className="text-xs sm:text-sm text-muted-foreground">Entry Fee</span>
                 </div>
-                <p className="text-2xl font-bold text-foreground">
+                <p className="text-lg sm:text-2xl font-bold text-foreground">
                   {tournament.is_free ? 'FREE' : `$${tournament.entry_fee}`}
                 </p>
               </div>
-              <div className="p-4 rounded-xl bg-accent/10 border border-accent/20">
-                <div className="flex items-center gap-2 mb-1">
-                  <Target className="w-4 h-4 text-accent" />
-                  <span className="text-sm text-muted-foreground">Payout</span>
+              <div className="p-3 sm:p-4 rounded-xl bg-accent/10 border border-accent/20">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Target className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent" />
+                  <span className="text-xs sm:text-sm text-muted-foreground">Payout</span>
                 </div>
-                <p className="text-2xl font-bold text-foreground">{tournament.fixed_payout_percentage}%</p>
+                <p className="text-lg sm:text-2xl font-bold text-foreground">{tournament.fixed_payout_percentage}%</p>
               </div>
             </div>
             
             {/* My Position (if joined) */}
             {hasJoined && myParticipation && (
-              <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-primary/20 to-accent/20 border border-primary/30">
-                <div className="flex items-center justify-between">
+              <div className="mt-4 sm:mt-6 p-3 sm:p-4 rounded-xl bg-gradient-to-r from-primary/20 to-accent/20 border border-primary/30">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm text-muted-foreground">Your Position</p>
-                    <div className="flex items-center gap-4 mt-1">
-                      <span className="text-3xl font-bold text-foreground">
+                    <p className="text-xs sm:text-sm text-muted-foreground">Your Position</p>
+                    <div className="flex items-center gap-3 sm:gap-4 mt-1">
+                      <span className="text-2xl sm:text-3xl font-bold text-foreground">
                         #{myRank >= 0 ? myRank + 1 : '-'}
                       </span>
                       <div className="h-8 w-px bg-border" />
                       <div>
-                        <p className="text-sm text-muted-foreground">Tournament Balance</p>
-                        <p className="text-lg font-bold text-foreground">
+                        <p className="text-xs text-muted-foreground">Balance</p>
+                        <p className="text-sm sm:text-lg font-bold text-foreground">
                           ${myParticipation.tournament_balance.toLocaleString()}
                         </p>
                       </div>
                       <div className="h-8 w-px bg-border" />
                       <div>
-                        <p className="text-sm text-muted-foreground">Profit/Loss</p>
-                        <p className={`text-lg font-bold ${myParticipation.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                        <p className="text-xs text-muted-foreground">P/L</p>
+                        <p className={`text-sm sm:text-lg font-bold ${myParticipation.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
                           {myParticipation.total_profit >= 0 ? '+' : ''}${myParticipation.total_profit.toLocaleString()}
                         </p>
                       </div>
@@ -257,7 +257,8 @@ const TournamentDetailPage: React.FC = () => {
                   </div>
                   {tournament.status === 'active' && (
                     <Button 
-                      size="lg"
+                      size="default"
+                      className="w-full sm:w-auto"
                       onClick={() => navigate(`/tournament/${id}/trade`)}
                     >
                       Trade Now
@@ -394,90 +395,135 @@ const TournamentDetailPage: React.FC = () => {
                     <p className="text-muted-foreground">No participants yet</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr className="border-b border-border text-left">
-                          <th className="p-4 text-muted-foreground font-medium">Rank</th>
-                          <th className="p-4 text-muted-foreground font-medium">Trader</th>
-                          <th className="p-4 text-muted-foreground font-medium text-center">Trades</th>
-                          <th className="p-4 text-muted-foreground font-medium text-center">Win Rate</th>
-                          <th className="p-4 text-muted-foreground font-medium text-right">Profit/Loss</th>
-                          <th className="p-4 text-muted-foreground font-medium text-right">Balance</th>
-                          <th className="p-4 text-muted-foreground font-medium text-right">Prize</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {participants?.map((participant, index) => {
-                          const winRate = participant.total_trades > 0 
-                            ? (participant.winning_trades / participant.total_trades * 100).toFixed(1) 
-                            : '0.0';
-                          const isMe = participant.user_id === user?.id;
-                          const prize = getPrizeForRank(index);
-                          
-                          return (
-                            <tr 
-                              key={participant.id} 
-                              className={`border-b border-border/50 ${isMe ? 'bg-primary/10' : 'hover:bg-secondary/50'}`}
-                            >
-                              <td className="p-4">
-                                <div className="flex items-center gap-2">
+                  <>
+                    {/* Mobile Card Layout */}
+                    <div className="sm:hidden divide-y divide-border/50">
+                      {participants?.map((participant, index) => {
+                        const winRate = participant.total_trades > 0 
+                          ? (participant.winning_trades / participant.total_trades * 100).toFixed(1) 
+                          : '0.0';
+                        const isMe = participant.user_id === user?.id;
+                        const prize = getPrizeForRank(index);
+                        
+                        return (
+                          <div 
+                            key={participant.id}
+                            className={`p-3 ${isMe ? 'bg-primary/10' : ''}`}
+                          >
+                            <div className="flex items-center justify-between mb-1.5">
+                              <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5">
                                   {getRankIcon(index)}
                                 </div>
-                              </td>
-                              <td className="p-4">
-                                <div className="flex items-center gap-2">
-                                  <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold">
-                                    {tournament.hide_usernames 
-                                      ? '?' 
-                                      : (participant.user_profile?.full_name?.[0] || 'U')}
-                                  </div>
-                                  <span className={`font-medium ${isMe ? 'text-primary' : 'text-foreground'}`}>
-                                    {tournament.hide_usernames 
-                                      ? `Trader #${index + 1}` 
-                                      : (participant.user_profile?.full_name || 'Anonymous')}
-                                    {isMe && <Badge variant="outline" className="ml-2 text-xs">You</Badge>}
-                                  </span>
+                                <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold">
+                                  {tournament.hide_usernames ? '?' : (participant.user_profile?.full_name?.[0] || 'U')}
                                 </div>
-                              </td>
-                              <td className="p-4 text-center">{participant.total_trades}</td>
-                              <td className="p-4 text-center">
-                                <span className={parseFloat(winRate) >= 50 ? 'text-success' : 'text-muted-foreground'}>
-                                  {winRate}%
+                                <span className={`font-medium text-sm ${isMe ? 'text-primary' : 'text-foreground'}`}>
+                                  {tournament.hide_usernames 
+                                    ? `Trader #${index + 1}` 
+                                    : (participant.user_profile?.full_name || 'Anonymous')}
                                 </span>
-                              </td>
-                              <td className="p-4 text-right">
-                                <span className={`flex items-center justify-end gap-1 ${participant.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
-                                  {participant.total_profit >= 0 ? (
-                                    <TrendingUp className="w-4 h-4" />
+                                {isMe && <Badge variant="outline" className="text-[10px] px-1 py-0">You</Badge>}
+                              </div>
+                              <span className={`text-sm font-bold ${participant.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                                {participant.total_profit >= 0 ? '+' : ''}${participant.total_profit.toLocaleString()}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-xs text-muted-foreground pl-9">
+                              <span>{participant.total_trades} trades • {winRate}% win</span>
+                              <span className="font-mono">${participant.tournament_balance.toLocaleString()}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop Table Layout */}
+                    <div className="hidden sm:block overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b border-border text-left">
+                            <th className="p-4 text-muted-foreground font-medium">Rank</th>
+                            <th className="p-4 text-muted-foreground font-medium">Trader</th>
+                            <th className="p-4 text-muted-foreground font-medium text-center">Trades</th>
+                            <th className="p-4 text-muted-foreground font-medium text-center">Win Rate</th>
+                            <th className="p-4 text-muted-foreground font-medium text-right">Profit/Loss</th>
+                            <th className="p-4 text-muted-foreground font-medium text-right">Balance</th>
+                            <th className="p-4 text-muted-foreground font-medium text-right">Prize</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {participants?.map((participant, index) => {
+                            const winRate = participant.total_trades > 0 
+                              ? (participant.winning_trades / participant.total_trades * 100).toFixed(1) 
+                              : '0.0';
+                            const isMe = participant.user_id === user?.id;
+                            const prize = getPrizeForRank(index);
+                            
+                            return (
+                              <tr 
+                                key={participant.id} 
+                                className={`border-b border-border/50 ${isMe ? 'bg-primary/10' : 'hover:bg-secondary/50'}`}
+                              >
+                                <td className="p-4">
+                                  <div className="flex items-center gap-2">
+                                    {getRankIcon(index)}
+                                  </div>
+                                </td>
+                                <td className="p-4">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold">
+                                      {tournament.hide_usernames 
+                                        ? '?' 
+                                        : (participant.user_profile?.full_name?.[0] || 'U')}
+                                    </div>
+                                    <span className={`font-medium ${isMe ? 'text-primary' : 'text-foreground'}`}>
+                                      {tournament.hide_usernames 
+                                        ? `Trader #${index + 1}` 
+                                        : (participant.user_profile?.full_name || 'Anonymous')}
+                                      {isMe && <Badge variant="outline" className="ml-2 text-xs">You</Badge>}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="p-4 text-center">{participant.total_trades}</td>
+                                <td className="p-4 text-center">
+                                  <span className={parseFloat(winRate) >= 50 ? 'text-success' : 'text-muted-foreground'}>
+                                    {winRate}%
+                                  </span>
+                                </td>
+                                <td className="p-4 text-right">
+                                  <span className={`flex items-center justify-end gap-1 ${participant.total_profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                                    {participant.total_profit >= 0 ? (
+                                      <TrendingUp className="w-4 h-4" />
+                                    ) : (
+                                      <TrendingDown className="w-4 h-4" />
+                                    )}
+                                    {participant.total_profit >= 0 ? '+' : ''}${participant.total_profit.toLocaleString()}
+                                  </span>
+                                </td>
+                                <td className="p-4 text-right font-mono font-medium">
+                                  ${participant.tournament_balance.toLocaleString()}
+                                </td>
+                                <td className="p-4 text-right">
+                                  {prize > 0 ? (
+                                    <span className="text-success font-semibold">${prize.toLocaleString()}</span>
                                   ) : (
-                                    <TrendingDown className="w-4 h-4" />
+                                    <span className="text-muted-foreground">-</span>
                                   )}
-                                  {participant.total_profit >= 0 ? '+' : ''}${participant.total_profit.toLocaleString()}
-                                </span>
-                              </td>
-                              <td className="p-4 text-right font-mono font-medium">
-                                ${participant.tournament_balance.toLocaleString()}
-                              </td>
-                              <td className="p-4 text-right">
-                                {prize > 0 ? (
-                                  <span className="text-success font-semibold">${prize.toLocaleString()}</span>
-                                ) : (
-                                  <span className="text-muted-foreground">-</span>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
               
               {/* Prize Structure (for non-finished) */}
               {prizes && prizes.length > 0 && (
-                <div className="glass-card p-6">
+                <div className="glass-card p-4 sm:p-6">
                   <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
                     <Award className="w-5 h-5 text-warning" />
                     Prize Structure
