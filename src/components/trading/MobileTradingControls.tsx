@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Wallet, Loader2 } from 'lucide-react';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { TrendingUp, TrendingDown, Wallet, Loader2, CheckCircle2 } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -22,6 +22,20 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
   const navigate = useNavigate();
   const { playTradeOpenSound } = useTradeSounds();
   const [isPlacingTrade, setIsPlacingTrade] = useState<'call' | 'put' | null>(null);
+  const [tradeNotification, setTradeNotification] = useState<{
+    direction: 'call' | 'put';
+    amount: number;
+    symbol: string;
+    expiry: string;
+  } | null>(null);
+
+  // Auto-dismiss notification
+  useEffect(() => {
+    if (tradeNotification) {
+      const timer = setTimeout(() => setTradeNotification(null), 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [tradeNotification]);
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const marketSymbol = selectedMarket?.symbol;
@@ -62,16 +76,16 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
     setIsPlacingTrade(direction);
     playTradeOpenSound();
     
-    const directionEmoji = direction === 'call' ? '📈' : '📉';
     const directionText = direction === 'call' ? 'UP' : 'DOWN';
     const expiryText = selectedExpiry.label;
-    toast.success(
-      `${directionEmoji} ${directionText} Trade Opening...`,
-      {
-        description: `$${tradeAmount} • ${marketSymbol || 'Asset'} • ${expiryText}`,
-        duration: 2000,
-      }
-    );
+    
+    // Show inline notification instead of sonner toast
+    setTradeNotification({
+      direction,
+      amount: tradeAmount,
+      symbol: marketSymbol || 'Asset',
+      expiry: expiryText,
+    });
 
     placeTrade(tradeAmount, direction).catch((error: any) => {
       toast.error(error.message || 'Failed to place trade');
@@ -84,6 +98,29 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
 
   return (
     <div className="bg-card border-t border-border/30">
+      {/* Inline Trade Notification */}
+      {tradeNotification && (
+        <div className={`flex items-center gap-2.5 px-3 py-2 border-b transition-all duration-300 animate-in slide-in-from-bottom-2 ${
+          tradeNotification.direction === 'call'
+            ? 'bg-success/10 border-success/20'
+            : 'bg-destructive/10 border-destructive/20'
+        }`}>
+          <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${
+            tradeNotification.direction === 'call' ? 'text-success' : 'text-destructive'
+          }`} />
+          <div className="flex-1 min-w-0">
+            <p className={`text-xs font-semibold ${
+              tradeNotification.direction === 'call' ? 'text-success' : 'text-destructive'
+            }`}>
+              {tradeNotification.direction === 'call' ? '📈' : '📉'} {tradeNotification.direction === 'call' ? 'UP' : 'DOWN'} Trade Opening...
+            </p>
+            <p className="text-[10px] text-muted-foreground">
+              ${tradeNotification.amount} • {tradeNotification.symbol} • {tradeNotification.expiry}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Deposit Warning for Real Account */}
       {insufficientRealBalance && (
         <button
