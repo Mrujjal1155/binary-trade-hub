@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, TrendingUp, BarChart3, History, User, Wallet,
   LogOut, ChevronLeft, ChevronRight, Sparkles, CircleDollarSign,
-  Settings, Share2, Users, Trophy
+  Settings, Share2, Users, Trophy, ArrowLeftRight
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDemoMode } from '@/contexts/DemoModeContext';
@@ -33,7 +33,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: Trophy, label: 'Tournaments', path: '/tournaments', enabled: features?.tournaments_enabled !== false },
     { icon: Users, label: 'Copy Trading', path: '/copy-trading', enabled: features?.copy_trading_enabled !== false },
     { icon: Share2, label: 'Referral', path: '/referral', enabled: true },
-    { icon: History, label: 'History', path: '/history', enabled: true },
+    { icon: History, label: 'Trade History', path: '/history', enabled: true },
+    { icon: ArrowLeftRight, label: 'Transactions', path: '/transactions', enabled: true },
     { icon: User, label: 'Profile', path: '/profile', enabled: true },
     { icon: Settings, label: 'Settings', path: '/settings', enabled: true },
   ].filter(item => item.enabled);
