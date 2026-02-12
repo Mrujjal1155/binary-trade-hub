@@ -64,6 +64,7 @@ const AdminCopyTrading = lazy(() => import("./pages/admin/AdminCopyTrading"));
 const AdminOTCSettings = lazy(() => import("./pages/admin/AdminOTCSettings"));
 const AdminTestimonials = lazy(() => import("./pages/admin/AdminTestimonials"));
 const AdminTournaments = lazy(() => import("./pages/admin/AdminTournaments"));
+const AdminEmailSettings = lazy(() => import("./pages/admin/AdminEmailSettings"));
 
 
 const queryClient = new QueryClient();
@@ -158,6 +159,7 @@ function App() {
                       <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
                       <Route path="/admin/muliwalletpay" element={<Navigate to="/admin/payment-settings" replace />} />
                       <Route path="/admin/muliwalletpay-settings" element={<Navigate to="/admin/payment-settings" replace />} />
+                      <Route path="/admin/email-settings" element={<AdminEmailSettings />} />
                       <Route path="/admin/settings" element={<AdminSettings />} />
                       
                       {/* Catch-all */}
