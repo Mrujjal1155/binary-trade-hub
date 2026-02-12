@@ -25,7 +25,8 @@ import {
   Share2,
   Radio,
   MessageSquareQuote,
-  Trophy
+  Trophy,
+  Mail
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -91,6 +92,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: ToggleLeft, label: 'Features', path: '/admin/features', badge: 0 },
     { icon: Zap, label: 'Signals', path: '/admin/signals', badge: 0 },
     { icon: Crown, label: 'Leaderboard', path: '/admin/leaderboard', badge: 0 },
+    { icon: Mail, label: 'Email Settings', path: '/admin/email-settings', badge: 0 },
     { icon: Settings, label: 'Settings', path: '/admin/settings', badge: 0 },
   ];
 
