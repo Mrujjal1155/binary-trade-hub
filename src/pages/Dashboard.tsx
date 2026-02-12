@@ -124,14 +124,14 @@ const Dashboard: React.FC = () => {
           {/* Top Assets */}
           <TopAssetsWidget />
 
+          {/* Referral Bonus */}
+          <ReferralBalanceWidget />
+
           {/* Performance Chart */}
           <PerformanceChart />
 
-          {/* Two Column Layout */}
-          <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
-            <TradeHistory />
-            <ReferralBalanceWidget />
-          </div>
+          {/* Trade History */}
+          <TradeHistory />
 
         </main>
       </div>
