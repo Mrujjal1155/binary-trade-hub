@@ -305,52 +305,49 @@ export const TournamentTradingProvider: React.FC<TournamentTradingProviderProps>
     }
   }, [tournamentId, user]);
 
-  // Close expired tournament trades
+  // Close expired tournament trades via edge function
   const closeExpiredTrades = useCallback(async () => {
     if (!tournamentId || !user) return;
 
     try {
-      // Get open trades
-      const { data: openTrades, error } = await supabase
-        .from('tournament_trades')
-        .select('*')
-        .eq('tournament_id', tournamentId)
-        .eq('user_id', user.id)
-        .eq('status', 'open');
+      // Check if there are any expired open trades locally first
+      const now = Date.now();
+      const hasExpired = trades.some(t => {
+        if (t.status !== 'open') return false;
+        const expiryTime = new Date(t.created_at).getTime() + (t.expiry_time * 1000);
+        return now >= expiryTime;
+      });
 
-      if (error || !openTrades) return;
+      if (!hasExpired) return;
 
-      for (const trade of openTrades) {
-        const expiryTime = new Date(trade.created_at).getTime() + (trade.expiry_time * 1000);
-        if (Date.now() >= expiryTime) {
-          // Get current price
-          const market = markets.find(m => m.symbol === trade.market_symbol);
-          if (market) {
-            // Use OTC store price for OTC/Forex
-            let exitPrice = market.current_price;
-            if (market.type === 'otc' || market.type === 'forex') {
-              const storePrice = otcPriceStore.getPrice(market.symbol);
-              if (storePrice && storePrice > 0) {
-                exitPrice = storePrice;
-              }
-            }
+      // Call edge function to close expired trades (handles price fetching server-side)
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      
+      if (!token) return;
 
-            // Call the close function
-            const { error: closeError } = await supabase.rpc('close_tournament_trade', {
-              p_trade_id: trade.id,
-              p_exit_price: exitPrice,
-            });
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const response = await fetch(`${supabaseUrl}/functions/v1/close-tournament-trades`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
 
-            if (closeError) {
-              console.error('Error closing tournament trade:', closeError);
-            }
-          }
+      if (response.ok) {
+        const result = await response.json();
+        if (result.closed > 0) {
+          console.log(`[Tournament] Closed ${result.closed} expired trades via edge function`);
+          // Refresh data after closing
+          await fetchTrades();
+          await fetchParticipantInfo();
         }
       }
     } catch (error) {
       console.error('Error closing expired tournament trades:', error);
     }
-  }, [tournamentId, user, markets]);
+  }, [tournamentId, user, trades, fetchTrades, fetchParticipantInfo]);
 
   // Initialize data
   useEffect(() => {
@@ -421,13 +418,13 @@ export const TournamentTradingProvider: React.FC<TournamentTradingProviderProps>
     };
   }, [tournamentId, user, fetchTrades, fetchParticipantInfo]);
 
-  // Poll for trade expiry checks (backup for realtime)
+  // Poll for trade expiry checks (backup for realtime) - every 3 seconds
   useEffect(() => {
     if (!user || !tournamentId) return;
 
     const interval = setInterval(async () => {
       await closeExpiredTrades();
-    }, 5000);
+    }, 3000);
 
     return () => clearInterval(interval);
   }, [user, tournamentId, closeExpiredTrades]);
@@ -482,7 +479,12 @@ export const TournamentTradingProvider: React.FC<TournamentTradingProviderProps>
       await fetchTrades();
       await fetchParticipantInfo();
 
-      console.log(`Tournament trade placed: ${data} | Entry: $${entryPrice}`);
+      // Schedule proactive settlement 500ms after expiry (like regular trading)
+      setTimeout(() => {
+        closeExpiredTrades();
+      }, (selectedExpiry.value * 1000) + 500);
+
+      console.log(`Tournament trade placed: ${data} | Entry: $${entryPrice} | Settlement in ${selectedExpiry.value}s`);
     } catch (error: any) {
       console.error('Error placing tournament trade:', error);
       throw new Error(error.message || 'Failed to place trade');
