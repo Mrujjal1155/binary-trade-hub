@@ -22,13 +22,29 @@ import { TradeResultToastContainer, TradeResult } from './TradeResultToast';
 import TradeHistoryPopup from './TradeHistoryPopup';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
+interface ExternalTrade {
+  id: string;
+  market_symbol: string;
+  amount: number;
+  direction: 'call' | 'put';
+  entry_price: number;
+  exit_price?: number;
+  expiry_time: number;
+  status: string;
+  profit?: number;
+  created_at: string;
+  closed_at?: string;
+}
+
 interface CandlestickChartProps {
   currentPrice: number;
   symbol?: string;
+  externalTrades?: ExternalTrade[];
 }
 const CandlestickChart: React.FC<CandlestickChartProps> = ({
   currentPrice,
-  symbol = 'BTC/USDT'
+  symbol = 'BTC/USDT',
+  externalTrades
 }) => {
   const isMobile = useIsMobile();
   const [selectedTimeframe, setSelectedTimeframe] = useState<TimeframeValue>(60);
@@ -199,10 +215,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     }
   }, [priceDirection, lastTickTime]);
 
-  // Get open trades for the current market symbol
+  // Get open trades for the current market symbol (merge external tournament trades if provided)
   const openTrades = useMemo(() => {
+    if (externalTrades && externalTrades.length > 0) {
+      return externalTrades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
+    }
     return trades.filter(trade => trade.status === 'open' && trade.market_symbol === symbol);
-  }, [trades, symbol]);
+  }, [trades, symbol, externalTrades]);
 
   // Play sounds and show popup for completed trades
   useEffect(() => {
@@ -1001,7 +1020,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
             // Clamp entry price to chart bounds for Y calculation
             const clampedEntryPrice = Math.max(chartMin, Math.min(chartMax, entryPrice));
             const entryY = chartHeight - (clampedEntryPrice - chartMin) / chartRange * chartHeight;
-            return <ActiveTradeMarker key={trade.id} trade={trade} entryY={entryY} candleX={candleX} chartWidth={chartWidth} chartHeight={chartHeight} displayPrice={displayPrice} currentTime={currentTime} index={index} isMobile={isMobile} profitPercentage={selectedMarket?.profit_percentage || 80} />;
+            return <ActiveTradeMarker key={trade.id} trade={trade as Trade} entryY={entryY} candleX={candleX} chartWidth={chartWidth} chartHeight={chartHeight} displayPrice={displayPrice} currentTime={currentTime} index={index} isMobile={isMobile} profitPercentage={selectedMarket?.profit_percentage || 80} />;
           })}
 
             {/* Current Price Line */}

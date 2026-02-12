@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Trophy, Timer } from 'lucide-react';
+import { TrendingUp, TrendingDown, Trophy, Timer, History, Clock } from 'lucide-react';
 import { useTournamentTrading } from '@/contexts/TournamentTradingContext';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
 import { 
   Drawer, 
   DrawerContent, 
@@ -23,12 +25,19 @@ const TournamentMobileControls: React.FC<TournamentMobileControlsProps> = ({
     selectedMarket, 
     tournament, 
     participant, 
+    trades,
+    getOpenTrades,
+    getClosedTrades,
     expiryOptions,
     selectedExpiry, 
     setSelectedExpiry,
     placeTournamentTrade 
   } = useTournamentTrading();
   const [isExpiryOpen, setIsExpiryOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+
+  const openTrades = getOpenTrades();
+  const closedTrades = getClosedTrades();
 
   const balance = participant?.tournament_balance || 0;
   const profitAmount = tournament 
@@ -73,8 +82,8 @@ const TournamentMobileControls: React.FC<TournamentMobileControlsProps> = ({
 
   return (
     <div className="bg-card border-t border-primary/30">
-      {/* Tournament Balance Indicator */}
-      <div className="flex items-center justify-center py-2 border-b border-border/30">
+      {/* Tournament Balance + History */}
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border/30">
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-primary/20 to-accent/20 border border-primary/30">
           <Trophy className="w-3.5 h-3.5 text-primary" />
           <span className="font-bold text-sm text-foreground">
@@ -82,6 +91,112 @@ const TournamentMobileControls: React.FC<TournamentMobileControlsProps> = ({
           </span>
           <span className="text-xs text-muted-foreground">Tournament</span>
         </div>
+
+        {/* Trade History Button */}
+        <Drawer open={isHistoryOpen} onOpenChange={setIsHistoryOpen}>
+          <DrawerTrigger asChild>
+            <button className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary border border-border text-sm font-medium text-foreground">
+              <History className="w-4 h-4" />
+              Trades
+              {openTrades.length > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-success text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                  {openTrades.length}
+                </span>
+              )}
+            </button>
+          </DrawerTrigger>
+          <DrawerContent className="max-h-[70vh]">
+            <DrawerHeader>
+              <DrawerTitle className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-primary" />
+                Tournament Trades
+                <Badge variant="outline" className="ml-auto">{trades.length} trades</Badge>
+              </DrawerTitle>
+            </DrawerHeader>
+            <div className="px-4 pb-4 overflow-y-auto max-h-[55vh] space-y-2">
+              {trades.length === 0 ? (
+                <div className="py-8 text-center">
+                  <Trophy className="w-12 h-12 mx-auto text-muted-foreground/30 mb-3" />
+                  <p className="text-muted-foreground">No trades yet</p>
+                  <p className="text-sm text-muted-foreground/70">Start trading to see your history</p>
+                </div>
+              ) : (
+                <>
+                  {openTrades.map((trade) => (
+                    <div key={trade.id} className="p-3 rounded-xl bg-primary/5 border border-primary/20">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                            trade.direction === 'call' ? 'bg-success/20' : 'bg-destructive/20'
+                          }`}>
+                            {trade.direction === 'call' ? (
+                              <TrendingUp className="w-4 h-4 text-success" />
+                            ) : (
+                              <TrendingDown className="w-4 h-4 text-destructive" />
+                            )}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-sm text-foreground">{trade.market_symbol}</span>
+                              <Badge className="bg-primary/20 text-primary text-[10px] animate-pulse">
+                                <Clock className="w-2.5 h-2.5 mr-0.5" />Active
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{trade.expiry_time}s</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-mono font-bold text-sm text-foreground">${trade.amount}</p>
+                          <p className="text-[10px] text-muted-foreground">{format(new Date(trade.created_at), 'HH:mm:ss')}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {closedTrades.map((trade) => (
+                    <div key={trade.id} className="p-3 rounded-xl bg-secondary/30 border border-border/50">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                            trade.direction === 'call' ? 'bg-success/20' : 'bg-destructive/20'
+                          }`}>
+                            {trade.direction === 'call' ? (
+                              <TrendingUp className="w-4 h-4 text-success" />
+                            ) : (
+                              <TrendingDown className="w-4 h-4 text-destructive" />
+                            )}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-sm text-foreground">{trade.market_symbol}</span>
+                              <Badge 
+                                variant={trade.status === 'won' ? 'default' : 'destructive'}
+                                className={`text-[10px] ${trade.status === 'won' ? 'bg-success text-white' : ''}`}
+                              >
+                                {trade.status.toUpperCase()}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
+                              {trade.exit_price ? ` → ${trade.exit_price >= 1000 ? trade.exit_price.toFixed(2) : trade.exit_price.toFixed(4)}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className={`font-mono font-bold text-sm ${
+                            trade.status === 'won' ? 'text-success' : 'text-destructive'
+                          }`}>
+                            {trade.status === 'won' ? '+' : '-'}${trade.profit ? Math.abs(trade.profit).toFixed(2) : trade.amount}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">{format(new Date(trade.created_at), 'HH:mm:ss')}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </DrawerContent>
+        </Drawer>
       </div>
 
       {/* Controls Row */}

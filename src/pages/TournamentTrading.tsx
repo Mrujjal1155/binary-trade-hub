@@ -17,6 +17,7 @@ const TournamentTradingContent: React.FC = () => {
     tournament, 
     participant, 
     selectedMarket, 
+    trades,
     isLoading 
   } = useTournamentTrading();
   const [tradeAmount, setTradeAmount] = useState('100');
@@ -79,6 +80,7 @@ const TournamentTradingContent: React.FC = () => {
             <CandlestickChart 
               currentPrice={selectedMarket.current_price} 
               symbol={selectedMarket.symbol}
+              externalTrades={trades}
             />
           )}
           
@@ -145,6 +147,7 @@ const TournamentTradingContent: React.FC = () => {
                     <CandlestickChart 
                       currentPrice={selectedMarket.current_price}
                       symbol={selectedMarket.symbol}
+                      externalTrades={trades}
                     />
                   )}
                 </div>
