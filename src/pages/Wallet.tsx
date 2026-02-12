@@ -32,7 +32,17 @@ import {
 } from '@/components/ui/tabs';
 import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useMuliWalletPayGatewaySettings } from '@/hooks/usePaymentGateway';
 import { useManualGateways } from '@/hooks/useManualGateways';
+import { useWithdrawalMethods } from '@/hooks/useWithdrawalMethods';
 import { Smartphone, Coins, Zap, ChevronRight } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Select as SelectUI,
+  SelectContent as SelectContentUI,
+  SelectItem as SelectItemUI,
+  SelectTrigger as SelectTriggerUI,
+  SelectValue as SelectValueUI,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Transaction {
   id: string;
@@ -64,7 +74,10 @@ const WalletPage: React.FC = () => {
   const { data: nowPaymentsSettings } = useNowPaymentsGatewaySettings();
   const { data: muliWalletPaySettings } = useMuliWalletPayGatewaySettings();
   const { data: manualGateways } = useManualGateways();
+  const { data: withdrawalMethods } = useWithdrawalMethods();
   const [selectedManualGateway, setSelectedManualGateway] = useState<string | null>(null);
+  const [selectedWithdrawMethod, setSelectedWithdrawMethod] = useState<string | null>(null);
+  const [withdrawFormData, setWithdrawFormData] = useState<Record<string, string | boolean>>({});
   const [txHash, setTxHash] = useState('');
 
   useEffect(() => {
@@ -259,14 +272,33 @@ const WalletPage: React.FC = () => {
 
   const handleWithdraw = async () => {
     const amount = parseFloat(withdrawAmount);
-    if (isNaN(amount) || amount < 10) {
-      toast.error('Minimum withdrawal is $10');
+    
+    const selectedMethod = withdrawalMethods?.find(m => m.id === selectedWithdrawMethod);
+    const minAmount = selectedMethod?.min_amount || 10;
+    const maxAmount = selectedMethod?.max_amount || 999999;
+    const currency = selectedMethod?.currency || 'USD';
+
+    if (isNaN(amount) || amount < minAmount) {
+      toast.error(`Minimum withdrawal is ${minAmount} ${currency}`);
       return;
     }
 
-    if (!withdrawAddress.trim()) {
-      toast.error('Please enter your wallet address');
+    if (amount > maxAmount) {
+      toast.error(`Maximum withdrawal is ${maxAmount} ${currency}`);
       return;
+    }
+
+    // Validate required user fields
+    if (selectedMethod) {
+      for (const field of selectedMethod.user_fields) {
+        if (field.required !== false) {
+          const val = withdrawFormData[field.id];
+          if (!val || (typeof val === 'string' && !val.trim())) {
+            toast.error(`Please fill in: ${field.label}`);
+            return;
+          }
+        }
+      }
     }
 
     if (amount > (wallet?.real_balance || 0)) {
@@ -274,10 +306,20 @@ const WalletPage: React.FC = () => {
       return;
     }
 
+    // Calculate charges
+    const fixedCharge = selectedMethod?.fixed_charge || 0;
+    const percentCharge = selectedMethod?.percent_charge || 0;
+    const totalCharge = fixedCharge + (amount * percentCharge / 100);
+
     setSubmitting(true);
     try {
       // Deduct balance immediately (optimistic update)
       updateBalance(-amount, false);
+
+      // Build wallet address from form data for compatibility
+      const formDataStr = selectedMethod ? 
+        selectedMethod.user_fields.map(f => `${f.label}: ${withdrawFormData[f.id] || ''}`).join(' | ') 
+        : withdrawAddress;
 
       const { error } = await supabase
         .from('transactions')
@@ -286,9 +328,10 @@ const WalletPage: React.FC = () => {
           type: 'withdrawal',
           amount,
           status: 'pending',
-          wallet_address: withdrawAddress,
-          network,
-          payment_method: 'crypto',
+          wallet_address: formDataStr || withdrawAddress,
+          network: selectedMethod?.name || network,
+          payment_method: selectedMethod ? `withdraw:${selectedMethod.name}` : 'crypto',
+          admin_note: totalCharge > 0 ? `Charge: ${totalCharge.toFixed(4)} ${currency}` : undefined,
         });
 
       if (error) {
@@ -300,6 +343,8 @@ const WalletPage: React.FC = () => {
       toast.success('Withdrawal request submitted! Balance deducted.');
       setWithdrawAmount('');
       setWithdrawAddress('');
+      setWithdrawFormData({});
+      setSelectedWithdrawMethod(null);
       await fetchTransactions();
       await refreshWallet();
     } catch (error) {
@@ -803,65 +848,236 @@ const WalletPage: React.FC = () => {
               </TabsContent>
 
               <TabsContent value="withdraw" className="p-4 lg:p-6 space-y-4 mt-0">
-                <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount (USD)</Label>
-                  <Input
-                    type="number"
-                    value={withdrawAmount}
-                    onChange={(e) => setWithdrawAmount(e.target.value)}
-                    placeholder="100"
-                    min="10"
-                    className="mt-1 rounded-xl"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Available: ${wallet?.real_balance?.toFixed(2) || '0.00'} • Min: $10
-                  </p>
-                </div>
+                {/* Withdrawal Method Selection */}
+                {withdrawalMethods && withdrawalMethods.length > 0 && !selectedWithdrawMethod && (
+                  <>
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">Select Withdrawal Method</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {withdrawalMethods.map((method) => (
+                        <button
+                          key={method.id}
+                          onClick={() => { setSelectedWithdrawMethod(method.id); setWithdrawFormData({}); }}
+                          className="group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border bg-muted/20 border-border/30 hover:border-primary/30 hover:bg-primary/5 text-left"
+                        >
+                          {method.icon_url ? (
+                            <img src={method.icon_url} alt={method.name} className="w-8 h-8 rounded-lg object-contain bg-muted/30" />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                              <ArrowUpRight className="w-4 h-4 text-primary" />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-foreground truncate">{method.name}</p>
+                            <p className="text-[10px] text-muted-foreground">{method.currency} • {method.min_amount} - {method.max_amount}</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
 
-                <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Network</Label>
-                  <div className="flex gap-2 mt-2">
-                    {['TRC20', 'ERC20'].map((n) => (
-                      <button
-                        key={n}
-                        onClick={() => setNetwork(n)}
-                        className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
-                          network === n 
-                            ? 'bg-primary/15 text-primary border-primary/30' 
-                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent'
-                        }`}
+                {/* Selected Method Form */}
+                {selectedWithdrawMethod && (() => {
+                  const method = withdrawalMethods?.find(m => m.id === selectedWithdrawMethod);
+                  if (!method) return null;
+                  const fixedCharge = method.fixed_charge || 0;
+                  const percentCharge = method.percent_charge || 0;
+                  const amount = parseFloat(withdrawAmount) || 0;
+                  const totalCharge = fixedCharge + (amount * percentCharge / 100);
+                  const receivable = Math.max(0, amount - totalCharge);
+
+                  return (
+                    <>
+                      {/* Header */}
+                      <div className="flex items-center gap-3 pb-3 border-b border-border/30">
+                        <button onClick={() => { setSelectedWithdrawMethod(null); setWithdrawFormData({}); }} className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors">
+                          <ChevronLeft className="w-5 h-5 text-muted-foreground" />
+                        </button>
+                        <h3 className="text-base font-semibold text-foreground">
+                          Withdraw via {method.name}
+                        </h3>
+                      </div>
+
+                      {/* Instruction */}
+                      {method.instruction && (
+                        <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
+                          <p className="text-xs text-foreground/80 whitespace-pre-wrap">{method.instruction}</p>
+                        </div>
+                      )}
+
+                      {/* Amount */}
+                      <div>
+                        <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount ({method.currency})</Label>
+                        <Input
+                          type="number"
+                          value={withdrawAmount}
+                          onChange={(e) => setWithdrawAmount(e.target.value)}
+                          placeholder={String(method.min_amount)}
+                          min={method.min_amount}
+                          max={method.max_amount}
+                          className="mt-1 rounded-xl"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Available: ${wallet?.real_balance?.toFixed(2) || '0.00'} • Range: {method.min_amount} - {method.max_amount} {method.currency}
+                        </p>
+                      </div>
+
+                      {/* Charge Info */}
+                      {(fixedCharge > 0 || percentCharge > 0) && amount > 0 && (
+                        <div className="p-3 rounded-xl bg-muted/30 border border-border/30 space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="text-muted-foreground">Amount</span>
+                            <span className="text-foreground font-mono">{amount.toFixed(2)} {method.currency}</span>
+                          </div>
+                          {fixedCharge > 0 && (
+                            <div className="flex justify-between text-xs">
+                              <span className="text-muted-foreground">Fixed Charge</span>
+                              <span className="text-destructive font-mono">-{fixedCharge} {method.currency}</span>
+                            </div>
+                          )}
+                          {percentCharge > 0 && (
+                            <div className="flex justify-between text-xs">
+                              <span className="text-muted-foreground">Percent Charge ({percentCharge}%)</span>
+                              <span className="text-destructive font-mono">-{(amount * percentCharge / 100).toFixed(4)} {method.currency}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between text-xs pt-1 border-t border-border/30">
+                            <span className="text-muted-foreground font-medium">You'll Receive</span>
+                            <span className="text-foreground font-mono font-bold">{receivable.toFixed(4)} {method.currency}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Dynamic User Fields */}
+                      {method.user_fields.map((field) => (
+                        <div key={field.id}>
+                          <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            {field.label} {field.required !== false && '*'}
+                          </Label>
+                          {field.type === 'text' && (
+                            <Input
+                              value={(withdrawFormData[field.id] as string) || ''}
+                              onChange={(e) => setWithdrawFormData({ ...withdrawFormData, [field.id]: e.target.value })}
+                              placeholder={field.label}
+                              className="mt-1 rounded-xl"
+                            />
+                          )}
+                          {field.type === 'textarea' && (
+                            <Textarea
+                              value={(withdrawFormData[field.id] as string) || ''}
+                              onChange={(e) => setWithdrawFormData({ ...withdrawFormData, [field.id]: e.target.value })}
+                              placeholder={field.label}
+                              className="mt-1 rounded-xl"
+                              rows={3}
+                            />
+                          )}
+                          {field.type === 'select' && (
+                            <SelectUI value={(withdrawFormData[field.id] as string) || ''} onValueChange={(v) => setWithdrawFormData({ ...withdrawFormData, [field.id]: v })}>
+                              <SelectTriggerUI className="mt-1 rounded-xl">
+                                <SelectValueUI placeholder={field.label} />
+                              </SelectTriggerUI>
+                              <SelectContentUI>
+                                {field.options?.map((opt) => (
+                                  <SelectItemUI key={opt} value={opt}>{opt}</SelectItemUI>
+                                ))}
+                              </SelectContentUI>
+                            </SelectUI>
+                          )}
+                          {field.type === 'checkbox' && (
+                            <div className="flex items-center gap-2 mt-2">
+                              <Checkbox
+                                checked={!!withdrawFormData[field.id]}
+                                onCheckedChange={(v) => setWithdrawFormData({ ...withdrawFormData, [field.id]: !!v })}
+                              />
+                              <span className="text-sm text-muted-foreground">{field.label}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+
+                      <div className="p-3 rounded-xl bg-warning/5 border border-warning/15">
+                        <p className="text-xs text-warning/80">
+                          <strong>Note:</strong> The withdrawal amount will be immediately deducted from your balance. 
+                          If rejected by admin, the funds will be refunded automatically.
+                        </p>
+                      </div>
+
+                      <Button 
+                        onClick={handleWithdraw} 
+                        className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" 
+                        disabled={submitting || (wallet?.real_balance || 0) < method.min_amount}
                       >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                        {submitting ? 'Submitting...' : 'Request Withdrawal'}
+                      </Button>
+                    </>
+                  );
+                })()}
 
-                <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Wallet Address</Label>
-                  <Input
-                    type="text"
-                    value={withdrawAddress}
-                    onChange={(e) => setWithdrawAddress(e.target.value)}
-                    placeholder={network === 'TRC20' ? 'T...' : '0x...'}
-                    className="mt-1 rounded-xl"
-                  />
-                </div>
+                {/* Fallback: No methods configured - show legacy form */}
+                {(!withdrawalMethods || withdrawalMethods.length === 0) && (
+                  <>
+                    <div>
+                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount (USD)</Label>
+                      <Input
+                        type="number"
+                        value={withdrawAmount}
+                        onChange={(e) => setWithdrawAmount(e.target.value)}
+                        placeholder="100"
+                        min="10"
+                        className="mt-1 rounded-xl"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Available: ${wallet?.real_balance?.toFixed(2) || '0.00'} • Min: $10
+                      </p>
+                    </div>
 
-                <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/15">
-                  <p className="text-xs text-amber-500/80">
-                    <strong>Note:</strong> The withdrawal amount will be immediately deducted from your balance. 
-                    If rejected by admin, the funds will be refunded automatically.
-                  </p>
-                </div>
+                    <div>
+                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Network</Label>
+                      <div className="flex gap-2 mt-2">
+                        {['TRC20', 'ERC20'].map((n) => (
+                          <button
+                            key={n}
+                            onClick={() => setNetwork(n)}
+                            className={`flex-1 py-2.5 px-4 rounded-xl text-sm font-medium transition-all border ${
+                              network === n 
+                                ? 'bg-primary/15 text-primary border-primary/30' 
+                                : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent'
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-                <Button 
-                  onClick={handleWithdraw} 
-                  className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" 
-                  disabled={submitting || (wallet?.real_balance || 0) < 10}
-                >
-                  {submitting ? 'Submitting...' : 'Request Withdrawal'}
-                </Button>
+                    <div>
+                      <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Your Wallet Address</Label>
+                      <Input
+                        type="text"
+                        value={withdrawAddress}
+                        onChange={(e) => setWithdrawAddress(e.target.value)}
+                        placeholder={network === 'TRC20' ? 'T...' : '0x...'}
+                        className="mt-1 rounded-xl"
+                      />
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-warning/5 border border-warning/15">
+                      <p className="text-xs text-warning/80">
+                        <strong>Note:</strong> The withdrawal amount will be immediately deducted from your balance. 
+                        If rejected by admin, the funds will be refunded automatically.
+                      </p>
+                    </div>
+
+                    <Button 
+                      onClick={handleWithdraw} 
+                      className="w-full rounded-xl h-11 shadow-lg shadow-primary/20" 
+                      disabled={submitting || (wallet?.real_balance || 0) < 10}
+                    >
+                      {submitting ? 'Submitting...' : 'Request Withdrawal'}
+                    </Button>
+                  </>
+                )}
               </TabsContent>
             </Tabs>
           </div>

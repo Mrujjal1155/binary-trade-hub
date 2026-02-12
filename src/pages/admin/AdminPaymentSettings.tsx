@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
+import { useAllWithdrawalMethods, type WithdrawalMethod, type WithdrawalUserField } from '@/hooks/useWithdrawalMethods';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Menu, Save, Loader2, CreditCard, DollarSign, 
   ToggleLeft, ToggleRight, Settings2, Smartphone, Globe, Key, Link, Bitcoin,
-  Plus, Trash2, Image, Pencil, Eye, EyeOff, X, Zap
+  Plus, Trash2, Image, Pencil, Eye, EyeOff, X, Zap, ArrowUpRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -104,11 +105,15 @@ const AdminPaymentSettings: React.FC = () => {
   const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
   const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual'>('automatic');
+  const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual' | 'withdrawal'>('automatic');
   const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'muliwalletpay' | null>(null);
+  const [withdrawalMethods, setWithdrawalMethods] = useState<WithdrawalMethod[]>([]);
+  const [editingWithdrawalMethod, setEditingWithdrawalMethod] = useState<WithdrawalMethod | null>(null);
+  const [withdrawalEditDialogOpen, setWithdrawalEditDialogOpen] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: dbManualGateways } = useAllManualGateways();
+  const { data: dbWithdrawalMethods } = useAllWithdrawalMethods();
 
   // Fetch NowPayBD settings
   const { data: dbPaymentSettings, isLoading: loadingPayment } = useQuery({
@@ -216,6 +221,12 @@ const AdminPaymentSettings: React.FC = () => {
       setManualGateways(dbManualGateways);
     }
   }, [dbManualGateways]);
+
+  useEffect(() => {
+    if (dbWithdrawalMethods) {
+      setWithdrawalMethods(dbWithdrawalMethods);
+    }
+  }, [dbWithdrawalMethods]);
 
   // Save NowPayBD mutation
   const savePaymentMutation = useMutation({
@@ -386,6 +397,40 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Save withdrawal methods
+  const saveWithdrawalMethodsMutation = useMutation({
+    mutationFn: async (methods: WithdrawalMethod[]) => {
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'withdrawal_methods')
+        .maybeSingle();
+
+      const jsonValue = JSON.parse(JSON.stringify(methods));
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .eq('key', 'withdrawal_methods');
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{ key: 'withdrawal_methods', value: jsonValue }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-withdrawal-methods'] });
+      queryClient.invalidateQueries({ queryKey: ['withdrawal-methods'] });
+    },
+    onError: (error) => {
+      console.error('Error saving withdrawal methods:', error);
+      toast.error('Failed to save withdrawal methods');
+    },
+  });
+
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/admin/login" />;
   }
@@ -438,6 +483,84 @@ const AdminPaymentSettings: React.FC = () => {
     setManualGateways(manualGateways.map(g => g.id === id ? { ...g, is_enabled: !g.is_enabled } : g));
   };
 
+  // Withdrawal method helpers
+  const addWithdrawalMethod = () => {
+    const newMethod: WithdrawalMethod = {
+      id: crypto.randomUUID(),
+      name: '',
+      currency: 'USD',
+      icon_url: '',
+      min_amount: 10,
+      max_amount: 10000,
+      fixed_charge: 0,
+      percent_charge: 0,
+      instruction: '',
+      user_fields: [],
+      is_enabled: true,
+    };
+    setEditingWithdrawalMethod(newMethod);
+    setWithdrawalEditDialogOpen(true);
+  };
+
+  const openEditWithdrawalMethod = (method: WithdrawalMethod) => {
+    setEditingWithdrawalMethod(JSON.parse(JSON.stringify(method)));
+    setWithdrawalEditDialogOpen(true);
+  };
+
+  const removeWithdrawalMethod = (id: string) => {
+    setWithdrawalMethods(withdrawalMethods.filter(m => m.id !== id));
+  };
+
+  const toggleWithdrawalMethodEnabled = (id: string) => {
+    setWithdrawalMethods(withdrawalMethods.map(m => m.id === id ? { ...m, is_enabled: !m.is_enabled } : m));
+  };
+
+  const addUserField = () => {
+    if (!editingWithdrawalMethod) return;
+    const newField: WithdrawalUserField = {
+      id: crypto.randomUUID(),
+      label: '',
+      type: 'text',
+      required: true,
+    };
+    setEditingWithdrawalMethod({
+      ...editingWithdrawalMethod,
+      user_fields: [...editingWithdrawalMethod.user_fields, newField],
+    });
+  };
+
+  const removeUserField = (fieldId: string) => {
+    if (!editingWithdrawalMethod) return;
+    setEditingWithdrawalMethod({
+      ...editingWithdrawalMethod,
+      user_fields: editingWithdrawalMethod.user_fields.filter(f => f.id !== fieldId),
+    });
+  };
+
+  const updateUserField = (fieldId: string, updates: Partial<WithdrawalUserField>) => {
+    if (!editingWithdrawalMethod) return;
+    setEditingWithdrawalMethod({
+      ...editingWithdrawalMethod,
+      user_fields: editingWithdrawalMethod.user_fields.map(f => f.id === fieldId ? { ...f, ...updates } : f),
+    });
+  };
+
+  const saveWithdrawalMethod = () => {
+    if (!editingWithdrawalMethod) return;
+    if (!editingWithdrawalMethod.name.trim()) {
+      toast.error('Method name is required');
+      return;
+    }
+    const exists = withdrawalMethods.find(m => m.id === editingWithdrawalMethod.id);
+    if (exists) {
+      setWithdrawalMethods(withdrawalMethods.map(m => m.id === editingWithdrawalMethod.id ? editingWithdrawalMethod : m));
+    } else {
+      setWithdrawalMethods([...withdrawalMethods, editingWithdrawalMethod]);
+    }
+    setWithdrawalEditDialogOpen(false);
+    setEditingWithdrawalMethod(null);
+  };
+
   const handleSaveAll = async () => {
     if (paymentSettings.min_deposit <= 0) {
       toast.error('NowPayBD minimum deposit must be greater than 0');
@@ -471,6 +594,7 @@ const AdminPaymentSettings: React.FC = () => {
         saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
         saveMuliWalletPayMutation.mutateAsync(muliWalletPaySettings),
         saveManualGatewaysMutation.mutateAsync(manualGateways),
+        saveWithdrawalMethodsMutation.mutateAsync(withdrawalMethods),
       ]);
       toast.success('Payment settings saved successfully');
     } catch {
@@ -479,7 +603,7 @@ const AdminPaymentSettings: React.FC = () => {
   };
 
   const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingMuliWalletPay;
-  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveMuliWalletPayMutation.isPending || saveManualGatewaysMutation.isPending;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveMuliWalletPayMutation.isPending || saveManualGatewaysMutation.isPending || saveWithdrawalMethodsMutation.isPending;
 
   return (
     <div className="min-h-screen admin-layout">
@@ -556,6 +680,17 @@ const AdminPaymentSettings: React.FC = () => {
                   >
                     <Image className="w-4 h-4" />
                     Manual Gateways
+                  </button>
+                  <button
+                    onClick={() => setGatewayTab('withdrawal')}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium transition-all ${
+                      gatewayTab === 'withdrawal'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary/30 text-muted-foreground hover:text-foreground hover:bg-secondary/50'
+                    }`}
+                  >
+                    <ArrowUpRight className="w-4 h-4" />
+                    Withdrawal Methods
                   </button>
                 </div>
               </div>
@@ -1101,7 +1236,355 @@ const AdminPaymentSettings: React.FC = () => {
               </>
               )}
 
-              {/* Edit Gateway Dialog (rendered outside conditional tabs) */}
+              {gatewayTab === 'withdrawal' && (
+              <>
+              {/* Withdrawal Methods */}
+              <div className="glass-card p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <ArrowUpRight className="w-6 h-6 text-primary" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-semibold text-foreground">Withdrawal Methods</h2>
+                      <p className="text-sm text-muted-foreground">Configure withdrawal options for users</p>
+                    </div>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={addWithdrawalMethod} className="gap-1">
+                    <Plus className="w-4 h-4" /> Add Method
+                  </Button>
+                </div>
+
+                {/* Mobile Card View */}
+                <div className="sm:hidden space-y-3">
+                  {withdrawalMethods.length === 0 ? (
+                    <div className="py-8 text-center text-sm text-muted-foreground">
+                      No withdrawal methods added yet. Click "Add Method" to create one.
+                    </div>
+                  ) : (
+                    withdrawalMethods.map((method) => (
+                      <div key={method.id} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            {method.icon_url ? (
+                              <img src={method.icon_url} alt={method.name} className="w-10 h-10 rounded-lg object-contain bg-muted/30" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg bg-muted/30 flex items-center justify-center">
+                                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div>
+                              <p className="text-sm font-semibold text-foreground">{method.name || 'Unnamed'}</p>
+                              <p className="text-[11px] text-muted-foreground">{method.currency} • Charge: {method.fixed_charge} + {method.percent_charge}%</p>
+                            </div>
+                          </div>
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                            method.is_enabled
+                              ? 'bg-success/10 text-success border-success/30'
+                              : 'bg-warning/10 text-warning border-warning/30'
+                          }`}>
+                            {method.is_enabled ? 'Enabled' : 'Disabled'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs text-muted-foreground">Range: {method.min_amount} - {method.max_amount} {method.currency}</p>
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => openEditWithdrawalMethod(method)}>
+                              <Pencil className="w-3 h-3" /> Edit
+                            </Button>
+                            <Button
+                              variant="outline" size="sm"
+                              className={`h-8 w-8 p-0 ${method.is_enabled ? 'text-warning border-warning/30' : 'text-success border-success/30'}`}
+                              onClick={() => toggleWithdrawalMethodEnabled(method.id)}
+                            >
+                              {method.is_enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                            </Button>
+                            <Button
+                              variant="ghost" size="sm"
+                              className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => removeWithdrawalMethod(method.id)}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden sm:block rounded-xl border border-border/50 overflow-hidden">
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 bg-primary/10 text-xs font-bold text-primary uppercase tracking-wider">
+                    <span>Method</span>
+                    <span className="text-center">Charges</span>
+                    <span className="text-center">Status</span>
+                    <span className="text-right">Action</span>
+                  </div>
+
+                  {withdrawalMethods.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                      No withdrawal methods added yet. Click "Add Method" to create one.
+                    </div>
+                  ) : (
+                    withdrawalMethods.map((method) => (
+                      <div key={method.id} className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {method.icon_url ? (
+                            <img src={method.icon_url} alt={method.name} className="w-8 h-8 rounded-lg object-contain bg-muted/30 flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg bg-muted/30 flex items-center justify-center flex-shrink-0">
+                              <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground truncate">{method.name || 'Unnamed'}</p>
+                            <p className="text-[10px] text-muted-foreground">{method.currency} • {method.min_amount} - {method.max_amount}</p>
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-[10px] text-muted-foreground">{method.fixed_charge} {method.currency} + {method.percent_charge}%</p>
+                        </div>
+                        <div className="flex justify-center">
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                            method.is_enabled
+                              ? 'bg-success/10 text-success border-success/30'
+                              : 'bg-warning/10 text-warning border-warning/30'
+                          }`}>
+                            {method.is_enabled ? 'Enabled' : 'Disabled'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 justify-end">
+                          <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => openEditWithdrawalMethod(method)}>
+                            <Pencil className="w-3 h-3" /> Edit
+                          </Button>
+                          <Button
+                            variant="outline" size="sm"
+                            className={`h-8 gap-1 text-xs ${method.is_enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                            onClick={() => toggleWithdrawalMethodEnabled(method.id)}
+                          >
+                            {method.is_enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                          </Button>
+                          <Button
+                            variant="ghost" size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => removeWithdrawalMethod(method.id)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+              </>
+              )}
+
+              {/* Withdrawal Method Edit Dialog */}
+              <Dialog open={withdrawalEditDialogOpen} onOpenChange={setWithdrawalEditDialogOpen}>
+                <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>{editingWithdrawalMethod && withdrawalMethods.find(m => m.id === editingWithdrawalMethod.id) ? 'Edit Withdrawal Method' : 'Add Withdrawal Method'}</DialogTitle>
+                  </DialogHeader>
+                  {editingWithdrawalMethod && (
+                    <div className="space-y-4 pt-2">
+                      <div className="space-y-2">
+                        <Label>Method Name *</Label>
+                        <Input
+                          value={editingWithdrawalMethod.name}
+                          onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, name: e.target.value })}
+                          placeholder="e.g. USDT (TRC-20)"
+                          className="bg-secondary/50 border-border/50"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Currency *</Label>
+                          <Input
+                            value={editingWithdrawalMethod.currency}
+                            onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, currency: e.target.value })}
+                            placeholder="e.g. USDT, BTC, USD"
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Icon/Logo URL</Label>
+                          <Input
+                            value={editingWithdrawalMethod.icon_url}
+                            onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, icon_url: e.target.value })}
+                            placeholder="https://..."
+                            className="bg-secondary/50 border-border/50"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Range */}
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+                        <p className="text-xs font-bold text-primary uppercase tracking-wider">Range</p>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Min Amount</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                value={editingWithdrawalMethod.min_amount}
+                                onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, min_amount: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-16"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{editingWithdrawalMethod.currency}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Max Amount</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                value={editingWithdrawalMethod.max_amount}
+                                onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, max_amount: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-16"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{editingWithdrawalMethod.currency}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Charge */}
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+                        <p className="text-xs font-bold text-primary uppercase tracking-wider">Charge</p>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Fixed Charge</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                step="0.001"
+                                value={editingWithdrawalMethod.fixed_charge}
+                                onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, fixed_charge: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-16"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{editingWithdrawalMethod.currency}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Percent Charge</Label>
+                            <div className="relative">
+                              <Input
+                                type="number"
+                                step="0.01"
+                                value={editingWithdrawalMethod.percent_charge}
+                                onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, percent_charge: parseFloat(e.target.value) || 0 })}
+                                className="bg-secondary/50 border-border/50 pr-8"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Withdraw Instruction */}
+                      <div className="space-y-2">
+                        <Label>Withdraw Instruction</Label>
+                        <Textarea
+                          value={editingWithdrawalMethod.instruction}
+                          onChange={(e) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, instruction: e.target.value })}
+                          placeholder="Instructions shown to user during withdrawal..."
+                          className="bg-secondary/50 border-border/50 min-h-[80px]"
+                          rows={3}
+                        />
+                      </div>
+
+                      {/* User Data Fields */}
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-bold text-primary uppercase tracking-wider">User Data Fields</p>
+                          <Button variant="outline" size="sm" onClick={addUserField} className="h-7 gap-1 text-xs">
+                            <Plus className="w-3 h-3" /> Add Field
+                          </Button>
+                        </div>
+
+                        {editingWithdrawalMethod.user_fields.length === 0 ? (
+                          <p className="text-xs text-muted-foreground text-center py-2">No custom fields. Click "Add Field" to add user input fields.</p>
+                        ) : (
+                          <div className="space-y-3">
+                            {editingWithdrawalMethod.user_fields.map((field) => (
+                              <div key={field.id} className="p-3 rounded-lg bg-card border border-border/50 space-y-2">
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Label</Label>
+                                  <Input
+                                    value={field.label}
+                                    onChange={(e) => updateUserField(field.id, { label: e.target.value })}
+                                    placeholder="e.g. Enter Address"
+                                    className="bg-secondary/50 border-border/50 h-8 text-xs"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Type</Label>
+                                  <Select value={field.type} onValueChange={(v: 'text' | 'textarea' | 'select' | 'checkbox') => updateUserField(field.id, { type: v })}>
+                                    <SelectTrigger className="bg-secondary/50 border-border/50 h-8 text-xs">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="text">Text</SelectItem>
+                                      <SelectItem value="textarea">Textarea</SelectItem>
+                                      <SelectItem value="select">Select/Dropdown</SelectItem>
+                                      <SelectItem value="checkbox">Checkbox</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                {field.type === 'select' && (
+                                  <div className="space-y-1">
+                                    <Label className="text-xs">Options (comma separated)</Label>
+                                    <Input
+                                      value={field.options?.join(', ') || ''}
+                                      onChange={(e) => updateUserField(field.id, { options: e.target.value.split(',').map(o => o.trim()).filter(Boolean) })}
+                                      placeholder="Option 1, Option 2, Option 3"
+                                      className="bg-secondary/50 border-border/50 h-8 text-xs"
+                                    />
+                                  </div>
+                                )}
+                                <div className="flex items-center justify-between pt-1">
+                                  <div className="flex items-center gap-2">
+                                    <Switch
+                                      checked={field.required !== false}
+                                      onCheckedChange={(v) => updateUserField(field.id, { required: v })}
+                                    />
+                                    <span className="text-[11px] text-muted-foreground">Required</span>
+                                  </div>
+                                  <Button
+                                    variant="ghost" size="sm"
+                                    className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                    onClick={() => removeUserField(field.id)}
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={editingWithdrawalMethod.is_enabled}
+                            onCheckedChange={(v) => setEditingWithdrawalMethod({ ...editingWithdrawalMethod, is_enabled: v })}
+                          />
+                          <span className="text-sm text-muted-foreground">{editingWithdrawalMethod.is_enabled ? 'Enabled' : 'Disabled'}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button variant="outline" onClick={() => setWithdrawalEditDialogOpen(false)}>Cancel</Button>
+                          <Button onClick={saveWithdrawalMethod}>Save Method</Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </DialogContent>
+              </Dialog>
+
               <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
