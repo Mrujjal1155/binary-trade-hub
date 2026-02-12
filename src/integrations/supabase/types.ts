@@ -779,6 +779,7 @@ export type Database = {
           prize_credited: boolean | null
           prize_credited_at: string | null
           prize_won: number | null
+          rebuy_count: number
           total_profit: number
           total_trades: number
           tournament_balance: number
@@ -799,6 +800,7 @@ export type Database = {
           prize_credited?: boolean | null
           prize_credited_at?: string | null
           prize_won?: number | null
+          rebuy_count?: number
           total_profit?: number
           total_trades?: number
           tournament_balance?: number
@@ -819,6 +821,7 @@ export type Database = {
           prize_credited?: boolean | null
           prize_credited_at?: string | null
           prize_won?: number | null
+          rebuy_count?: number
           total_profit?: number
           total_trades?: number
           tournament_balance?: number
@@ -1273,6 +1276,10 @@ export type Database = {
       }
       process_trade_commission: {
         Args: { p_profit_amount: number; p_trade_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      rebuy_tournament: {
+        Args: { p_tournament_id: string; p_user_id: string }
         Returns: undefined
       }
       transfer_referral_to_wallet: {

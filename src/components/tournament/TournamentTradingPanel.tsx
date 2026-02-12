@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { TrendingUp, TrendingDown, Trophy, Timer, Target, ChevronDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, Trophy, Timer, Target, ChevronDown, RefreshCw, Loader2 } from 'lucide-react';
 import { useTournamentTrading } from '@/contexts/TournamentTradingContext';
+import { useRebuyTournament } from '@/hooks/useTournaments';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,6 +25,7 @@ const TournamentTradingPanel: React.FC = () => {
     placeTournamentTrade 
   } = useTournamentTrading();
   const [amount, setAmount] = useState('100');
+  const rebuyMutation = useRebuyTournament();
 
   const balance = participant?.tournament_balance || 0;
   const profitAmount = tournament 
@@ -90,9 +92,24 @@ const TournamentTradingPanel: React.FC = () => {
               {participant.total_profit >= 0 ? '+' : ''}${participant.total_profit.toLocaleString()}
             </p>
           </div>
+          </div>
+          <div className="mt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              onClick={() => tournament && rebuyMutation.mutate(tournament.id)}
+              disabled={rebuyMutation.isPending}
+            >
+              {rebuyMutation.isPending ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              )}
+              Re-Buy (Reset Balance)
+            </Button>
+          </div>
         </div>
-      </div>
-
       {/* Asset Selector */}
       <div>
         <label className="text-sm text-muted-foreground mb-2 block">Asset</label>

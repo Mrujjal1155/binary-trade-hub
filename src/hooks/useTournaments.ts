@@ -240,6 +240,33 @@ export function useJoinTournament() {
   });
 }
 
+export function useRebuyTournament() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  
+  return useMutation({
+    mutationFn: async (tournamentId: string) => {
+      if (!user?.id) throw new Error('Must be logged in');
+      
+      const { error } = await supabase.rpc('rebuy_tournament' as any, {
+        p_tournament_id: tournamentId,
+        p_user_id: user.id,
+      });
+      
+      if (error) throw error;
+    },
+    onSuccess: (_, tournamentId) => {
+      toast.success('Re-buy successful! Balance has been reset.');
+      queryClient.invalidateQueries({ queryKey: ['tournament', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['tournament-participants', tournamentId] });
+      queryClient.invalidateQueries({ queryKey: ['my-tournament-participation', tournamentId] });
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || 'Failed to re-buy');
+    },
+  });
+}
+
 export function useMyTournaments() {
   const { user } = useAuth();
   

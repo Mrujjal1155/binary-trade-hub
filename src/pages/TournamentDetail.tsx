@@ -7,7 +7,8 @@ import {
   useTournamentParticipants, 
   useTournamentPrizes,
   useMyParticipation,
-  useJoinTournament 
+  useJoinTournament,
+  useRebuyTournament 
 } from '@/hooks/useTournaments';
 import { useRealtimeLeaderboard, useRealtimeTournamentStatus } from '@/hooks/useRealtimeLeaderboard';
 import TournamentWinnersPodium from '@/components/tournament/TournamentWinnersPodium';
@@ -32,7 +33,8 @@ import {
   Award,
   Wifi,
   WifiOff,
-  PartyPopper
+  PartyPopper,
+  RefreshCw
 } from 'lucide-react';
 import { format, differenceInSeconds } from 'date-fns';
 
@@ -48,7 +50,7 @@ const TournamentDetailPage: React.FC = () => {
   const { data: prizes } = useTournamentPrizes(id);
   const { data: myParticipation } = useMyParticipation(id);
   const joinMutation = useJoinTournament();
-  
+  const rebuyMutation = useRebuyTournament();
   // Real-time leaderboard updates
   const { isConnected, lastUpdate } = useRealtimeLeaderboard({ 
     tournamentId: id, 
@@ -255,15 +257,33 @@ const TournamentDetailPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  {tournament.status === 'active' && (
-                    <Button 
-                      size="default"
-                      className="w-full sm:w-auto"
-                      onClick={() => navigate(`/tournament/${id}/trade`)}
-                    >
-                      Trade Now
-                    </Button>
-                  )}
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    {tournament.status === 'active' && (
+                      <Button 
+                        size="default"
+                        className="w-full sm:w-auto"
+                        onClick={() => navigate(`/tournament/${id}/trade`)}
+                      >
+                        Trade Now
+                      </Button>
+                    )}
+                    {(tournament.status === 'upcoming' || tournament.status === 'active') && (
+                      <Button 
+                        size="default"
+                        variant="outline"
+                        className="w-full sm:w-auto"
+                        onClick={() => rebuyMutation.mutate(tournament.id)}
+                        disabled={rebuyMutation.isPending}
+                      >
+                        {rebuyMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <RefreshCw className="w-4 h-4 mr-2" />
+                        )}
+                        Re-Buy {tournament.is_free ? '(Free)' : `($${tournament.entry_fee})`}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
