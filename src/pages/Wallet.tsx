@@ -471,72 +471,130 @@ const WalletPage: React.FC = () => {
               </div>
 
               <TabsContent value="deposit" className="p-4 lg:p-6 space-y-4 mt-0">
-                {/* Payment Method Selection */}
+                {/* Payment Method Selection - Card Grid */}
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Method</Label>
-                  <div className="flex flex-wrap gap-2 mt-2">
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">Select Payment Gateway</Label>
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
                     {paymentSettings?.nowpaybd_enabled && (
                       <button
                         onClick={() => setDepositMethod('nowpaybd')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
+                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
                           depositMethod === 'nowpaybd' 
-                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
-                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
+                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
                         }`}
                       >
-                        <CreditCard className="w-4 h-4" />
-                        NowPayBD
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          depositMethod === 'nowpaybd' ? 'bg-primary/20' : 'bg-muted/60 group-hover:bg-muted'
+                        }`}>
+                          <CreditCard className={`w-6 h-6 ${depositMethod === 'nowpaybd' ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        </div>
+                        <div className="text-center">
+                          <p className={`text-sm font-semibold ${depositMethod === 'nowpaybd' ? 'text-primary' : 'text-foreground'}`}>NowPayBD</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                            {paymentSettings?.min_deposit ? `Min $${paymentSettings.min_deposit}` : 'Min $10'}
+                          </p>
+                        </div>
+                        {depositMethod === 'nowpaybd' && (
+                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+                        )}
                       </button>
                     )}
                     {nagadSettings?.enabled && (
                       <button
                         onClick={() => setDepositMethod('nagad')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
+                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
                           depositMethod === 'nagad' 
-                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
-                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
+                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
                         }`}
                       >
-                        <Smartphone className="w-4 h-4" />
-                        Nagad
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          depositMethod === 'nagad' ? 'bg-orange-500/20' : 'bg-muted/60 group-hover:bg-muted'
+                        }`}>
+                          <Smartphone className={`w-6 h-6 ${depositMethod === 'nagad' ? 'text-orange-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        </div>
+                        <div className="text-center">
+                          <p className={`text-sm font-semibold ${depositMethod === 'nagad' ? 'text-primary' : 'text-foreground'}`}>Nagad</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                            {nagadSettings?.min_deposit ? `Min ৳${nagadSettings.min_deposit}` : 'Min ৳100'}
+                          </p>
+                        </div>
+                        {depositMethod === 'nagad' && (
+                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+                        )}
                       </button>
                     )}
                     {nowPaymentsSettings?.enabled && (
                       <button
                         onClick={() => setDepositMethod('nowpayments')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
+                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
                           depositMethod === 'nowpayments' 
-                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
-                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
+                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
                         }`}
                       >
-                        <Coins className="w-4 h-4" />
-                        NOWPayments
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          depositMethod === 'nowpayments' ? 'bg-emerald-500/20' : 'bg-muted/60 group-hover:bg-muted'
+                        }`}>
+                          <Coins className={`w-6 h-6 ${depositMethod === 'nowpayments' ? 'text-emerald-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        </div>
+                        <div className="text-center">
+                          <p className={`text-sm font-semibold ${depositMethod === 'nowpayments' ? 'text-primary' : 'text-foreground'}`}>NOWPayments</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                            {nowPaymentsSettings?.min_deposit ? `Min $${nowPaymentsSettings.min_deposit}` : 'Min $10'}
+                          </p>
+                        </div>
+                        {depositMethod === 'nowpayments' && (
+                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+                        )}
                       </button>
                     )}
                     {muliWalletPaySettings?.enabled && (
                       <button
                         onClick={() => setDepositMethod('muliwalletpay')}
-                        className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
+                        className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
                           depositMethod === 'muliwalletpay' 
-                            ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
-                            : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
+                            ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
+                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
                         }`}
                       >
-                        <Zap className="w-4 h-4" />
-                        MuliWallet
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                          depositMethod === 'muliwalletpay' ? 'bg-violet-500/20' : 'bg-muted/60 group-hover:bg-muted'
+                        }`}>
+                          <Zap className={`w-6 h-6 ${depositMethod === 'muliwalletpay' ? 'text-violet-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                        </div>
+                        <div className="text-center">
+                          <p className={`text-sm font-semibold ${depositMethod === 'muliwalletpay' ? 'text-primary' : 'text-foreground'}`}>MuliWallet</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                            {muliWalletPaySettings?.min_deposit ? `Min $${muliWalletPaySettings.min_deposit}` : 'Min $10'}
+                          </p>
+                        </div>
+                        {depositMethod === 'muliwalletpay' && (
+                          <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+                        )}
                       </button>
                     )}
                     <button
                       onClick={() => setDepositMethod('crypto')}
-                      className={`flex-1 min-w-[100px] py-3 px-4 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-2 border ${
+                      className={`group relative flex flex-col items-center gap-2.5 p-4 rounded-2xl transition-all duration-200 border-2 ${
                         depositMethod === 'crypto' 
-                          ? 'bg-primary/15 text-primary border-primary/30 shadow-sm shadow-primary/10' 
-                          : 'bg-muted/30 text-muted-foreground hover:text-foreground border-transparent hover:border-border/50'
+                          ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10 scale-[1.02]' 
+                          : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/40 hover:shadow-md'
                       }`}
                     >
-                      <Bitcoin className="w-4 h-4" />
-                      Manual
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
+                        depositMethod === 'crypto' ? 'bg-amber-500/20' : 'bg-muted/60 group-hover:bg-muted'
+                      }`}>
+                        <Bitcoin className={`w-6 h-6 ${depositMethod === 'crypto' ? 'text-amber-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+                      </div>
+                      <div className="text-center">
+                        <p className={`text-sm font-semibold ${depositMethod === 'crypto' ? 'text-primary' : 'text-foreground'}`}>Manual</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">Min $10</p>
+                      </div>
+                      {depositMethod === 'crypto' && (
+                        <div className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+                      )}
                     </button>
                   </div>
                 </div>
