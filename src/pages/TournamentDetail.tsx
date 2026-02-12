@@ -142,7 +142,7 @@ const TournamentDetailPage: React.FC = () => {
       />
       
       <div className={`transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6">
+        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 pb-24 lg:pb-6">
           {/* Back Button */}
           <Button 
             variant="ghost" 
