@@ -82,7 +82,7 @@ const TournamentTradingContent: React.FC = () => {
             />
           )}
           
-          {/* Floating Asset Selector */}
+          {/* Asset Selector - bottom overlay like real/demo trading */}
           <TournamentAssetSelector />
         </div>
 
