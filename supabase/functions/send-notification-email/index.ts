@@ -29,7 +29,7 @@ interface CustomTemplate {
   buttonUrl: string;
 }
 
-type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected";
+type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected";
 
 function replaceVars(text: string, vars: Record<string, string>): string {
   let result = text;
@@ -125,6 +125,20 @@ const fallbackTemplates: Record<string, CustomTemplate> = {
     buttonText: "Contact Support →",
     buttonUrl: "{{loginUrl}}",
   },
+  kyc_approved: {
+    subject: "KYC Verified ✅ - Identity Approved",
+    heading: "KYC Verification Approved!",
+    body: 'Hello <strong style="color:#a78bfa;">{{name}}</strong>,\n\nGreat news! Your identity verification ({{document_type}}) has been <strong style="color:#22c55e;">approved</strong>.\n\nYou now have full access to all platform features. Happy trading! 🚀',
+    buttonText: "Start Trading →",
+    buttonUrl: "{{loginUrl}}",
+  },
+  kyc_rejected: {
+    subject: "KYC Rejected ❌ - Verification Failed",
+    heading: "KYC Verification Rejected",
+    body: 'Hello <strong style="color:#a78bfa;">{{name}}</strong>,\n\nUnfortunately, your identity verification ({{document_type}}) has been <strong style="color:#ef4444;">rejected</strong>.\n\n{{#note}}Reason: {{note}}{{/note}}\n\nPlease re-submit your documents with clear images. Contact support if you need help.',
+    buttonText: "Re-submit KYC →",
+    buttonUrl: "{{loginUrl}}",
+  },
 };
 
 serve(async (req) => {
@@ -211,6 +225,7 @@ serve(async (req) => {
       amount: data?.amount ? Number(data.amount).toFixed(2) : "0.00",
       method: data?.method || "N/A",
       note: data?.note || "",
+      document_type: data?.document_type || "Document",
       loginUrl: Deno.env.get("SITE_URL") || `${supabaseUrl.replace('.supabase.co', '.lovable.app')}`,
     };
 
