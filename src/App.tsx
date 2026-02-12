@@ -64,7 +64,7 @@ const AdminCopyTrading = lazy(() => import("./pages/admin/AdminCopyTrading"));
 const AdminOTCSettings = lazy(() => import("./pages/admin/AdminOTCSettings"));
 const AdminTestimonials = lazy(() => import("./pages/admin/AdminTestimonials"));
 const AdminTournaments = lazy(() => import("./pages/admin/AdminTournaments"));
-const AdminMuliWalletPaySettings = lazy(() => import("./pages/admin/AdminMuliWalletPaySettings"));
+
 
 const queryClient = new QueryClient();
 
