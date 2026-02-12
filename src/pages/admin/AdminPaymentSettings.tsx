@@ -1569,7 +1569,7 @@ const AdminPaymentSettings: React.FC = () => {
                                     </SelectContent>
                                   </Select>
                                 </div>
-                                {field.type === 'select' && (
+                                {(field.type === 'select' || field.type === 'checkbox') && (
                                   <div className="space-y-1">
                                     <Label className="text-xs">Options (comma separated)</Label>
                                     <Input
@@ -1792,7 +1792,7 @@ const AdminPaymentSettings: React.FC = () => {
                                     </SelectContent>
                                   </Select>
                                 </div>
-                                {field.type === 'select' && (
+                                {(field.type === 'select' || field.type === 'checkbox') && (
                                   <div className="space-y-1">
                                     <Label className="text-xs">Options (comma separated)</Label>
                                     <Input
