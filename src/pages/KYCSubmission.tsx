@@ -160,7 +160,7 @@ const KYCSubmission: React.FC = () => {
 
   const canSubmit = !existingSubmission || existingSubmission.status === 'rejected';
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-6">
       {/* Existing Submission Status */}
       {existingSubmission && (
@@ -404,15 +404,11 @@ const KYCSubmission: React.FC = () => {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
 
-
-
-
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <div className="p-4">
-          <PageContent />
+          {pageContent}
         </div>
-        
       </div>
 
       {/* Desktop Layout */}
@@ -423,7 +419,7 @@ const KYCSubmission: React.FC = () => {
             <p className="text-muted-foreground">Submit your identity documents for verification</p>
           </div>
           <div className="max-w-2xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>
