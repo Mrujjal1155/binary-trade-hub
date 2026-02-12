@@ -95,18 +95,6 @@ const Dashboard: React.FC = () => {
             </div>
           </Link>
 
-          {/* Performance Chart */}
-          <PerformanceChart />
-
-          {/* Two Column Layout */}
-          <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
-            <TradeHistory />
-            <div className="space-y-4 lg:space-y-6">
-              <ReferralBalanceWidget />
-              <TopAssetsWidget />
-            </div>
-          </div>
-
           {/* Quick Actions Grid */}
           <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
             <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Quick Actions</h3>
@@ -132,6 +120,19 @@ const Dashboard: React.FC = () => {
               ))}
             </div>
           </div>
+
+          {/* Performance Chart */}
+          <PerformanceChart />
+
+          {/* Two Column Layout */}
+          <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
+            <TradeHistory />
+            <div className="space-y-4 lg:space-y-6">
+              <ReferralBalanceWidget />
+              <TopAssetsWidget />
+            </div>
+          </div>
+
         </main>
       </div>
     </div>
