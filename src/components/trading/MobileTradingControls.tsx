@@ -44,11 +44,16 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
   const profitAmount = useMemo(() => parseFloat(amount) * profitPercentage / 100, [amount, profitPercentage]);
   const totalPayout = useMemo(() => parseFloat(amount) + profitAmount, [amount, profitAmount]);
 
-  const canTrade = isDemo || balance > 0;
+  const isMarketActive = selectedMarket?.is_active !== false;
+  const canTrade = (isDemo || balance > 0) && isMarketActive;
   const insufficientRealBalance = !isDemo && balance === 0;
 
   const handleTrade = useCallback(async (direction: 'call' | 'put') => {
     if (isPlacingTrade) return;
+    if (!isMarketActive) {
+      toast.error('This market is currently closed');
+      return;
+    }
 
     if (insufficientRealBalance) {
       toast.error('Please deposit to start real trading');
@@ -121,8 +126,15 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
         </div>
       )}
 
+      {/* Market Closed Warning */}
+      {!isMarketActive && (
+        <div className="w-full flex items-center justify-center gap-2 py-2 bg-destructive/15 text-destructive text-xs font-bold border-b border-destructive/20">
+          🚫 Market Closed
+        </div>
+      )}
+
       {/* Deposit Warning for Real Account */}
-      {insufficientRealBalance && (
+      {insufficientRealBalance && isMarketActive && (
         <button
           onClick={() => navigate('/wallet')}
           className="w-full flex items-center justify-center gap-2 py-1.5 bg-gradient-to-r from-warning/20 to-warning/10 text-warning text-xs font-semibold border-b border-warning/20"

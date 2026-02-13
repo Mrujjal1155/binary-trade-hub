@@ -51,7 +51,12 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
         ? true
         : getEffectiveType(market) === activeTab;
       const matchesFav = activeTab === 'favorites' ? favorites.includes(market.id) : true;
-      return matchesSearch && matchesType && market.is_active && matchesFav;
+      return matchesSearch && matchesType && matchesFav;
+    }).sort((a, b) => {
+      // Active markets first, closed markets last
+      if (a.is_active && !b.is_active) return -1;
+      if (!a.is_active && b.is_active) return 1;
+      return 0;
     });
   }, [markets, search, activeTab, favorites, getEffectiveType]);
 
@@ -152,16 +157,18 @@ interface MarketItemProps {
 
 const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, isFavorite, onSelect, onToggleFavorite, variant }) => {
   const isOTC = market.type === 'otc';
+  const isClosed = !market.is_active;
   
   if (variant === 'card') {
     return (
       <button
         onClick={onSelect}
         className={`w-full p-4 rounded-xl transition-all duration-200 active:scale-[0.98] ${
+          isClosed ? 'opacity-50' :
           isSelected 
             ? 'bg-primary/10 border-2 border-primary/50' 
             : 'bg-secondary/30 border-2 border-transparent active:bg-secondary/50'
-        }`}
+        } ${!isClosed && !isSelected ? 'border-2 border-transparent' : ''}`}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -181,6 +188,11 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, isFavorite,
                 {isOTC && (
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-400">
                     24/7
+                  </span>
+                )}
+                {isClosed && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-destructive/20 text-destructive">
+                    Closed
                   </span>
                 )}
               </div>
@@ -210,10 +222,11 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, isFavorite,
     <button
       onClick={onSelect}
       className={`w-full flex items-center justify-between p-3 rounded-lg transition-all duration-200 ${
+        isClosed ? 'opacity-50' :
         isSelected 
           ? 'bg-primary/10 border border-primary/30' 
           : 'bg-secondary/30 hover:bg-secondary/50 border border-transparent'
-      }`}
+      } ${!isClosed && !isSelected ? 'border border-transparent' : ''}`}
     >
       <div className="flex items-center gap-2">
         {/* Favorite star */}
@@ -231,6 +244,9 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, isFavorite,
             <p className="font-medium text-sm text-foreground">{market.symbol}</p>
             {isOTC && (
               <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+            )}
+            {isClosed && (
+              <span className="text-[10px] font-bold text-destructive">Closed</span>
             )}
           </div>
           <p className="text-xs text-muted-foreground">{market.profit_percentage}%</p>
