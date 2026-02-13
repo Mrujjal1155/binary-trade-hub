@@ -269,14 +269,14 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
       ref={ref}
       {...props}
       className={cn(
-        "flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-secondary/50 hover:bg-secondary transition-all duration-200 touch-manipulation",
+        "flex items-center justify-center gap-2 px-3 py-2 rounded-xl hover:bg-secondary/80 transition-all duration-150 touch-manipulation active:scale-[0.97]",
         className
       )}
     >
       {mode === 'timer' ? (
-        <Timer className="w-4 h-4 text-primary" />
+        <Timer className="w-4 h-4 text-primary flex-shrink-0" />
       ) : (
-        <Clock className="w-4 h-4 text-primary" />
+        <Clock className="w-4 h-4 text-primary flex-shrink-0" />
       )}
       <span className="font-mono font-bold text-sm text-foreground">{getDisplayValue()}</span>
     </button>
