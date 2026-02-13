@@ -119,16 +119,21 @@ export function useCandleEngine({
     candles: binanceCandles,
     currentCandle: binanceCurrentCandle,
     isLoading: binanceLoading,
+    error: binanceError,
     isRealData,
     isConnected,
   } = useBinanceKlines({ symbol, interval: binanceInterval, enabled: canUseBinance && enabled });
 
+  // If Binance failed or returned no data after loading, fall back to simulated
+  const binanceFailed = canUseBinance && !binanceLoading && (!!binanceError || (!isRealData && binanceCandles.length === 0));
+  const effectiveCanUseBinance = canUseBinance && !binanceFailed;
+
   const dataSource = useMemo((): 'binance' | 'forex' | 'otc' | 'simulated' => {
     if (isOTC) return 'otc';
     if (isForex) return 'forex';
-    if (canUseBinance && isRealData) return 'binance';
+    if (effectiveCanUseBinance && isRealData) return 'binance';
     return 'simulated';
-  }, [isOTC, isForex, canUseBinance, isRealData]);
+  }, [isOTC, isForex, effectiveCanUseBinance, isRealData]);
 
   const getInitialPrice = useCallback((): number => {
     if (currentPrice > 0) return currentPrice;
@@ -380,12 +385,12 @@ export function useCandleEngine({
     setCandleProgress(0);
 
     setTimeout(() => {
-      if (!canUseBinance && enabled) {
+      if (!effectiveCanUseBinance && enabled) {
         initializeCandles();
         startEngine();
       }
     }, 50);
-  }, [stopEngine, timeframe, canUseBinance, enabled, initializeCandles, startEngine]);
+  }, [stopEngine, timeframe, effectiveCanUseBinance, enabled, initializeCandles, startEngine]);
 
   // === HANDLE SYMBOL/TIMEFRAME CHANGE ===
   useEffect(() => {
@@ -425,7 +430,7 @@ export function useCandleEngine({
       }
       currentCandleStartRef.current = 0;
 
-      if (!canUseBinance && enabled) {
+      if (!effectiveCanUseBinance && enabled) {
         setTimeout(() => {
           if (symbolRef.current === symbol && timeframeRef.current === timeframe) {
             initializeCandles(preservedPrice);
@@ -434,11 +439,11 @@ export function useCandleEngine({
         }, 50);
       }
     }
-  }, [symbol, timeframe, canUseBinance, enabled, stopEngine, initializeCandles, startEngine]);
+  }, [symbol, timeframe, effectiveCanUseBinance, enabled, stopEngine, initializeCandles, startEngine]);
 
   // === START ENGINE FOR OTC/FOREX/SIMULATED ===
   useEffect(() => {
-    if (canUseBinance || !enabled) {
+    if (effectiveCanUseBinance || !enabled) {
       stopEngine();
       return;
     }
@@ -457,19 +462,19 @@ export function useCandleEngine({
       clearTimeout(startTimeout);
       stopEngine();
     };
-  }, [canUseBinance, enabled, symbol, timeframe]);
+  }, [effectiveCanUseBinance, enabled, symbol, timeframe]);
 
   // === ENSURE ENGINE RUNS WHEN CANDLES ARE READY ===
   useEffect(() => {
-    if (canUseBinance || !enabled) return;
+    if (effectiveCanUseBinance || !enabled) return;
     if (candles.length > 0 && !isEngineRunning) {
       startEngine();
     }
-  }, [candles.length, isEngineRunning, canUseBinance, enabled, startEngine]);
+  }, [candles.length, isEngineRunning, effectiveCanUseBinance, enabled, startEngine]);
 
   // === SYNC EXTERNAL PRICE ===
   useEffect(() => {
-    if (canUseBinance || currentPrice <= 0) return;
+    if (effectiveCanUseBinance || currentPrice <= 0) return;
     const priceDiff = Math.abs(currentPrice - lastPriceRef.current) / lastPriceRef.current;
     if (priceDiff > 0.001) {
       const direction = currentPrice > lastPriceRef.current ? 'up' :
@@ -491,17 +496,17 @@ export function useCandleEngine({
         return updated;
       });
     }
-  }, [currentPrice, canUseBinance]);
+  }, [currentPrice, effectiveCanUseBinance]);
 
   // === COUNTDOWN FOR BINANCE CANDLES ===
   const binanceCandleTimeRef = useRef<number>(0);
   useEffect(() => {
-    if (!canUseBinance || !binanceCurrentCandle) return;
+    if (!effectiveCanUseBinance || !binanceCurrentCandle) return;
     binanceCandleTimeRef.current = binanceCurrentCandle.time;
-  }, [canUseBinance, binanceCurrentCandle]);
+  }, [effectiveCanUseBinance, binanceCurrentCandle]);
 
   useEffect(() => {
-    if (!canUseBinance || !binanceCandleTimeRef.current) return;
+    if (!effectiveCanUseBinance || !binanceCandleTimeRef.current) return;
 
     const interval = setInterval(() => {
       const candleStart = binanceCandleTimeRef.current;
@@ -515,7 +520,7 @@ export function useCandleEngine({
       setCandleProgress(progress);
     }, 200);
     return () => clearInterval(interval);
-  }, [canUseBinance, timeframe]);
+  }, [effectiveCanUseBinance, timeframe]);
 
   // === CLEANUP ===
   useEffect(() => {
@@ -527,9 +532,9 @@ export function useCandleEngine({
   }, [clearAllIntervals, symbol]);
 
   // === RETURN ===
-  const finalCandles = canUseBinance ? binanceCandles : candles;
-  const finalCurrentCandle = canUseBinance ? binanceCurrentCandle : currentCandle;
-  const isLoading = canUseBinance ? binanceLoading : !isInitializedRef.current && candles.length === 0;
+  const finalCandles = effectiveCanUseBinance ? binanceCandles : candles;
+  const finalCurrentCandle = effectiveCanUseBinance ? binanceCurrentCandle : currentCandle;
+  const isLoading = effectiveCanUseBinance ? binanceLoading : !isInitializedRef.current && candles.length === 0;
 
   return {
     candles: finalCandles,
@@ -539,9 +544,9 @@ export function useCandleEngine({
     priceDirection,
     lastTickTime,
     isLoading,
-    isLiveData: canUseBinance && isRealData,
+    isLiveData: effectiveCanUseBinance && isRealData,
     dataSource,
-    isConnected: canUseBinance ? isConnected : isEngineRunning,
+    isConnected: effectiveCanUseBinance ? isConnected : isEngineRunning,
     marketSpeed,
     resetCandles,
   };
