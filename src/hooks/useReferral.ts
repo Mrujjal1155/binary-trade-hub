@@ -9,7 +9,7 @@ interface ReferralLevel {
 }
 
 interface ReferralSettings {
-  commission_type: 'deposit' | 'trade';
+  commission_type: 'deposit' | 'trade' | 'copy_trade';
   is_enabled: boolean;
   levels: ReferralLevel[];
 }
@@ -18,6 +18,7 @@ interface ReferralWallet {
   balance: number;
   total_deposit_commission: number;
   total_trade_commission: number;
+  total_copy_trade_commission: number;
 }
 
 interface ReferralCommission {
@@ -96,6 +97,7 @@ export function useReferral() {
           balance: Number(data.balance),
           total_deposit_commission: Number(data.total_deposit_commission),
           total_trade_commission: Number(data.total_trade_commission),
+          total_copy_trade_commission: Number((data as any).total_copy_trade_commission || 0),
         });
       }
     } catch (error) {
@@ -150,7 +152,7 @@ export function useReferral() {
       if (error) throw error;
       
       const formattedSettings = (data || []).map(s => ({
-        commission_type: s.commission_type as 'deposit' | 'trade',
+        commission_type: s.commission_type as 'deposit' | 'trade' | 'copy_trade',
         is_enabled: s.is_enabled,
         levels: Array.isArray(s.levels) ? s.levels : JSON.parse(s.levels as string),
       }));
@@ -241,6 +243,7 @@ export function useAdminReferral() {
     totalReferrals: 0,
     totalDepositCommission: 0,
     totalTradeCommission: 0,
+    totalCopyTradeCommission: 0,
   });
 
   // Fetch settings
@@ -253,7 +256,7 @@ export function useAdminReferral() {
       if (error) throw error;
       
       const formattedSettings = (data || []).map(s => ({
-        commission_type: s.commission_type as 'deposit' | 'trade',
+        commission_type: s.commission_type as 'deposit' | 'trade' | 'copy_trade',
         is_enabled: s.is_enabled,
         levels: Array.isArray(s.levels) ? s.levels : JSON.parse(s.levels as string),
       }));
@@ -295,16 +298,19 @@ export function useAdminReferral() {
 
       let totalDeposit = 0;
       let totalTrade = 0;
+      let totalCopyTrade = 0;
       
-      wallets?.forEach(w => {
+      wallets?.forEach((w: any) => {
         totalDeposit += Number(w.total_deposit_commission) || 0;
         totalTrade += Number(w.total_trade_commission) || 0;
+        totalCopyTrade += Number(w.total_copy_trade_commission) || 0;
       });
 
       setStats({
         totalReferrals: referralCount || 0,
         totalDepositCommission: totalDeposit,
         totalTradeCommission: totalTrade,
+        totalCopyTradeCommission: totalCopyTrade,
       });
     } catch (error) {
       console.error('Error fetching stats:', error);
@@ -313,7 +319,7 @@ export function useAdminReferral() {
 
   // Update settings
   const updateSettings = useCallback(async (
-    commissionType: 'deposit' | 'trade',
+    commissionType: 'deposit' | 'trade' | 'copy_trade',
     isEnabled: boolean,
     levels: ReferralLevel[]
   ) => {

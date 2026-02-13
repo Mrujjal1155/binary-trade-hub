@@ -579,6 +579,7 @@ export type Database = {
           balance: number
           created_at: string
           id: string
+          total_copy_trade_commission: number | null
           total_deposit_commission: number
           total_trade_commission: number
           updated_at: string
@@ -588,6 +589,7 @@ export type Database = {
           balance?: number
           created_at?: string
           id?: string
+          total_copy_trade_commission?: number | null
           total_deposit_commission?: number
           total_trade_commission?: number
           updated_at?: string
@@ -597,6 +599,7 @@ export type Database = {
           balance?: number
           created_at?: string
           id?: string
+          total_copy_trade_commission?: number | null
           total_deposit_commission?: number
           total_trade_commission?: number
           updated_at?: string
@@ -1266,6 +1269,14 @@ export type Database = {
         Returns: string
       }
       process_copy_investment_completion: { Args: never; Returns: undefined }
+      process_copy_trade_commission: {
+        Args: {
+          p_investment_id: string
+          p_profit_amount: number
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       process_deposit_commission: {
         Args: {
           p_deposit_amount: number
