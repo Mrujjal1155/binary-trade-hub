@@ -158,9 +158,9 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md p-0 bg-card border-border/50 rounded-2xl max-h-[90vh] overflow-y-auto [&>button.absolute]:hidden">
-        {/* Header */}
-        <div className="p-4 border-b border-border/30">
+      <DialogContent className="max-w-md p-0 bg-card border-border/50 rounded-2xl max-h-[90vh] flex flex-col [&>button.absolute]:hidden">
+        {/* Header - Sticky */}
+        <div className="p-4 border-b border-border/30 flex-shrink-0 sticky top-0 bg-card z-10 rounded-t-2xl">
           <div className="flex items-center justify-between mb-3">
             <DialogTitle className="text-lg font-bold text-foreground">Trade ID</DialogTitle>
             <button 
@@ -185,6 +185,8 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
           </button>
         </div>
 
+        {/* Scrollable Content */}
+        <div className="overflow-y-auto flex-1">
         {/* Trade Info */}
         <div className="px-4 py-3 flex items-center justify-between">
           {/* Asset & Direction */}
@@ -333,6 +335,7 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
             {isWin ? '🎉 TRADE WON' : isLoss ? '❌ TRADE LOST' : isRefund ? '🔄 TRADE REFUNDED' : '⏳ TRADE IN PROGRESS'}
           </div>
         </div>
+        </div> {/* End scrollable content */}
       </DialogContent>
     </Dialog>
   );
