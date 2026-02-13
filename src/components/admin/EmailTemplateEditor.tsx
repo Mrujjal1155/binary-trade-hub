@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX } from 'lucide-react';
+import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy } from 'lucide-react';
 
 interface EmailTemplate {
   subject: string;
@@ -17,7 +17,7 @@ interface EmailTemplate {
   buttonUrl: string;
 }
 
-type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected';
+type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission';
 
 const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode; color: string }> = {
   registration: { label: 'Registration', icon: <UserPlus className="w-4 h-4" />, color: '#6366f1' },
@@ -27,6 +27,7 @@ const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode;
   withdrawal_rejected: { label: 'Withdrawal Rejected', icon: <ArrowDownCircle className="w-4 h-4" />, color: '#ef4444' },
   kyc_approved: { label: 'KYC Approved', icon: <ShieldCheck className="w-4 h-4" />, color: '#22c55e' },
   kyc_rejected: { label: 'KYC Rejected', icon: <ShieldX className="w-4 h-4" />, color: '#ef4444' },
+  copy_trade_commission: { label: 'Copy Trade Commission', icon: <Copy className="w-4 h-4" />, color: '#10b981' },
 };
 
 const defaultTemplates: Record<TemplateType, EmailTemplate> = {
@@ -79,6 +80,13 @@ const defaultTemplates: Record<TemplateType, EmailTemplate> = {
     buttonText: 'Re-submit KYC →',
     buttonUrl: '{{loginUrl}}',
   },
+  copy_trade_commission: {
+    subject: 'Copy Trade Commission Earned! 💰 +${{amount}}',
+    heading: 'Commission Earned!',
+    body: 'Hello <strong>{{name}}</strong>,\n\nYou just earned a <strong style="color:#22c55e;">copy trade commission</strong> of <strong style="color:#22c55e;">${{amount}}</strong>!\n\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nProfit Reference: ${{reference_amount}}\n\nYour referral wallet has been credited. Keep sharing to earn more! 🚀',
+    buttonText: 'View Referral Wallet →',
+    buttonUrl: '{{loginUrl}}',
+  },
 };
 
 const sampleData: Record<string, string> = {
@@ -89,6 +97,9 @@ const sampleData: Record<string, string> = {
   '{{method}}': 'Bank Transfer',
   '{{note}}': 'Invalid payment proof',
   '{{document_type}}': 'National ID',
+  '{{level}}': 'Level 2',
+  '{{percentage}}': '5',
+  '{{reference_amount}}': '1000.00',
   '{{loginUrl}}': '#',
 };
 
@@ -287,7 +298,7 @@ const EmailTemplateEditor: React.FC = () => {
               className="font-mono text-sm"
             />
             <p className="text-xs text-muted-foreground">
-              Variables: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> <code className="bg-muted px-1 rounded">{'{{email}}'}</code> <code className="bg-muted px-1 rounded">{'{{siteName}}'}</code> <code className="bg-muted px-1 rounded">{'{{amount}}'}</code> <code className="bg-muted px-1 rounded">{'{{method}}'}</code> <code className="bg-muted px-1 rounded">{'{{note}}'}</code> <code className="bg-muted px-1 rounded">{'{{document_type}}'}</code> • Conditional: <code className="bg-muted px-1 rounded">{'{{#note}}...{{/note}}'}</code>
+              Variables: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> <code className="bg-muted px-1 rounded">{'{{email}}'}</code> <code className="bg-muted px-1 rounded">{'{{siteName}}'}</code> <code className="bg-muted px-1 rounded">{'{{amount}}'}</code> <code className="bg-muted px-1 rounded">{'{{method}}'}</code> <code className="bg-muted px-1 rounded">{'{{note}}'}</code> <code className="bg-muted px-1 rounded">{'{{document_type}}'}</code> <code className="bg-muted px-1 rounded">{'{{level}}'}</code> <code className="bg-muted px-1 rounded">{'{{percentage}}'}</code> <code className="bg-muted px-1 rounded">{'{{reference_amount}}'}</code> • Conditional: <code className="bg-muted px-1 rounded">{'{{#note}}...{{/note}}'}</code>
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
