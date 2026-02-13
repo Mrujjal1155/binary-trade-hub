@@ -58,7 +58,7 @@ export const useBinanceKlines = ({
 
   const binanceSymbol = toBinanceSymbol(symbol);
 
-  // Fetch historical klines from Binance REST API
+  // Fetch historical klines via edge function proxy
   const fetchHistoricalKlines = useCallback(async () => {
     if (!binanceSymbol || !enabled) return;
 
@@ -66,7 +66,8 @@ export const useBinanceKlines = ({
     setError(null);
 
     try {
-      const url = `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=100`;
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const url = `${supabaseUrl}/functions/v1/binance-proxy?endpoint=klines&symbol=${binanceSymbol}&interval=${interval}&limit=100`;
       const response = await fetch(url);
       
       if (!response.ok) {
@@ -75,8 +76,6 @@ export const useBinanceKlines = ({
 
       const data = await response.json();
       
-      // Parse Binance kline format
-      // [openTime, open, high, low, close, volume, closeTime, ...]
       const historicalCandles: Candle[] = data.map((kline: (string | number)[]) => ({
         time: Number(kline[0]),
         open: parseFloat(kline[1] as string),
@@ -86,8 +85,8 @@ export const useBinanceKlines = ({
         volume: parseFloat(kline[5] as string),
       }));
 
-      setCandles(historicalCandles.slice(0, -1)); // All except the current
-      setCurrentCandle(historicalCandles[historicalCandles.length - 1]); // Current candle
+      setCandles(historicalCandles.slice(0, -1));
+      setCurrentCandle(historicalCandles[historicalCandles.length - 1]);
       setIsRealData(true);
       setIsLoading(false);
     } catch (err) {
