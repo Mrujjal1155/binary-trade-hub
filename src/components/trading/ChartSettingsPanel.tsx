@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { 
   X, 
   Check, 
@@ -30,10 +30,6 @@ import {
 } from '@/types/chartSettings';
 import { cn } from '@/lib/utils';
 
-
-
-
-
 interface ChartSettingsPanelProps {
   settings: ChartSettings;
   onBullishColorChange: (color: string) => void;
@@ -51,10 +47,10 @@ interface ChartSettingsPanelProps {
 }
 
 const sections = [
-  { id: 'colors', label: 'Colors', icon: Palette, emoji: '🎨' },
-  { id: 'timezone', label: 'Time Zone', icon: Globe, emoji: '🌍' },
-  { id: 'behavior', label: 'Display', icon: Sliders, emoji: '⚙️' },
-  { id: 'candles', label: 'Candles', icon: BarChart3, emoji: '📊' },
+  { id: 'colors', label: 'Colors', icon: Palette },
+  { id: 'timezone', label: 'Time Zone', icon: Globe },
+  { id: 'behavior', label: 'Display', icon: Sliders },
+  { id: 'candles', label: 'Candles', icon: BarChart3 },
 ];
 
 const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
@@ -74,89 +70,14 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 }) => {
   const [activeSection, setActiveSection] = useState<string>('colors');
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
-  const tabsContainerRef = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  
-  // Swipe gesture state
-  const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
-  const [touchCurrent, setTouchCurrent] = useState<number | null>(null);
-  const [isSwiping, setIsSwiping] = useState(false);
-  
-  const activeSectionIndex = useMemo(() => 
-    sections.findIndex(s => s.id === activeSection), 
-    [activeSection]
-  );
 
   const handleSectionChange = useCallback((sectionId: string) => {
     setActiveSection(sectionId);
-    const idx = sections.findIndex(s => s.id === sectionId);
-    if (idx >= 0 && tabRefs.current[idx]) {
-      tabRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }
   }, []);
 
-  // Swipe gesture handlers
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    setTouchStart({ x: touch.clientX, y: touch.clientY });
-    setTouchCurrent(touch.clientX);
-    setIsSwiping(false);
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!touchStart) return;
-    const touch = e.touches[0];
-    const deltaX = touch.clientX - touchStart.x;
-    const deltaY = touch.clientY - touchStart.y;
-    if (!isSwiping && Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
-      setIsSwiping(true);
-    }
-    if (isSwiping) {
-      e.preventDefault();
-      setTouchCurrent(touch.clientX);
-    }
-  }, [touchStart, isSwiping]);
-
-  const handleTouchEnd = useCallback(() => {
-    if (!touchStart || touchCurrent === null) {
-      setTouchStart(null);
-      setTouchCurrent(null);
-      setIsSwiping(false);
-      return;
-    }
-    const deltaX = touchCurrent - touchStart.x;
-    const threshold = 50;
-    if (Math.abs(deltaX) > threshold) {
-      let newIdx = activeSectionIndex;
-      if (deltaX < 0 && activeSectionIndex < sections.length - 1) {
-        newIdx = activeSectionIndex + 1;
-        setActiveSection(sections[newIdx].id);
-      } else if (deltaX > 0 && activeSectionIndex > 0) {
-        newIdx = activeSectionIndex - 1;
-        setActiveSection(sections[newIdx].id);
-      }
-      // Auto-scroll tab into view
-      if (newIdx !== activeSectionIndex && tabRefs.current[newIdx]) {
-        tabRefs.current[newIdx]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-      }
-    }
-    setTouchStart(null);
-    setTouchCurrent(null);
-    setIsSwiping(false);
-  }, [touchStart, touchCurrent, activeSectionIndex]);
-
-  const swipeOffset = useMemo(() => {
-    if (!isSwiping || !touchStart || touchCurrent === null) return 0;
-    const delta = touchCurrent - touchStart.x;
-    const maxOffset = 100;
-    const atStart = activeSectionIndex === 0 && delta > 0;
-    const atEnd = activeSectionIndex === sections.length - 1 && delta < 0;
-    if (atStart || atEnd) return delta * 0.3;
-    return Math.max(-maxOffset, Math.min(maxOffset, delta));
-  }, [isSwiping, touchStart, touchCurrent, activeSectionIndex]);
-  
   // Live clock
   useEffect(() => {
+    if (!isOpen) return;
     const updateClock = () => {
       const option = TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone);
       if (!option) { setLiveClock('--:--:--'); return; }
@@ -172,232 +93,187 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     updateClock();
     const interval = setInterval(updateClock, 1000);
     return () => clearInterval(interval);
-  }, [settings.timezone]);
+  }, [settings.timezone, isOpen]);
 
   // Candle preview heights (stable)
-  const candleHeights = useMemo(() => [65, 40, 80, 55, 35, 70, 45, 60, 75], []);
   const candleHeights2 = useMemo(() => [50, 70, 40, 85, 55, 65, 45], []);
 
-  const SettingsContent = () => (
-    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-      {/* Section Tabs - Horizontal scrollable */}
-      <div className="flex-shrink-0 bg-card border-b border-border/40">
-        <div 
-          ref={tabsContainerRef} 
-          className="flex items-center gap-0.5 p-1.5 sm:p-2 overflow-x-auto scroll-smooth"
-          style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {sections.map((section, idx) => (
-            <button
-              key={section.id}
-              ref={(el) => { tabRefs.current[idx] = el; }}
-              onClick={() => handleSectionChange(section.id)}
-              className={cn(
-                'flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0',
-                activeSection === section.id
-                  ? 'bg-primary text-primary-foreground shadow-md'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
-              )}
-            >
-              <section.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              <span>{section.label}</span>
-            </button>
+  // Render section content as JSX variable (not a component) to avoid remounting
+  const sectionContent = (
+    <>
+      {/* COLORS */}
+      {activeSection === 'colors' && (
+        <div className="p-3 sm:p-5 space-y-6 pb-6">
+          <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Graph Colors</h3>
+          
+          {/* Up Trend */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: settings.candleColors.bullish }} />
+              <span className="text-sm font-semibold text-foreground">Up Trend</span>
+            </div>
+            <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-secondary/50">
+              {BULLISH_COLOR_PRESETS.map((color) => (
+                <button
+                  key={color}
+                  onClick={() => onBullishColorChange(color)}
+                  className={cn(
+                    'w-10 h-10 sm:w-11 sm:h-11 rounded-md border-2 transition-all relative flex items-center justify-center',
+                    settings.candleColors.bullish === color
+                      ? 'border-white/80 ring-1 ring-white/30'
+                      : 'border-transparent hover:border-white/20'
+                  )}
+                  style={{ backgroundColor: color }}
+                >
+                  {settings.candleColors.bullish === color && (
+                    <Check className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+                  )}
+                </button>
+              ))}
+              <div className="ml-1">
+                <input
+                  type="color"
+                  value={settings.candleColors.bullish}
+                  onChange={(e) => onBullishColorChange(e.target.value)}
+                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-md cursor-pointer border-2 border-transparent bg-transparent hover:border-white/20"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Down Trend */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: settings.candleColors.bearish }} />
+              <span className="text-sm font-semibold text-foreground">Down Trend</span>
+            </div>
+            <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-secondary/50">
+              {BEARISH_COLOR_PRESETS.map((color) => (
+                <button
+                  key={color}
+                  onClick={() => onBearishColorChange(color)}
+                  className={cn(
+                    'w-10 h-10 sm:w-11 sm:h-11 rounded-md border-2 transition-all relative flex items-center justify-center',
+                    settings.candleColors.bearish === color
+                      ? 'border-white/80 ring-1 ring-white/30'
+                      : 'border-transparent hover:border-white/20'
+                  )}
+                  style={{ backgroundColor: color }}
+                >
+                  {settings.candleColors.bearish === color && (
+                    <Check className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+                  )}
+                </button>
+              ))}
+              <div className="ml-1">
+                <input
+                  type="color"
+                  value={settings.candleColors.bearish}
+                  onChange={(e) => onBearishColorChange(e.target.value)}
+                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-md cursor-pointer border-2 border-transparent bg-transparent hover:border-white/20"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TIMEZONE */}
+      {activeSection === 'timezone' && (
+        <div className="p-3 sm:p-5 space-y-4 pb-6">
+          <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Timezone</h3>
+          
+          <div className="space-y-3">
+            <label className="text-sm font-medium text-muted-foreground">Timezone</label>
+            <div className="relative">
+              <select
+                value={settings.timezone}
+                onChange={(e) => onTimezoneChange(e.target.value as TimezoneOption)}
+                className="w-full h-12 px-4 pr-10 rounded-lg border border-border/50 text-foreground text-base font-bold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
+                style={{ backgroundColor: 'hsl(var(--secondary))' }}
+              >
+                {TIMEZONE_OPTIONS.map((tz) => (
+                  <option key={tz.value} value={tz.value} style={{ backgroundColor: 'hsl(var(--card))', color: 'hsl(var(--foreground))' }}>
+                    {tz.label}
+                  </option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
+              </div>
+            </div>
+          </div>
+
+          {/* Live clock compact */}
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30 border border-border/30">
+            <Clock className="w-4 h-4 text-primary" />
+            <div>
+              <p className="text-[10px] text-muted-foreground">Current Time</p>
+              <p className="text-lg font-mono font-bold text-foreground">{liveClock}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DISPLAY */}
+      {activeSection === 'behavior' && (
+        <div className="p-3 sm:p-5 space-y-2.5 pb-6">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div className="p-2 rounded-lg bg-primary/10"><Monitor className="w-4 h-4 text-primary" /></div>
+            <div><h3 className="text-sm font-bold text-foreground">Display Settings</h3><p className="text-[10px] text-muted-foreground">Toggle chart elements</p></div>
+          </div>
+          {[
+            { label: 'Grid Lines', desc: 'Horizontal & vertical grid', icon: Grid3X3, checked: settings.behavior.showGrid, onChange: onShowGridChange },
+            { label: 'Price Scale', desc: 'Price axis on right side', icon: BarChart3, checked: settings.behavior.showPriceScale, onChange: onShowPriceScaleChange },
+            { label: 'Time Scale', desc: 'Time axis at bottom', icon: Clock, checked: settings.behavior.showTimeScale, onChange: onShowTimeScaleChange },
+            { label: 'Smooth Animations', desc: 'Animate candle transitions', icon: Sparkles, checked: settings.behavior.smoothAnimations, onChange: onSmoothAnimationsChange },
+          ].map((item, i) => (
+            <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-secondary/30 hover:bg-secondary/50 transition-all border border-transparent hover:border-border/30 min-h-[52px] cursor-pointer" onClick={() => item.onChange(!item.checked)}>
+              <div className="flex items-center gap-3">
+                <div className={cn('p-1.5 rounded-lg transition-colors', item.checked ? 'bg-primary/15 text-primary' : 'bg-muted/50 text-muted-foreground')}><item.icon className="w-4 h-4" /></div>
+                <div><p className="text-xs font-semibold text-foreground">{item.label}</p><p className="text-[10px] text-muted-foreground">{item.desc}</p></div>
+              </div>
+              <Switch checked={item.checked} onCheckedChange={item.onChange} onClick={(e) => e.stopPropagation()} />
+            </div>
           ))}
         </div>
-      </div>
+      )}
 
-      {/* Scrollable Content - native touch scrolling */}
-      <div 
-        className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
-        style={{ WebkitOverflowScrolling: 'touch' }}
-      >
-
-
-
-
-        {/* COLORS */}
-        {activeSection === 'colors' && (
-          <div className="p-3 sm:p-5 space-y-6 pb-28">
-            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Graph Colors</h3>
-            
-            {/* Up Trend */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: settings.candleColors.bullish }} />
-                <span className="text-sm font-semibold text-foreground">Up Trend</span>
-              </div>
-              <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-secondary/50">
-                {BULLISH_COLOR_PRESETS.map((color) => (
-                  <button
-                    key={color}
-                    onClick={() => onBullishColorChange(color)}
-                    className={cn(
-                      'w-10 h-10 sm:w-11 sm:h-11 rounded-md border-2 transition-all relative flex items-center justify-center',
-                      settings.candleColors.bullish === color
-                        ? 'border-white/80 ring-1 ring-white/30'
-                        : 'border-transparent hover:border-white/20'
-                    )}
-                    style={{ backgroundColor: color }}
-                  >
-                    {settings.candleColors.bullish === color && (
-                      <Check className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
-                    )}
-                  </button>
-                ))}
-                <div className="ml-1">
-                  <input
-                    type="color"
-                    value={settings.candleColors.bullish}
-                    onChange={(e) => onBullishColorChange(e.target.value)}
-                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-md cursor-pointer border-2 border-transparent bg-transparent hover:border-white/20"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Down Trend */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: settings.candleColors.bearish }} />
-                <span className="text-sm font-semibold text-foreground">Down Trend</span>
-              </div>
-              <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-secondary/50">
-                {BEARISH_COLOR_PRESETS.map((color) => (
-                  <button
-                    key={color}
-                    onClick={() => onBearishColorChange(color)}
-                    className={cn(
-                      'w-10 h-10 sm:w-11 sm:h-11 rounded-md border-2 transition-all relative flex items-center justify-center',
-                      settings.candleColors.bearish === color
-                        ? 'border-white/80 ring-1 ring-white/30'
-                        : 'border-transparent hover:border-white/20'
-                    )}
-                    style={{ backgroundColor: color }}
-                  >
-                    {settings.candleColors.bearish === color && (
-                      <Check className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
-                    )}
-                  </button>
-                ))}
-                <div className="ml-1">
-                  <input
-                    type="color"
-                    value={settings.candleColors.bearish}
-                    onChange={(e) => onBearishColorChange(e.target.value)}
-                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-md cursor-pointer border-2 border-transparent bg-transparent hover:border-white/20"
-                  />
-                </div>
-              </div>
+      {/* CANDLES */}
+      {activeSection === 'candles' && (
+        <div className="p-3 sm:p-5 space-y-5 pb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-lg bg-primary/10"><BarChart3 className="w-4 h-4 text-primary" /></div>
+            <div><h3 className="text-sm font-bold text-foreground">Candle Appearance</h3><p className="text-[10px] text-muted-foreground">Adjust spacing & thickness</p></div>
+          </div>
+          <div className="p-3 rounded-xl bg-secondary/30 border border-border/30 space-y-3">
+            <div className="flex items-center justify-between"><h3 className="text-xs font-semibold text-foreground">Candle Spacing</h3><span className="text-sm font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">{settings.candleAppearance.spacing}</span></div>
+            <Slider value={[settings.candleAppearance.spacing]} onValueChange={([v]) => onCandleSpacingChange(v)} min={1} max={10} step={1} className="w-full" />
+            <p className="text-[10px] text-muted-foreground">Gap between candle bodies</p>
+          </div>
+          <div className="p-3 rounded-xl bg-secondary/30 border border-border/30 space-y-3">
+            <div className="flex items-center justify-between"><h3 className="text-xs font-semibold text-foreground">Candle Thickness</h3><span className="text-sm font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">{settings.candleAppearance.thickness}</span></div>
+            <Slider value={[settings.candleAppearance.thickness]} onValueChange={([v]) => onCandleThicknessChange(v)} min={1} max={10} step={1} className="w-full" />
+            <p className="text-[10px] text-muted-foreground">Width of candle bodies</p>
+          </div>
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-secondary/50 to-secondary/20 border border-border/50">
+            <p className="text-xs font-semibold text-foreground mb-3">Preview</p>
+            <div className="flex items-end justify-center h-16" style={{ gap: `${settings.candleAppearance.spacing * 2 + 1}px` }}>
+              {candleHeights2.map((h, i) => {
+                const isBullish = [true, false, true, true, false, true, false][i];
+                return (
+                  <div key={i} className="flex flex-col items-center">
+                    <div className="w-0.5 rounded-full" style={{ height: `${h * 0.15}%`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish, opacity: 0.5 }} />
+                    <div className="rounded-sm transition-all duration-200" style={{ height: `${h}%`, width: `${settings.candleAppearance.thickness * 3 + 4}px`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish }} />
+                    <div className="w-0.5 rounded-full" style={{ height: `${h * 0.1}%`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish, opacity: 0.5 }} />
+                  </div>
+                );
+              })}
             </div>
           </div>
-        )}
-
-        {/* TIMEZONE */}
-        {activeSection === 'timezone' && (
-          <div className="p-3 sm:p-5 space-y-4 pb-28">
-            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Timezone</h3>
-            
-            {/* Current timezone display with dropdown */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-muted-foreground">Timezone</label>
-              <div className="relative">
-                <select
-                  value={settings.timezone}
-                  onChange={(e) => onTimezoneChange(e.target.value as TimezoneOption)}
-                  className="w-full h-12 px-4 pr-10 rounded-lg bg-secondary/60 border border-border/50 text-foreground text-base font-bold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
-                >
-                  {TIMEZONE_OPTIONS.map((tz) => (
-                    <option key={tz.value} value={tz.value} className="bg-card text-foreground">
-                      {tz.label}
-                    </option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-                  <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Live clock compact */}
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30 border border-border/30">
-              <Clock className="w-4 h-4 text-primary" />
-              <div>
-                <p className="text-[10px] text-muted-foreground">Current Time</p>
-                <p className="text-lg font-mono font-bold text-foreground">{liveClock}</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* DISPLAY */}
-        {activeSection === 'behavior' && (
-          <div className="p-3 sm:p-5 space-y-2.5 pb-28">
-            <div className="flex items-center gap-2.5 mb-2">
-              <div className="p-2 rounded-lg bg-primary/10"><Monitor className="w-4 h-4 text-primary" /></div>
-              <div><h3 className="text-sm font-bold text-foreground">Display Settings</h3><p className="text-[10px] text-muted-foreground">Toggle chart elements</p></div>
-            </div>
-            {[
-              { label: 'Grid Lines', desc: 'Horizontal & vertical grid', icon: Grid3X3, checked: settings.behavior.showGrid, onChange: onShowGridChange },
-              { label: 'Price Scale', desc: 'Price axis on right side', icon: BarChart3, checked: settings.behavior.showPriceScale, onChange: onShowPriceScaleChange },
-              { label: 'Time Scale', desc: 'Time axis at bottom', icon: Clock, checked: settings.behavior.showTimeScale, onChange: onShowTimeScaleChange },
-              { label: 'Smooth Animations', desc: 'Animate candle transitions', icon: Sparkles, checked: settings.behavior.smoothAnimations, onChange: onSmoothAnimationsChange },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-secondary/30 hover:bg-secondary/50 transition-all border border-transparent hover:border-border/30 min-h-[52px] cursor-pointer" onClick={() => item.onChange(!item.checked)}>
-                <div className="flex items-center gap-3">
-                  <div className={cn('p-1.5 rounded-lg transition-colors', item.checked ? 'bg-primary/15 text-primary' : 'bg-muted/50 text-muted-foreground')}><item.icon className="w-4 h-4" /></div>
-                  <div><p className="text-xs font-semibold text-foreground">{item.label}</p><p className="text-[10px] text-muted-foreground">{item.desc}</p></div>
-                </div>
-                <Switch checked={item.checked} onCheckedChange={item.onChange} onClick={(e) => e.stopPropagation()} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* CANDLES */}
-        {activeSection === 'candles' && (
-          <div className="p-3 sm:p-5 space-y-5 pb-28">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-primary/10"><BarChart3 className="w-4 h-4 text-primary" /></div>
-              <div><h3 className="text-sm font-bold text-foreground">Candle Appearance</h3><p className="text-[10px] text-muted-foreground">Adjust spacing & thickness</p></div>
-            </div>
-            <div className="p-3 rounded-xl bg-secondary/30 border border-border/30 space-y-3">
-              <div className="flex items-center justify-between"><h3 className="text-xs font-semibold text-foreground">Candle Spacing</h3><span className="text-sm font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">{settings.candleAppearance.spacing}</span></div>
-              <Slider value={[settings.candleAppearance.spacing]} onValueChange={([v]) => onCandleSpacingChange(v)} min={1} max={10} step={1} className="w-full" />
-              <p className="text-[10px] text-muted-foreground">Gap between candle bodies</p>
-            </div>
-            <div className="p-3 rounded-xl bg-secondary/30 border border-border/30 space-y-3">
-              <div className="flex items-center justify-between"><h3 className="text-xs font-semibold text-foreground">Candle Thickness</h3><span className="text-sm font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">{settings.candleAppearance.thickness}</span></div>
-              <Slider value={[settings.candleAppearance.thickness]} onValueChange={([v]) => onCandleThicknessChange(v)} min={1} max={10} step={1} className="w-full" />
-              <p className="text-[10px] text-muted-foreground">Width of candle bodies</p>
-            </div>
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-secondary/50 to-secondary/20 border border-border/50">
-              <p className="text-xs font-semibold text-foreground mb-3">Preview</p>
-              <div className="flex items-end justify-center h-16" style={{ gap: `${settings.candleAppearance.spacing * 2 + 1}px` }}>
-                {candleHeights2.map((h, i) => {
-                  const isBullish = [true, false, true, true, false, true, false][i];
-                  return (
-                    <div key={i} className="flex flex-col items-center">
-                      <div className="w-0.5 rounded-full" style={{ height: `${h * 0.15}%`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish, opacity: 0.5 }} />
-                      <div className="rounded-sm transition-all duration-200" style={{ height: `${h}%`, width: `${settings.candleAppearance.thickness * 3 + 4}px`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish }} />
-                      <div className="w-0.5 rounded-full" style={{ height: `${h * 0.1}%`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish, opacity: 0.5 }} />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-      </div>
-
-      {/* Footer */}
-      <div className="flex-shrink-0 p-3 border-t border-border/50 bg-card safe-area-inset-bottom">
-        <div className="flex gap-2.5">
-          <Button variant="outline" className="flex-1 h-10 text-xs rounded-xl border-border/50" onClick={onReset}><RotateCcw className="w-4 h-4 mr-1.5" />Reset All</Button>
-          <Button className="flex-1 h-10 text-xs rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25" onClick={onClose}><Check className="w-4 h-4 mr-1.5" />Apply</Button>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 
   return (
@@ -414,7 +290,42 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
             <X className="w-4 h-4" />
           </Button>
         </DialogHeader>
-        <SettingsContent />
+        
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          {/* Section Tabs */}
+          <div className="flex-shrink-0 bg-card border-b border-border/40">
+            <div className="flex items-center gap-0.5 p-1.5 sm:p-2 overflow-x-auto scroll-smooth" style={{ scrollbarWidth: 'none' }}>
+              {sections.map((section) => (
+                <button
+                  key={section.id}
+                  onClick={() => handleSectionChange(section.id)}
+                  className={cn(
+                    'flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[10px] sm:text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0',
+                    activeSection === section.id
+                      ? 'bg-primary text-primary-foreground shadow-md'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
+                  )}
+                >
+                  <section.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  <span>{section.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain" style={{ WebkitOverflowScrolling: 'touch' }}>
+            {sectionContent}
+          </div>
+
+          {/* Footer */}
+          <div className="flex-shrink-0 p-3 border-t border-border/50 bg-card">
+            <div className="flex gap-2.5">
+              <Button variant="outline" className="flex-1 h-10 text-xs rounded-xl border-border/50" onClick={onReset}><RotateCcw className="w-4 h-4 mr-1.5" />Reset All</Button>
+              <Button className="flex-1 h-10 text-xs rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25" onClick={onClose}><Check className="w-4 h-4 mr-1.5" />Apply</Button>
+            </div>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
