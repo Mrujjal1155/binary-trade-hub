@@ -216,10 +216,10 @@ const DesktopTradingPanel: React.FC = () => {
         </div>
       )}
 
-      {/* TIME Section - Quotex Style with inline SWITCH */}
-      <div className="px-3 py-2.5 border-b border-border/20">
-        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Time</span>
-        <div className="flex items-center gap-1.5 mt-1.5">
+      {/* TIME Section - Mobile-matching style */}
+      <div className="px-3 py-3 border-b border-border/20">
+        <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Time</span>
+        <div className="flex items-center gap-2 mt-2">
           <button
             onClick={() => {
               if (timeMode === 'time') {
@@ -233,18 +233,18 @@ const DesktopTradingPanel: React.FC = () => {
                 if (idx > 0) setSelectedExpiry(expiryOptions[idx - 1]);
               }
             }}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all"
+            className="w-8 h-8 rounded-full bg-muted/30 border border-border/30 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
           >
-            <Minus className="w-3.5 h-3.5" />
+            <Minus className="w-4 h-4" />
           </button>
           <div className="flex-1">
-            <div className="w-full flex items-center justify-center gap-1.5 h-7 rounded-lg bg-muted/30 border border-border/30 cursor-default">
+            <div className="w-full flex items-center justify-center gap-2 h-9 rounded-xl bg-muted/20 border border-border/30">
               {timeMode === 'time' ? (
-                <Clock className="w-3.5 h-3.5 text-primary" />
+                <Clock className="w-4 h-4 text-primary" />
               ) : (
-                <Timer className="w-3.5 h-3.5 text-primary" />
+                <Timer className="w-4 h-4 text-primary" />
               )}
-              <span className="font-mono font-bold text-sm text-foreground">{selectedExpiry.label}</span>
+              <span className="font-mono font-bold text-base text-foreground">{selectedExpiry.label}</span>
             </div>
           </div>
           <button
@@ -260,13 +260,13 @@ const DesktopTradingPanel: React.FC = () => {
                 if (idx < expiryOptions.length - 1) setSelectedExpiry(expiryOptions[idx + 1]);
               }
             }}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all"
+            className="w-8 h-8 rounded-full bg-muted/30 border border-border/30 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
           </button>
         </div>
 
-        {/* SWITCH TIME toggle */}
+        {/* SWITCH TIME button */}
         <button
           onClick={() => {
             setTimeMode(prev => {
@@ -275,15 +275,15 @@ const DesktopTradingPanel: React.FC = () => {
               return next;
             });
           }}
-          className="w-full flex items-center justify-center gap-1 mt-1.5 py-1 text-[9px] font-bold uppercase tracking-wider text-primary hover:text-primary/80 transition-all"
+          className="w-full flex items-center justify-center gap-1.5 mt-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary hover:text-primary/80 transition-all"
         >
-          <RefreshCw className="w-2.5 h-2.5" />
+          <RefreshCw className="w-3 h-3" />
           Switch {timeMode === 'timer' ? 'Time' : 'Timer'}
         </button>
 
-        {/* Inline presets grid */}
-        <div className="max-h-[120px] overflow-y-auto mt-1.5 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" ref={presetsScrollRef}>
-          <div className="grid grid-cols-3 gap-1 transition-all duration-300">
+        {/* Presets grid */}
+        <div className="max-h-[160px] overflow-y-auto mt-2 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" ref={presetsScrollRef}>
+          <div className="grid grid-cols-3 gap-1.5">
             {timeMode === 'timer' ? (
               <>
                 {[
@@ -308,10 +308,10 @@ const DesktopTradingPanel: React.FC = () => {
                       if (opt) setSelectedExpiry(opt);
                       else setSelectedExpiry({ label: preset.label, value: preset.value });
                     }}
-                    className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
+                    className={`py-2 rounded-lg text-[11px] font-mono font-medium transition-all duration-200 ${
                       selectedExpiry.value === preset.value
-                        ? 'text-primary-foreground font-bold bg-primary shadow-sm'
-                        : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
+                        ? 'text-primary-foreground font-bold bg-primary shadow-sm border border-primary'
+                        : 'text-muted-foreground bg-muted/20 border border-border/20 hover:bg-muted/40 hover:text-foreground'
                     }`}
                   >
                     {preset.label}
@@ -327,10 +327,10 @@ const DesktopTradingPanel: React.FC = () => {
                     onClick={() => {
                       setSelectedExpiry({ label: preset.label, value: preset.seconds });
                     }}
-                    className={`py-1.5 rounded-md text-[9px] font-mono font-medium transition-all duration-200 ${
+                    className={`py-2 rounded-lg text-[11px] font-mono font-medium transition-all duration-200 ${
                       selectedExpiry.label === preset.label
-                        ? 'text-primary-foreground font-bold bg-primary shadow-sm'
-                        : 'text-muted-foreground bg-muted/30 hover:bg-muted/50 hover:text-foreground'
+                        ? 'text-primary-foreground font-bold bg-primary shadow-sm border border-primary'
+                        : 'text-muted-foreground bg-muted/20 border border-border/20 hover:bg-muted/40 hover:text-foreground'
                     }`}
                   >
                     {preset.label}
