@@ -148,39 +148,40 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
 
   // Selector content
   const SelectorContent = () => (
-    <div className="flex flex-col h-full bg-card">
-      {/* Header with Tabs */}
-      <div className="flex-shrink-0 p-3 border-b border-border/50">
-        <div className="flex bg-secondary/50 rounded-lg p-1">
+    <div className="flex flex-col h-full bg-card/95 backdrop-blur-xl">
+      {/* Header */}
+      <div className="flex-shrink-0 px-4 pt-5 pb-3">
+        <h3 className="text-base font-bold text-foreground mb-3">Select Expiry</h3>
+        <div className="flex bg-muted/40 rounded-xl p-1 border border-border/30">
           <button
             onClick={() => setMode('timer')}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-medium transition-all duration-200",
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-200",
               mode === 'timer'
-                ? "bg-primary text-primary-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Timer className="w-4 h-4" />
-            <span>TIMER</span>
+            <span>Duration</span>
           </button>
           <button
             onClick={() => setMode('time')}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-medium transition-all duration-200",
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-200",
               mode === 'time'
-                ? "bg-primary text-primary-foreground shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Clock className="w-4 h-4" />
-            <span>TIME</span>
+            <span>Clock</span>
           </button>
         </div>
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto px-4 py-2">
         {showManualInput ? (
           <ManualTimeInput
             mode={mode}
@@ -188,17 +189,16 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
             onCancel={() => setShowManualInput(false)}
           />
         ) : mode === 'timer' ? (
-          /* Timer Presets Grid */
           <div className="grid grid-cols-3 gap-2">
             {TIMER_PRESETS.map((preset) => (
               <button
                 key={preset.value}
                 onClick={() => handleTimerSelect(preset.value)}
                 className={cn(
-                  "py-3 px-2 rounded-lg text-sm font-mono font-medium transition-all duration-200 touch-manipulation active:scale-[0.98]",
+                  "py-3.5 px-2 rounded-xl text-sm font-mono font-bold transition-all duration-150 touch-manipulation active:scale-[0.96] border",
                   selectedDuration === preset.value && mode === 'timer'
-                    ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-card"
-                    : "bg-secondary/70 text-foreground hover:bg-secondary"
+                    ? "bg-primary/15 text-primary border-primary/40 shadow-sm shadow-primary/10"
+                    : "bg-muted/30 text-foreground border-border/20 hover:bg-muted/50 hover:border-border/40"
                 )}
               >
                 {preset.label}
@@ -206,17 +206,16 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
             ))}
           </div>
         ) : (
-          /* Time Presets Grid */
           <div className="grid grid-cols-3 gap-2">
             {timePresets.map((preset, index) => (
               <button
                 key={index}
                 onClick={() => handleTimeSelect(preset)}
                 className={cn(
-                  "py-3 px-2 rounded-lg text-sm font-mono font-medium transition-all duration-200 touch-manipulation active:scale-[0.98]",
+                  "py-3.5 px-2 rounded-xl text-sm font-mono font-bold transition-all duration-150 touch-manipulation active:scale-[0.96] border",
                   selectedTime === preset.label
-                    ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-card"
-                    : "bg-secondary/70 text-foreground hover:bg-secondary"
+                    ? "bg-primary/15 text-primary border-primary/40 shadow-sm shadow-primary/10"
+                    : "bg-muted/30 text-foreground border-border/20 hover:bg-muted/50 hover:border-border/40"
                 )}
               >
                 {preset.label}
@@ -226,35 +225,28 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
         )}
       </div>
 
-      {/* Footer with Manual Input Button */}
-      {!showManualInput && (
-        <div className="flex-shrink-0 p-3 border-t border-border/50">
+      {/* Footer */}
+      <div className="flex-shrink-0 px-4 pb-4 pt-2 space-y-2.5 border-t border-border/20">
+        {!showManualInput && (
           <button
             onClick={() => setShowManualInput(true)}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-secondary/50 text-muted-foreground hover:text-foreground hover:bg-secondary transition-all duration-200"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-muted/30 border border-border/20 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all duration-150"
           >
             <Keyboard className="w-4 h-4" />
-            <span className="text-sm font-medium">Set manually</span>
+            <span className="text-sm font-medium">Enter manually</span>
           </button>
-        </div>
-      )}
-
-      {/* Current Selection Display */}
-      <div className="flex-shrink-0 px-3 pb-3">
-        <div className="flex items-center justify-center gap-2 py-2.5 rounded-lg bg-secondary/30 border border-border/50">
+        )}
+        
+        {/* Selected value display */}
+        <div className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary/8 border border-primary/15">
           {mode === 'timer' ? (
-            <>
-              <Timer className="w-4 h-4 text-primary" />
-              <span className="text-xs text-muted-foreground">Timer:</span>
-              <span className="font-mono font-bold text-foreground">{formatDuration(selectedDuration)}</span>
-            </>
+            <Timer className="w-4 h-4 text-primary" />
           ) : (
-            <>
-              <Clock className="w-4 h-4 text-primary" />
-              <span className="text-xs text-muted-foreground">Time:</span>
-              <span className="font-mono font-bold text-foreground">{selectedTime || getDisplayValue()}</span>
-            </>
+            <Clock className="w-4 h-4 text-primary" />
           )}
+          <span className="font-mono font-bold text-base text-foreground">
+            {mode === 'time' && selectedTime ? selectedTime : formatDuration(selectedDuration)}
+          </span>
         </div>
       </div>
     </div>
