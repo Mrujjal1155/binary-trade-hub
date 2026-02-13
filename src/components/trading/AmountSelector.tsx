@@ -47,10 +47,12 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
     }
   }, [isOpen]);
 
+  // Persist mode
   useEffect(() => {
     localStorage.setItem('tradeInputMode', inputMode);
   }, [inputMode]);
 
+  // When in percent mode, recalculate dollar amount when balance changes
   useEffect(() => {
     if (inputMode === 'percent' && balance > 0) {
       const pct = parseFloat(percentValue) || 0;
@@ -64,6 +66,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
     if (inputMode === 'dollar') {
       setInputValue(cleanValue);
     } else {
+      // Clamp percent to 100
       const num = parseFloat(cleanValue);
       if (!isNaN(num) && num > 100) {
         setPercentValue('100');
@@ -123,6 +126,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
     setInputMode(prev => {
       const next = prev === 'dollar' ? 'percent' : 'dollar';
       if (next === 'percent' && balance > 0) {
+        // Convert current dollar amount to percentage
         const currentAmount = parseFloat(amount) || 0;
         const pct = Math.min(100, Math.round((currentAmount / balance) * 100));
         setPercentValue(pct > 0 ? pct.toString() : '10');
@@ -143,34 +147,34 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
 
   const SelectorContent = () => (
     <div className="p-4 space-y-3">
-      {/* Mode Switch Header */}
+      {/* Mode Switch */}
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground font-medium">
           {inputMode === 'dollar' ? 'Fixed Amount' : 'Balance %'}
         </span>
         <button
           onClick={toggleMode}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider hover:bg-primary/20 transition-all active:scale-95 touch-manipulation"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-all active:scale-95 touch-manipulation"
         >
           <ArrowLeftRight className="w-3 h-3" />
-          Switch
+          SWITCH
         </button>
       </div>
 
-      {/* Main Input with +/- */}
+      {/* Amount Input with +/- */}
       <div className="flex items-center gap-2">
         <button
           onClick={() => adjustAmount(inputMode === 'dollar' ? -10 : -5)}
-          className="w-12 h-12 rounded-lg bg-destructive/10 hover:bg-destructive/20 flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation"
+          className="w-11 h-11 rounded-lg bg-destructive/10 hover:bg-destructive/20 flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation"
         >
-          <Minus className="w-5 h-5" />
+          <Minus className="w-4 h-4" />
         </button>
         
         <div className="flex-1 relative">
           {inputMode === 'dollar' ? (
-            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
           ) : (
-            <Percent className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40" />
+            <Percent className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
           )}
           <input
             ref={inputRef}
@@ -180,7 +184,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
             value={inputMode === 'dollar' ? inputValue : percentValue}
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            className={`w-full h-14 text-center text-2xl font-bold font-mono bg-muted/20 border border-border/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground transition-all ${
+            className={`w-full h-12 text-center text-xl font-bold font-mono bg-muted/30 border border-border/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground transition-all ${
               inputMode === 'dollar' ? 'pl-8 pr-3' : 'pl-3 pr-8'
             }`}
             placeholder={inputMode === 'dollar' ? '100' : '10'}
@@ -189,53 +193,57 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         
         <button
           onClick={() => adjustAmount(inputMode === 'dollar' ? 10 : 5)}
-          className="w-12 h-12 rounded-lg bg-success/10 hover:bg-success/20 flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation"
+          className="w-11 h-11 rounded-lg bg-success/10 hover:bg-success/20 flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation"
         >
-          <Plus className="w-5 h-5" />
+          <Plus className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Balance equivalent in percent mode */}
+      {/* Equivalent display for percent mode */}
       {inputMode === 'percent' && (
         <div className="text-center text-xs text-muted-foreground">
-          ≈ <span className="font-mono font-bold text-foreground">${getDisplayDollar()}</span> of ${balance.toFixed(2)}
+          ≈ <span className="font-mono font-bold text-foreground">${getDisplayDollar()}</span> of ${balance.toFixed(2)} balance
         </div>
       )}
 
       {/* Fine Adjustments */}
       <div className="flex items-center justify-center gap-1.5">
         {inputMode === 'dollar' ? (
-          [-5, -1, +1, +5].map((delta) => (
-            <button
-              key={delta}
-              onClick={() => adjustAmount(delta)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 touch-manipulation ${
-                delta < 0 
-                  ? 'bg-destructive/8 text-destructive hover:bg-destructive/15' 
-                  : 'bg-success/8 text-success hover:bg-success/15'
-              }`}
-            >
-              {delta > 0 ? '+' : ''}{delta}
-            </button>
-          ))
+          <>
+            {[-5, -1, +1, +5].map((delta) => (
+              <button
+                key={delta}
+                onClick={() => adjustAmount(delta)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 touch-manipulation ${
+                  delta < 0 
+                    ? 'bg-destructive/8 text-destructive hover:bg-destructive/15' 
+                    : 'bg-success/8 text-success hover:bg-success/15'
+                }`}
+              >
+                {delta > 0 ? '+' : ''}{delta}
+              </button>
+            ))}
+          </>
         ) : (
-          [-10, -5, +5, +10].map((delta) => (
-            <button
-              key={delta}
-              onClick={() => adjustAmount(delta)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 touch-manipulation ${
-                delta < 0 
-                  ? 'bg-destructive/8 text-destructive hover:bg-destructive/15' 
-                  : 'bg-success/8 text-success hover:bg-success/15'
-              }`}
-            >
-              {delta > 0 ? '+' : ''}{delta}%
-            </button>
-          ))
+          <>
+            {[-10, -5, +5, +10].map((delta) => (
+              <button
+                key={delta}
+                onClick={() => adjustAmount(delta)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 touch-manipulation ${
+                  delta < 0 
+                    ? 'bg-destructive/8 text-destructive hover:bg-destructive/15' 
+                    : 'bg-success/8 text-success hover:bg-success/15'
+                }`}
+              >
+                {delta > 0 ? '+' : ''}{delta}%
+              </button>
+            ))}
+          </>
         )}
       </div>
 
-      {/* Quick Presets Grid */}
+      {/* Quick Amount / Percentage Grid */}
       <div className="grid grid-cols-3 gap-1.5">
         {(inputMode === 'dollar' ? QUICK_AMOUNTS : QUICK_PERCENTAGES).map((value) => {
           const currentVal = inputMode === 'dollar' ? parseFloat(inputValue) : parseFloat(percentValue);
@@ -245,8 +253,8 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
               onClick={() => handleQuickAmount(value)}
               className={`py-2.5 rounded-lg text-sm font-bold transition-all active:scale-95 touch-manipulation ${
                 currentVal === value
-                  ? 'bg-primary/15 text-primary ring-1 ring-primary/40'
-                  : 'bg-muted/20 text-foreground hover:bg-muted/40'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-muted/40 text-foreground hover:bg-muted/60'
               }`}
             >
               {inputMode === 'dollar' ? `$${value}` : `${value}%`}
@@ -255,10 +263,10 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         })}
       </div>
 
-      {/* Confirm */}
+      {/* Confirm Button */}
       <button
         onClick={handleConfirm}
-        className="w-full py-3.5 rounded-lg bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation"
+        className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation"
       >
         <Check className="w-4 h-4" />
         Confirm ${getDisplayDollar()}
@@ -267,7 +275,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
   );
 
   const TriggerButton = () => (
-    <div className={`flex items-center gap-1 ${className}`}>
+    <div className={`flex items-center gap-1.5 ${className}`}>
       <button
         onClick={(e) => {
           e.stopPropagation();
@@ -277,14 +285,13 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
           onAmountChange(newAmount.toString());
         }}
         disabled={disabled}
-        className="w-8 h-full min-h-[40px] rounded-lg bg-muted/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
+        className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
       >
         <Minus className="w-3.5 h-3.5" />
       </button>
-      <div className="flex-1 h-full min-h-[40px] px-1 flex flex-col items-center justify-center cursor-pointer touch-manipulation">
-        <span className="text-[8px] text-muted-foreground/50 uppercase tracking-wider font-medium leading-none">Investment</span>
-        <span className="font-mono font-bold text-sm text-foreground leading-tight">
-          {inputMode === 'percent' ? `${percentValue}%` : `${parseFloat(amount).toFixed(0)} $`}
+      <div className="flex-1 h-full min-h-[40px] px-2 rounded-lg bg-secondary/50 flex items-center justify-center cursor-pointer hover:bg-secondary/70 transition-colors touch-manipulation">
+        <span className="font-mono font-bold text-sm text-foreground">
+          {inputMode === 'percent' ? `${percentValue}%` : `$${parseFloat(amount).toFixed(0)}`}
         </span>
       </div>
       <button
@@ -296,7 +303,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
           onAmountChange(newAmount.toString());
         }}
         disabled={disabled}
-        className="w-8 h-full min-h-[40px] rounded-lg bg-muted/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
+        className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
       >
         <Plus className="w-3.5 h-3.5" />
       </button>
@@ -309,7 +316,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         <div><TriggerButton /></div>
       </DialogTrigger>
       <DialogContent
-        className="bg-card border-border/30 max-w-sm w-[90vw] p-0 [&>button]:hidden"
+        className="bg-card border-border/50 max-w-sm w-[92vw] p-0"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
