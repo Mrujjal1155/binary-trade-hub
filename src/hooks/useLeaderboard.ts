@@ -6,6 +6,7 @@ export interface LeaderboardEntry {
   user_id: string | null;
   username: string;
   avatar_initials: string;
+  avatar_url: string | null;
   profit: number;
   trades_count: number;
   win_rate: number;

@@ -45,6 +45,7 @@ const AdminLeaderboard: React.FC = () => {
   // Form state
   const [formUsername, setFormUsername] = useState('');
   const [formInitials, setFormInitials] = useState('');
+  const [formAvatarUrl, setFormAvatarUrl] = useState('');
   const [formProfit, setFormProfit] = useState('0');
   const [formTrades, setFormTrades] = useState('0');
   const [formWinRate, setFormWinRate] = useState('0');
@@ -108,6 +109,7 @@ const AdminLeaderboard: React.FC = () => {
   const resetForm = () => {
     setFormUsername('');
     setFormInitials('');
+    setFormAvatarUrl('');
     setFormProfit('0');
     setFormTrades('0');
     setFormWinRate('0');
@@ -121,6 +123,7 @@ const AdminLeaderboard: React.FC = () => {
     setEditEntry(entry);
     setFormUsername(entry.username);
     setFormInitials(entry.avatar_initials);
+    setFormAvatarUrl(entry.avatar_url || '');
     setFormProfit(String(entry.profit));
     setFormTrades(String(entry.trades_count));
     setFormWinRate(String(entry.win_rate));
@@ -142,6 +145,7 @@ const AdminLeaderboard: React.FC = () => {
         id: editEntry.id,
         username: formUsername,
         avatar_initials: initials,
+        avatar_url: formAvatarUrl || null,
         profit: parseFloat(formProfit) || 0,
         trades_count: parseInt(formTrades) || 0,
         win_rate: parseFloat(formWinRate) || 0,
@@ -161,6 +165,7 @@ const AdminLeaderboard: React.FC = () => {
         user_id: null,
         username: formUsername,
         avatar_initials: initials,
+        avatar_url: formAvatarUrl || null,
         profit: parseFloat(formProfit) || 0,
         trades_count: parseInt(formTrades) || 0,
         win_rate: parseFloat(formWinRate) || 0,
@@ -281,6 +286,16 @@ const AdminLeaderboard: React.FC = () => {
                           <Label>Country Code</Label>
                           <Input value={formCountryCode} onChange={(e) => setFormCountryCode(e.target.value.toLowerCase())} placeholder="bd, us, gb" maxLength={2} />
                         </div>
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Avatar URL (image link)</Label>
+                        <Input value={formAvatarUrl} onChange={(e) => setFormAvatarUrl(e.target.value)} placeholder="https://example.com/avatar.jpg" />
+                        {formAvatarUrl && (
+                          <div className="flex items-center gap-2 mt-1">
+                            <img src={formAvatarUrl} alt="Preview" className="w-8 h-8 rounded-full object-cover border border-border" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                            <span className="text-xs text-muted-foreground">Preview</span>
+                          </div>
+                        )}
                       </div>
                       <div className="grid grid-cols-3 gap-3">
                         <div className="space-y-1">
