@@ -88,7 +88,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
           )}
         </div>
 
-        <BalanceSwitcher compact />
+        {!isSubPage && <BalanceSwitcher compact />}
       </div>
     </header>
   );
