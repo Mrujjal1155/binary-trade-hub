@@ -292,7 +292,22 @@ const DesktopLeaderboardWidget: React.FC<{ collapsed: boolean }> = ({ collapsed 
             <div className={`w-5 h-5 rounded-full bg-gradient-to-br ${rankColors[i]} flex items-center justify-center flex-shrink-0`}>
               <span className="text-[9px] font-bold text-white">{i + 1}</span>
             </div>
-            <span className="text-xs text-muted-foreground truncate flex-1">{entry.username}</span>
+            <div className="relative flex-shrink-0">
+              {entry.avatar_url ? (
+                <img src={entry.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
+              ) : (
+                <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                  <span className="text-[8px] font-bold text-primary">{entry.avatar_initials}</span>
+                </div>
+              )}
+              {entry.country_code && (
+                <img src={`https://flagcdn.com/16x12/${entry.country_code.toLowerCase()}.png`} alt="" className="absolute -bottom-0.5 -right-0.5 w-3 h-2 rounded-[1px] border border-background" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <span className="text-xs text-muted-foreground truncate block">{entry.username}</span>
+              <span className="text-[9px] text-muted-foreground/70">WR: {entry.win_rate.toFixed(0)}%</span>
+            </div>
             <span className="text-[10px] font-mono font-semibold text-emerald-400">${entry.profit.toFixed(0)}</span>
           </div>
         ))}
