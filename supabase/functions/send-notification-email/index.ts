@@ -29,7 +29,7 @@ interface CustomTemplate {
   buttonUrl: string;
 }
 
-type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected";
+type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected" | "copy_trade_commission";
 
 function replaceVars(text: string, vars: Record<string, string>): string {
   let result = text;
@@ -139,6 +139,13 @@ const fallbackTemplates: Record<string, CustomTemplate> = {
     buttonText: "Re-submit KYC →",
     buttonUrl: "{{loginUrl}}",
   },
+  copy_trade_commission: {
+    subject: "Copy Trade Commission Earned! 💰 +${{amount}}",
+    heading: "Commission Earned!",
+    body: 'Hello <strong style="color:#a78bfa;">{{name}}</strong>,\n\nYou just earned a <strong style="color:#22c55e;">copy trade commission</strong> of <strong style="color:#22c55e;">${{amount}}</strong>!\n\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nProfit Reference: ${{reference_amount}}\n\nYour referral wallet has been credited. Keep sharing to earn more! 🚀',
+    buttonText: "View Referral Wallet →",
+    buttonUrl: "{{loginUrl}}",
+  },
 };
 
 serve(async (req) => {
@@ -226,6 +233,9 @@ serve(async (req) => {
       method: data?.method || "N/A",
       note: data?.note || "",
       document_type: data?.document_type || "Document",
+      level: data?.level ? `Level ${data.level}` : "Level 1",
+      percentage: data?.percentage ? String(data.percentage) : "0",
+      reference_amount: data?.reference_amount ? Number(data.reference_amount).toFixed(2) : "0.00",
       loginUrl: Deno.env.get("SITE_URL") || `${supabaseUrl.replace('.supabase.co', '.lovable.app')}`,
     };
 
