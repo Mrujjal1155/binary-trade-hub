@@ -87,10 +87,14 @@ const Top: React.FC = () => {
         </div>
 
         {/* Avatar */}
-        <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowColor} relative`}>
-          <span className={`font-bold text-white ${isCenter ? 'text-lg' : 'text-sm'}`}>
-            {entry.avatar_initials || entry.username.charAt(0)}
-          </span>
+        <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowColor} relative overflow-hidden`}>
+          {entry.avatar_url ? (
+            <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
+          ) : (
+            <span className={`font-bold text-white ${isCenter ? 'text-lg' : 'text-sm'}`}>
+              {entry.avatar_initials || entry.username.charAt(0)}
+            </span>
+          )}
           {/* Country flag */}
           {entry.country_code && (
             <img
@@ -156,16 +160,28 @@ const Top: React.FC = () => {
       <div className="rounded-xl border border-border bg-card/80 p-3 mb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {profile?.country_code ? (
-              <img
-                src={`https://flagcdn.com/w40/${profile.country_code.toLowerCase()}.png`}
-                alt={profile.country_code}
-                className="w-5 h-5 rounded-full object-cover"
-              />
-            ) : (
-              <div className={`w-3 h-3 rounded-full ${(myPosition?.profit ?? 0) > 0 ? 'bg-green-500' : 'bg-muted-foreground/50'}`} />
-            )}
-            <span className="text-sm text-muted-foreground">You</span>
+            {/* User avatar */}
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/40 to-primary/10 flex items-center justify-center overflow-hidden">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="You" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-xs font-bold text-primary">
+                  {profile?.full_name?.charAt(0) || '?'}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
+              {profile?.country_code && (
+                <img
+                  src={`https://flagcdn.com/w40/${profile.country_code.toLowerCase()}.png`}
+                  alt={profile.country_code}
+                  className="w-4 h-4 rounded-full object-cover"
+                />
+              )}
+              <span className="text-sm font-medium text-foreground">
+                {(profile as any)?.nickname || profile?.full_name || 'You'}
+              </span>
+            </div>
           </div>
           <span className={`text-sm font-bold font-mono ${(myPosition?.profit ?? 0) >= 0 ? 'text-success' : 'text-destructive'}`}>
             ${(myPosition?.profit ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -283,8 +299,12 @@ const LeaderboardRow = ({ entry, rank, getAvatarColor }: { entry: LeaderboardEnt
         </div>
         {/* Avatar with country flag */}
         <div className="relative">
-          <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md`}>
-            <span className="font-bold text-white text-sm">{entry.avatar_initials || entry.username.charAt(0)}</span>
+          <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md overflow-hidden`}>
+            {entry.avatar_url ? (
+              <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
+            ) : (
+              <span className="font-bold text-white text-sm">{entry.avatar_initials || entry.username.charAt(0)}</span>
+            )}
           </div>
           {entry.country_code && (
             <img

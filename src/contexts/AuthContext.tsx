@@ -6,6 +6,7 @@ export interface Profile {
   id: string;
   email: string | null;
   full_name: string | null;
+  nickname: string | null;
   avatar_url: string | null;
   kyc_status: 'none' | 'pending' | 'verified' | 'rejected';
   is_blocked: boolean;

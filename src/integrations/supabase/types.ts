@@ -214,6 +214,7 @@ export type Database = {
       leaderboard_entries: {
         Row: {
           avatar_initials: string
+          avatar_url: string | null
           country_code: string | null
           created_at: string
           id: string
@@ -229,6 +230,7 @@ export type Database = {
         }
         Insert: {
           avatar_initials?: string
+          avatar_url?: string | null
           country_code?: string | null
           created_at?: string
           id?: string
@@ -244,6 +246,7 @@ export type Database = {
         }
         Update: {
           avatar_initials?: string
+          avatar_url?: string | null
           country_code?: string | null
           created_at?: string
           id?: string
@@ -399,6 +402,7 @@ export type Database = {
           id: string
           is_blocked: boolean | null
           kyc_status: Database["public"]["Enums"]["kyc_status"] | null
+          nickname: string | null
           phone_number: string | null
           updated_at: string | null
         }
@@ -412,6 +416,7 @@ export type Database = {
           id: string
           is_blocked?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          nickname?: string | null
           phone_number?: string | null
           updated_at?: string | null
         }
@@ -425,6 +430,7 @@ export type Database = {
           id?: string
           is_blocked?: boolean | null
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
+          nickname?: string | null
           phone_number?: string | null
           updated_at?: string | null
         }

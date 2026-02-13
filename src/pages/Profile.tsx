@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2, Globe } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2, Globe, Hash } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,7 @@ const Profile: React.FC = () => {
   
   const [formData, setFormData] = useState({
     full_name: '',
+    nickname: '',
     email: '',
     phone_number: '',
     address: '',
@@ -34,6 +35,7 @@ const Profile: React.FC = () => {
     if (profile) {
       setFormData({
         full_name: profile.full_name || '',
+        nickname: (profile as any).nickname || '',
         email: profile.email || user?.email || '',
         phone_number: (profile as any).phone_number || '',
         address: (profile as any).address || '',
@@ -124,6 +126,7 @@ const Profile: React.FC = () => {
         .from('profiles')
         .update({
           full_name: formData.full_name,
+          nickname: formData.nickname || null,
           phone_number: formData.phone_number,
           address: formData.address,
           country_code: formData.country_code || null
@@ -229,6 +232,15 @@ const Profile: React.FC = () => {
                 Full Name
               </Label>
               <Input id="fullName" value={formData.full_name} onChange={(e) => handleInputChange('full_name', e.target.value)} placeholder="Enter your full name" className="rounded-xl" />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="nickname" className="flex items-center gap-2 text-xs font-medium">
+                <Hash className="w-3.5 h-3.5 text-muted-foreground" />
+                Nickname
+              </Label>
+              <Input id="nickname" value={formData.nickname} onChange={(e) => handleInputChange('nickname', e.target.value)} placeholder="Enter your nickname (shown on leaderboard)" className="rounded-xl" />
+              <p className="text-xs text-muted-foreground">This name will be displayed on the leaderboard</p>
             </div>
 
             <div className="space-y-2">
