@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Timer, DollarSign, RefreshCw, Star, CheckCircle2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, DollarSign, Star, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,8 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import MarketSelector from './MarketSelector';
-import CurrencyIcon from '@/components/CurrencyIcon';
 import TimeTimerSelector from './TimeTimerSelector';
+import CurrencyIcon from '@/components/CurrencyIcon';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,11 +33,6 @@ const DesktopTradingPanel: React.FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [marketSelectorOpen, setMarketSelectorOpen] = useState(false);
   const [tradesTab, setTradesTab] = useState<'active' | 'closed'>('active');
-  const [timeMode, setTimeMode] = useState<'timer' | 'time'>(() => {
-    return (localStorage.getItem('desktopTimeMode') as 'timer' | 'time') || 'timer';
-  });
-  const [inlineTimePresets, setInlineTimePresets] = useState<{ label: string; seconds: number }[]>([]);
-  const presetsScrollRef = useRef<HTMLDivElement>(null);
 
   // Favorites
   const FAVORITES_KEY = 'market_favorites';
@@ -53,35 +48,6 @@ const DesktopTradingPanel: React.FC = () => {
   const favoriteMarkets = useMemo(() => {
     return markets.filter(m => favIds.includes(m.id) && m.is_active);
   }, [markets, favIds]);
-
-  // Auto-scroll to selected preset
-  useEffect(() => {
-    const container = presetsScrollRef.current;
-    if (!container) return;
-    const selected = container.querySelector('[data-preset-selected="true"]') as HTMLElement;
-    if (selected) {
-      selected.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [selectedExpiry, timeMode]);
-
-  // Generate time presets for TIME mode
-  const generateTimePresets = useCallback(() => {
-    const now = new Date();
-    const intervals = [1, 2, 3, 4, 5, 10, 15, 30, 45, 60, 120, 180, 240];
-    const presets = intervals.map(minutes => {
-      const time = new Date(now.getTime() + minutes * 60000);
-      const hours = time.getHours().toString().padStart(2, '0');
-      const mins = time.getMinutes().toString().padStart(2, '0');
-      return { label: `${hours}:${mins}`, seconds: Math.floor((time.getTime() - now.getTime()) / 1000) };
-    });
-    setInlineTimePresets(presets);
-  }, []);
-
-  useEffect(() => {
-    generateTimePresets();
-    const interval = setInterval(generateTimePresets, 60000);
-    return () => clearInterval(interval);
-  }, [generateTimePresets]);
 
   // Auto-dismiss trade notification
   useEffect(() => {
@@ -216,129 +182,11 @@ const DesktopTradingPanel: React.FC = () => {
         </div>
       )}
 
-      {/* TIME Section - Mobile-matching style */}
+      {/* TIME Section - Popup style like mobile */}
       <div className="px-3 py-3 border-b border-border/20">
         <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Time</span>
-        <div className="flex items-center gap-2 mt-2">
-          <button
-            onClick={() => {
-              if (timeMode === 'time') {
-                const idx = inlineTimePresets.findIndex(p => p.label === selectedExpiry.label);
-                if (idx > 0) {
-                  const prev = inlineTimePresets[idx - 1];
-                  setSelectedExpiry({ label: prev.label, value: prev.seconds });
-                }
-              } else {
-                const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
-                if (idx > 0) setSelectedExpiry(expiryOptions[idx - 1]);
-              }
-            }}
-            className="w-8 h-8 rounded-full bg-muted/30 border border-border/30 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
-          >
-            <Minus className="w-4 h-4" />
-          </button>
-          <div className="flex-1">
-            <div className="w-full flex items-center justify-center gap-2 h-9 rounded-xl bg-muted/20 border border-border/30">
-              {timeMode === 'time' ? (
-                <Clock className="w-4 h-4 text-primary" />
-              ) : (
-                <Timer className="w-4 h-4 text-primary" />
-              )}
-              <span className="font-mono font-bold text-base text-foreground">{selectedExpiry.label}</span>
-            </div>
-          </div>
-          <button
-            onClick={() => {
-              if (timeMode === 'time') {
-                const idx = inlineTimePresets.findIndex(p => p.label === selectedExpiry.label);
-                if (idx < inlineTimePresets.length - 1) {
-                  const next = inlineTimePresets[idx + 1];
-                  setSelectedExpiry({ label: next.label, value: next.seconds });
-                }
-              } else {
-                const idx = expiryOptions.findIndex(o => o.value === selectedExpiry.value);
-                if (idx < expiryOptions.length - 1) setSelectedExpiry(expiryOptions[idx + 1]);
-              }
-            }}
-            className="w-8 h-8 rounded-full bg-muted/30 border border-border/30 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* SWITCH TIME button */}
-        <button
-          onClick={() => {
-            setTimeMode(prev => {
-              const next = prev === 'timer' ? 'time' : 'timer';
-              localStorage.setItem('desktopTimeMode', next);
-              return next;
-            });
-          }}
-          className="w-full flex items-center justify-center gap-1.5 mt-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary hover:text-primary/80 transition-all"
-        >
-          <RefreshCw className="w-3 h-3" />
-          Switch {timeMode === 'timer' ? 'Time' : 'Timer'}
-        </button>
-
-        {/* Presets grid */}
-        <div className="max-h-[160px] overflow-y-auto mt-2 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent" ref={presetsScrollRef}>
-          <div className="grid grid-cols-3 gap-1.5">
-            {timeMode === 'timer' ? (
-              <>
-                {[
-                  { label: '00:05', value: 5 },
-                  { label: '00:10', value: 10 },
-                  { label: '00:15', value: 15 },
-                  { label: '00:30', value: 30 },
-                  { label: '01:00', value: 60 },
-                  { label: '02:00', value: 120 },
-                  { label: '05:00', value: 300 },
-                  { label: '10:00', value: 600 },
-                  { label: '15:00', value: 900 },
-                  { label: '30:00', value: 1800 },
-                  { label: '01:00:00', value: 3600 },
-                  { label: '02:00:00', value: 7200 },
-                ].map((preset) => (
-                  <button
-                    key={preset.value}
-                    data-preset-selected={selectedExpiry.value === preset.value ? 'true' : undefined}
-                    onClick={() => {
-                      const opt = expiryOptions.find(o => o.value === preset.value);
-                      if (opt) setSelectedExpiry(opt);
-                      else setSelectedExpiry({ label: preset.label, value: preset.value });
-                    }}
-                    className={`py-2 rounded-lg text-[11px] font-mono font-medium transition-all duration-200 ${
-                      selectedExpiry.value === preset.value
-                        ? 'text-primary-foreground font-bold bg-primary shadow-sm border border-primary'
-                        : 'text-muted-foreground bg-muted/20 border border-border/20 hover:bg-muted/40 hover:text-foreground'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </>
-            ) : (
-              <>
-                {inlineTimePresets.map((preset, idx) => (
-                  <button
-                    key={idx}
-                    data-preset-selected={selectedExpiry.label === preset.label ? 'true' : undefined}
-                    onClick={() => {
-                      setSelectedExpiry({ label: preset.label, value: preset.seconds });
-                    }}
-                    className={`py-2 rounded-lg text-[11px] font-mono font-medium transition-all duration-200 ${
-                      selectedExpiry.label === preset.label
-                        ? 'text-primary-foreground font-bold bg-primary shadow-sm border border-primary'
-                        : 'text-muted-foreground bg-muted/20 border border-border/20 hover:bg-muted/40 hover:text-foreground'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </>
-            )}
-          </div>
+        <div className="mt-2">
+          <TimeTimerSelector className="w-full justify-center py-2.5 rounded-xl bg-muted/20 border border-border/30" />
         </div>
       </div>
 
