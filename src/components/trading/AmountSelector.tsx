@@ -147,20 +147,21 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
   );
 
   const TriggerButton = () => (
-    <div className={`flex items-center gap-1 ${className}`}>
+    <div className={`flex items-center gap-1.5 ${className}`}>
       <button
         onClick={(e) => {
           e.stopPropagation();
+          e.preventDefault();
           const current = parseFloat(amount) || 0;
           const newAmount = Math.max(1, current - 1);
           onAmountChange(newAmount.toString());
         }}
         disabled={disabled}
-        className="w-7 h-8 rounded-md bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95 disabled:opacity-50 touch-manipulation"
+        className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
       >
-        <Minus className="w-3 h-3" />
+        <Minus className="w-3.5 h-3.5" />
       </button>
-      <div className="flex-1 h-8 px-2 rounded-md bg-secondary/50 flex items-center justify-center cursor-pointer hover:bg-secondary/70 transition-colors">
+      <div className="flex-1 h-full min-h-[40px] px-2 rounded-lg bg-secondary/50 flex items-center justify-center cursor-pointer hover:bg-secondary/70 transition-colors touch-manipulation">
         <span className="font-mono font-bold text-sm text-foreground">
           ${parseFloat(amount).toFixed(0)}
         </span>
@@ -168,14 +169,15 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
       <button
         onClick={(e) => {
           e.stopPropagation();
+          e.preventDefault();
           const current = parseFloat(amount) || 0;
           const newAmount = current + 1;
           onAmountChange(newAmount.toString());
         }}
         disabled={disabled}
-        className="w-7 h-8 rounded-md bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95 disabled:opacity-50 touch-manipulation"
+        className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
       >
-        <Plus className="w-3 h-3" />
+        <Plus className="w-3.5 h-3.5" />
       </button>
     </div>
   );
