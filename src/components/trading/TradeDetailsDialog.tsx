@@ -259,9 +259,11 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-        <DrawerContent className="max-h-[90vh] flex flex-col bg-card border-border/50 [&>div.mx-auto]:mb-2">
+      <DrawerContent className="max-h-[85vh] flex flex-col bg-card border-border/50 [&>div.mx-auto]:mb-2">
           <DialogTitle className="sr-only">Trade Details</DialogTitle>
-          <TradeDetailsContent trade={trade} onClose={onClose} />
+          <div className="flex flex-col overflow-hidden flex-1">
+            <TradeDetailsContent trade={trade} onClose={onClose} />
+          </div>
         </DrawerContent>
       </Drawer>
     );
