@@ -133,42 +133,14 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
       )}
 
       {/* Compact Controls */}
-      <div className="px-2.5 py-2 space-y-2">
-        {/* Single Row: Time | Amount | Payout */}
-        <div className="flex items-center gap-2">
-          {/* Timer */}
-          <div className="flex-1 min-w-0">
-            <span className="text-[9px] text-muted-foreground uppercase font-medium tracking-wider block mb-0.5 px-1">Time</span>
-            <TimeTimerSelector className="w-full h-11 rounded-xl bg-secondary/50 border border-border/30 touch-manipulation" />
-          </div>
-
-          {/* Amount */}
-          <div className="flex-1 min-w-0">
-            <span className="text-[9px] text-muted-foreground uppercase font-medium tracking-wider block mb-0.5 px-1">Amount</span>
-            <AmountSelector
-              amount={amount}
-              onAmountChange={onAmountChange}
-              disabled={!canTrade}
-              className="h-11"
-            />
-          </div>
-
-          {/* Payout badge */}
-          <div className="flex-shrink-0">
-            <span className="text-[9px] text-muted-foreground uppercase font-medium tracking-wider block mb-0.5 px-1">Payout</span>
-            <div className="h-11 rounded-xl bg-success/10 border border-success/20 flex items-center px-3">
-              <span className="font-mono font-bold text-sm text-success whitespace-nowrap">+{profitPercentage}%</span>
-            </div>
-          </div>
-        </div>
-
+      <div className="px-3 py-2.5 space-y-2">
         {/* Trading Buttons */}
         <div className="grid grid-cols-2 gap-2">
           {/* PUT / DOWN Button */}
           <button
             onClick={() => handleTrade('put')}
             disabled={!hasMarket || !canTrade || isPlacingTrade !== null}
-            className="group relative overflow-hidden rounded-xl py-2 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
+            className="group relative overflow-hidden rounded-xl py-2.5 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(0 75% 55%) 0%, hsl(0 75% 45%) 100%)',
               boxShadow: '0 3px 10px rgba(239, 68, 68, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
@@ -186,7 +158,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
           <button
             onClick={() => handleTrade('call')}
             disabled={!hasMarket || !canTrade || isPlacingTrade !== null}
-            className="group relative overflow-hidden rounded-xl py-2 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
+            className="group relative overflow-hidden rounded-xl py-2.5 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(145 75% 50%) 0%, hsl(145 75% 40%) 100%)',
               boxShadow: '0 3px 10px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
@@ -199,6 +171,34 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
             )}
             <span className="text-sm font-black text-white tracking-tight">UP</span>
           </button>
+        </div>
+
+        {/* Time | Amount | Payout Row */}
+        <div className="flex items-center gap-2">
+          {/* Timer */}
+          <div className="flex-1 min-w-0">
+            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Time</span>
+            <TimeTimerSelector className="w-full h-10 rounded-xl bg-muted/25 border border-border/20 touch-manipulation" />
+          </div>
+
+          {/* Amount */}
+          <div className="flex-1 min-w-0">
+            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Amount</span>
+            <AmountSelector
+              amount={amount}
+              onAmountChange={onAmountChange}
+              disabled={!canTrade}
+              className="h-10"
+            />
+          </div>
+
+          {/* Payout badge */}
+          <div className="flex-shrink-0">
+            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Payout</span>
+            <div className="h-10 rounded-xl bg-success/8 border border-success/15 flex items-center px-3">
+              <span className="font-mono font-bold text-sm text-success whitespace-nowrap">+{profitPercentage}%</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
