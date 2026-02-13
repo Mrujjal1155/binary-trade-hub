@@ -137,7 +137,7 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
       </div>
 
       {/* Scrollable Content */}
-      <div className="overflow-y-auto flex-1">
+      <div className="overflow-y-auto flex-1 min-h-0 pb-6">
         {/* Trade Info */}
         <div className="px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
