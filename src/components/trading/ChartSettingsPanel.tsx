@@ -16,11 +16,11 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer';
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { 
   ChartSettings,
   BULLISH_COLOR_PRESETS,
@@ -29,7 +29,7 @@ import {
   TimezoneOption,
 } from '@/types/chartSettings';
 import { cn } from '@/lib/utils';
-import { useIsMobile } from '@/hooks/use-mobile';
+
 
 
 
@@ -72,7 +72,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
   onClose,
   isOpen,
 }) => {
-  const isMobile = useIsMobile();
   const [activeSection, setActiveSection] = useState<string>('colors');
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
   const tabsContainerRef = useRef<HTMLDivElement>(null);
@@ -401,51 +400,23 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     </div>
   );
 
-  // Mobile: Drawer
-  if (isMobile) {
-    return (
-      <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent className="bg-card border-border !h-[85vh] !max-h-[85vh] flex flex-col">
-          <DrawerHeader className="flex-shrink-0 border-b border-border/50 pb-2 pt-1">
-            <DrawerTitle className="flex items-center gap-2.5 text-base">
-              <div className="p-1.5 rounded-lg bg-primary/10">
-                <Sliders className="w-4 h-4 text-primary" />
-              </div>
-              Chart Settings
-            </DrawerTitle>
-          </DrawerHeader>
-          <SettingsContent />
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
-  // Desktop: slide-in panel
   return (
-    <div
-      className={cn(
-        'fixed inset-y-0 right-0 w-[420px] bg-card/98 backdrop-blur-xl border-l border-border/50 shadow-2xl z-50 transition-transform duration-300 ease-out flex flex-col',
-        isOpen ? 'translate-x-0' : 'translate-x-full'
-      )}
-    >
-      <div className="flex-shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-border/50">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 shadow-sm">
-            <Sliders className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-lg font-black text-foreground">Chart Settings</h2>
-            <p className="text-xs text-muted-foreground">Customize your trading view</p>
-          </div>
-        </div>
-        <Button variant="ghost" size="icon" onClick={onClose} className="rounded-xl hover:bg-secondary/50">
-          <X className="w-5 h-5" />
-        </Button>
-      </div>
-      <div className="flex-1 min-h-0">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="bg-card border-border p-0 gap-0 max-w-md w-[95vw] sm:w-[420px] max-h-[85vh] flex flex-col overflow-hidden [&>button]:hidden">
+        <DialogHeader className="flex-shrink-0 flex flex-row items-center justify-between p-4 border-b border-border/50">
+          <DialogTitle className="flex items-center gap-2.5 text-base">
+            <div className="p-1.5 rounded-lg bg-primary/10">
+              <Sliders className="w-4 h-4 text-primary" />
+            </div>
+            Chart Settings
+          </DialogTitle>
+          <Button variant="ghost" size="icon" onClick={onClose} className="rounded-xl hover:bg-secondary/50 h-8 w-8">
+            <X className="w-4 h-4" />
+          </Button>
+        </DialogHeader>
         <SettingsContent />
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
