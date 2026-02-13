@@ -97,6 +97,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
         })}
       </nav>
 
+      {/* Mobile Leaderboard Widget */}
+      <MobileLeaderboardWidget />
+
       {/* Logout */}
       <div className="p-3 border-t border-border/30">
         <Button variant="ghost" onClick={() => logout()} className="w-full gap-3 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-xl justify-start">
@@ -206,6 +209,42 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
       {/* Mobile Bottom Navigation - Isolated component */}
       <MobileBottomNav />
     </>
+  );
+};
+
+// Mini leaderboard widget for mobile sidebar
+const MobileLeaderboardWidget: React.FC = () => {
+  const { data: entries } = useLeaderboard('daily');
+  const top3 = (entries || []).slice(0, 3);
+
+  if (top3.length === 0) return null;
+
+  const rankEmojis = ['🥇', '🥈', '🥉'];
+
+  return (
+    <div className="mx-3 mb-3 p-3 rounded-xl bg-muted/30 border border-border/30">
+      <Link to="/top" className="flex items-center gap-2 mb-3 no-underline group">
+        <Trophy className="w-4 h-4 text-yellow-400" />
+        <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">Top Traders</span>
+        <ChevronRight className="w-3 h-3 text-muted-foreground ml-auto group-hover:translate-x-0.5 transition-transform" />
+      </Link>
+      <div className="space-y-2">
+        {top3.map((entry, i) => (
+          <div key={entry.id} className="flex items-center gap-2.5">
+            <span className="text-sm">{rankEmojis[i]}</span>
+            {entry.avatar_url ? (
+              <img src={entry.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
+            ) : (
+              <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                <span className="text-[9px] font-bold text-primary">{entry.avatar_initials}</span>
+              </div>
+            )}
+            <span className="text-xs text-muted-foreground truncate flex-1">{entry.username}</span>
+            <span className="text-[11px] font-mono font-semibold text-emerald-400">${entry.profit.toFixed(0)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 };
 
