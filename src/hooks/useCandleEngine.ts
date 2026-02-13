@@ -494,23 +494,28 @@ export function useCandleEngine({
   }, [currentPrice, canUseBinance]);
 
   // === COUNTDOWN FOR BINANCE CANDLES ===
+  const binanceCandleTimeRef = useRef<number>(0);
   useEffect(() => {
     if (!canUseBinance || !binanceCurrentCandle) return;
+    binanceCandleTimeRef.current = binanceCurrentCandle.time;
+  }, [canUseBinance, binanceCurrentCandle]);
 
-    const updateBinanceCountdown = () => {
+  useEffect(() => {
+    if (!canUseBinance || !binanceCandleTimeRef.current) return;
+
+    const interval = setInterval(() => {
+      const candleStart = binanceCandleTimeRef.current;
+      if (!candleStart) return;
       const now = Date.now();
-      const candleEndTime = binanceCurrentCandle.time + timeframe * 1000;
+      const candleEndTime = candleStart + timeframe * 1000;
       const remaining = Math.max(0, (candleEndTime - now) / 1000);
-      const elapsed = (now - binanceCurrentCandle.time) / 1000;
+      const elapsed = (now - candleStart) / 1000;
       const progress = Math.min(100, (elapsed / timeframe) * 100);
       setCandleTimeRemaining(Math.ceil(remaining));
       setCandleProgress(progress);
-    };
-
-    updateBinanceCountdown();
-    const interval = setInterval(updateBinanceCountdown, 100);
+    }, 200);
     return () => clearInterval(interval);
-  }, [canUseBinance, binanceCurrentCandle, timeframe]);
+  }, [canUseBinance, timeframe]);
 
   // === CLEANUP ===
   useEffect(() => {
