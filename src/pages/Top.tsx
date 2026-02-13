@@ -9,7 +9,7 @@ import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const Top: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, profile } = useAuth();
   const { data: leaderboardSettings } = useLeaderboardSettings();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState('daily');
@@ -156,7 +156,15 @@ const Top: React.FC = () => {
       <div className="rounded-xl border border-border bg-card/80 p-3 mb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className={`w-3 h-3 rounded-full ${(myPosition?.profit ?? 0) > 0 ? 'bg-green-500' : 'bg-muted-foreground/50'}`} />
+            {profile?.country_code ? (
+              <img
+                src={`https://flagcdn.com/w40/${profile.country_code.toLowerCase()}.png`}
+                alt={profile.country_code}
+                className="w-5 h-5 rounded-full object-cover"
+              />
+            ) : (
+              <div className={`w-3 h-3 rounded-full ${(myPosition?.profit ?? 0) > 0 ? 'bg-green-500' : 'bg-muted-foreground/50'}`} />
+            )}
             <span className="text-sm text-muted-foreground">You</span>
           </div>
           <span className={`text-sm font-bold font-mono ${(myPosition?.profit ?? 0) >= 0 ? 'text-success' : 'text-destructive'}`}>
