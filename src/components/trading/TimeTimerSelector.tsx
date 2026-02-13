@@ -303,7 +303,7 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
       <DialogTrigger asChild>
         <TriggerButton />
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden" onPointerDownOutside={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
         <div className="h-[500px]">
           <SelectorContent />
         </div>
