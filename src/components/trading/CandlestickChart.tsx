@@ -146,6 +146,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   const shownToastsRef = useRef<Set<string>>(new Set());
   const [recentResults, setRecentResults] = useState<TradeResult[]>([]);
 
+  const isMarketActive = selectedMarket?.is_active !== false;
+
   // Use unified candle engine
   const {
     candles,
@@ -163,7 +165,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     symbol,
     currentPrice,
     timeframe: selectedTimeframe,
-    enabled: true
+    enabled: isMarketActive
   });
 
   // Prevent page zoom on chart container
@@ -697,6 +699,19 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   return <div ref={containerRef} className={`w-full h-full bg-card rounded-lg flex flex-col select-none touch-none ${isFullscreen ? 'fixed inset-0 z-50' : 'relative'}`} style={{
     touchAction: 'none'
   }}>
+      {/* Market Closed Overlay */}
+      {!isMarketActive && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/70 backdrop-blur-sm rounded-lg">
+          <div className="text-center">
+            <div className="w-16 h-16 rounded-full bg-destructive/20 flex items-center justify-center mx-auto mb-3">
+              <X className="w-8 h-8 text-destructive" />
+            </div>
+            <p className="text-xl font-bold text-destructive">CLOSED</p>
+            <p className="text-sm text-muted-foreground mt-1">This market is currently unavailable</p>
+          </div>
+        </div>
+      )}
+
       {/* Mobile Floating Menu */}
       {isMobile && <MobileChartMenu timeframes={timeframes} selectedTimeframe={selectedTimeframe} onTimeframeChange={setSelectedTimeframe} availableIndicators={availableIndicators} enabledIndicators={enabledIndicators} onIndicatorToggle={toggleIndicator} showDrawingTools={showDrawingTools} onDrawingToolsToggle={() => setShowDrawingTools(!showDrawingTools)} drawingsCount={drawings.length} openTradesCount={allOpenTrades.length} onTradesClick={() => setTradesPopupOpen(true)} onSettingsClick={() => setSettingsPanelOpen(true)} onReset={handleReset} chartType={chartType} onChartTypeChange={setChartType} activeTool={activeTool} setActiveTool={setActiveTool} drawingColor={drawingColor} setDrawingColor={setDrawingColor} onUndoDrawing={undoLastDrawing} onClearAllDrawings={clearAllDrawings} />}
 

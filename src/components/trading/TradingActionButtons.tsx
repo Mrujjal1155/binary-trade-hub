@@ -20,6 +20,10 @@ const TradingActionButtons: React.FC<TradingActionButtonsProps> = ({ amount }) =
   const handleTrade = async (direction: 'call' | 'put') => {
     // Prevent double-clicks
     if (isPlacingTrade) return;
+    if (selectedMarket?.is_active === false) {
+      toast.error('This market is currently closed');
+      return;
+    }
     
     const tradeAmount = parseFloat(amount);
     
