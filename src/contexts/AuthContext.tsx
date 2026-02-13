@@ -9,6 +9,7 @@ export interface Profile {
   avatar_url: string | null;
   kyc_status: 'none' | 'pending' | 'verified' | 'rejected';
   is_blocked: boolean;
+  country_code: string | null;
   created_at: string;
   updated_at: string;
 }
