@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Crown, Trophy, Medal, Lock, X, ChevronLeft } from 'lucide-react';
+import { Crown, Trophy, Medal, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboardSettings } from '@/hooks/useFeatureToggles';
-import { useLeaderboard } from '@/hooks/useLeaderboard';
+import { useLeaderboard, LeaderboardEntry } from '@/hooks/useLeaderboard';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const Top: React.FC = () => {
@@ -29,25 +28,17 @@ const Top: React.FC = () => {
   }
 
   const periods = [
-    { key: 'daily', label: 'of the Day' },
-    { key: 'weekly', label: 'of the Week' },
-    { key: 'monthly', label: 'of the Month' },
-    { key: 'all_time', label: 'All Time' },
+    { key: 'daily', label: 'Day' },
+    { key: 'weekly', label: 'Week' },
+    { key: 'monthly', label: 'Month' },
+    { key: 'all_time', label: 'All' },
   ];
 
-  const currentPeriodLabel = periods.find(p => p.key === selectedPeriod)?.label || '';
-
-  const getRankBadge = (rank: number) => {
-    const colors: Record<number, string> = {
-      1: 'bg-yellow-500 text-black',
-      2: 'bg-gray-400 text-black',
-      3: 'bg-amber-700 text-white',
-    };
-    return (
-      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${colors[rank] || 'bg-muted text-muted-foreground'}`}>
-        {rank}
-      </div>
-    );
+  const subtitleMap: Record<string, string> = {
+    daily: 'of the Day',
+    weekly: 'of the Week',
+    monthly: 'of the Month',
+    all_time: 'All Time',
   };
 
   const getAvatarColor = (name: string) => {
@@ -60,35 +51,99 @@ const Top: React.FC = () => {
       'from-indigo-500 to-blue-400',
       'from-teal-500 to-green-400',
     ];
-    const index = name.charCodeAt(0) % colors.length;
-    return colors[index];
+    return colors[name.charCodeAt(0) % colors.length];
+  };
+
+  const top3 = leaderboard.slice(0, 3);
+  const rest = leaderboard.slice(3);
+
+  // Reorder for podium: 2nd, 1st, 3rd
+  const podiumOrder = top3.length >= 3
+    ? [top3[1], top3[0], top3[2]]
+    : top3;
+
+  const PodiumCard = ({ entry, rank, isCenter }: { entry: LeaderboardEntry; rank: number; isCenter: boolean }) => {
+    const heights = { 1: 'h-24', 2: 'h-16', 3: 'h-12' };
+    const avatarSize = isCenter ? 'w-16 h-16' : 'w-12 h-12';
+    const crownSize = isCenter ? 'w-7 h-7' : 'w-5 h-5';
+    const ringColor = rank === 1 ? 'ring-yellow-400' : rank === 2 ? 'ring-gray-400' : 'ring-amber-600';
+    const glowColor = rank === 1 ? 'shadow-[0_0_20px_rgba(250,204,21,0.4)]' : rank === 2 ? 'shadow-[0_0_14px_rgba(156,163,175,0.3)]' : 'shadow-[0_0_14px_rgba(180,83,9,0.3)]';
+
+    return (
+      <div className={`flex flex-col items-center ${isCenter ? '-mt-4' : 'mt-4'} animate-fade-in`} style={{ animationDelay: `${rank * 100}ms` }}>
+        {/* Crown / Medal */}
+        <div className="relative mb-1">
+          {rank === 1 && (
+            <Crown className={`${crownSize} text-yellow-400 animate-bounce mx-auto`} style={{ animationDuration: '2s' }} />
+          )}
+          {rank === 2 && (
+            <Trophy className={`${crownSize} text-gray-400 mx-auto`} />
+          )}
+          {rank === 3 && (
+            <Medal className={`${crownSize} text-amber-600 mx-auto`} />
+          )}
+        </div>
+
+        {/* Avatar */}
+        <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowColor} relative`}>
+          <span className={`font-bold text-white ${isCenter ? 'text-lg' : 'text-sm'}`}>
+            {entry.avatar_initials || entry.username.charAt(0)}
+          </span>
+          {/* Rank badge */}
+          <div className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+            rank === 1 ? 'bg-yellow-500 text-black' : rank === 2 ? 'bg-gray-400 text-black' : 'bg-amber-700 text-white'
+          }`}>
+            {rank}
+          </div>
+        </div>
+
+        {/* Name */}
+        <p className={`font-semibold text-foreground mt-2 truncate max-w-[80px] text-center ${isCenter ? 'text-sm' : 'text-xs'}`}>
+          {entry.username}
+        </p>
+
+        {/* Profit */}
+        <p className={`font-mono font-bold text-success ${isCenter ? 'text-sm' : 'text-xs'}`}>
+          ${entry.profit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </p>
+
+        {/* Podium bar */}
+        <div className={`w-20 ${heights[rank as 1|2|3] || 'h-12'} rounded-t-lg mt-2 ${
+          rank === 1
+            ? 'bg-gradient-to-t from-yellow-600/40 to-yellow-400/20 border border-yellow-500/30'
+            : rank === 2
+            ? 'bg-gradient-to-t from-gray-500/30 to-gray-400/10 border border-gray-400/20'
+            : 'bg-gradient-to-t from-amber-700/30 to-amber-600/10 border border-amber-600/20'
+        }`} />
+      </div>
+    );
   };
 
   const PageContent = () => (
     <div className="space-y-0">
-      {/* Header with period */}
+      {/* Header */}
       <div className="text-center mb-4">
         <h2 className="text-xl font-bold text-foreground">Leader Board</h2>
-        <div className="flex items-center justify-center gap-2 mt-1">
+        <p className="text-xs text-muted-foreground">{subtitleMap[selectedPeriod]}</p>
+        <div className="flex items-center justify-center gap-1 mt-2">
           {periods.map((p) => (
             <button
               key={p.key}
               onClick={() => setSelectedPeriod(p.key)}
-              className={`text-xs px-2 py-1 rounded-md transition-colors ${
+              className={`text-xs px-3 py-1.5 rounded-lg transition-colors ${
                 selectedPeriod === p.key
-                  ? 'text-primary font-semibold'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-primary text-primary-foreground font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
               }`}
             >
-              {p.key === 'daily' ? 'Day' : p.key === 'weekly' ? 'Week' : p.key === 'monthly' ? 'Month' : 'All'}
+              {p.label}
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground mt-1">{currentPeriodLabel}</p>
       </div>
 
-      {/* Your Position Card */}
-      <div className="rounded-xl border border-border bg-card/80 p-3 mb-4">
+      {/* Your Position */}
+      <div className="rounded-xl border border-border bg-card/80 p-3 mb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-green-500" />
@@ -99,61 +154,70 @@ const Top: React.FC = () => {
         <p className="text-xs text-muted-foreground mt-1">Your position: -</p>
       </div>
 
-      {/* Leaderboard List */}
-      <div className="space-y-0">
-        {leaderboardLoading ? (
-          Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full rounded-none border-b border-border/30" />
-          ))
-        ) : leaderboard.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
-            <Trophy className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-foreground/70">No traders yet</p>
-            <p className="text-sm mt-1">Start trading to appear on the leaderboard!</p>
-          </div>
-        ) : (
-          leaderboard.map((user, index) => {
-            const rank = index + 1;
-            return (
-              <div
-                key={user.id}
-                className="flex items-center justify-between py-3 px-2 border-b border-border/20 last:border-b-0"
-              >
-                <div className="flex items-center gap-3">
-                  {getRankBadge(rank)}
-                  <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(user.username)} flex items-center justify-center shadow-md`}>
-                    <span className="font-bold text-white text-sm">{user.avatar_initials || user.username.charAt(0)}</span>
-                  </div>
-                  <span className="font-semibold text-foreground text-sm truncate max-w-[120px] lg:max-w-[200px]">
-                    {user.username}
-                  </span>
-                </div>
-                <span className="font-mono font-bold text-success text-sm">
-                  ${user.profit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-            );
-          })
-        )}
-      </div>
+      {leaderboardLoading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-40 w-full rounded-xl" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 w-full" />
+          ))}
+        </div>
+      ) : leaderboard.length === 0 ? (
+        <div className="text-center py-16 text-muted-foreground">
+          <Trophy className="w-12 h-12 mx-auto mb-3 opacity-30" />
+          <p className="font-semibold text-foreground/70">No traders yet</p>
+          <p className="text-sm mt-1">Start trading to appear on the leaderboard!</p>
+        </div>
+      ) : (
+        <>
+          {/* Top 3 Podium */}
+          {top3.length >= 3 && (
+            <div className="flex items-end justify-center gap-2 mb-6 px-2">
+              {podiumOrder.map((entry, i) => {
+                const rank = i === 0 ? 2 : i === 1 ? 1 : 3;
+                return (
+                  <PodiumCard
+                    key={entry.id}
+                    entry={entry}
+                    rank={rank}
+                    isCenter={rank === 1}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          {/* If less than 3, show them in list */}
+          {top3.length < 3 && top3.length > 0 && (
+            <div className="space-y-0 mb-4">
+              {top3.map((user, index) => (
+                <LeaderboardRow key={user.id} entry={user} rank={index + 1} getAvatarColor={getAvatarColor} />
+              ))}
+            </div>
+          )}
+
+          {/* Remaining list */}
+          {rest.length > 0 && (
+            <div className="space-y-0">
+              {rest.map((user, index) => (
+                <LeaderboardRow key={user.id} entry={user} rank={index + 4} getAvatarColor={getAvatarColor} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 
   return (
     <div className="min-h-screen bg-background">
-      <AppSidebar 
-        collapsed={sidebarCollapsed} 
-        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
-      />
+      <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
 
-      {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <div className="px-4 py-2">
           <PageContent />
         </div>
       </div>
 
-      {/* Desktop Layout */}
       <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-6">
           <div className="max-w-2xl mx-auto">
@@ -177,5 +241,25 @@ const Top: React.FC = () => {
     </div>
   );
 };
+
+// List row for rank 4+
+const LeaderboardRow = ({ entry, rank, getAvatarColor }: { entry: LeaderboardEntry; rank: number; getAvatarColor: (n: string) => string }) => (
+  <div className="flex items-center justify-between py-3 px-2 border-b border-border/20 last:border-b-0 animate-fade-in" style={{ animationDelay: `${rank * 40}ms` }}>
+    <div className="flex items-center gap-3">
+      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-sm font-bold text-muted-foreground">
+        {rank}
+      </div>
+      <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md`}>
+        <span className="font-bold text-white text-sm">{entry.avatar_initials || entry.username.charAt(0)}</span>
+      </div>
+      <span className="font-semibold text-foreground text-sm truncate max-w-[120px] lg:max-w-[200px]">
+        {entry.username}
+      </span>
+    </div>
+    <span className="font-mono font-bold text-success text-sm">
+      ${entry.profit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+    </span>
+  </div>
+);
 
 export default Top;
