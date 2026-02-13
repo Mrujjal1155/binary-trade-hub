@@ -10,6 +10,7 @@ export interface AdminUser {
   avatar_url: string | null;
   is_blocked: boolean | null;
   kyc_status: 'none' | 'pending' | 'verified' | 'rejected' | null;
+  country_code: string | null;
   created_at: string | null;
   wallet?: {
     demo_balance: number | null;

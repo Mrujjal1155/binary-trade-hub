@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
@@ -20,6 +21,7 @@ import {
 import { AdminUser, useUpdateUserBalance, useToggleUserBlock } from '@/hooks/useAdminData';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { countries } from '@/data/countries';
 
 interface UserStats {
   totalDeposits: number;
@@ -56,11 +58,13 @@ interface EnhancedUserDetailsDialogProps {
 const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ user, onClose }) => {
   const [demoBalance, setDemoBalance] = useState('0');
   const [realBalance, setRealBalance] = useState('0');
+  const [countryCode, setCountryCode] = useState('');
   const [userStats, setUserStats] = useState<UserStats | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [loading, setLoading] = useState(true);
   const [impersonating, setImpersonating] = useState(false);
+  const [savingCountry, setSavingCountry] = useState(false);
   
   const updateBalance = useUpdateUserBalance();
   const toggleBlock = useToggleUserBlock();
@@ -69,6 +73,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
     if (user) {
       setDemoBalance(user.wallet?.demo_balance?.toString() || '0');
       setRealBalance(user.wallet?.real_balance?.toString() || '0');
+      setCountryCode(user.country_code || '');
       fetchUserData();
     }
   }, [user]);
@@ -311,7 +316,46 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     <Globe className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">Country</span>
                   </div>
-                  <p className="font-medium text-muted-foreground">Not provided</p>
+                  <div className="flex items-center gap-2">
+                    <Select value={countryCode} onValueChange={async (value) => {
+                      setCountryCode(value);
+                      setSavingCountry(true);
+                      try {
+                        const { error } = await supabase
+                          .from('profiles')
+                          .update({ country_code: value })
+                          .eq('id', user.id);
+                        if (error) throw error;
+                        toast.success('Country updated');
+                      } catch (err: any) {
+                        toast.error('Failed to update country');
+                      } finally {
+                        setSavingCountry(false);
+                      }
+                    }}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select country">
+                          {countryCode && (
+                            <div className="flex items-center gap-2">
+                              <img src={`https://flagcdn.com/w20/${countryCode.toLowerCase()}.png`} alt="" className="w-5 h-3.5 object-cover rounded-sm" />
+                              {countries.find(c => c.code === countryCode)?.name || countryCode}
+                            </div>
+                          )}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {countries.map((country) => (
+                          <SelectItem key={country.code} value={country.code}>
+                            <div className="flex items-center gap-2">
+                              <img src={`https://flagcdn.com/w20/${country.code}.png`} alt="" className="w-5 h-3.5 object-cover rounded-sm" />
+                              {country.name}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {savingCountry && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+                  </div>
                 </div>
 
                 <div className="p-4 rounded-lg bg-secondary/50">
