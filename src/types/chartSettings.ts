@@ -71,47 +71,45 @@ export const DEFAULT_CHART_SETTINGS: ChartSettings = {
 export const BULLISH_COLOR_PRESETS = [
   '#22c55e', // Green (default)
   '#10b981', // Emerald
-  '#14b8a6', // Teal
   '#06b6d4', // Cyan
+  '#ffffff', // White
   '#3b82f6', // Blue
-  '#8b5cf6', // Violet
 ];
 
 export const BEARISH_COLOR_PRESETS = [
   '#ef4444', // Red (default)
   '#f97316', // Orange
-  '#ec4899', // Pink
-  '#f43f5e', // Rose
   '#a855f7', // Purple
-  '#6366f1', // Indigo
+  '#000000', // Black
+  '#ec4899', // Pink
 ];
 
 export const TIMEZONE_OPTIONS: { value: TimezoneOption; label: string; offset: number }[] = [
-  { value: 'UTC', label: 'UTC (Coordinated Universal Time)', offset: 0 },
-  { value: 'LOCAL', label: 'Local Device Time', offset: new Date().getTimezoneOffset() / -60 },
-  { value: 'GMT-12', label: 'GMT-12 (Baker Island)', offset: -12 },
-  { value: 'GMT-11', label: 'GMT-11 (American Samoa)', offset: -11 },
-  { value: 'GMT-10', label: 'GMT-10 (Hawaii)', offset: -10 },
-  { value: 'GMT-9', label: 'GMT-9 (Alaska)', offset: -9 },
-  { value: 'GMT-8', label: 'GMT-8 (Pacific Time)', offset: -8 },
-  { value: 'GMT-7', label: 'GMT-7 (Mountain Time)', offset: -7 },
-  { value: 'GMT-6', label: 'GMT-6 (Central Time)', offset: -6 },
-  { value: 'GMT-5', label: 'GMT-5 (Eastern Time)', offset: -5 },
-  { value: 'GMT-4', label: 'GMT-4 (Atlantic Time)', offset: -4 },
-  { value: 'GMT-3', label: 'GMT-3 (Brazil)', offset: -3 },
-  { value: 'GMT-2', label: 'GMT-2 (Mid-Atlantic)', offset: -2 },
-  { value: 'GMT-1', label: 'GMT-1 (Azores)', offset: -1 },
-  { value: 'GMT+1', label: 'GMT+1 (Central Europe)', offset: 1 },
-  { value: 'GMT+2', label: 'GMT+2 (Eastern Europe)', offset: 2 },
-  { value: 'GMT+3', label: 'GMT+3 (Moscow)', offset: 3 },
-  { value: 'GMT+4', label: 'GMT+4 (Dubai)', offset: 4 },
-  { value: 'GMT+5', label: 'GMT+5 (Pakistan)', offset: 5 },
-  { value: 'GMT+5:30', label: 'GMT+5:30 (India)', offset: 5.5 },
-  { value: 'GMT+6', label: 'GMT+6 (Bangladesh)', offset: 6 },
-  { value: 'GMT+7', label: 'GMT+7 (Thailand)', offset: 7 },
-  { value: 'GMT+8', label: 'GMT+8 (Singapore/China)', offset: 8 },
-  { value: 'GMT+9', label: 'GMT+9 (Japan/Korea)', offset: 9 },
-  { value: 'GMT+10', label: 'GMT+10 (Sydney)', offset: 10 },
-  { value: 'GMT+11', label: 'GMT+11 (Solomon Islands)', offset: 11 },
-  { value: 'GMT+12', label: 'GMT+12 (New Zealand)', offset: 12 },
+  { value: 'LOCAL', label: 'Local Time', offset: new Date().getTimezoneOffset() / -60 },
+  { value: 'UTC', label: '(UTC+00:00)', offset: 0 },
+  { value: 'GMT-11', label: '(UTC-11:00)', offset: -11 },
+  { value: 'GMT-10', label: '(UTC-10:00)', offset: -10 },
+  { value: 'GMT-9', label: '(UTC-09:00)', offset: -9 },
+  { value: 'GMT-8', label: '(UTC-08:00)', offset: -8 },
+  { value: 'GMT-7', label: '(UTC-07:00)', offset: -7 },
+  { value: 'GMT-6', label: '(UTC-06:00)', offset: -6 },
+  { value: 'GMT-5', label: '(UTC-05:00)', offset: -5 },
+  { value: 'GMT-4', label: '(UTC-04:00)', offset: -4 },
+  { value: 'GMT-3', label: '(UTC-03:00)', offset: -3 },
+  { value: 'GMT-2', label: '(UTC-02:00)', offset: -2 },
+  { value: 'GMT-1', label: '(UTC-01:00)', offset: -1 },
+  { value: 'GMT+1', label: '(UTC+01:00)', offset: 1 },
+  { value: 'GMT+2', label: '(UTC+02:00)', offset: 2 },
+  { value: 'GMT+3', label: '(UTC+03:00)', offset: 3 },
+  { value: 'GMT+4', label: '(UTC+04:00)', offset: 4 },
+  { value: 'GMT+5', label: '(UTC+05:00)', offset: 5 },
+  { value: 'GMT+5:30', label: '(UTC+05:30)', offset: 5.5 },
+  { value: 'GMT+6', label: '(UTC+06:00)', offset: 6 },
+  { value: 'GMT+7', label: '(UTC+07:00)', offset: 7 },
+  { value: 'GMT+8', label: '(UTC+08:00)', offset: 8 },
+  { value: 'GMT+9', label: '(UTC+09:00)', offset: 9 },
+  { value: 'GMT+10', label: '(UTC+10:00)', offset: 10 },
+  { value: 'GMT+11', label: '(UTC+11:00)', offset: 11 },
+  { value: 'GMT+12', label: '(UTC+12:00)', offset: 12 },
+  { value: 'GMT-12', label: '(UTC-12:00)', offset: -12 },
 ];
