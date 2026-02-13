@@ -1,31 +1,20 @@
 import React, { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Crown, Trophy, Medal, Lock } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
+import { Crown, Trophy, Medal, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboardSettings } from '@/hooks/useFeatureToggles';
+import { useLeaderboard } from '@/hooks/useLeaderboard';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-
 import { Badge } from '@/components/ui/badge';
-
-// Mock leaderboard data
-const mockLeaderboard = [
-  { rank: 1, username: 'CryptoKing', profit: 15420.50, trades: 234, winRate: 68 },
-  { rank: 2, username: 'TraderPro', profit: 12350.00, trades: 189, winRate: 65 },
-  { rank: 3, username: 'BinaryMaster', profit: 9875.25, trades: 156, winRate: 62 },
-  { rank: 4, username: 'WinStreak', profit: 8500.00, trades: 142, winRate: 59 },
-  { rank: 5, username: 'ChartWizard', profit: 7200.75, trades: 128, winRate: 57 },
-  { rank: 6, username: 'ProfitHunter', profit: 6100.00, trades: 115, winRate: 55 },
-  { rank: 7, username: 'GoldTrader', profit: 5450.50, trades: 98, winRate: 54 },
-  { rank: 8, username: 'MarketGuru', profit: 4800.00, trades: 87, winRate: 52 },
-  { rank: 9, username: 'BullRunner', profit: 4200.25, trades: 76, winRate: 51 },
-  { rank: 10, username: 'TrendMaster', profit: 3950.00, trades: 69, winRate: 50 },
-];
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Top: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { data: leaderboardSettings } = useLeaderboardSettings();
-  const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [selectedPeriod, setSelectedPeriod] = useState('daily');
+
+  const { data: leaderboard = [], isLoading: leaderboardLoading } = useLeaderboard(selectedPeriod);
 
   if (isLoading) {
     return (
@@ -57,46 +46,72 @@ const Top: React.FC = () => {
     }
   };
 
+  const periods = [
+    { key: 'daily', label: 'Today' },
+    { key: 'weekly', label: 'Weekly' },
+    { key: 'monthly', label: 'Monthly' },
+    { key: 'all_time', label: 'All Time' },
+  ];
+
   const PageContent = () => (
     <div className="space-y-4">
       {/* Period Selector */}
       <div className="flex gap-2">
-        <button className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
-          Weekly
-        </button>
-        <button className="flex-1 py-2 rounded-lg bg-secondary/50 text-muted-foreground text-sm font-medium">
-          Monthly
-        </button>
-        <button className="flex-1 py-2 rounded-lg bg-secondary/50 text-muted-foreground text-sm font-medium">
-          All Time
-        </button>
+        {periods.map((p) => (
+          <button
+            key={p.key}
+            onClick={() => setSelectedPeriod(p.key)}
+            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${
+              selectedPeriod === p.key
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-secondary/50 text-muted-foreground'
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
       </div>
 
       {/* Leaderboard */}
       <div className="space-y-2">
-        {mockLeaderboard.map((user) => (
-          <div
-            key={user.rank}
-            className={`flex items-center justify-between p-4 rounded-xl border ${getRankBg(user.rank)}`}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 flex items-center justify-center">
-                {getRankIcon(user.rank)}
-              </div>
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                <span className="font-bold text-primary">{user.username.charAt(0)}</span>
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">{user.username}</p>
-                <p className="text-xs text-muted-foreground">{user.trades} trades • {user.winRate}% win</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="font-mono font-bold text-success">+${user.profit.toLocaleString()}</p>
-              <p className="text-xs text-muted-foreground">Profit</p>
-            </div>
+        {leaderboardLoading ? (
+          Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-xl" />
+          ))
+        ) : leaderboard.length === 0 ? (
+          <div className="text-center py-12 text-muted-foreground">
+            <Trophy className="w-10 h-10 mx-auto mb-3 opacity-40" />
+            <p className="font-medium">No traders yet</p>
+            <p className="text-sm">Start trading to appear on the leaderboard!</p>
           </div>
-        ))}
+        ) : (
+          leaderboard.map((user, index) => {
+            const rank = index + 1;
+            return (
+              <div
+                key={user.id}
+                className={`flex items-center justify-between p-4 rounded-xl border ${getRankBg(rank)}`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 flex items-center justify-center">
+                    {getRankIcon(rank)}
+                  </div>
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                    <span className="font-bold text-primary">{user.avatar_initials || user.username.charAt(0)}</span>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground">{user.username}</p>
+                    <p className="text-xs text-muted-foreground">{user.trades_count} trades • {user.win_rate}% win</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono font-bold text-success">+${user.profit.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">Profit</p>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );
@@ -108,15 +123,11 @@ const Top: React.FC = () => {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
 
-
-
-
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <div className="p-4">
           <PageContent />
         </div>
-        
       </div>
 
       {/* Desktop Layout */}
@@ -125,7 +136,7 @@ const Top: React.FC = () => {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
-              <p className="text-muted-foreground">Top traders this week</p>
+              <p className="text-muted-foreground">Top traders by profit</p>
             </div>
             <Badge className="bg-warning/20 text-warning border-warning/30">
               <Crown className="w-3 h-3 mr-1" />
@@ -138,7 +149,6 @@ const Top: React.FC = () => {
         </main>
       </div>
 
-      {/* Locked Overlay for Non-PRO (if enabled) */}
       {leaderboardSettings?.is_pro_only && (
         <div className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm flex items-center justify-center">
           <div className="text-center p-6">

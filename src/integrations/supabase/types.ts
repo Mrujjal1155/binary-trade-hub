@@ -211,6 +211,51 @@ export type Database = {
         }
         Relationships: []
       }
+      leaderboard_entries: {
+        Row: {
+          avatar_initials: string
+          created_at: string
+          id: string
+          is_active: boolean
+          is_default: boolean
+          period: string
+          profit: number
+          trades_count: number
+          updated_at: string
+          user_id: string | null
+          username: string
+          win_rate: number
+        }
+        Insert: {
+          avatar_initials?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          period?: string
+          profit?: number
+          trades_count?: number
+          updated_at?: string
+          user_id?: string | null
+          username: string
+          win_rate?: number
+        }
+        Update: {
+          avatar_initials?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          period?: string
+          profit?: number
+          trades_count?: number
+          updated_at?: string
+          user_id?: string | null
+          username?: string
+          win_rate?: number
+        }
+        Relationships: []
+      }
       markets: {
         Row: {
           change_24h: number | null
