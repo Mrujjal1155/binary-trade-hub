@@ -232,7 +232,7 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
         </div>
 
         {/* Status Badge */}
-        <div className="px-4 pb-6">
+        <div className="px-4 pb-24">
           <div className={`w-full py-3 rounded-xl text-center font-bold text-sm ${
             isWin 
               ? 'bg-success/20 text-success border border-success/30' 
