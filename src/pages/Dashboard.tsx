@@ -62,13 +62,12 @@ const Dashboard: React.FC = () => {
               <h1 className="text-xl lg:text-2xl font-bold text-foreground">
                 {greeting}, <span className="text-gradient-blue">{displayName}</span> 👋
               </h1>
-              <div className="flex items-center gap-2 mt-0.5">
+              <div className="flex items-center gap-2 flex-wrap mt-0.5">
                 <p className="text-sm text-muted-foreground">Here's your trading overview for today</p>
-                <Link to="/copy-trading" className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-amber-500/40 hover:border-amber-400/60 transition-all active:scale-95 no-underline group overflow-hidden shadow-[0_0_12px_rgba(245,158,11,0.25)] hover:shadow-[0_0_20px_rgba(245,158,11,0.4)]" style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.15), rgba(234,88,12,0.2))' }}>
-                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
-                  <span className="absolute -top-2.5 -right-2 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-gradient-to-r from-red-500 to-rose-600 text-white leading-none z-20 shadow-lg shadow-red-500/40 animate-bounce" style={{ animationDuration: '1.5s' }}>🔥HOT</span>
-                  <Copy className="w-3.5 h-3.5 text-amber-400 relative z-10 group-hover:rotate-12 transition-transform" />
-                  <span className="text-xs font-bold text-amber-300 group-hover:text-amber-200 relative z-10 tracking-wide">Copy Trade</span>
+                <Link to="/copy-trading" className="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-500/40 transition-all active:scale-95 no-underline group overflow-hidden shadow-[0_0_8px_rgba(245,158,11,0.2)]" style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(234,88,12,0.18))' }}>
+                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-shimmer" />
+                  <span className="relative z-10 text-[10px] font-extrabold text-red-400 animate-pulse">🔥</span>
+                  <span className="text-[10px] font-bold text-amber-300 relative z-10">Copy Trade</span>
                 </Link>
               </div>
             </div>
