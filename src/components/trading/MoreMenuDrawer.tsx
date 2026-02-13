@@ -27,7 +27,7 @@ const MoreMenuDrawer: React.FC<MoreMenuDrawerProps> = ({ open, onClose }) => {
   const menuItems = [
     { icon: <TrendingUp className="w-5 h-5" />, label: 'Market', path: '/market' },
     { icon: <BarChart2 className="w-5 h-5" />, label: 'Analytics', path: '/analytics' },
-    { icon: <Crown className="w-5 h-5" />, label: 'TOP', path: '/top', badge: 'PRO' },
+    { icon: <Crown className="w-5 h-5" />, label: 'Leaderboard', path: '/top', badge: 'PRO' },
     { icon: <Zap className="w-5 h-5" />, label: 'Signals', path: '/signals', badge: 'NEW' },
   ];
 
