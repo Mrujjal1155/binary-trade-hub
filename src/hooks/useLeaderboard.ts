@@ -12,6 +12,7 @@ export interface LeaderboardEntry {
   is_default: boolean;
   period: string;
   is_active: boolean;
+  country_code: string | null;
   created_at: string;
   updated_at: string;
 }
