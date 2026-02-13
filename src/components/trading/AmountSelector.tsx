@@ -65,21 +65,18 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
   }, [handleConfirm]);
 
   const SelectorContent = () => (
-    <div className="p-5 space-y-4 bg-card/95 backdrop-blur-xl">
-      {/* Header */}
-      <h3 className="text-base font-bold text-foreground">Investment Amount</h3>
-
+    <div className="p-4 space-y-3">
       {/* Amount Input with +/- */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <button
           onClick={() => adjustAmount(-10)}
-          className="w-12 h-12 rounded-xl bg-destructive/10 border border-destructive/20 hover:bg-destructive/20 flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation"
+          className="w-11 h-11 rounded-lg bg-destructive/10 hover:bg-destructive/20 flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation"
         >
-          <Minus className="w-5 h-5" />
+          <Minus className="w-4 h-4" />
         </button>
         
         <div className="flex-1 relative">
-          <DollarSign className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+          <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
           <input
             ref={inputRef}
             type="text"
@@ -88,29 +85,29 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
             value={inputValue}
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="w-full h-14 pl-9 pr-4 text-center text-2xl font-bold font-mono bg-muted/20 border border-border/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 text-foreground transition-all"
+            className="w-full h-12 pl-8 pr-3 text-center text-xl font-bold font-mono bg-muted/30 border border-border/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground transition-all"
             placeholder="100"
           />
         </div>
         
         <button
           onClick={() => adjustAmount(10)}
-          className="w-12 h-12 rounded-xl bg-success/10 border border-success/20 hover:bg-success/20 flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation"
+          className="w-11 h-11 rounded-lg bg-success/10 hover:bg-success/20 flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation"
         >
-          <Plus className="w-5 h-5" />
+          <Plus className="w-4 h-4" />
         </button>
       </div>
 
       {/* Fine Adjustments */}
-      <div className="flex items-center justify-center gap-2">
+      <div className="flex items-center justify-center gap-1.5">
         {[-5, -1, +1, +5].map((delta) => (
           <button
             key={delta}
             onClick={() => adjustAmount(delta)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 touch-manipulation border ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 touch-manipulation ${
               delta < 0 
-                ? 'bg-destructive/8 text-destructive border-destructive/15 hover:bg-destructive/15' 
-                : 'bg-success/8 text-success border-success/15 hover:bg-success/15'
+                ? 'bg-destructive/8 text-destructive hover:bg-destructive/15' 
+                : 'bg-success/8 text-success hover:bg-success/15'
             }`}
           >
             {delta > 0 ? '+' : ''}{delta}
@@ -119,15 +116,15 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
       </div>
 
       {/* Quick Amount Grid */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
         {QUICK_AMOUNTS.map((value) => (
           <button
             key={value}
             onClick={() => handleQuickAmount(value)}
-            className={`py-3 rounded-xl text-sm font-bold transition-all active:scale-95 touch-manipulation border ${
+            className={`py-2.5 rounded-lg text-sm font-bold transition-all active:scale-95 touch-manipulation ${
               parseFloat(inputValue) === value
-                ? 'bg-primary/15 text-primary border-primary/40 shadow-sm shadow-primary/10'
-                : 'bg-muted/30 text-foreground border-border/20 hover:bg-muted/50 hover:border-border/40'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'bg-muted/40 text-foreground hover:bg-muted/60'
             }`}
           >
             ${value}
@@ -138,7 +135,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
       {/* Confirm Button */}
       <button
         onClick={handleConfirm}
-        className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation shadow-lg shadow-primary/20"
+        className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation"
       >
         <Check className="w-4 h-4" />
         Confirm ${parseFloat(inputValue) || 0}
