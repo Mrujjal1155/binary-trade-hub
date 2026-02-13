@@ -204,7 +204,7 @@ export function useCandleEngine({
     const historicalCandles: Candle[] = [];
     let price = initialPrice * (0.997 + Math.random() * 0.006);
 
-    for (let i = 100; i >= 1; i--) {
+    for (let i = 500; i >= 1; i--) {
       const candleTime = currentAlignedStart - (i * tfMs);
       const ohlc = generateCandleOHLC(price, volatility, timeframe);
       historicalCandles.push({ time: candleTime, ...ohlc });
@@ -263,7 +263,7 @@ export function useCandleEngine({
         const lastCandle = prev[prev.length - 1];
         if (lastCandle && lastCandle.time === closedCandle.time) return prev;
         const updated = [...prev, closedCandle];
-        return updated.slice(-150);
+        return updated.slice(-999);
       });
 
       // Start new candle at aligned boundary

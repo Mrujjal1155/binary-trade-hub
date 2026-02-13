@@ -68,7 +68,7 @@ export const useBinanceKlines = ({
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke('binance-proxy', {
-        body: { endpoint: 'klines', symbol: binanceSymbol, interval, limit: 100 },
+        body: { endpoint: 'klines', symbol: binanceSymbol, interval, limit: 1000 },
       });
 
       if (fnError) {
@@ -131,7 +131,7 @@ export const useBinanceKlines = ({
               // Kline is closed, add to candles array
               setCandles(prev => {
                 const updated = [...prev, newCandle];
-                return updated.slice(-99); // Keep last 99 candles
+                return updated.slice(-999); // Keep up to 999 candles
               });
               // Start new current candle
               setCurrentCandle({
