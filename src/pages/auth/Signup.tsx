@@ -3,9 +3,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TrendingUp, Mail, Lock, Eye, EyeOff, User, Gift, AlertTriangle, Shield, Users } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TrendingUp, Mail, Lock, Eye, EyeOff, User, Gift, AlertTriangle, Shield, Users, Globe } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { countries } from '@/data/countries';
 
 
 const Signup: React.FC = () => {
@@ -15,6 +17,7 @@ const Signup: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [agreedToRisk, setAgreedToRisk] = useState(false);
@@ -66,7 +69,7 @@ const Signup: React.FC = () => {
     setLoading(true);
 
     try {
-      const { success, error } = await signup(email, password, name, referralCode || undefined);
+      const { success, error } = await signup(email, password, name, referralCode || undefined, countryCode || undefined);
       if (success) {
         toast.success('Account created! Welcome to Bitoria Option!');
         navigate('/dashboard');
@@ -130,6 +133,35 @@ const Signup: React.FC = () => {
                   required
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="country">Country</Label>
+              <Select value={countryCode} onValueChange={setCountryCode}>
+                <SelectTrigger className="bg-secondary/50 border-border/50">
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-muted-foreground" />
+                    <SelectValue placeholder="Select your country">
+                      {countryCode && (
+                        <div className="flex items-center gap-2">
+                          <img src={`https://flagcdn.com/w20/${countryCode}.png`} alt="" className="w-5 h-3.5 object-cover rounded-sm" />
+                          {countries.find(c => c.code === countryCode)?.name}
+                        </div>
+                      )}
+                    </SelectValue>
+                  </div>
+                </SelectTrigger>
+                <SelectContent className="max-h-60">
+                  {countries.map((country) => (
+                    <SelectItem key={country.code} value={country.code}>
+                      <div className="flex items-center gap-2">
+                        <img src={`https://flagcdn.com/w20/${country.code}.png`} alt="" className="w-5 h-3.5 object-cover rounded-sm" />
+                        {country.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">

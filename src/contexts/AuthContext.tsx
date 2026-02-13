@@ -32,7 +32,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (email: string, password: string, name: string, referralCode?: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (email: string, password: string, name: string, referralCode?: string, countryCode?: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshWallet: () => Promise<void>;
   updateBalance: (amount: number, isDemo: boolean) => void;
@@ -169,11 +169,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const signup = async (email: string, password: string, name: string, referralCode?: string): Promise<{ success: boolean; error?: string }> => {
+  const signup = async (email: string, password: string, name: string, referralCode?: string, countryCode?: string): Promise<{ success: boolean; error?: string }> => {
     try {
       const metadata: Record<string, string> = { full_name: name };
       if (referralCode) {
         metadata.referral_code = referralCode.toUpperCase();
+      }
+      if (countryCode) {
+        metadata.country_code = countryCode;
       }
       const { data, error } = await supabase.auth.signUp({
         email,

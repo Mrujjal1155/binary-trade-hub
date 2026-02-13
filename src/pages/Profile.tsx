@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2 } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2, Globe } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { countries } from '@/data/countries';
 
 const Profile: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile } = useAuth();
@@ -24,7 +26,8 @@ const Profile: React.FC = () => {
     full_name: '',
     email: '',
     phone_number: '',
-    address: ''
+    address: '',
+    country_code: ''
   });
 
   useEffect(() => {
@@ -33,7 +36,8 @@ const Profile: React.FC = () => {
         full_name: profile.full_name || '',
         email: profile.email || user?.email || '',
         phone_number: (profile as any).phone_number || '',
-        address: (profile as any).address || ''
+        address: (profile as any).address || '',
+        country_code: profile.country_code || ''
       });
       setAvatarUrl(profile.avatar_url);
     }
@@ -121,7 +125,8 @@ const Profile: React.FC = () => {
         .update({
           full_name: formData.full_name,
           phone_number: formData.phone_number,
-          address: formData.address
+          address: formData.address,
+          country_code: formData.country_code || null
         })
         .eq('id', user.id);
 
@@ -241,6 +246,35 @@ const Profile: React.FC = () => {
                 Phone Number
               </Label>
               <Input id="phone" type="tel" value={formData.phone_number} onChange={(e) => handleInputChange('phone_number', e.target.value)} placeholder="Enter your phone number" className="rounded-xl" />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="country" className="flex items-center gap-2 text-xs font-medium">
+                <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+                Country
+              </Label>
+              <Select value={formData.country_code} onValueChange={(value) => handleInputChange('country_code', value)}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder="Select your country">
+                    {formData.country_code && (
+                      <div className="flex items-center gap-2">
+                        <img src={`https://flagcdn.com/w20/${formData.country_code.toLowerCase()}.png`} alt="" className="w-5 h-3.5 object-cover rounded-sm" />
+                        {countries.find(c => c.code === formData.country_code)?.name}
+                      </div>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="max-h-60">
+                  {countries.map((country) => (
+                    <SelectItem key={country.code} value={country.code}>
+                      <div className="flex items-center gap-2">
+                        <img src={`https://flagcdn.com/w20/${country.code}.png`} alt="" className="w-5 h-3.5 object-cover rounded-sm" />
+                        {country.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
