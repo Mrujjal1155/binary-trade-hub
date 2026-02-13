@@ -186,7 +186,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         const { data, error } = await supabase
           .from('markets')
           .select('*')
-          .eq('is_active', true)
           .order('symbol');
 
         if (error) throw error;
