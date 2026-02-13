@@ -64,10 +64,11 @@ const Dashboard: React.FC = () => {
               </h1>
               <div className="flex items-center gap-2 mt-0.5">
                 <p className="text-sm text-muted-foreground">Here's your trading overview for today</p>
-                <Link to="/copy-trading" className="relative inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/30 hover:border-amber-500/50 transition-all active:scale-95 no-underline group">
+                <Link to="/copy-trading" className="relative inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/30 hover:border-amber-500/50 transition-all active:scale-95 no-underline group overflow-hidden">
+                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-destructive rounded-full animate-pulse" />
-                  <Copy className="w-3 h-3 text-amber-400" />
-                  <span className="text-[11px] font-semibold text-amber-400 group-hover:text-amber-300">Copy Trade</span>
+                  <Copy className="w-3 h-3 text-amber-400 relative z-10" />
+                  <span className="text-[11px] font-semibold text-amber-400 group-hover:text-amber-300 relative z-10">Copy Trade</span>
                 </Link>
               </div>
             </div>
