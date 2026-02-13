@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Button } from '@/components/ui/button';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
+import { useLeaderboard } from '@/hooks/useLeaderboard';
 import MobileBottomNav from './MobileBottomNav';
 import MobileHeader from './MobileHeader';
 
@@ -186,6 +187,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             })}
           </nav>
 
+          {/* Desktop Leaderboard Mini Widget */}
+          <DesktopLeaderboardWidget collapsed={collapsed} />
+
           {/* Desktop Logout */}
           <div className="p-3 border-t border-border/30">
             <Button variant="ghost" onClick={() => logout()} className={`w-full gap-3 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-xl ${collapsed ? 'justify-center px-3' : 'justify-start'}`}>
@@ -202,6 +206,51 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
       {/* Mobile Bottom Navigation - Isolated component */}
       <MobileBottomNav />
     </>
+  );
+};
+
+// Mini leaderboard widget for desktop sidebar bottom
+const DesktopLeaderboardWidget: React.FC<{ collapsed: boolean }> = ({ collapsed }) => {
+  const { data: entries } = useLeaderboard('daily');
+  const top3 = (entries || []).slice(0, 3);
+
+  if (top3.length === 0) return null;
+
+  const rankColors: Record<number, string> = {
+    0: 'from-yellow-500 to-amber-400',
+    1: 'from-gray-400 to-gray-300',
+    2: 'from-amber-700 to-amber-600',
+  };
+
+  if (collapsed) {
+    return (
+      <Link to="/top" className="p-3 border-t border-border/30 flex justify-center no-underline group">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-500/20 to-amber-500/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+          <Trophy className="w-4 h-4 text-yellow-400" />
+        </div>
+      </Link>
+    );
+  }
+
+  return (
+    <div className="border-t border-border/30 p-3">
+      <Link to="/top" className="flex items-center gap-2 mb-2.5 no-underline group">
+        <Trophy className="w-4 h-4 text-yellow-400" />
+        <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">Leaderboard</span>
+        <ChevronRight className="w-3 h-3 text-muted-foreground ml-auto group-hover:translate-x-0.5 transition-transform" />
+      </Link>
+      <div className="space-y-1.5">
+        {top3.map((entry, i) => (
+          <div key={entry.id} className="flex items-center gap-2">
+            <div className={`w-5 h-5 rounded-full bg-gradient-to-br ${rankColors[i]} flex items-center justify-center flex-shrink-0`}>
+              <span className="text-[9px] font-bold text-white">{i + 1}</span>
+            </div>
+            <span className="text-xs text-muted-foreground truncate flex-1">{entry.username}</span>
+            <span className="text-[10px] font-mono font-semibold text-emerald-400">${entry.profit.toFixed(0)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 };
 
