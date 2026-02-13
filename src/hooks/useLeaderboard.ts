@@ -23,19 +23,21 @@ export const useLeaderboard = (period: string = 'daily') => {
     queryKey: ['leaderboard', period],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('leaderboard_entries')
-        .select('*')
-        .eq('is_active', true)
-        .eq('period', period)
-        .order('profit', { ascending: false })
-        .limit(50);
+        .rpc('get_combined_leaderboard', { p_period: period });
 
       if (error) {
         console.error('Error fetching leaderboard:', error);
         return [];
       }
 
-      return (data || []) as LeaderboardEntry[];
+      return (data || []).map((entry: any) => ({
+        ...entry,
+        period,
+        is_active: true,
+        created_at: '',
+        updated_at: '',
+        user_id: entry.is_default ? null : entry.id,
+      })) as LeaderboardEntry[];
     },
     refetchInterval: 30000,
   });
