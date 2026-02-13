@@ -68,7 +68,6 @@ export const useBinanceKlines = ({
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke('binance-proxy', {
-        method: 'POST',
         body: { endpoint: 'klines', symbol: binanceSymbol, interval, limit: 100 },
       });
 
@@ -76,7 +75,10 @@ export const useBinanceKlines = ({
         throw new Error(`Failed to fetch klines: ${fnError.message}`);
       }
 
-      const historicalCandles: Candle[] = data.map((kline: (string | number)[]) => ({
+      // Handle case where data might be a string (needs parsing)
+      const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
+
+      const historicalCandles: Candle[] = parsedData.map((kline: (string | number)[]) => ({
         time: Number(kline[0]),
         open: parseFloat(kline[1] as string),
         high: parseFloat(kline[2] as string),
