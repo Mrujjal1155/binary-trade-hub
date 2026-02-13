@@ -183,7 +183,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
 
           {/* Amount */}
           <div className="flex-1 min-w-0">
-            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Amount</span>
+            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Investment</span>
             <AmountSelector
               amount={amount}
               onAmountChange={onAmountChange}
