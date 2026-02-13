@@ -1,0 +1,105 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+
+export interface LeaderboardEntry {
+  id: string;
+  user_id: string | null;
+  username: string;
+  avatar_initials: string;
+  profit: number;
+  trades_count: number;
+  win_rate: number;
+  is_default: boolean;
+  period: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export const useLeaderboard = (period: string = 'daily') => {
+  return useQuery({
+    queryKey: ['leaderboard', period],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('leaderboard_entries')
+        .select('*')
+        .eq('is_active', true)
+        .eq('period', period)
+        .order('profit', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        console.error('Error fetching leaderboard:', error);
+        return [];
+      }
+
+      return (data || []) as LeaderboardEntry[];
+    },
+    refetchInterval: 30000,
+  });
+};
+
+export const useAdminLeaderboard = () => {
+  return useQuery({
+    queryKey: ['admin-leaderboard-entries'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('leaderboard_entries')
+        .select('*')
+        .order('profit', { ascending: false });
+
+      if (error) throw error;
+      return (data || []) as LeaderboardEntry[];
+    },
+  });
+};
+
+export const useAddLeaderboardEntry = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (entry: Omit<LeaderboardEntry, 'id' | 'created_at' | 'updated_at'>) => {
+      const { error } = await supabase
+        .from('leaderboard_entries')
+        .insert([entry as any]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-leaderboard-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+    },
+  });
+};
+
+export const useUpdateLeaderboardEntry = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: Partial<LeaderboardEntry> & { id: string }) => {
+      const { error } = await supabase
+        .from('leaderboard_entries')
+        .update({ ...updates, updated_at: new Date().toISOString() } as any)
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-leaderboard-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+    },
+  });
+};
+
+export const useDeleteLeaderboardEntry = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('leaderboard_entries')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-leaderboard-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+    },
+  });
+};
