@@ -78,6 +78,7 @@ const Referral: React.FC = () => {
 
   const depositSettings = settings.find(s => s.commission_type === 'deposit');
   const tradeSettings = settings.find(s => s.commission_type === 'trade');
+  const copyTradeSettings = settings.find(s => s.commission_type === 'copy_trade');
 
   const displayedCommissions = showAllCommissions ? commissions : commissions.slice(0, 5);
 
@@ -143,7 +144,7 @@ const Referral: React.FC = () => {
           </Card>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
@@ -195,6 +196,20 @@ const Referral: React.FC = () => {
                   <div>
                     <p className="text-2xl font-bold">${(referralWallet?.total_trade_commission || 0).toFixed(2)}</p>
                     <p className="text-xs text-muted-foreground">Trade Commission</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="col-span-2">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                    <Copy className="w-5 h-5 text-emerald-500" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">${(referralWallet?.total_copy_trade_commission || 0).toFixed(2)}</p>
+                    <p className="text-xs text-muted-foreground">Copy Trade Commission</p>
                   </div>
                 </div>
               </CardContent>
@@ -283,6 +298,25 @@ const Referral: React.FC = () => {
                     </div>
                   )}
                 </div>
+
+                {/* Copy Trade Commission */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-sm">Copy Trade Commission (on profit)</span>
+                    <Badge variant={copyTradeSettings?.is_enabled ? "default" : "secondary"}>
+                      {copyTradeSettings?.is_enabled ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                  {copyTradeSettings?.is_enabled && (
+                    <div className="flex flex-wrap gap-2">
+                      {copyTradeSettings.levels.map((level) => (
+                        <Badge key={level.level} variant="outline" className="text-xs">
+                          Level {level.level}: {level.percentage}%
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -313,13 +347,20 @@ const Referral: React.FC = () => {
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
                           commission.commission_type === 'deposit' 
                             ? 'bg-warning/20 text-warning' 
-                            : 'bg-accent/20 text-accent-foreground'
+                            : commission.commission_type === 'copy_trade'
+                              ? 'bg-emerald-500/20 text-emerald-500'
+                              : 'bg-accent/20 text-accent-foreground'
                         }`}>
-                          {commission.commission_type === 'deposit' ? <Wallet className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
+                          {commission.commission_type === 'deposit' 
+                            ? <Wallet className="w-4 h-4" /> 
+                            : commission.commission_type === 'copy_trade'
+                              ? <Copy className="w-4 h-4" />
+                              : <TrendingUp className="w-4 h-4" />
+                          }
                         </div>
                         <div>
                           <p className="font-medium text-sm">
-                            {commission.commission_type === 'deposit' ? 'Deposit' : 'Trade'} Commission
+                            {commission.commission_type === 'deposit' ? 'Deposit' : commission.commission_type === 'copy_trade' ? 'Copy Trade' : 'Trade'} Commission
                           </p>
                           <p className="text-xs text-muted-foreground">
                             Level {commission.level} • {commission.commission_percentage}% of ${commission.reference_amount.toFixed(2)}
@@ -441,7 +482,7 @@ const Referral: React.FC = () => {
           </Card>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
@@ -493,6 +534,20 @@ const Referral: React.FC = () => {
                   <div>
                     <p className="text-2xl font-bold">${(referralWallet?.total_trade_commission || 0).toFixed(2)}</p>
                     <p className="text-xs text-muted-foreground">Trade Commission</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                    <Copy className="w-5 h-5 text-emerald-500" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">${(referralWallet?.total_copy_trade_commission || 0).toFixed(2)}</p>
+                    <p className="text-xs text-muted-foreground">Copy Trade Commission</p>
                   </div>
                 </div>
               </CardContent>
@@ -570,6 +625,24 @@ const Referral: React.FC = () => {
                   {tradeSettings?.is_enabled && (
                     <div className="flex flex-wrap gap-2">
                       {tradeSettings.levels.map((level) => (
+                        <Badge key={level.level} variant="outline" className="text-xs">
+                          Level {level.level}: {level.percentage}%
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-sm">Copy Trade Commission (on profit)</span>
+                    <Badge variant={copyTradeSettings?.is_enabled ? "default" : "secondary"}>
+                      {copyTradeSettings?.is_enabled ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                  {copyTradeSettings?.is_enabled && (
+                    <div className="flex flex-wrap gap-2">
+                      {copyTradeSettings.levels.map((level) => (
                         <Badge key={level.level} variant="outline" className="text-xs">
                           Level {level.level}: {level.percentage}%
                         </Badge>
