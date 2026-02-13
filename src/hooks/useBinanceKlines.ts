@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface Candle {
   time: number;
@@ -66,16 +67,15 @@ export const useBinanceKlines = ({
     setError(null);
 
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const url = `${supabaseUrl}/functions/v1/binance-proxy?endpoint=klines&symbol=${binanceSymbol}&interval=${interval}&limit=100`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch klines: ${response.status}`);
+      const { data, error: fnError } = await supabase.functions.invoke('binance-proxy', {
+        method: 'POST',
+        body: { endpoint: 'klines', symbol: binanceSymbol, interval, limit: 100 },
+      });
+
+      if (fnError) {
+        throw new Error(`Failed to fetch klines: ${fnError.message}`);
       }
 
-      const data = await response.json();
-      
       const historicalCandles: Candle[] = data.map((kline: (string | number)[]) => ({
         time: Number(kline[0]),
         open: parseFloat(kline[1] as string),
