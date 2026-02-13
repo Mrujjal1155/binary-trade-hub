@@ -232,14 +232,22 @@ const MobileLeaderboardWidget: React.FC = () => {
         {top3.map((entry, i) => (
           <div key={entry.id} className="flex items-center gap-2.5">
             <span className="text-sm">{rankEmojis[i]}</span>
-            {entry.avatar_url ? (
-              <img src={entry.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
-            ) : (
-              <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-                <span className="text-[9px] font-bold text-primary">{entry.avatar_initials}</span>
-              </div>
-            )}
-            <span className="text-xs text-muted-foreground truncate flex-1">{entry.username}</span>
+            <div className="relative flex-shrink-0">
+              {entry.avatar_url ? (
+                <img src={entry.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover" />
+              ) : (
+                <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center">
+                  <span className="text-[9px] font-bold text-primary">{entry.avatar_initials}</span>
+                </div>
+              )}
+              {entry.country_code && (
+                <img src={`https://flagcdn.com/16x12/${entry.country_code.toLowerCase()}.png`} alt="" className="absolute -bottom-0.5 -right-0.5 w-3.5 h-2.5 rounded-[2px] border border-background" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <span className="text-xs text-foreground truncate block">{entry.username}</span>
+              <span className="text-[10px] text-muted-foreground">WR: {entry.win_rate.toFixed(0)}%</span>
+            </div>
             <span className="text-[11px] font-mono font-semibold text-emerald-400">${entry.profit.toFixed(0)}</span>
           </div>
         ))}
