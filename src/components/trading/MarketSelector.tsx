@@ -21,7 +21,7 @@ const getFavorites = (): string[] => {
 const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
   const { markets, selectedMarket, setSelectedMarket } = useTrading();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'favorites' | 'all' | 'forex' | 'crypto' | 'otc'>('all');
+  const [activeTab, setActiveTab] = useState<'favorites' | 'all' | 'forex' | 'crypto'>('all');
   const [favorites, setFavorites] = useState<string[]>(getFavorites);
 
   const toggleFavorite = useCallback((marketId: string, e: React.MouseEvent) => {
@@ -35,17 +35,25 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
     });
   }, []);
 
+  // Determine OTC base type from symbol (OTC-BTC/USD → crypto, OTC-EUR/USD → forex)
+  const getEffectiveType = useCallback((market: Market): 'forex' | 'crypto' => {
+    if (market.type !== 'otc') return market.type as 'forex' | 'crypto';
+    const base = market.symbol.replace('OTC-', '').split('/')[0].toUpperCase();
+    const cryptoSymbols = ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','DOT','MATIC','LTC','LINK','AVAX','ATOM','UNI','SHIB','TRX','NEAR','FTM','ALGO','APE'];
+    return cryptoSymbols.includes(base) ? 'crypto' : 'forex';
+  }, []);
+
   const filteredMarkets = useMemo(() => {
     return markets.filter(market => {
       const matchesSearch = market.symbol.toLowerCase().includes(search.toLowerCase()) ||
                             market.name.toLowerCase().includes(search.toLowerCase());
       const matchesType = activeTab === 'all' || activeTab === 'favorites'
         ? true
-        : market.type === activeTab;
+        : getEffectiveType(market) === activeTab;
       const matchesFav = activeTab === 'favorites' ? favorites.includes(market.id) : true;
       return matchesSearch && matchesType && market.is_active && matchesFav;
     });
-  }, [markets, search, activeTab, favorites]);
+  }, [markets, search, activeTab, favorites, getEffectiveType]);
 
   const handleSelect = (market: Market) => {
     setSelectedMarket(market);
@@ -76,7 +84,6 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
           { key: 'all' as const, label: 'All' },
           { key: 'forex' as const, label: 'Forex' },
           { key: 'crypto' as const, label: 'Crypto' },
-          { key: 'otc' as const, label: <span className="flex items-center gap-1 justify-center"><span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />OTC</span> },
         ]).map((tab) => (
           <button
             key={tab.key}
@@ -102,7 +109,7 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
       )}
 
       {/* Market List - Desktop */}
-      <div className="hidden lg:block flex-1 overflow-y-auto space-y-2">
+      <div className="hidden lg:block flex-1 min-h-0 overflow-y-auto space-y-2">
         {filteredMarkets.map((market) => (
           <MarketItem 
             key={market.id} 
@@ -117,7 +124,7 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
       </div>
 
       {/* Market List - Mobile Cards */}
-      <div className="lg:hidden flex-1 overflow-y-auto space-y-2">
+      <div className="lg:hidden flex-1 min-h-0 overflow-y-auto space-y-2 pb-4">
         {filteredMarkets.map((market) => (
           <MarketItem 
             key={market.id} 

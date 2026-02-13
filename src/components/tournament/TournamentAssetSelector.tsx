@@ -26,7 +26,7 @@ const TournamentAssetSelector: React.FC = () => {
   const [showMarkets, setShowMarkets] = useState(false);
   const [favIds, setFavIds] = useState(getFavorites);
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'favorites' | 'all' | 'forex' | 'crypto' | 'otc'>('all');
+  const [activeTab, setActiveTab] = useState<'favorites' | 'all' | 'forex' | 'crypto'>('all');
 
   useEffect(() => {
     if (!showMarkets) {
@@ -49,17 +49,24 @@ const TournamentAssetSelector: React.FC = () => {
     return markets.filter(m => favIds.includes(m.id) && m.is_active);
   }, [markets, favIds]);
 
+  const getEffectiveType = useCallback((market: TournamentMarket): 'forex' | 'crypto' => {
+    if (market.type !== 'otc') return market.type as 'forex' | 'crypto';
+    const base = market.symbol.replace('OTC-', '').split('/')[0].toUpperCase();
+    const cryptoSymbols = ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','DOT','MATIC','LTC','LINK','AVAX','ATOM','UNI','SHIB','TRX','NEAR','FTM','ALGO','APE'];
+    return cryptoSymbols.includes(base) ? 'crypto' : 'forex';
+  }, []);
+
   const filteredMarkets = useMemo(() => {
     return markets.filter(market => {
       const matchesSearch = market.symbol.toLowerCase().includes(search.toLowerCase()) ||
                             market.name.toLowerCase().includes(search.toLowerCase());
       const matchesType = activeTab === 'all' || activeTab === 'favorites'
         ? true
-        : market.type === activeTab;
+        : getEffectiveType(market) === activeTab;
       const matchesFav = activeTab === 'favorites' ? favIds.includes(market.id) : true;
       return matchesSearch && matchesType && market.is_active && matchesFav;
     });
-  }, [markets, search, activeTab, favIds]);
+  }, [markets, search, activeTab, favIds, getEffectiveType]);
 
   const favCount = useMemo(() => markets.filter(m => favIds.includes(m.id) && m.is_active).length, [markets, favIds]);
 
@@ -148,7 +155,6 @@ const TournamentAssetSelector: React.FC = () => {
                 { key: 'all' as const, label: 'All' },
                 { key: 'forex' as const, label: 'Forex' },
                 { key: 'crypto' as const, label: 'Crypto' },
-                { key: 'otc' as const, label: <span className="flex items-center gap-1 justify-center"><span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />OTC</span> },
               ]).map((tab) => (
                 <button
                   key={tab.key}
@@ -174,7 +180,7 @@ const TournamentAssetSelector: React.FC = () => {
             )}
 
             {/* Market List - Mobile Cards */}
-            <div className="lg:hidden flex-1 overflow-y-auto space-y-2">
+            <div className="lg:hidden flex-1 min-h-0 overflow-y-auto space-y-2 pb-4">
               {filteredMarkets.map((market) => (
                 <TournamentMarketItem
                   key={market.id}
@@ -189,7 +195,7 @@ const TournamentAssetSelector: React.FC = () => {
             </div>
 
             {/* Market List - Desktop */}
-            <div className="hidden lg:block flex-1 overflow-y-auto space-y-2">
+            <div className="hidden lg:block flex-1 min-h-0 overflow-y-auto space-y-2">
               {filteredMarkets.map((market) => (
                 <TournamentMarketItem
                   key={market.id}
