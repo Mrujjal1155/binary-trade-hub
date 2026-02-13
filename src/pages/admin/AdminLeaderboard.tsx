@@ -50,6 +50,7 @@ const AdminLeaderboard: React.FC = () => {
   const [formWinRate, setFormWinRate] = useState('0');
   const [formPeriod, setFormPeriod] = useState('daily');
   const [formActive, setFormActive] = useState(true);
+  const [formCountryCode, setFormCountryCode] = useState('');
 
   const { data: entries = [], isLoading: entriesLoading } = useAdminLeaderboard();
   const addMutation = useAddLeaderboardEntry();
@@ -112,6 +113,7 @@ const AdminLeaderboard: React.FC = () => {
     setFormWinRate('0');
     setFormPeriod('daily');
     setFormActive(true);
+    setFormCountryCode('');
     setEditEntry(null);
   };
 
@@ -124,6 +126,7 @@ const AdminLeaderboard: React.FC = () => {
     setFormWinRate(String(entry.win_rate));
     setFormPeriod(entry.period);
     setFormActive(entry.is_active);
+    setFormCountryCode(entry.country_code || '');
     setAddOpen(true);
   };
 
@@ -144,6 +147,7 @@ const AdminLeaderboard: React.FC = () => {
         win_rate: parseFloat(formWinRate) || 0,
         period: formPeriod,
         is_active: formActive,
+        country_code: formCountryCode || null,
       }, {
         onSuccess: () => {
           toast.success('Entry updated');
@@ -163,6 +167,7 @@ const AdminLeaderboard: React.FC = () => {
         is_default: true,
         period: formPeriod,
         is_active: formActive,
+        country_code: formCountryCode || null,
       }, {
         onSuccess: () => {
           toast.success('Entry added');
@@ -263,7 +268,7 @@ const AdminLeaderboard: React.FC = () => {
                       <DialogTitle>{editEntry ? 'Edit' : 'Add'} Leaderboard Entry</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 pt-2">
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-3 gap-3">
                         <div className="space-y-1">
                           <Label>Username*</Label>
                           <Input value={formUsername} onChange={(e) => setFormUsername(e.target.value)} placeholder="TraderPro" />
@@ -271,6 +276,10 @@ const AdminLeaderboard: React.FC = () => {
                         <div className="space-y-1">
                           <Label>Initials</Label>
                           <Input value={formInitials} onChange={(e) => setFormInitials(e.target.value)} placeholder="TP" maxLength={2} />
+                        </div>
+                        <div className="space-y-1">
+                          <Label>Country Code</Label>
+                          <Input value={formCountryCode} onChange={(e) => setFormCountryCode(e.target.value.toLowerCase())} placeholder="bd, us, gb" maxLength={2} />
                         </div>
                       </div>
                       <div className="grid grid-cols-3 gap-3">

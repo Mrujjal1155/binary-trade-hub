@@ -91,6 +91,14 @@ const Top: React.FC = () => {
           <span className={`font-bold text-white ${isCenter ? 'text-lg' : 'text-sm'}`}>
             {entry.avatar_initials || entry.username.charAt(0)}
           </span>
+          {/* Country flag */}
+          {entry.country_code && (
+            <img
+              src={`https://flagcdn.com/w40/${entry.country_code.toLowerCase()}.png`}
+              alt={entry.country_code}
+              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-background object-cover"
+            />
+          )}
           {/* Rank badge */}
           <div className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
             rank === 1 ? 'bg-yellow-500 text-black' : rank === 2 ? 'bg-gray-400 text-black' : 'bg-amber-700 text-white'
@@ -254,23 +262,39 @@ const Top: React.FC = () => {
 };
 
 // List row for rank 4+
-const LeaderboardRow = ({ entry, rank, getAvatarColor }: { entry: LeaderboardEntry; rank: number; getAvatarColor: (n: string) => string }) => (
-  <div className="flex items-center justify-between py-3 px-2 border-b border-border/20 last:border-b-0 animate-fade-in" style={{ animationDelay: `${rank * 40}ms` }}>
-    <div className="flex items-center gap-3">
-      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-sm font-bold text-muted-foreground">
-        {rank}
+const LeaderboardRow = ({ entry, rank, getAvatarColor }: { entry: LeaderboardEntry; rank: number; getAvatarColor: (n: string) => string }) => {
+  const isTop3 = rank <= 3;
+  const rankBgColor = rank === 1 ? 'bg-yellow-500 text-black' : rank === 2 ? 'bg-gray-400 text-black' : rank === 3 ? 'bg-amber-700 text-white' : 'bg-muted text-muted-foreground';
+
+  return (
+    <div className="flex items-center justify-between py-3 px-2 border-b border-border/20 last:border-b-0 animate-fade-in" style={{ animationDelay: `${rank * 40}ms` }}>
+      <div className="flex items-center gap-3">
+        {/* Rank badge */}
+        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${rankBgColor}`}>
+          {rank}
+        </div>
+        {/* Avatar with country flag */}
+        <div className="relative">
+          <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md`}>
+            <span className="font-bold text-white text-sm">{entry.avatar_initials || entry.username.charAt(0)}</span>
+          </div>
+          {entry.country_code && (
+            <img
+              src={`https://flagcdn.com/w40/${entry.country_code.toLowerCase()}.png`}
+              alt={entry.country_code}
+              className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border border-background object-cover"
+            />
+          )}
+        </div>
+        <span className="font-semibold text-foreground text-sm truncate max-w-[120px] lg:max-w-[200px]">
+          {entry.username}
+        </span>
       </div>
-      <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md`}>
-        <span className="font-bold text-white text-sm">{entry.avatar_initials || entry.username.charAt(0)}</span>
-      </div>
-      <span className="font-semibold text-foreground text-sm truncate max-w-[120px] lg:max-w-[200px]">
-        {entry.username}
+      <span className="font-mono font-bold text-success text-sm">
+        ${entry.profit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
       </span>
     </div>
-    <span className="font-mono font-bold text-success text-sm">
-      ${entry.profit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-    </span>
-  </div>
-);
+  );
+};
 
 export default Top;

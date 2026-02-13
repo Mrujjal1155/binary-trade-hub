@@ -214,6 +214,7 @@ export type Database = {
       leaderboard_entries: {
         Row: {
           avatar_initials: string
+          country_code: string | null
           created_at: string
           id: string
           is_active: boolean
@@ -228,6 +229,7 @@ export type Database = {
         }
         Insert: {
           avatar_initials?: string
+          country_code?: string | null
           created_at?: string
           id?: string
           is_active?: boolean
@@ -242,6 +244,7 @@ export type Database = {
         }
         Update: {
           avatar_initials?: string
+          country_code?: string | null
           created_at?: string
           id?: string
           is_active?: boolean
