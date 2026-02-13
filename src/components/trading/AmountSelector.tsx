@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Minus, Plus, DollarSign, Check } from 'lucide-react';
-import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { useIsMobile } from '@/hooks/use-mobile';
 
 interface AmountSelectorProps {
   amount: string;
@@ -19,7 +17,6 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
   disabled = false,
   className = '',
 }) => {
-  const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState(amount);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -182,27 +179,16 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
     </div>
   );
 
-  if (isMobile) {
-    return (
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
-        <DrawerTrigger asChild disabled={disabled}>
-          <div><TriggerButton /></div>
-        </DrawerTrigger>
-        <DrawerContent className="bg-card border-t border-border/50">
-          <div className="mx-auto w-12 h-1.5 flex-shrink-0 rounded-full bg-muted mb-1 mt-2" />
-          <SelectorContent />
-          <div className="pb-safe" />
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild disabled={disabled}>
         <div><TriggerButton /></div>
       </DialogTrigger>
-      <DialogContent className="bg-card border-border/50 max-w-sm p-0">
+      <DialogContent
+        className="bg-card border-border/50 max-w-sm w-[92vw] p-0"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
         <SelectorContent />
       </DialogContent>
     </Dialog>

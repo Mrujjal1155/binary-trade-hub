@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Clock, Timer, ChevronLeft, Keyboard } from 'lucide-react';
+import { Clock, Timer, Keyboard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTrading } from '@/contexts/TradingContext';
-import { Drawer, DrawerContent, DrawerTrigger } from '@/components/ui/drawer';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { useIsMobile } from '@/hooks/use-mobile';
 import ManualTimeInput from './ManualTimeInput';
 
 interface TimeTimerSelectorProps {
@@ -31,7 +29,6 @@ const TIMER_PRESETS = [
 
 const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ className }) => {
   const { selectedExpiry, setSelectedExpiry, expiryOptions } = useTrading();
-  const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<SelectorMode>(() => {
     const saved = localStorage.getItem('tradingExpiryMode');
@@ -283,28 +280,17 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
   ));
   TriggerButton.displayName = 'TriggerButton';
 
-  if (isMobile) {
-    return (
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
-        <DrawerTrigger asChild>
-          <TriggerButton />
-        </DrawerTrigger>
-        <DrawerContent className="h-[75vh] max-h-[600px]">
-          <div className="h-full">
-            <SelectorContent />
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <TriggerButton />
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden" onPointerDownOutside={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
-        <div className="h-[500px]">
+      <DialogContent
+        className="sm:max-w-[400px] w-[92vw] p-0 overflow-hidden"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <div className="h-[500px] max-h-[75vh]">
           <SelectorContent />
         </div>
       </DialogContent>
