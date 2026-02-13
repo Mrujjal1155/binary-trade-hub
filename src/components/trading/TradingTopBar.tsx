@@ -3,7 +3,7 @@ import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
 import NotificationPanel from '@/components/notifications/NotificationPanel';
-import { Gift, Wallet } from 'lucide-react';
+import { Gift, Wallet, Globe } from 'lucide-react';
 const TradingTopBar: React.FC = () => {
   const {
     data: featureToggles
@@ -26,8 +26,19 @@ const TradingTopBar: React.FC = () => {
           <BalanceSwitcher />
         </div>
 
-        {/* Right: Notification + Deposit */}
+        {/* Right: Platform Link + Notification + Deposit */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {/* Web Trading Platform - Desktop only */}
+          <a
+            href={window.location.origin + '/trading'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-200 text-[11px] font-medium"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Web Trading Platform</span>
+          </a>
+
           <NotificationPanel />
 
           {/* Deposit Button - compact on mobile */}
