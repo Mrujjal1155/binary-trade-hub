@@ -1297,6 +1297,20 @@ export type Database = {
         Returns: undefined
       }
       generate_referral_code: { Args: never; Returns: string }
+      get_combined_leaderboard: {
+        Args: { p_period?: string }
+        Returns: {
+          avatar_initials: string
+          avatar_url: string
+          country_code: string
+          id: string
+          is_default: boolean
+          profit: number
+          trades_count: number
+          username: string
+          win_rate: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

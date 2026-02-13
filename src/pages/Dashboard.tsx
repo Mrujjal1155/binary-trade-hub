@@ -197,7 +197,9 @@ const DashboardLeaderboardWidget: React.FC = () => {
               <p className="text-sm font-semibold text-foreground truncate">{entry.username}</p>
               <p className="text-[11px] text-muted-foreground">Win Rate: {entry.win_rate.toFixed(0)}% · {entry.trades_count} trades</p>
             </div>
-            <span className="text-sm font-bold font-mono text-emerald-400">${entry.profit.toLocaleString()}</span>
+            <span className={`text-sm font-bold font-mono ${entry.profit >= 0 ? 'text-emerald-400' : 'text-destructive'}`}>
+              {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString()}
+            </span>
           </div>
         ))}
       </div>
