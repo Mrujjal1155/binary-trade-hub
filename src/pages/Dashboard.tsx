@@ -8,6 +8,7 @@ import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
 import ReferralBalanceWidget from '@/components/dashboard/ReferralBalanceWidget';
 import KYCPopup from '@/components/dashboard/KYCPopup';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLeaderboard } from '@/hooks/useLeaderboard';
 import { Button } from '@/components/ui/button';
 import { 
   TrendingUp, 
@@ -17,7 +18,8 @@ import {
   History, 
   Zap,
   ChevronRight,
-  Copy
+  Copy,
+  Trophy
 } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
@@ -135,6 +137,9 @@ const Dashboard: React.FC = () => {
           {/* Referral Bonus */}
           <ReferralBalanceWidget />
 
+          {/* Leaderboard Widget */}
+          <DashboardLeaderboardWidget />
+
           {/* Performance Chart */}
           <PerformanceChart />
 
@@ -153,5 +158,51 @@ function getGreeting(): string {
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+const DashboardLeaderboardWidget: React.FC = () => {
+  const { data: entries } = useLeaderboard('daily');
+  const top5 = (entries || []).slice(0, 5);
+  const rankEmojis = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+
+  if (top5.length === 0) return null;
+
+  return (
+    <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Trophy className="w-5 h-5 text-yellow-400" />
+          <h3 className="text-base lg:text-lg font-semibold text-foreground">Top Traders</h3>
+        </div>
+        <Link to="/top" className="text-xs text-primary font-medium flex items-center gap-1 no-underline hover:underline">
+          View All <ChevronRight className="w-3 h-3" />
+        </Link>
+      </div>
+      <div className="space-y-3">
+        {top5.map((entry, i) => (
+          <div key={entry.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+            <span className="text-base w-6 text-center">{rankEmojis[i]}</span>
+            <div className="relative flex-shrink-0">
+              {entry.avatar_url ? (
+                <img src={entry.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center">
+                  <span className="text-xs font-bold text-primary">{entry.avatar_initials}</span>
+                </div>
+              )}
+              {entry.country_code && (
+                <img src={`https://flagcdn.com/16x12/${entry.country_code.toLowerCase()}.png`} alt="" className="absolute -bottom-0.5 -right-0.5 w-4 h-3 rounded-[2px] border border-background" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground truncate">{entry.username}</p>
+              <p className="text-[11px] text-muted-foreground">Win Rate: {entry.win_rate.toFixed(0)}% · {entry.trades_count} trades</p>
+            </div>
+            <span className="text-sm font-bold font-mono text-emerald-400">${entry.profit.toLocaleString()}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 export default Dashboard;
