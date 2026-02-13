@@ -97,8 +97,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
         })}
       </nav>
 
-      {/* Mobile Leaderboard Widget */}
-      <MobileLeaderboardWidget />
+
 
       {/* Logout */}
       <div className="p-3 border-t border-border/30">
