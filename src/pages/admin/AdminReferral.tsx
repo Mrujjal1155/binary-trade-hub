@@ -26,7 +26,8 @@ import {
   Save,
   RefreshCw,
   Wallet,
-  BarChart3
+  BarChart3,
+  Copy
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -54,12 +55,15 @@ const AdminReferral: React.FC = () => {
   const [depositLevels, setDepositLevels] = useState<LevelConfig[]>([]);
   const [tradeEnabled, setTradeEnabled] = useState(true);
   const [tradeLevels, setTradeLevels] = useState<LevelConfig[]>([]);
+  const [copyTradeEnabled, setCopyTradeEnabled] = useState(true);
+  const [copyTradeLevels, setCopyTradeLevels] = useState<LevelConfig[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
   // Initialize local state from settings
   React.useEffect(() => {
     const depositSettings = settings.find(s => s.commission_type === 'deposit');
     const tradeSettings = settings.find(s => s.commission_type === 'trade');
+    const copyTradeSettings = settings.find(s => s.commission_type === 'copy_trade');
 
     if (depositSettings) {
       setDepositEnabled(depositSettings.is_enabled);
@@ -69,6 +73,10 @@ const AdminReferral: React.FC = () => {
       setTradeEnabled(tradeSettings.is_enabled);
       setTradeLevels(tradeSettings.levels);
     }
+    if (copyTradeSettings) {
+      setCopyTradeEnabled(copyTradeSettings.is_enabled);
+      setCopyTradeLevels(copyTradeSettings.levels);
+    }
   }, [settings]);
 
   React.useEffect(() => {
@@ -77,31 +85,40 @@ const AdminReferral: React.FC = () => {
     }
   }, [authLoading, isAuthenticated, isAdmin, navigate]);
 
-  const addLevel = (type: 'deposit' | 'trade') => {
+  const addLevel = (type: 'deposit' | 'trade' | 'copy_trade') => {
     if (type === 'deposit') {
       const newLevel = depositLevels.length + 1;
       setDepositLevels([...depositLevels, { level: newLevel, percentage: 1 }]);
-    } else {
+    } else if (type === 'trade') {
       const newLevel = tradeLevels.length + 1;
       setTradeLevels([...tradeLevels, { level: newLevel, percentage: 1 }]);
+    } else {
+      const newLevel = copyTradeLevels.length + 1;
+      setCopyTradeLevels([...copyTradeLevels, { level: newLevel, percentage: 1 }]);
     }
   };
 
-  const removeLevel = (type: 'deposit' | 'trade') => {
+  const removeLevel = (type: 'deposit' | 'trade' | 'copy_trade') => {
     if (type === 'deposit' && depositLevels.length > 1) {
       setDepositLevels(depositLevels.slice(0, -1));
     } else if (type === 'trade' && tradeLevels.length > 1) {
       setTradeLevels(tradeLevels.slice(0, -1));
+    } else if (type === 'copy_trade' && copyTradeLevels.length > 1) {
+      setCopyTradeLevels(copyTradeLevels.slice(0, -1));
     }
   };
 
-  const updateLevelPercentage = (type: 'deposit' | 'trade', level: number, percentage: number) => {
+  const updateLevelPercentage = (type: 'deposit' | 'trade' | 'copy_trade', level: number, percentage: number) => {
     if (type === 'deposit') {
       setDepositLevels(depositLevels.map(l => 
         l.level === level ? { ...l, percentage } : l
       ));
-    } else {
+    } else if (type === 'trade') {
       setTradeLevels(tradeLevels.map(l => 
+        l.level === level ? { ...l, percentage } : l
+      ));
+    } else {
+      setCopyTradeLevels(copyTradeLevels.map(l => 
         l.level === level ? { ...l, percentage } : l
       ));
     }
@@ -116,6 +133,12 @@ const AdminReferral: React.FC = () => {
   const handleSaveTrade = async () => {
     setIsSaving(true);
     await updateSettings('trade', tradeEnabled, tradeLevels);
+    setIsSaving(false);
+  };
+
+  const handleSaveCopyTrade = async () => {
+    setIsSaving(true);
+    await updateSettings('copy_trade', copyTradeEnabled, copyTradeLevels);
     setIsSaving(false);
   };
 
@@ -157,7 +180,7 @@ const AdminReferral: React.FC = () => {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="bg-[#12122a] border-violet-500/20">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
@@ -180,7 +203,7 @@ const AdminReferral: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-white">${stats.totalDepositCommission.toFixed(2)}</p>
-                    <p className="text-xs text-gray-400">Total Deposit Commission</p>
+                    <p className="text-xs text-gray-400">Deposit Commission</p>
                   </div>
                 </div>
               </CardContent>
@@ -194,7 +217,21 @@ const AdminReferral: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-white">${stats.totalTradeCommission.toFixed(2)}</p>
-                    <p className="text-xs text-gray-400">Total Trade Commission</p>
+                    <p className="text-xs text-gray-400">Trade Commission</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-[#12122a] border-violet-500/20">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                    <Copy className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-white">${stats.totalCopyTradeCommission.toFixed(2)}</p>
+                    <p className="text-xs text-gray-400">Copy Trade Commission</p>
                   </div>
                 </div>
               </CardContent>
@@ -202,7 +239,7 @@ const AdminReferral: React.FC = () => {
           </div>
 
           {/* Settings Grid */}
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid lg:grid-cols-3 gap-6">
             {/* Deposit Commission Settings */}
             <Card className="bg-[#12122a] border-violet-500/20">
               <CardHeader>
@@ -348,6 +385,77 @@ const AdminReferral: React.FC = () => {
                 </Button>
               </CardContent>
             </Card>
+
+            {/* Copy Trade Commission Settings */}
+            <Card className="bg-[#12122a] border-violet-500/20">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between text-white">
+                  <span className="flex items-center gap-2">
+                    <Copy className="w-5 h-5 text-emerald-400" />
+                    Copy Trade Commission
+                  </span>
+                  <Switch
+                    checked={copyTradeEnabled}
+                    onCheckedChange={setCopyTradeEnabled}
+                  />
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-gray-400">
+                  Commission calculated <strong>only on profit</strong> when referred user earns from copy trading.
+                </p>
+
+                <div className="space-y-3">
+                  <Label className="text-gray-300">Commission Levels</Label>
+                  {copyTradeLevels.map((level) => (
+                    <div key={level.level} className="flex items-center gap-3">
+                      <span className="text-sm text-gray-400 w-16">Level {level.level}</span>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        max="100"
+                        value={level.percentage}
+                        onChange={(e) => updateLevelPercentage('copy_trade', level.level, parseFloat(e.target.value) || 0)}
+                        className="w-24 bg-[#1a1a3a] border-violet-500/30 text-white"
+                      />
+                      <span className="text-sm text-gray-400">%</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => addLevel('copy_trade')}
+                    className="border-violet-500/50 text-violet-400 hover:bg-violet-500/10"
+                  >
+                    <Plus className="w-4 h-4 mr-1" />
+                    Add Level
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeLevel('copy_trade')}
+                    disabled={copyTradeLevels.length <= 1}
+                    className="border-red-500/50 text-red-400 hover:bg-red-500/10"
+                  >
+                    <Minus className="w-4 h-4 mr-1" />
+                    Remove
+                  </Button>
+                </div>
+
+                <Button 
+                  onClick={handleSaveCopyTrade} 
+                  disabled={isSaving}
+                  className="w-full bg-violet-600 hover:bg-violet-700"
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Save Copy Trade Settings
+                </Button>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Recent Commissions */}
@@ -390,12 +498,15 @@ const AdminReferral: React.FC = () => {
                           <TableCell>
                             <Badge 
                               variant="outline"
-                              className={commission.commission_type === 'deposit' 
-                                ? 'border-amber-500/50 text-amber-400' 
-                                : 'border-purple-500/50 text-purple-400'
+                              className={
+                                commission.commission_type === 'deposit' 
+                                  ? 'border-amber-500/50 text-amber-400' 
+                                  : commission.commission_type === 'copy_trade'
+                                    ? 'border-emerald-500/50 text-emerald-400'
+                                    : 'border-purple-500/50 text-purple-400'
                               }
                             >
-                              {commission.commission_type}
+                              {commission.commission_type === 'copy_trade' ? 'copy trade' : commission.commission_type}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-gray-300">

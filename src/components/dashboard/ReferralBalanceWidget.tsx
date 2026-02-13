@@ -22,7 +22,7 @@ const ReferralBalanceWidget: React.FC = () => {
   }
 
   const balance = referralWallet?.balance || 0;
-  const totalEarnings = (referralWallet?.total_deposit_commission || 0) + (referralWallet?.total_trade_commission || 0);
+  const totalEarnings = (referralWallet?.total_deposit_commission || 0) + (referralWallet?.total_trade_commission || 0) + (referralWallet?.total_copy_trade_commission || 0);
   const referralCount = referredUsers?.length || 0;
 
   return (

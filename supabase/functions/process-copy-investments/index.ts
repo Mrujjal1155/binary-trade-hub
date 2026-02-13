@@ -80,6 +80,31 @@ serve(async (req) => {
     }
 
     logger.logPerformance('process_copy_investment_completion', Date.now() - startTime);
+
+    // Process copy trade commissions for completed profitable investments
+    const { data: completedInvestments } = await supabase
+      .from('copy_investments')
+      .select('id, user_id, profit, is_demo, completed_at')
+      .eq('status', 'completed')
+      .gt('profit', 0)
+      .eq('is_demo', false)
+      .gte('completed_at', new Date(Date.now() - 5 * 60 * 1000).toISOString());
+
+    if (completedInvestments && completedInvestments.length > 0) {
+      logger.info(`Processing copy trade commissions for ${completedInvestments.length} investments`);
+      for (const inv of completedInvestments) {
+        try {
+          await supabase.rpc('process_copy_trade_commission', {
+            p_user_id: inv.user_id,
+            p_profit_amount: inv.profit!,
+            p_investment_id: inv.id,
+          });
+        } catch (e) {
+          logger.warn('Commission processing failed for investment', { id: inv.id, error: e instanceof Error ? e.message : String(e) });
+        }
+      }
+    }
+
     logger.info('Successfully processed copy investments');
     logger.logResponse(200);
 
