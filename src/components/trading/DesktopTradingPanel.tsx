@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, DollarSign, Star, CheckCircle2 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { TrendingUp, TrendingDown, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, Star, CheckCircle2 } from 'lucide-react';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -9,6 +8,7 @@ import { useTradeSounds } from '@/hooks/useTradeSounds';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import MarketSelector from './MarketSelector';
 import TimeTimerSelector from './TimeTimerSelector';
+import AmountSelector from './AmountSelector';
 import CurrencyIcon from '@/components/CurrencyIcon';
 import {
   DropdownMenu,
@@ -64,11 +64,6 @@ const DesktopTradingPanel: React.FC = () => {
   
   const canTrade = isDemo || balance > 0;
   const insufficientRealBalance = !isDemo && balance === 0;
-
-  const adjustAmount = (delta: number) => {
-    const current = parseFloat(amount) || 0;
-    setAmount(Math.max(1, current + delta).toString());
-  };
 
   const openTrades = getOpenTrades();
   const closedTrades = getClosedTrades();
@@ -182,60 +177,22 @@ const DesktopTradingPanel: React.FC = () => {
         </div>
       )}
 
-      {/* TIME Section - Popup style like mobile */}
-      <div className="px-3 py-3 border-b border-border/20">
-        <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Time</span>
-        <div className="mt-2">
-          <TimeTimerSelector className="w-full justify-center py-2.5 rounded-xl bg-muted/20 border border-border/30" />
-        </div>
-      </div>
-
-      {/* INVESTMENT Section */}
+      {/* TIME & INVESTMENT - Unified row like mobile */}
       <div className="px-3 py-2.5 border-b border-border/20">
-        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Investment</span>
-        <div className="flex items-center gap-1.5 mt-1.5">
-          <button
-            onClick={() => adjustAmount(-1)}
+        <div className="flex items-stretch gap-1 bg-muted/15 rounded-xl p-1 border border-border/15">
+          <TimeTimerSelector className="flex-1 justify-center py-2.5 rounded-lg text-sm font-bold" />
+          <div className="w-px bg-border/20 my-1" />
+          <AmountSelector
+            amount={amount}
+            onAmountChange={setAmount}
             disabled={!canTrade}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all disabled:opacity-30"
-          >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <div className="relative flex-1">
-            <Input
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="text-center text-base font-mono font-bold bg-muted/20 border-border/20 h-7 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              min="1"
-              step="1"
-              disabled={!canTrade}
-            />
-            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
-          </div>
-          <button
-            onClick={() => adjustAmount(1)}
-            disabled={!canTrade}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all disabled:opacity-30"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
+            className="flex-1 justify-center py-2.5 rounded-lg text-sm font-bold"
+          />
         </div>
-        <div className="flex gap-1 mt-1.5">
-          {[1, 5, 10, 25, 50, 100].map((a) => (
-            <button
-              key={a}
-              onClick={() => setAmount(a.toString())}
-              disabled={!canTrade}
-              className={`flex-1 py-0.5 rounded-md text-[9px] font-medium transition-all disabled:opacity-30 ${
-                amount === a.toString()
-                  ? 'text-primary font-bold bg-primary/10'
-                  : 'text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted/30'
-              }`}
-            >
-              ${a}
-            </button>
-          ))}
+        {/* Payout inline */}
+        <div className="mt-2 flex items-center justify-between px-1">
+          <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Payout</span>
+          <span className="text-sm font-black font-mono text-success">${totalPayout.toFixed(2)}</span>
         </div>
       </div>
 
@@ -296,11 +253,8 @@ const DesktopTradingPanel: React.FC = () => {
         </button>
       </div>
 
-      {/* Payout */}
-      <div className="px-3 py-1.5 text-center">
-        <span className="text-[11px] text-muted-foreground">Payout: </span>
-        <span className="text-[11px] font-bold font-mono text-foreground">${totalPayout.toFixed(2)}</span>
-      </div>
+      {/* Spacing between buttons */}
+      <div className="h-1.5" />
 
       {/* DOWN Button */}
       <div className="px-3 pb-2.5">
