@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { Crown, Trophy, Medal, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboardSettings } from '@/hooks/useFeatureToggles';
+import { useMyLeaderboardPosition } from '@/hooks/useMyLeaderboardPosition';
 import { useLeaderboard, LeaderboardEntry } from '@/hooks/useLeaderboard';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,6 +15,7 @@ const Top: React.FC = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('daily');
 
   const { data: leaderboard = [], isLoading: leaderboardLoading } = useLeaderboard(selectedPeriod);
+  const { data: myPosition } = useMyLeaderboardPosition(selectedPeriod);
 
   if (isLoading) {
     return (
@@ -146,12 +148,21 @@ const Top: React.FC = () => {
       <div className="rounded-xl border border-border bg-card/80 p-3 mb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-green-500" />
-            <span className="text-sm font-mono text-muted-foreground">Your position</span>
+            <div className={`w-3 h-3 rounded-full ${(myPosition?.profit ?? 0) > 0 ? 'bg-green-500' : 'bg-muted-foreground/50'}`} />
+            <span className="text-sm text-muted-foreground">You</span>
           </div>
-          <span className="text-sm font-bold text-success">$0.00</span>
+          <span className={`text-sm font-bold font-mono ${(myPosition?.profit ?? 0) >= 0 ? 'text-success' : 'text-destructive'}`}>
+            ${(myPosition?.profit ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </span>
         </div>
-        <p className="text-xs text-muted-foreground mt-1">Your position: -</p>
+        <div className="flex items-center justify-between mt-1">
+          <p className="text-xs text-muted-foreground">
+            Position: <span className="font-semibold text-foreground">{myPosition?.position ? `#${myPosition.position}` : '-'}</span>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {myPosition?.trades ?? 0} trades • {myPosition?.winRate ?? 0}% win
+          </p>
+        </div>
       </div>
 
       {leaderboardLoading ? (
