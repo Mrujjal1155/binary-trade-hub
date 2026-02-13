@@ -30,7 +30,9 @@ const Trades: React.FC = () => {
   }
 
   const openTrades = trades.filter(t => t.status === 'open');
-  const closedTrades = trades.filter(t => t.status !== 'open');
+  const wonTrades = trades.filter(t => t.status === 'won');
+  const lostTrades = trades.filter(t => t.status === 'lost');
+  const refundTrades = trades.filter(t => t.status === 'refund');
 
   const handleTradeClick = (trade: Trade) => {
     setSelectedTrade(trade);
@@ -109,11 +111,15 @@ const Trades: React.FC = () => {
 
   const PageContent = () => (
     <Tabs defaultValue="all">
-      <TabsList className="w-full bg-secondary/50 mb-4">
-        <TabsTrigger value="all" className="flex-1">All ({trades.length})</TabsTrigger>
-        <TabsTrigger value="open" className="flex-1">Open ({openTrades.length})</TabsTrigger>
-        <TabsTrigger value="closed" className="flex-1">Closed ({closedTrades.length})</TabsTrigger>
-      </TabsList>
+      <div className="sticky top-0 z-10 bg-background pb-2 lg:relative">
+        <TabsList className="w-full bg-secondary/50 mb-2">
+          <TabsTrigger value="all" className="flex-1 text-xs sm:text-sm">All ({trades.length})</TabsTrigger>
+          <TabsTrigger value="open" className="flex-1 text-xs sm:text-sm">Open ({openTrades.length})</TabsTrigger>
+          <TabsTrigger value="won" className="flex-1 text-xs sm:text-sm">Won ({wonTrades.length})</TabsTrigger>
+          <TabsTrigger value="lost" className="flex-1 text-xs sm:text-sm">Lost ({lostTrades.length})</TabsTrigger>
+          <TabsTrigger value="refund" className="flex-1 text-xs sm:text-sm">Refund ({refundTrades.length})</TabsTrigger>
+        </TabsList>
+      </div>
 
       <TabsContent value="all">
         <TradeList items={trades} />
@@ -123,8 +129,16 @@ const Trades: React.FC = () => {
         <TradeList items={openTrades} />
       </TabsContent>
 
-      <TabsContent value="closed">
-        <TradeList items={closedTrades} />
+      <TabsContent value="won">
+        <TradeList items={wonTrades} />
+      </TabsContent>
+
+      <TabsContent value="lost">
+        <TradeList items={lostTrades} />
+      </TabsContent>
+
+      <TabsContent value="refund">
+        <TradeList items={refundTrades} />
       </TabsContent>
     </Tabs>
   );
@@ -140,11 +154,10 @@ const Trades: React.FC = () => {
 
 
       {/* Mobile Layout */}
-      <div className="lg:hidden pb-20 pt-16">
-        <div className="p-4">
+      <div className="lg:hidden pb-24 pt-16">
+        <div className="px-4">
           <PageContent />
         </div>
-        
       </div>
 
       {/* Desktop Layout */}
