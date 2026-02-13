@@ -29,15 +29,10 @@ const TradingTopBar: React.FC = () => {
         {/* Right: Platform Link + Notification + Deposit */}
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Web Trading Platform - Desktop only */}
-          <a
-            href={window.location.origin + '/trading'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-200 text-[11px] font-medium"
-          >
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/30 text-muted-foreground text-[11px] font-medium">
             <Globe className="w-3.5 h-3.5" />
             <span>Web Trading Platform</span>
-          </a>
+          </div>
 
           <NotificationPanel />
 
