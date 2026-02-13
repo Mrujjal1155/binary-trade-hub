@@ -7,18 +7,14 @@ import {
   Globe,
   Sliders,
   BarChart3,
-  Search,
   Clock,
   Grid3X3,
-  ChevronRight,
   Sparkles,
   Monitor,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
-import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Drawer,
   DrawerContent,
@@ -78,7 +74,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 }) => {
   const isMobile = useIsMobile();
   const [activeSection, setActiveSection] = useState<string>('colors');
-  const [timezoneSearch, setTimezoneSearch] = useState('');
   const [liveClock, setLiveClock] = useState<string>('--:--:--');
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -180,14 +175,6 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
     return () => clearInterval(interval);
   }, [settings.timezone]);
 
-  const filteredTimezones = useMemo(() => {
-    if (!timezoneSearch.trim()) return TIMEZONE_OPTIONS;
-    const search = timezoneSearch.toLowerCase();
-    return TIMEZONE_OPTIONS.filter(tz => 
-      tz.label.toLowerCase().includes(search) || tz.value.toLowerCase().includes(search)
-    );
-  }, [timezoneSearch]);
-
   // Candle preview heights (stable)
   const candleHeights = useMemo(() => [65, 40, 80, 55, 35, 70, 45, 60, 75], []);
   const candleHeights2 = useMemo(() => [50, 70, 40, 85, 55, 65, 45], []);
@@ -231,54 +218,76 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
 
         {/* COLORS */}
         {activeSection === 'colors' && (
-          <div className="p-3 sm:p-5 space-y-5 pb-28">
+          <div className="p-3 sm:p-5 space-y-6 pb-28">
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Graph Colors</h3>
+            
+            {/* Up Trend */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-lg shadow-lg ring-2 ring-white/10" style={{ backgroundColor: settings.candleColors.bullish }} />
-                <div><h3 className="text-sm font-bold text-foreground">Up Trend (Bullish)</h3><p className="text-[10px] text-muted-foreground">Candles that closed higher</p></div>
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: settings.candleColors.bullish }} />
+                <span className="text-sm font-semibold text-foreground">Up Trend</span>
               </div>
-              <div className="grid grid-cols-6 gap-2">
+              <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-secondary/50">
                 {BULLISH_COLOR_PRESETS.map((color) => (
-                  <button key={color} onClick={() => onBullishColorChange(color)} className={cn('aspect-square rounded-xl border-2 transition-all hover:scale-110 active:scale-95 relative shadow-md', settings.candleColors.bullish === color ? 'border-white ring-2 ring-primary ring-offset-2 ring-offset-card scale-105' : 'border-transparent hover:border-white/30')} style={{ backgroundColor: color }}>
-                    {settings.candleColors.bullish === color && <Check className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow-lg" />}
+                  <button
+                    key={color}
+                    onClick={() => onBullishColorChange(color)}
+                    className={cn(
+                      'w-10 h-10 sm:w-11 sm:h-11 rounded-md border-2 transition-all relative flex items-center justify-center',
+                      settings.candleColors.bullish === color
+                        ? 'border-white/80 ring-1 ring-white/30'
+                        : 'border-transparent hover:border-white/20'
+                    )}
+                    style={{ backgroundColor: color }}
+                  >
+                    {settings.candleColors.bullish === color && (
+                      <Check className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+                    )}
                   </button>
                 ))}
-              </div>
-              <div className="flex items-center gap-2.5 p-2 rounded-lg bg-secondary/40">
-                <input type="color" value={settings.candleColors.bullish} onChange={(e) => onBullishColorChange(e.target.value)} className="w-9 h-9 rounded-lg cursor-pointer border-0 bg-transparent" />
-                <div><span className="text-xs font-mono text-muted-foreground uppercase block">{settings.candleColors.bullish}</span><span className="text-[10px] text-muted-foreground/60">Custom color</span></div>
+                <div className="ml-1">
+                  <input
+                    type="color"
+                    value={settings.candleColors.bullish}
+                    onChange={(e) => onBullishColorChange(e.target.value)}
+                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-md cursor-pointer border-2 border-transparent bg-transparent hover:border-white/20"
+                  />
+                </div>
               </div>
             </div>
+
+            {/* Down Trend */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-lg shadow-lg ring-2 ring-white/10" style={{ backgroundColor: settings.candleColors.bearish }} />
-                <div><h3 className="text-sm font-bold text-foreground">Down Trend (Bearish)</h3><p className="text-[10px] text-muted-foreground">Candles that closed lower</p></div>
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: settings.candleColors.bearish }} />
+                <span className="text-sm font-semibold text-foreground">Down Trend</span>
               </div>
-              <div className="grid grid-cols-6 gap-2">
+              <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-secondary/50">
                 {BEARISH_COLOR_PRESETS.map((color) => (
-                  <button key={color} onClick={() => onBearishColorChange(color)} className={cn('aspect-square rounded-xl border-2 transition-all hover:scale-110 active:scale-95 relative shadow-md', settings.candleColors.bearish === color ? 'border-white ring-2 ring-primary ring-offset-2 ring-offset-card scale-105' : 'border-transparent hover:border-white/30')} style={{ backgroundColor: color }}>
-                    {settings.candleColors.bearish === color && <Check className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow-lg" />}
+                  <button
+                    key={color}
+                    onClick={() => onBearishColorChange(color)}
+                    className={cn(
+                      'w-10 h-10 sm:w-11 sm:h-11 rounded-md border-2 transition-all relative flex items-center justify-center',
+                      settings.candleColors.bearish === color
+                        ? 'border-white/80 ring-1 ring-white/30'
+                        : 'border-transparent hover:border-white/20'
+                    )}
+                    style={{ backgroundColor: color }}
+                  >
+                    {settings.candleColors.bearish === color && (
+                      <Check className="w-4 h-4 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+                    )}
                   </button>
                 ))}
-              </div>
-              <div className="flex items-center gap-2.5 p-2 rounded-lg bg-secondary/40">
-                <input type="color" value={settings.candleColors.bearish} onChange={(e) => onBearishColorChange(e.target.value)} className="w-9 h-9 rounded-lg cursor-pointer border-0 bg-transparent" />
-                <div><span className="text-xs font-mono text-muted-foreground uppercase block">{settings.candleColors.bearish}</span><span className="text-[10px] text-muted-foreground/60">Custom color</span></div>
-              </div>
-            </div>
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-secondary/50 to-secondary/20 border border-border/50">
-              <p className="text-xs font-semibold text-foreground mb-3">Live Preview</p>
-              <div className="flex items-end justify-center gap-1.5 h-16">
-                {candleHeights.map((h, i) => {
-                  const isBullish = [true, false, true, true, false, true, false, false, true][i];
-                  return (
-                    <div key={i} className="flex flex-col items-center gap-0">
-                      <div className="w-0.5 rounded-full" style={{ height: `${h * 0.15}%`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish, opacity: 0.5 }} />
-                      <div className="w-2.5 rounded-sm transition-colors duration-200" style={{ height: `${h}%`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish }} />
-                      <div className="w-0.5 rounded-full" style={{ height: `${h * 0.1}%`, backgroundColor: isBullish ? settings.candleColors.bullish : settings.candleColors.bearish, opacity: 0.5 }} />
-                    </div>
-                  );
-                })}
+                <div className="ml-1">
+                  <input
+                    type="color"
+                    value={settings.candleColors.bearish}
+                    onChange={(e) => onBearishColorChange(e.target.value)}
+                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-md cursor-pointer border-2 border-transparent bg-transparent hover:border-white/20"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -287,32 +296,36 @@ const ChartSettingsPanel: React.FC<ChartSettingsPanelProps> = ({
         {/* TIMEZONE */}
         {activeSection === 'timezone' && (
           <div className="p-3 sm:p-5 space-y-4 pb-28">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-primary/10"><Globe className="w-4 h-4 text-primary" /></div>
-              <div><h3 className="text-sm font-bold text-foreground">Time Zone</h3><p className="text-[10px] text-muted-foreground">Chart timestamps & trade expiry</p></div>
-            </div>
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/20">
-              <div className="flex items-center gap-2 mb-2"><div className="w-2 h-2 rounded-full bg-primary animate-pulse" /><p className="text-[10px] text-muted-foreground font-medium">Live Clock</p></div>
-              <p className="text-3xl font-mono font-black text-foreground tracking-wider leading-none">{liveClock}</p>
-              <p className="text-xs text-primary/80 mt-2 font-medium">{TIMEZONE_OPTIONS.find(tz => tz.value === settings.timezone)?.label || settings.timezone}</p>
-            </div>
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input value={timezoneSearch} onChange={(e) => setTimezoneSearch(e.target.value)} placeholder="Search timezones..." className="pl-10 bg-secondary/30 h-10 text-sm rounded-xl border-border/50" />
-            </div>
-            <div className="border border-border/50 rounded-xl overflow-hidden shadow-sm">
-              <ScrollArea className="h-44 sm:h-60">
-                <div className="divide-y divide-border/30">
-                  {filteredTimezones.map((tz) => (
-                    <button key={tz.value} onClick={() => { onTimezoneChange(tz.value); setTimezoneSearch(''); }}
-                      className={cn('w-full px-3.5 py-3 text-left transition-all flex items-center justify-between min-h-[48px]', settings.timezone === tz.value ? 'bg-primary/10' : 'hover:bg-secondary/50')}>
-                      <div><p className={cn('text-xs font-semibold', settings.timezone === tz.value ? 'text-primary' : 'text-foreground')}>{tz.value}</p><p className="text-[10px] text-muted-foreground">{tz.label}</p></div>
-                      {settings.timezone === tz.value ? (<div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center"><Check className="w-3 h-3 text-primary-foreground" /></div>) : (<ChevronRight className="w-4 h-4 text-muted-foreground/40" />)}
-                    </button>
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Timezone</h3>
+            
+            {/* Current timezone display with dropdown */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-muted-foreground">Timezone</label>
+              <div className="relative">
+                <select
+                  value={settings.timezone}
+                  onChange={(e) => onTimezoneChange(e.target.value as TimezoneOption)}
+                  className="w-full h-12 px-4 pr-10 rounded-lg bg-secondary/60 border border-border/50 text-foreground text-base font-bold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50"
+                >
+                  {TIMEZONE_OPTIONS.map((tz) => (
+                    <option key={tz.value} value={tz.value} className="bg-card text-foreground">
+                      {tz.label}
+                    </option>
                   ))}
-                  {filteredTimezones.length === 0 && (<div className="px-4 py-8 text-center text-muted-foreground text-sm">No timezones found</div>)}
+                </select>
+                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                  <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
                 </div>
-              </ScrollArea>
+              </div>
+            </div>
+
+            {/* Live clock compact */}
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30 border border-border/30">
+              <Clock className="w-4 h-4 text-primary" />
+              <div>
+                <p className="text-[10px] text-muted-foreground">Current Time</p>
+                <p className="text-lg font-mono font-bold text-foreground">{liveClock}</p>
+              </div>
             </div>
           </div>
         )}
