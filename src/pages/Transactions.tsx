@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -174,7 +174,7 @@ const Transactions: React.FC = () => {
       case 'tournament_prize':
         return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-accent/20"><Trophy className="w-5 h-5 text-accent-foreground" /></div>;
       case 'copy_trade':
-        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20"><UserRound className="w-5 h-5 text-blue-500" /></div>;
+        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20"><Users className="w-5 h-5 text-blue-500" /></div>;
       default:
         return null;
     }
