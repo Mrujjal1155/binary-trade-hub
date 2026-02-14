@@ -63,22 +63,23 @@ const Dashboard: React.FC = () => {
       
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[1400px] mx-auto">
-          {/* Welcome Section */}
+          {/* Welcome Section - Mobile Enhanced */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-foreground">
-                {greeting}, <span className="text-gradient-blue">{displayName}</span> 👋
+              <h1 className="text-2xl lg:text-2xl font-extrabold text-foreground tracking-tight">
+                {greeting}, <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">{displayName}</span> 👋
               </h1>
-              <div className="flex items-center gap-2 flex-wrap mt-0.5">
+              <div className="flex items-center gap-2 flex-wrap mt-1">
                 <p className="text-sm text-muted-foreground">Here's your trading overview for today</p>
                 {currentLevel && (
                   <button
                     onClick={() => setAccountLevelsOpen(true)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 no-underline text-[10px] font-bold"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border transition-all active:scale-95 no-underline text-[10px] font-bold shadow-sm"
                     style={{ 
                       borderColor: currentLevel.color + '60',
                       background: currentLevel.color + '15',
-                      color: currentLevel.color 
+                      color: currentLevel.color,
+                      boxShadow: `0 0 12px ${currentLevel.color}20`
                     }}
                   >
                     <Star className="w-3 h-3" />
@@ -86,6 +87,18 @@ const Dashboard: React.FC = () => {
                     {currentLevel.bonus_percentage > 0 && ` +${currentLevel.bonus_percentage}%`}
                   </button>
                 )}
+              </div>
+              {/* Copy Trade CTA - separate row for cleaner mobile look */}
+              <div className="mt-2 lg:hidden">
+                <Link to="/copy-trading" className="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-500/40 transition-all active:scale-95 no-underline group overflow-hidden shadow-[0_0_12px_rgba(245,158,11,0.25)]" style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.15), rgba(234,88,12,0.22))' }}>
+                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-shimmer" />
+                  <span className="relative z-10 text-xs font-extrabold text-red-400 animate-pulse">🔥</span>
+                  <span className="text-xs font-bold text-amber-300 relative z-10">Copy Trade</span>
+                  <ChevronRight className="w-3 h-3 text-amber-400/60 relative z-10" />
+                </Link>
+              </div>
+              {/* Desktop Copy Trade inline */}
+              <div className="hidden lg:flex items-center gap-2 mt-1">
                 <Link to="/copy-trading" className="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-500/40 transition-all active:scale-95 no-underline group overflow-hidden shadow-[0_0_8px_rgba(245,158,11,0.2)]" style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(234,88,12,0.18))' }}>
                   <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-shimmer" />
                   <span className="relative z-10 text-[10px] font-extrabold text-red-400 animate-pulse">🔥</span>
@@ -115,44 +128,47 @@ const Dashboard: React.FC = () => {
 
           {/* Quick Trade CTA - Mobile */}
           <Link to="/trading" className="lg:hidden block">
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary/70 p-4 shadow-lg shadow-primary/20">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
-              <div className="absolute bottom-0 left-0 w-20 h-20 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
+            <div className="relative overflow-hidden rounded-2xl p-4 shadow-lg shadow-primary/25" style={{ background: 'linear-gradient(135deg, hsl(199 89% 48%), hsl(199 89% 38%))' }}>
+              <div className="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-sm" />
+              <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2 blur-sm" />
               <div className="relative flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-                    <Zap className="w-5 h-5 text-white" />
+                  <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-inner">
+                    <Zap className="w-5 h-5 text-white drop-shadow-sm" />
                   </div>
                   <div>
-                    <p className="text-white font-bold text-base">Start Trading</p>
-                    <p className="text-white/70 text-xs">Open trading terminal</p>
+                    <p className="text-white font-bold text-[15px] tracking-tight">Start Trading</p>
+                    <p className="text-white/60 text-[11px]">Open trading terminal</p>
                   </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-white/80" />
+                <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                  <ChevronRight className="w-4 h-4 text-white" />
+                </div>
               </div>
             </div>
           </Link>
 
           {/* Quick Actions Grid */}
-          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-            <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Quick Actions</h3>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-3.5 lg:p-6">
+            <h3 className="text-sm lg:text-lg font-semibold mb-3 lg:mb-4 text-muted-foreground uppercase tracking-wider">Quick Actions</h3>
+            <div className="grid grid-cols-4 lg:grid-cols-4 gap-2 lg:gap-3">
               {[
-                { to: '/trading', icon: TrendingUp, label: 'Trade Now', sub: 'Open terminal', gradient: 'from-blue-500/15 to-cyan-500/15', iconColor: 'text-blue-400', hoverBorder: 'hover:border-blue-500/30' },
-                { to: '/wallet', icon: DollarSign, label: 'Deposit', sub: 'Add funds', gradient: 'from-emerald-500/15 to-green-500/15', iconColor: 'text-emerald-400', hoverBorder: 'hover:border-emerald-500/30' },
-                { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', sub: 'Cash out', gradient: 'from-amber-500/15 to-orange-500/15', iconColor: 'text-amber-400', hoverBorder: 'hover:border-amber-500/30' },
-                { to: '/history', icon: History, label: 'History', sub: 'View trades', gradient: 'from-violet-500/15 to-purple-500/15', iconColor: 'text-violet-400', hoverBorder: 'hover:border-violet-500/30' },
+                { to: '/trading', icon: TrendingUp, label: 'Trade', gradient: 'from-blue-500/15 to-cyan-500/15', iconColor: 'text-blue-400', iconBg: 'bg-blue-500/15' },
+                { to: '/wallet', icon: DollarSign, label: 'Deposit', gradient: 'from-emerald-500/15 to-green-500/15', iconColor: 'text-emerald-400', iconBg: 'bg-emerald-500/15' },
+                { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', gradient: 'from-amber-500/15 to-orange-500/15', iconColor: 'text-amber-400', iconBg: 'bg-amber-500/15' },
+                { to: '/trades', icon: History, label: 'History', gradient: 'from-violet-500/15 to-purple-500/15', iconColor: 'text-violet-400', iconBg: 'bg-violet-500/15' },
               ].map((action) => (
                 <Link 
                   key={action.label}
                   to={action.to} 
-                  className={`relative overflow-hidden p-4 rounded-xl border border-border/50 ${action.hoverBorder} active:scale-[0.97] transition-all duration-200 text-center group no-underline`}
+                  className="relative overflow-hidden p-3 lg:p-4 rounded-xl border border-border/40 active:scale-[0.95] transition-all duration-200 text-center group no-underline"
                 >
-                  <div className={`absolute inset-0 bg-gradient-to-br ${action.gradient} opacity-60 group-hover:opacity-100 transition-opacity`} />
-                  <div className="relative">
-                    <action.icon className={`w-6 h-6 lg:w-7 lg:h-7 ${action.iconColor} mx-auto mb-2 group-hover:scale-110 transition-transform`} />
-                    <p className="font-semibold text-sm text-foreground">{action.label}</p>
-                    <p className="text-[10px] lg:text-xs text-muted-foreground mt-0.5">{action.sub}</p>
+                  <div className={`absolute inset-0 bg-gradient-to-br ${action.gradient} opacity-50`} />
+                  <div className="relative flex flex-col items-center gap-1.5">
+                    <div className={`w-10 h-10 lg:w-11 lg:h-11 rounded-xl ${action.iconBg} flex items-center justify-center`}>
+                      <action.icon className={`w-5 h-5 ${action.iconColor}`} />
+                    </div>
+                    <p className="font-medium text-[11px] lg:text-sm text-foreground">{action.label}</p>
                   </div>
                 </Link>
               ))}

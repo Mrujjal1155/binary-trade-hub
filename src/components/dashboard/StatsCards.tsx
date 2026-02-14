@@ -64,31 +64,30 @@ const StatsCards: React.FC = () => {
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-4">
       {stats.map((stat, index) => (
         <div
           key={index}
-          className={`relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-5 transition-all duration-300 hover:border-border hover:shadow-lg ${stat.borderGlow} group`}
-          style={{ animationDelay: `${index * 100}ms` }}
+          className={`relative overflow-hidden rounded-xl lg:rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-3 lg:p-5 transition-all duration-300 hover:border-border hover:shadow-lg ${stat.borderGlow} group`}
         >
           {/* Background gradient */}
           <div className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-50 group-hover:opacity-80 transition-opacity duration-300`} />
           
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-3">
-              <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+            <div className="flex items-center justify-between mb-2 lg:mb-3">
+              <div className={`w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl ${stat.iconBg} flex items-center justify-center`}>
                 <stat.icon className={`w-4 h-4 lg:w-5 lg:h-5 ${stat.iconColor}`} />
               </div>
               {stat.changeType === 'positive' && (
-                <ArrowUpRight className="w-4 h-4 text-emerald-400" />
+                <ArrowUpRight className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-emerald-400" />
               )}
               {stat.changeType === 'negative' && (
-                <ArrowDownRight className="w-4 h-4 text-red-400" />
+                <ArrowDownRight className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-red-400" />
               )}
             </div>
-            <p className="text-lg lg:text-2xl font-bold text-foreground font-mono tracking-tight">{stat.value}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{stat.label}</p>
-            <p className={`text-[10px] lg:text-xs mt-2 ${
+            <p className="text-[15px] lg:text-2xl font-bold text-foreground font-mono tracking-tight">{stat.value}</p>
+            <p className="text-[10px] lg:text-xs text-muted-foreground mt-0.5">{stat.label}</p>
+            <p className={`text-[9px] lg:text-xs mt-1.5 lg:mt-2 ${
               stat.changeType === 'positive' ? 'text-emerald-400' : 
               stat.changeType === 'negative' ? 'text-red-400' : 'text-muted-foreground'
             }`}>
