@@ -39,8 +39,8 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
   const getEffectiveType = useCallback((market: Market): 'forex' | 'crypto' | 'commodities' | 'stocks' => {
     const symbol = market.symbol.replace('OTC-', '').replace('-OTC', '').split('/')[0].toUpperCase();
     const cryptoSymbols = ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','DOT','MATIC','LTC','LINK','AVAX','ATOM','UNI','SHIB','TRX','NEAR','FTM','ALGO','APE'];
-    const commoditySymbols = ['GOLD','SILVER','XAU','XAG','OIL','BRENT','CRUDE','PLATINUM','PALLADIUM','COPPER','NATURAL','GAS'];
-    const stockSymbols = ['MICROSOFT','MSFT','APPLE','AAPL','GOOGLE','GOOGL','AMAZON','AMZN','TESLA','TSLA','META','NVIDIA','NVDA','NETFLIX','NFLX','AMD','INTEL','INTC','DISNEY','DIS','SPOTIFY','SPOT','UBER','SNAP','TWITTER'];
+    const commoditySymbols = ['GOLD','SILVER','XAU','XAG','OIL','BRENT','CRUDE','PLATINUM','PALLADIUM','COPPER','NATURAL','GAS','WHEAT','CORN','SOYBEAN','COFFEE','SUGAR','COTTON','COCOA','LUMBER','IRON'];
+    const stockSymbols = ['MICROSOFT','MSFT','APPLE','AAPL','GOOGLE','GOOGL','AMAZON','AMZN','TESLA','TSLA','META','NVIDIA','NVDA','NETFLIX','NFLX','AMD','INTEL','INTC','DISNEY','DIS','SPOTIFY','SPOT','UBER','SNAP','TWITTER','PYPL','SQ','COIN','PLTR','CRM','BA'];
     if (cryptoSymbols.includes(symbol)) return 'crypto';
     if (commoditySymbols.includes(symbol)) return 'commodities';
     if (stockSymbols.includes(symbol)) return 'stocks';
