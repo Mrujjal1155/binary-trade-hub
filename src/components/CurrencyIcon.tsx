@@ -8,7 +8,6 @@ import React, { useState } from 'react';
 
 const CRYPTO_ICON_BASE = 'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/svg/color';
 const FLAG_ICON_BASE = 'https://flagcdn.com/w80';
-const STOCK_ICON_BASE = 'https://logo.clearbit.com';
 
 // Crypto symbol to icon filename mapping
 const CRYPTO_ICONS: Record<string, string> = {
@@ -27,19 +26,9 @@ const FOREX_FLAGS: Record<string, string> = {
   INR: 'in', BRL: 'br', MXN: 'mx', KRW: 'kr', TRY: 'tr',
 };
 
-// Stock symbol to company domain mapping (for Clearbit logos)
-const STOCK_DOMAINS: Record<string, string> = {
-  AAPL: 'apple.com', MSFT: 'microsoft.com', GOOGL: 'google.com',
-  AMZN: 'amazon.com', TSLA: 'tesla.com', META: 'meta.com',
-  NVDA: 'nvidia.com', NFLX: 'netflix.com', AMD: 'amd.com',
-  INTC: 'intel.com', DIS: 'disney.com', SPOT: 'spotify.com',
-  UBER: 'uber.com', SNAP: 'snap.com', PYPL: 'paypal.com',
-  SQ: 'squareup.com', COIN: 'coinbase.com', PLTR: 'palantir.com',
-  CRM: 'salesforce.com', BA: 'boeing.com',
-};
-
-// Commodity symbol to emoji/icon mapping
-const COMMODITY_ICONS: Record<string, string> = {
+// Commodity & Stock emoji icons
+const EMOJI_ICONS: Record<string, string> = {
+  // Commodities
   GOLD: '🥇', XAU: '🥇', SILVER: '🥈', XAG: '🥈',
   OIL: '🛢️', BRENT: '🛢️', CRUDE: '🛢️',
   PLATINUM: '⬜', PALLADIUM: '◻️', COPPER: '🟤',
@@ -47,6 +36,11 @@ const COMMODITY_ICONS: Record<string, string> = {
   WHEAT: '🌾', CORN: '🌽', SOYBEAN: '🫘',
   COFFEE: '☕', SUGAR: '🍬', COTTON: '☁️',
   COCOA: '🍫', LUMBER: '🪵', IRON: '⛏️',
+  // Stocks
+  AAPL: '🍎', MSFT: '🪟', GOOGL: '🔍', AMZN: '📦', TSLA: '⚡',
+  META: '👁️', NVDA: '💚', NFLX: '🎬', AMD: '🔴', INTC: '🔵',
+  DIS: '🏰', SPOT: '🎵', UBER: '🚗', SNAP: '👻', PYPL: '💳',
+  SQ: '⬛', COIN: '🪙', PLTR: '🛡️', CRM: '☁️', BA: '✈️',
 };
 
 // Background colors per symbol
@@ -95,15 +89,12 @@ function getIconUrl(base: string): string | null {
   
   const flagKey = FOREX_FLAGS[base];
   if (flagKey) return `${FLAG_ICON_BASE}/${flagKey}.png`;
-
-  const stockDomain = STOCK_DOMAINS[base];
-  if (stockDomain) return `${STOCK_ICON_BASE}/${stockDomain}`;
   
   return null;
 }
 
-function getCommodityEmoji(base: string): string | null {
-  return COMMODITY_ICONS[base] || null;
+function getEmojiIcon(base: string): string | null {
+  return EMOJI_ICONS[base] || null;
 }
 
 export function getCurrencyInfo(symbol: string) {
@@ -112,7 +103,7 @@ export function getCurrencyInfo(symbol: string) {
   const bg = BG_COLORS[base] || 'bg-primary/15';
   const fallbackColor = FALLBACK_COLORS[base] || 'text-primary';
   const iconUrl = getIconUrl(base);
-  const commodityEmoji = getCommodityEmoji(base);
+  const commodityEmoji = getEmojiIcon(base);
   return { base, isOTC, bg, fallbackColor, iconUrl, commodityEmoji };
 }
 
