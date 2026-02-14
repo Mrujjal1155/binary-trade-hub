@@ -16,6 +16,8 @@ export interface LeaderboardEntry {
   country_code: string | null;
   created_at: string;
   updated_at: string;
+  regular_trades: number;
+  copy_trades: number;
 }
 
 export const useLeaderboard = (period: string = 'daily') => {
@@ -37,6 +39,8 @@ export const useLeaderboard = (period: string = 'daily') => {
         created_at: '',
         updated_at: '',
         user_id: entry.is_default ? null : entry.id,
+        regular_trades: entry.regular_trades ?? entry.trades_count ?? 0,
+        copy_trades: entry.copy_trades ?? 0,
       })) as LeaderboardEntry[];
     },
     refetchInterval: 30000,

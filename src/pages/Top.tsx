@@ -318,9 +318,14 @@ const LeaderboardRow = ({ entry, rank, getAvatarColor }: { entry: LeaderboardEnt
           {entry.username}
         </span>
       </div>
-      <span className={`font-mono font-bold text-sm ${entry.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
-        {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-      </span>
+      <div className="text-right">
+        <span className={`font-mono font-bold text-sm ${entry.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+          {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </span>
+        <p className="text-[10px] text-muted-foreground">
+          {entry.regular_trades ?? entry.trades_count} trades • {entry.copy_trades ?? 0} copy • {entry.win_rate}% win
+        </p>
+      </div>
     </div>
   );
 };

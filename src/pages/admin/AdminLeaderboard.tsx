@@ -173,6 +173,8 @@ const AdminLeaderboard: React.FC = () => {
         period: formPeriod,
         is_active: formActive,
         country_code: formCountryCode || null,
+        regular_trades: parseInt(formTrades) || 0,
+        copy_trades: 0,
       }, {
         onSuccess: () => {
           toast.success('Entry added');
