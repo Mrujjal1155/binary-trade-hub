@@ -217,12 +217,12 @@ const Top: React.FC = () => {
             </div>
           </div>
           <span className={`text-sm font-bold font-mono ${(myPosition?.profit ?? 0) >= 0 ? 'text-success' : 'text-destructive'}`}>
-            ${(myPosition?.profit ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {(myPosition?.profit ?? 0) >= 0 ? '+' : '-'}${Math.abs(myPosition?.profit ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         </div>
         <div className="flex items-center justify-between mt-1">
           <p className="text-xs text-muted-foreground">
-            Position: <span className="font-semibold text-foreground">{myPosition?.position ? `#${myPosition.position}` : '-'}</span>
+            Position: <span className="font-semibold text-foreground">{myPosition?.position ? `#${myPosition.position}` : 'Not Ranked'}</span>
           </p>
           <p className="text-xs text-muted-foreground">
             {myPosition?.regularTrades ?? 0} trades • {myPosition?.copyTrades ?? 0} copy • {myPosition?.winRate ?? 0}% win
