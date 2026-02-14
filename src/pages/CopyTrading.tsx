@@ -209,22 +209,17 @@ const CopyTrading: React.FC = () => {
     if (minutes > 0) return `${minutes}m ${seconds}s`;
     return `${seconds}s`;
   };
-  const countryFlags: Record<string, string> = {
-    US: '🇺🇸',
-    GB: '🇬🇧',
-    DE: '🇩🇪',
-    FR: '🇫🇷',
-    JP: '🇯🇵',
-    CN: '🇨🇳',
-    KR: '🇰🇷',
-    SG: '🇸🇬',
-    HK: '🇭🇰',
-    AE: '🇦🇪',
-    IN: '🇮🇳',
-    BD: '🇧🇩',
-    AU: '🇦🇺',
-    CA: '🇨🇦',
-    BR: '🇧🇷'
+  const getCountryFlag = (code: string | null) => {
+    if (!code) return <span className="text-sm">🌐</span>;
+    const lc = code.toLowerCase();
+    return (
+      <img
+        src={`https://flagcdn.com/w40/${lc}.png`}
+        alt={code}
+        className="w-5 h-5 rounded-full object-cover border border-background"
+        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+      />
+    );
   };
   const getRiskIcon = (risk: string) => {
     switch (risk) {
@@ -273,8 +268,8 @@ const CopyTrading: React.FC = () => {
                             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-lg font-bold overflow-hidden">
                               {plan.profile_image_url ? <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} /> : plan.trader_name.charAt(0)}
                             </div>
-                            <span className="absolute -bottom-0.5 -right-0.5 text-sm">
-                              {countryFlags[plan.country_code] || '🌐'}
+                            <span className="absolute -bottom-0.5 -right-0.5">
+                              {getCountryFlag(plan.country_code)}
                             </span>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -465,8 +460,8 @@ const CopyTrading: React.FC = () => {
                             <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-xl font-bold overflow-hidden">
                               {plan.profile_image_url ? <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} /> : plan.trader_name.charAt(0)}
                             </div>
-                            <span className="absolute -bottom-1 -right-1 text-lg">
-                              {countryFlags[plan.country_code] || '🌐'}
+                            <span className="absolute -bottom-1 -right-1">
+                              {getCountryFlag(plan.country_code)}
                             </span>
                           </div>
                           <div className="flex-1">
