@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Crown, Trophy, Medal, Lock } from 'lucide-react';
+import { Trophy, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboardSettings } from '@/hooks/useFeatureToggles';
 import { useMyLeaderboardPosition } from '@/hooks/useMyLeaderboardPosition';
@@ -56,116 +56,6 @@ const Top: React.FC = () => {
     return colors[name.charCodeAt(0) % colors.length];
   };
 
-  const top3 = leaderboard.slice(0, 3);
-  const rest = leaderboard.slice(3);
-
-  // Reorder for podium: 2nd, 1st, 3rd
-  const podiumOrder = top3.length >= 3
-    ? [top3[1], top3[0], top3[2]]
-    : top3;
-
-  const PodiumCard = ({ entry, rank, isCenter }: { entry: LeaderboardEntry; rank: number; isCenter: boolean }) => {
-    const heights = { 1: 'h-24', 2: 'h-16', 3: 'h-12' };
-    const avatarSize = isCenter ? 'w-18 h-18' : 'w-13 h-13';
-    const crownSize = isCenter ? 'w-8 h-8' : 'w-5 h-5';
-    const ringColor = rank === 1 ? 'ring-yellow-400' : rank === 2 ? 'ring-gray-400' : 'ring-amber-600';
-
-    const glowAnim = rank === 1
-      ? 'animate-[glow-gold_2s_ease-in-out_infinite]'
-      : rank === 2
-      ? 'animate-[glow-silver_3s_ease-in-out_infinite]'
-      : 'animate-[glow-bronze_3s_ease-in-out_infinite]';
-
-    return (
-      <div
-        className={`flex flex-col items-center ${isCenter ? '-mt-6' : 'mt-4'}`}
-        style={{
-          animation: `podium-rise 0.6s ease-out ${rank * 150}ms both, fade-in 0.4s ease-out ${rank * 150}ms both`,
-        }}
-      >
-        {/* Crown / Medal with animation */}
-        <div className="relative mb-1">
-          {rank === 1 && (
-            <div className="animate-[crown-float_2s_ease-in-out_infinite]">
-              <Crown className={`${crownSize} text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]`} />
-            </div>
-          )}
-          {rank === 2 && (
-            <div className="animate-[crown-float_2.5s_ease-in-out_infinite_0.3s]">
-              <Trophy className={`${crownSize} text-gray-400 drop-shadow-[0_0_6px_rgba(156,163,175,0.4)]`} />
-            </div>
-          )}
-          {rank === 3 && (
-            <div className="animate-[crown-float_2.5s_ease-in-out_infinite_0.6s]">
-              <Medal className={`${crownSize} text-amber-600 drop-shadow-[0_0_6px_rgba(180,83,9,0.4)]`} />
-            </div>
-          )}
-        </div>
-
-        {/* Avatar with glow */}
-        <div className="relative">
-          <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowAnim} overflow-hidden`}>
-            {entry.avatar_url ? (
-              <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
-            ) : (
-              <span className={`font-bold text-white ${isCenter ? 'text-xl' : 'text-sm'}`}>
-                {entry.avatar_initials || entry.username.charAt(0)}
-              </span>
-            )}
-          </div>
-          {/* Shimmer ring */}
-          <div className={`absolute inset-0 rounded-full border-2 ${
-            rank === 1 ? 'border-yellow-400/30' : rank === 2 ? 'border-gray-400/20' : 'border-amber-600/20'
-          } animate-[shimmer-ring_2s_linear_infinite]`} />
-          {/* Country flag */}
-          {entry.country_code && (
-            <img
-              src={`https://flagcdn.com/w40/${entry.country_code.toLowerCase()}.png`}
-              alt={entry.country_code}
-              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-background object-cover"
-            />
-          )}
-          {/* Rank badge */}
-          <div className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-            rank === 1 ? 'bg-yellow-500 text-black' : rank === 2 ? 'bg-gray-400 text-black' : 'bg-amber-700 text-white'
-          }`}>
-            {rank}
-          </div>
-        </div>
-
-        {/* Name */}
-        <p className={`font-semibold text-foreground mt-2.5 truncate max-w-[80px] text-center ${isCenter ? 'text-sm' : 'text-xs'}`}>
-          {entry.username}
-        </p>
-
-        {/* Profit with pulse for #1 */}
-        <p className={`font-mono font-bold ${entry.profit >= 0 ? 'text-success' : 'text-destructive'} ${isCenter ? 'text-sm' : 'text-xs'} ${rank === 1 ? 'animate-[profit-pulse_2s_ease-in-out_infinite]' : ''}`}>
-          {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </p>
-
-        {/* Podium bar with shine */}
-        <div className={`w-20 ${heights[rank as 1|2|3] || 'h-12'} rounded-t-lg mt-2 relative overflow-hidden ${
-          rank === 1
-            ? 'bg-gradient-to-t from-yellow-600/40 to-yellow-400/20 border border-yellow-500/30'
-            : rank === 2
-            ? 'bg-gradient-to-t from-gray-500/30 to-gray-400/10 border border-gray-400/20'
-            : 'bg-gradient-to-t from-amber-700/30 to-amber-600/10 border border-amber-600/20'
-        }`}
-          style={{ animation: `podium-grow 0.8s ease-out ${rank * 150 + 200}ms both` }}
-        >
-          {/* Shine sweep */}
-          <div className="absolute inset-0 animate-[shine-sweep_3s_ease-in-out_infinite]"
-            style={{
-              background: `linear-gradient(105deg, transparent 40%, ${
-                rank === 1 ? 'rgba(250,204,21,0.15)' : rank === 2 ? 'rgba(156,163,175,0.1)' : 'rgba(180,83,9,0.1)'
-              } 50%, transparent 60%)`,
-            }}
-          />
-        </div>
-      </div>
-    );
-  };
-
   const PageContent = () => (
     <div className="space-y-0">
       {/* Header */}
@@ -193,7 +83,6 @@ const Top: React.FC = () => {
       <div className="rounded-xl border border-border bg-card/80 p-3 mb-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {/* User avatar */}
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/40 to-primary/10 flex items-center justify-center overflow-hidden">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="You" className="w-full h-full object-cover" />
@@ -232,8 +121,7 @@ const Top: React.FC = () => {
 
       {leaderboardLoading ? (
         <div className="space-y-3">
-          <Skeleton className="h-40 w-full rounded-xl" />
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className="h-14 w-full" />
           ))}
         </div>
@@ -244,42 +132,11 @@ const Top: React.FC = () => {
           <p className="text-sm mt-1">Start trading to appear on the leaderboard!</p>
         </div>
       ) : (
-        <>
-          {/* Top 3 Podium */}
-          {top3.length >= 3 && (
-            <div className="flex items-end justify-center gap-2 mb-6 px-2">
-              {podiumOrder.map((entry, i) => {
-                const rank = i === 0 ? 2 : i === 1 ? 1 : 3;
-                return (
-                  <PodiumCard
-                    key={entry.id}
-                    entry={entry}
-                    rank={rank}
-                    isCenter={rank === 1}
-                  />
-                );
-              })}
-            </div>
-          )}
-
-          {/* If less than 3, show them in list */}
-          {top3.length < 3 && top3.length > 0 && (
-            <div className="space-y-0 mb-4">
-              {top3.map((user, index) => (
-                <LeaderboardRow key={user.id} entry={user} rank={index + 1} getAvatarColor={getAvatarColor} />
-              ))}
-            </div>
-          )}
-
-          {/* Remaining list */}
-          {rest.length > 0 && (
-            <div className="space-y-0">
-              {rest.map((user, index) => (
-                <LeaderboardRow key={user.id} entry={user} rank={index + 4} getAvatarColor={getAvatarColor} />
-              ))}
-            </div>
-          )}
-        </>
+        <div className="space-y-0">
+          {leaderboard.map((user, index) => (
+            <LeaderboardRow key={user.id} entry={user} rank={index + 1} getAvatarColor={getAvatarColor} />
+          ))}
+        </div>
       )}
     </div>
   );
@@ -318,32 +175,42 @@ const Top: React.FC = () => {
   );
 };
 
-// List row for rank 4+
+// Unified list row for all ranks
 const LeaderboardRow = ({ entry, rank, getAvatarColor }: { entry: LeaderboardEntry; rank: number; getAvatarColor: (n: string) => string }) => {
   const isTop3 = rank <= 3;
   const rankBgColor = rank === 1 ? 'bg-yellow-500 text-black' : rank === 2 ? 'bg-gray-400 text-black' : rank === 3 ? 'bg-amber-700 text-white' : 'bg-muted text-muted-foreground';
+  const ringClass = isTop3
+    ? rank === 1 ? 'ring-2 ring-yellow-400' : rank === 2 ? 'ring-2 ring-gray-400' : 'ring-2 ring-amber-600'
+    : '';
 
   return (
-    <div className="flex items-center justify-between py-3 px-2 border-b border-border/20 last:border-b-0 animate-fade-in" style={{ animationDelay: `${rank * 40}ms` }}>
+    <div className="flex items-center justify-between py-3 px-2 border-b border-border/20 last:border-b-0 animate-fade-in" style={{ animationDelay: `${Math.min(rank, 25) * 40}ms` }}>
       <div className="flex items-center gap-3">
-        {/* Rank badge */}
+        {/* Rank number */}
         <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${rankBgColor}`}>
           {rank}
         </div>
-        {/* Avatar with country flag */}
+        {/* Avatar with rank badge for top 3 */}
         <div className="relative">
-          <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md overflow-hidden`}>
+          <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md overflow-hidden ${ringClass}`}>
             {entry.avatar_url ? (
               <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
             ) : (
               <span className="font-bold text-white text-sm">{entry.avatar_initials || entry.username.charAt(0)}</span>
             )}
           </div>
+          {/* Rank badge on avatar for top 3 */}
+          {isTop3 && (
+            <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold border border-background ${rankBgColor}`}>
+              {rank}
+            </div>
+          )}
+          {/* Country flag */}
           {entry.country_code && (
             <img
               src={`https://flagcdn.com/w40/${entry.country_code.toLowerCase()}.png`}
               alt={entry.country_code}
-              className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border border-background object-cover"
+              className={`absolute ${isTop3 ? '-bottom-1 -left-1' : '-bottom-0.5 -right-0.5'} w-4 h-4 rounded-full border border-background object-cover`}
             />
           )}
         </div>
