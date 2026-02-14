@@ -68,7 +68,7 @@ const CopyTradeDetailsDialog: React.FC<CopyTradeDetailsDialogProps> = ({
         <CardContent className="px-3 sm:px-4 pb-3 sm:pb-4 pt-0">
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <SummaryItem label="Trader" value={details.traderName} />
-            <SummaryItem label="Investment" value={`$${details.investmentAmount.toFixed(2)}`} />
+            <SummaryItem label="Copy Trade Amount" value={`$${details.investmentAmount.toFixed(2)}`} />
             <SummaryItem label="Duration" value={details.copyDuration} />
             <SummaryItem 
               label="Total Return" 
