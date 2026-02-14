@@ -1316,6 +1316,10 @@ export type Database = {
           win_rate: number
         }[]
       }
+      get_my_leaderboard_position: {
+        Args: { p_period?: string; p_user_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
