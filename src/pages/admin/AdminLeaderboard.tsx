@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { countries } from '@/data/countries';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -285,8 +286,29 @@ const AdminLeaderboard: React.FC = () => {
                           <Input value={formInitials} onChange={(e) => setFormInitials(e.target.value)} placeholder="TP" maxLength={2} />
                         </div>
                         <div className="space-y-1">
-                          <Label>Country Code</Label>
-                          <Input value={formCountryCode} onChange={(e) => setFormCountryCode(e.target.value.toLowerCase())} placeholder="bd, us, gb" maxLength={2} />
+                          <Label>Country</Label>
+                          <Select value={formCountryCode} onValueChange={setFormCountryCode}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select country">
+                                {formCountryCode && (
+                                  <span className="flex items-center gap-2">
+                                    <img src={`https://flagcdn.com/w40/${formCountryCode}.png`} alt="" className="w-4 h-3 object-cover rounded-sm" />
+                                    {countries.find(c => c.code === formCountryCode)?.name || formCountryCode.toUpperCase()}
+                                  </span>
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent className="max-h-60">
+                              {countries.map(c => (
+                                <SelectItem key={c.code} value={c.code}>
+                                  <span className="flex items-center gap-2">
+                                    <img src={`https://flagcdn.com/w40/${c.code}.png`} alt={c.name} className="w-4 h-3 object-cover rounded-sm" />
+                                    {c.name}
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                       </div>
                       <div className="space-y-1">
