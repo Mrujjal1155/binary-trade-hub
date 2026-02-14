@@ -66,37 +66,57 @@ const Top: React.FC = () => {
 
   const PodiumCard = ({ entry, rank, isCenter }: { entry: LeaderboardEntry; rank: number; isCenter: boolean }) => {
     const heights = { 1: 'h-24', 2: 'h-16', 3: 'h-12' };
-    const avatarSize = isCenter ? 'w-16 h-16' : 'w-12 h-12';
-    const crownSize = isCenter ? 'w-7 h-7' : 'w-5 h-5';
+    const avatarSize = isCenter ? 'w-18 h-18' : 'w-13 h-13';
+    const crownSize = isCenter ? 'w-8 h-8' : 'w-5 h-5';
     const ringColor = rank === 1 ? 'ring-yellow-400' : rank === 2 ? 'ring-gray-400' : 'ring-amber-600';
-    const glowColor = rank === 1 ? 'shadow-[0_0_20px_rgba(250,204,21,0.4)]' : rank === 2 ? 'shadow-[0_0_14px_rgba(156,163,175,0.3)]' : 'shadow-[0_0_14px_rgba(180,83,9,0.3)]';
+
+    const glowAnim = rank === 1
+      ? 'animate-[glow-gold_2s_ease-in-out_infinite]'
+      : rank === 2
+      ? 'animate-[glow-silver_3s_ease-in-out_infinite]'
+      : 'animate-[glow-bronze_3s_ease-in-out_infinite]';
 
     return (
-      <div className={`flex flex-col items-center ${isCenter ? '-mt-4' : 'mt-4'} animate-fade-in`} style={{ animationDelay: `${rank * 100}ms` }}>
-        {/* Crown / Medal */}
+      <div
+        className={`flex flex-col items-center ${isCenter ? '-mt-6' : 'mt-4'}`}
+        style={{
+          animation: `podium-rise 0.6s ease-out ${rank * 150}ms both, fade-in 0.4s ease-out ${rank * 150}ms both`,
+        }}
+      >
+        {/* Crown / Medal with animation */}
         <div className="relative mb-1">
           {rank === 1 && (
-            <Crown className={`${crownSize} text-yellow-400 animate-bounce mx-auto`} style={{ animationDuration: '2s' }} />
+            <div className="animate-[crown-float_2s_ease-in-out_infinite]">
+              <Crown className={`${crownSize} text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]`} />
+            </div>
           )}
           {rank === 2 && (
-            <Trophy className={`${crownSize} text-gray-400 mx-auto`} />
+            <div className="animate-[crown-float_2.5s_ease-in-out_infinite_0.3s]">
+              <Trophy className={`${crownSize} text-gray-400 drop-shadow-[0_0_6px_rgba(156,163,175,0.4)]`} />
+            </div>
           )}
           {rank === 3 && (
-            <Medal className={`${crownSize} text-amber-600 mx-auto`} />
+            <div className="animate-[crown-float_2.5s_ease-in-out_infinite_0.6s]">
+              <Medal className={`${crownSize} text-amber-600 drop-shadow-[0_0_6px_rgba(180,83,9,0.4)]`} />
+            </div>
           )}
         </div>
 
-        {/* Avatar */}
+        {/* Avatar with glow */}
         <div className="relative">
-          <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowColor} overflow-hidden`}>
+          <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowAnim} overflow-hidden`}>
             {entry.avatar_url ? (
               <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
             ) : (
-              <span className={`font-bold text-white ${isCenter ? 'text-lg' : 'text-sm'}`}>
+              <span className={`font-bold text-white ${isCenter ? 'text-xl' : 'text-sm'}`}>
                 {entry.avatar_initials || entry.username.charAt(0)}
               </span>
             )}
           </div>
+          {/* Shimmer ring */}
+          <div className={`absolute inset-0 rounded-full border-2 ${
+            rank === 1 ? 'border-yellow-400/30' : rank === 2 ? 'border-gray-400/20' : 'border-amber-600/20'
+          } animate-[shimmer-ring_2s_linear_infinite]`} />
           {/* Country flag */}
           {entry.country_code && (
             <img
@@ -114,23 +134,34 @@ const Top: React.FC = () => {
         </div>
 
         {/* Name */}
-        <p className={`font-semibold text-foreground mt-2 truncate max-w-[80px] text-center ${isCenter ? 'text-sm' : 'text-xs'}`}>
+        <p className={`font-semibold text-foreground mt-2.5 truncate max-w-[80px] text-center ${isCenter ? 'text-sm' : 'text-xs'}`}>
           {entry.username}
         </p>
 
-        {/* Profit */}
-        <p className={`font-mono font-bold ${entry.profit >= 0 ? 'text-success' : 'text-destructive'} ${isCenter ? 'text-sm' : 'text-xs'}`}>
+        {/* Profit with pulse for #1 */}
+        <p className={`font-mono font-bold ${entry.profit >= 0 ? 'text-success' : 'text-destructive'} ${isCenter ? 'text-sm' : 'text-xs'} ${rank === 1 ? 'animate-[profit-pulse_2s_ease-in-out_infinite]' : ''}`}>
           {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </p>
 
-        {/* Podium bar */}
-        <div className={`w-20 ${heights[rank as 1|2|3] || 'h-12'} rounded-t-lg mt-2 ${
+        {/* Podium bar with shine */}
+        <div className={`w-20 ${heights[rank as 1|2|3] || 'h-12'} rounded-t-lg mt-2 relative overflow-hidden ${
           rank === 1
             ? 'bg-gradient-to-t from-yellow-600/40 to-yellow-400/20 border border-yellow-500/30'
             : rank === 2
             ? 'bg-gradient-to-t from-gray-500/30 to-gray-400/10 border border-gray-400/20'
             : 'bg-gradient-to-t from-amber-700/30 to-amber-600/10 border border-amber-600/20'
-        }`} />
+        }`}
+          style={{ animation: `podium-grow 0.8s ease-out ${rank * 150 + 200}ms both` }}
+        >
+          {/* Shine sweep */}
+          <div className="absolute inset-0 animate-[shine-sweep_3s_ease-in-out_infinite]"
+            style={{
+              background: `linear-gradient(105deg, transparent 40%, ${
+                rank === 1 ? 'rgba(250,204,21,0.15)' : rank === 2 ? 'rgba(156,163,175,0.1)' : 'rgba(180,83,9,0.1)'
+              } 50%, transparent 60%)`,
+            }}
+          />
+        </div>
       </div>
     );
   };

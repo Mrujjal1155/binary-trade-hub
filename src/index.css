@@ -676,3 +676,50 @@ html, body {
 .notification-content h3 {
   font-size: 1rem;
 }
+
+/* Leaderboard Top 3 Animations */
+@keyframes crown-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes glow-gold {
+  0%, 100% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.3), 0 0 20px rgba(250, 204, 21, 0.1); }
+  50% { box-shadow: 0 0 16px rgba(250, 204, 21, 0.5), 0 0 32px rgba(250, 204, 21, 0.2); }
+}
+
+@keyframes glow-silver {
+  0%, 100% { box-shadow: 0 0 6px rgba(156, 163, 175, 0.2), 0 0 14px rgba(156, 163, 175, 0.08); }
+  50% { box-shadow: 0 0 12px rgba(156, 163, 175, 0.35), 0 0 24px rgba(156, 163, 175, 0.15); }
+}
+
+@keyframes glow-bronze {
+  0%, 100% { box-shadow: 0 0 6px rgba(180, 83, 9, 0.2), 0 0 14px rgba(180, 83, 9, 0.08); }
+  50% { box-shadow: 0 0 12px rgba(180, 83, 9, 0.35), 0 0 24px rgba(180, 83, 9, 0.15); }
+}
+
+@keyframes shimmer-ring {
+  0% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.08); }
+  100% { opacity: 0.3; transform: scale(1); }
+}
+
+@keyframes podium-rise {
+  0% { transform: translateY(30px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes podium-grow {
+  0% { transform: scaleY(0); transform-origin: bottom; }
+  100% { transform: scaleY(1); transform-origin: bottom; }
+}
+
+@keyframes profit-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; text-shadow: 0 0 8px currentColor; }
+}
+
+@keyframes shine-sweep {
+  0% { transform: translateX(-100%); }
+  50%, 100% { transform: translateX(200%); }
+}
