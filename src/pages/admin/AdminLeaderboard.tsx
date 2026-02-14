@@ -53,6 +53,7 @@ const AdminLeaderboard: React.FC = () => {
   const [formPeriod, setFormPeriod] = useState('daily');
   const [formActive, setFormActive] = useState(true);
   const [formCountryCode, setFormCountryCode] = useState('');
+  const [formCopyTrades, setFormCopyTrades] = useState('0');
 
   const { data: entries = [], isLoading: entriesLoading } = useAdminLeaderboard();
   const addMutation = useAddLeaderboardEntry();
@@ -113,6 +114,7 @@ const AdminLeaderboard: React.FC = () => {
     setFormAvatarUrl('');
     setFormProfit('0');
     setFormTrades('0');
+    setFormCopyTrades('0');
     setFormWinRate('0');
     setFormPeriod('daily');
     setFormActive(true);
@@ -127,6 +129,7 @@ const AdminLeaderboard: React.FC = () => {
     setFormAvatarUrl(entry.avatar_url || '');
     setFormProfit(String(entry.profit));
     setFormTrades(String(entry.trades_count));
+    setFormCopyTrades(String((entry as any).copy_trades_count ?? 0));
     setFormWinRate(String(entry.win_rate));
     setFormPeriod(entry.period);
     setFormActive(entry.is_active);
@@ -153,7 +156,8 @@ const AdminLeaderboard: React.FC = () => {
         period: formPeriod,
         is_active: formActive,
         country_code: formCountryCode || null,
-      }, {
+        copy_trades: parseInt(formCopyTrades) || 0,
+      } as any, {
         onSuccess: () => {
           toast.success('Entry updated');
           setAddOpen(false);
@@ -321,7 +325,7 @@ const AdminLeaderboard: React.FC = () => {
                           </div>
                         )}
                       </div>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-4 gap-3">
                         <div className="space-y-1">
                           <Label>Profit ($)</Label>
                           <Input type="number" value={formProfit} onChange={(e) => setFormProfit(e.target.value)} />
@@ -329,6 +333,10 @@ const AdminLeaderboard: React.FC = () => {
                         <div className="space-y-1">
                           <Label>Trades</Label>
                           <Input type="number" value={formTrades} onChange={(e) => setFormTrades(e.target.value)} />
+                        </div>
+                        <div className="space-y-1">
+                          <Label>Copy Trades</Label>
+                          <Input type="number" value={formCopyTrades} onChange={(e) => setFormCopyTrades(e.target.value)} />
                         </div>
                         <div className="space-y-1">
                           <Label>Win Rate %</Label>
