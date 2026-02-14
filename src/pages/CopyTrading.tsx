@@ -689,7 +689,7 @@ const CopyTrading: React.FC = () => {
               </div>
 
               <Button className="w-full" onClick={handleConfirmInvestment} disabled={processing}>
-                {processing ? 'Processing...' : 'Confirm Investment'}
+                {processing ? 'Processing...' : 'Confirm Copy'}
               </Button>
             </div>}
         </DialogContent>
