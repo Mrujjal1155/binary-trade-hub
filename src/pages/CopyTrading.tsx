@@ -678,7 +678,7 @@ const CopyTrading: React.FC = () => {
                   ${(parseFloat(investAmount || '0') * (1 + (selectedPlan.profit_type === 'fixed' ? selectedPlan.fixed_profit_percentage : selectedPlan.random_profit_max) / 100)).toFixed(2)}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  on ${parseFloat(investAmount || '0').toFixed(2)} investment
+                  on ${parseFloat(investAmount || '0').toFixed(2)} Copy Trade Amount
                 </p>
               </div>
 
