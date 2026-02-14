@@ -647,7 +647,7 @@ const CopyTrading: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Investment Amount ({isDemo ? 'Demo' : 'Real'})</Label>
+                <Label>Copy Trade ({isDemo ? 'Demo' : 'Real'})</Label>
                 <Input type="number" value={investAmount} onChange={e => setInvestAmount(e.target.value)} min={selectedPlan.min_investment} max={selectedPlan.max_investment} />
                 <p className="text-sm text-muted-foreground">
                   Min: ${selectedPlan.min_investment} • Max: ${selectedPlan.max_investment}
