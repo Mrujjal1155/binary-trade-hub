@@ -189,8 +189,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             })}
           </nav>
 
-          {/* Desktop Leaderboard Mini Widget */}
-          <DesktopLeaderboardWidget collapsed={collapsed} />
+          {/* Desktop Logout */}
 
           {/* Desktop Logout */}
           <div className="p-3 border-t border-border/30">
