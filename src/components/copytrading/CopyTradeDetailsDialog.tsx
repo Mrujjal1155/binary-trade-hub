@@ -71,7 +71,7 @@ const CopyTradeDetailsDialog: React.FC<CopyTradeDetailsDialogProps> = ({
             <SummaryItem label="Copy Trade Amount" value={`$${details.investmentAmount.toFixed(2)}`} />
             <SummaryItem label="Duration" value={details.copyDuration} />
             <SummaryItem 
-              label="Total Return" 
+              label="Balance After Copy Execution" 
               value={`$${(details.investmentAmount + details.totalProfit).toFixed(2)}`} 
             />
           </div>
