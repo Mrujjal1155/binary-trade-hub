@@ -316,14 +316,17 @@ const CopyTrading: React.FC = () => {
                       {/* Compact Info + Action */}
                       <div className="p-3 space-y-2">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">Profit</span>
-                          <span className="text-success font-medium">
-                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}%` : `${plan.random_profit_min}%-${plan.random_profit_max}%`}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-muted-foreground">Expected Profit</span>
+                            <span className="text-[9px] bg-gradient-to-r from-sky-500 to-blue-600 text-white px-1.5 py-0.5 rounded font-semibold tracking-wide shadow-sm">AI Prediction</span>
+                          </div>
+                          <span className="text-success font-semibold">
+                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}% - ${(plan.fixed_profit_percentage + 1)}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">Investment</span>
-                          <span className="font-medium">${plan.min_investment} - ${plan.max_investment}</span>
+                          <span className="text-muted-foreground">Entry Amount</span>
+                          <span className="font-semibold">${plan.min_investment} - ${plan.max_investment}</span>
                         </div>
                         <Button className="w-full h-10 text-sm mt-2" onClick={() => handleCopy(plan)}>
                           Copy Trader
