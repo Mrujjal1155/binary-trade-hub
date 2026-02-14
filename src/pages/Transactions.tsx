@@ -24,6 +24,8 @@ interface UnifiedTransaction {
   wallet_address?: string | null;
   admin_note?: string | null;
   processed_at?: string | null;
+  profit?: number | null;
+  is_demo?: boolean | null;
 }
 
 const Transactions: React.FC = () => {
@@ -388,12 +390,21 @@ const Transactions: React.FC = () => {
 
               {/* Details */}
               <div className="px-1">
-                <DetailRow label="Transaction ID" value={selectedTx.id.startsWith('tj-') || selectedTx.id.startsWith('tp-') ? undefined : selectedTx.id} copyable />
+                <DetailRow label="Transaction ID" value={selectedTx.id.startsWith('tj-') || selectedTx.id.startsWith('tp-') || selectedTx.id.startsWith('ct-') ? undefined : selectedTx.id} copyable />
                 <DetailRow label="Date" value={new Date(selectedTx.created_at).toLocaleString()} />
                 <DetailRow label="Status" value={selectedTx.status?.charAt(0).toUpperCase() + selectedTx.status?.slice(1)} />
                 <DetailRow label="Type" value={getLabel(selectedTx)} />
                 {selectedTx.label && (selectedTx.type === 'tournament_join' || selectedTx.type === 'tournament_prize') && (
                   <DetailRow label="Tournament" value={selectedTx.label} />
+                )}
+                {selectedTx.type === 'copy_trade' && selectedTx.label && (
+                  <DetailRow label="Trader" value={selectedTx.label} />
+                )}
+                {selectedTx.type === 'copy_trade' && selectedTx.is_demo !== undefined && (
+                  <DetailRow label="Account" value={selectedTx.is_demo ? 'Demo' : 'Real'} />
+                )}
+                {selectedTx.type === 'copy_trade' && selectedTx.profit !== null && selectedTx.profit !== undefined && (
+                  <DetailRow label="Profit" value={`${selectedTx.profit >= 0 ? '+' : ''}$${selectedTx.profit.toFixed(2)}`} />
                 )}
                 <DetailRow label="Method" value={getPaymentMethodLabel(selectedTx.payment_method)} />
                 <DetailRow label="Network" value={selectedTx.network} />
