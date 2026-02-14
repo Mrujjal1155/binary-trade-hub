@@ -33,22 +33,38 @@ export const useMyLeaderboardPosition = (period: string) => {
       }
 
       // Fetch user's closed trades in the period
-      const { data: trades, error } = await supabase
-        .from('trades')
-        .select('profit, status')
-        .eq('user_id', user.id)
-        .eq('is_demo', false)
-        .in('status', ['won', 'lost'])
-        .gte('closed_at', startDate);
+      const [tradesResult, copyResult] = await Promise.all([
+        supabase
+          .from('trades')
+          .select('profit, status')
+          .eq('user_id', user.id)
+          .eq('is_demo', false)
+          .in('status', ['won', 'lost'])
+          .gte('closed_at', startDate),
+        supabase
+          .from('copy_investments')
+          .select('profit, status')
+          .eq('user_id', user.id)
+          .eq('is_demo', false)
+          .eq('status', 'completed')
+          .not('profit', 'is', null)
+          .gte('completed_at', startDate),
+      ]);
 
-      if (error) {
-        console.error('Error fetching user trades:', error);
+      if (tradesResult.error) {
+        console.error('Error fetching user trades:', tradesResult.error);
         return null;
       }
 
-      const totalProfit = (trades || []).reduce((sum, t) => sum + (t.profit || 0), 0);
-      const totalTrades = trades?.length || 0;
-      const wonTrades = (trades || []).filter(t => t.status === 'won').length;
+      const trades = tradesResult.data || [];
+      const copyInvestments = copyResult.data || [];
+
+      const tradeProfit = trades.reduce((sum, t) => sum + (t.profit || 0), 0);
+      const copyProfit = copyInvestments.reduce((sum, c) => sum + (c.profit || 0), 0);
+      const totalProfit = tradeProfit + copyProfit;
+
+      const totalTrades = trades.length + copyInvestments.length;
+      const wonTrades = trades.filter(t => t.status === 'won').length + copyInvestments.filter(c => (c.profit || 0) > 0).length;
       const winRate = totalTrades > 0 ? Math.round((wonTrades / totalTrades) * 100) : 0;
 
       // Fetch leaderboard to determine position
