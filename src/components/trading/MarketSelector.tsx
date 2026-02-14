@@ -37,7 +37,7 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
 
   // Determine OTC base type from symbol (OTC-BTC/USD → crypto, OTC-EUR/USD → forex)
   const getEffectiveType = useCallback((market: Market): 'forex' | 'crypto' | 'commodities' | 'stocks' => {
-    const symbol = market.symbol.replace('OTC-', '').split('/')[0].toUpperCase();
+    const symbol = market.symbol.replace('OTC-', '').replace('-OTC', '').split('/')[0].toUpperCase();
     const cryptoSymbols = ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','DOT','MATIC','LTC','LINK','AVAX','ATOM','UNI','SHIB','TRX','NEAR','FTM','ALGO','APE'];
     const commoditySymbols = ['GOLD','SILVER','XAU','XAG','OIL','BRENT','CRUDE','PLATINUM','PALLADIUM','COPPER','NATURAL','GAS'];
     const stockSymbols = ['MICROSOFT','MSFT','APPLE','AAPL','GOOGLE','GOOGL','AMAZON','AMZN','TESLA','TSLA','META','NVIDIA','NVDA','NETFLIX','NFLX','AMD','INTEL','INTC','DISNEY','DIS','SPOTIFY','SPOT','UBER','SNAP','TWITTER'];
