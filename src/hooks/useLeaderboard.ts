@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useEffect } from 'react';
 
 export interface LeaderboardEntry {
   id: string;
@@ -21,6 +22,25 @@ export interface LeaderboardEntry {
 }
 
 export const useLeaderboard = (period: string = 'daily') => {
+  const queryClient = useQueryClient();
+
+  // Realtime updates
+  useEffect(() => {
+    const channel = supabase
+      .channel('leaderboard-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard_entries' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['leaderboard', period] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trades' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['leaderboard', period] });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [period, queryClient]);
+
   return useQuery({
     queryKey: ['leaderboard', period],
     queryFn: async () => {
