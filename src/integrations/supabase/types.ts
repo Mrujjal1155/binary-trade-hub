@@ -1302,10 +1302,12 @@ export type Database = {
         Returns: {
           avatar_initials: string
           avatar_url: string
+          copy_trades: number
           country_code: string
           id: string
           is_default: boolean
           profit: number
+          regular_trades: number
           trades_count: number
           username: string
           win_rate: number
