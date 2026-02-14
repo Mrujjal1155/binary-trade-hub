@@ -21,7 +21,7 @@ const getFavorites = (): string[] => {
 const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
   const { markets, selectedMarket, setSelectedMarket } = useTrading();
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'favorites' | 'all' | 'forex' | 'crypto'>('all');
+  const [activeTab, setActiveTab] = useState<'favorites' | 'all' | 'forex' | 'crypto' | 'commodities' | 'stocks'>('all');
   const [favorites, setFavorites] = useState<string[]>(getFavorites);
 
   const toggleFavorite = useCallback((marketId: string, e: React.MouseEvent) => {
@@ -36,11 +36,17 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
   }, []);
 
   // Determine OTC base type from symbol (OTC-BTC/USD → crypto, OTC-EUR/USD → forex)
-  const getEffectiveType = useCallback((market: Market): 'forex' | 'crypto' => {
-    if (market.type !== 'otc') return market.type as 'forex' | 'crypto';
-    const base = market.symbol.replace('OTC-', '').split('/')[0].toUpperCase();
+  const getEffectiveType = useCallback((market: Market): 'forex' | 'crypto' | 'commodities' | 'stocks' => {
+    const symbol = market.symbol.replace('OTC-', '').split('/')[0].toUpperCase();
     const cryptoSymbols = ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','DOT','MATIC','LTC','LINK','AVAX','ATOM','UNI','SHIB','TRX','NEAR','FTM','ALGO','APE'];
-    return cryptoSymbols.includes(base) ? 'crypto' : 'forex';
+    const commoditySymbols = ['GOLD','SILVER','XAU','XAG','OIL','BRENT','CRUDE','PLATINUM','PALLADIUM','COPPER','NATURAL','GAS'];
+    const stockSymbols = ['MICROSOFT','MSFT','APPLE','AAPL','GOOGLE','GOOGL','AMAZON','AMZN','TESLA','TSLA','META','NVIDIA','NVDA','NETFLIX','NFLX','AMD','INTEL','INTC','DISNEY','DIS','SPOTIFY','SPOT','UBER','SNAP','TWITTER'];
+    if (cryptoSymbols.includes(symbol)) return 'crypto';
+    if (commoditySymbols.includes(symbol)) return 'commodities';
+    if (stockSymbols.includes(symbol)) return 'stocks';
+    // Default: if market.type is forex/crypto use that, otherwise forex
+    if (market.type === 'crypto') return 'crypto';
+    return 'forex';
   }, []);
 
   const filteredMarkets = useMemo(() => {
@@ -83,12 +89,14 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-3 p-1 bg-secondary/30 rounded-lg overflow-x-auto">
+      <div className="flex gap-1 mb-3 p-1 bg-secondary/30 rounded-lg overflow-x-auto scrollbar-none">
         {([
           { key: 'favorites' as const, label: <span className="flex items-center gap-1 justify-center"><Star className="w-3 h-3" />{favCount > 0 && <span className="text-[10px]">({favCount})</span>}</span> },
           { key: 'all' as const, label: 'All' },
-          { key: 'forex' as const, label: 'Forex' },
           { key: 'crypto' as const, label: 'Crypto' },
+          { key: 'forex' as const, label: 'Forex' },
+          { key: 'commodities' as const, label: 'Commodities' },
+          { key: 'stocks' as const, label: 'Stocks' },
         ]).map((tab) => (
           <button
             key={tab.key}
