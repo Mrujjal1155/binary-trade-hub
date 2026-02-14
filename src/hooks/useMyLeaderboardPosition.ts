@@ -41,7 +41,10 @@ export const useMyLeaderboardPosition = (period: string) => {
         return null;
       }
 
-      const result = data as any;
+      // RPC returns JSON - could be object directly or stringified
+      const result = typeof data === 'string' ? JSON.parse(data) : data;
+      if (!result) return null;
+      
       return {
         profit: result.profit ?? 0,
         trades: result.trades ?? 0,
