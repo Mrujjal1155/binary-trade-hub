@@ -36,7 +36,7 @@ export const useMyLeaderboardPosition = (period: string) => {
       const [tradesResult, copyResult] = await Promise.all([
         supabase
           .from('trades')
-          .select('profit, status')
+          .select('profit, status, amount')
           .eq('user_id', user.id)
           .eq('is_demo', false)
           .in('status', ['won', 'lost'])
@@ -59,7 +59,12 @@ export const useMyLeaderboardPosition = (period: string) => {
       const trades = tradesResult.data || [];
       const copyInvestments = copyResult.data || [];
 
-      const tradeProfit = trades.reduce((sum, t) => sum + (t.profit || 0), 0);
+      // Calculate net P&L matching the RPC: won trades add profit, lost trades subtract amount
+      const tradeProfit = trades.reduce((sum, t) => {
+        if (t.status === 'won') return sum + (t.profit || 0);
+        if (t.status === 'lost') return sum - ((t as any).amount || 0);
+        return sum;
+      }, 0);
       const copyProfit = copyInvestments.reduce((sum, c) => sum + (c.profit || 0), 0);
       const totalProfit = tradeProfit + copyProfit;
 
@@ -68,13 +73,9 @@ export const useMyLeaderboardPosition = (period: string) => {
       const winRate = totalTrades > 0 ? Math.round((wonTrades / totalTrades) * 100) : 0;
       const copyTradeCount = copyInvestments.length;
 
-      // Fetch leaderboard to determine position
+      // Use the same RPC as the leaderboard display to determine position
       const { data: leaderboard } = await supabase
-        .from('leaderboard_entries')
-        .select('profit')
-        .eq('is_active', true)
-        .eq('period', period)
-        .order('profit', { ascending: false });
+        .rpc('get_combined_leaderboard', { p_period: period });
 
       let position = 1;
       if (leaderboard) {
