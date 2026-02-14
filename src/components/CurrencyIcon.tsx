@@ -41,15 +41,15 @@ const TV_STOCK_ICONS: Record<string, string> = {
 
 // TradingView S3 icon slugs for commodities
 const TV_COMMODITY_ICONS: Record<string, string> = {
-  GOLD: 'cfd/gold', XAU: 'cfd/gold',
-  SILVER: 'cfd/silver', XAG: 'cfd/silver',
+  GOLD: 'gold', XAU: 'gold',
+  SILVER: 'silver', XAG: 'silver',
   OIL: 'crude-oil', BRENT: 'crude-oil', CRUDE: 'crude-oil',
-  PLATINUM: 'cfd/platinum', PALLADIUM: 'cfd/palladium',
-  COPPER: 'cfd/copper',
-  NATURAL: 'cfd/natural-gas', GAS: 'cfd/natural-gas',
-  WHEAT: 'cfd/wheat', CORN: 'cfd/corn', SOYBEAN: 'cfd/soybeans',
-  COFFEE: 'cfd/coffee', SUGAR: 'cfd/sugar', COTTON: 'cfd/cotton',
-  COCOA: 'cfd/cocoa', LUMBER: 'cfd/lumber', IRON: 'cfd/iron-ore',
+  PLATINUM: 'platinum', PALLADIUM: 'palladium',
+  COPPER: 'copper',
+  NATURAL: 'natural-gas', GAS: 'natural-gas',
+  WHEAT: 'wheat', CORN: 'corn', SOYBEAN: 'soybeans',
+  COFFEE: 'coffee', SUGAR: 'sugar-no11', COTTON: 'cotton',
+  COCOA: 'cocoa', LUMBER: 'lumber', IRON: 'iron-ore',
 };
 
 // Background colors per symbol
