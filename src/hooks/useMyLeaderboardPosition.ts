@@ -80,8 +80,9 @@ export const useMyLeaderboardPosition = (period: string) => {
       let position = 1;
       if (leaderboard) {
         for (const entry of leaderboard) {
+          // Skip own entry
+          if (entry.id === user.id) continue;
           if (entry.profit > totalProfit) position++;
-          else break;
         }
       }
 
