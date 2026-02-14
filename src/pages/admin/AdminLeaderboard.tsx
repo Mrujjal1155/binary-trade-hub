@@ -228,13 +228,6 @@ const AdminLeaderboard: React.FC = () => {
               </div>
             </div>
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50">
-                <div>
-                  <p className="font-medium text-foreground">PRO Only Access</p>
-                  <p className="text-sm text-muted-foreground">Restrict to PRO users</p>
-                </div>
-                <Switch checked={settings.is_pro_only} onCheckedChange={(checked) => setSettings({ ...settings, is_pro_only: checked })} />
-              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Default Period</Label>
