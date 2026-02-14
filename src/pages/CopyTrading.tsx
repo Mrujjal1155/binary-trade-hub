@@ -669,17 +669,23 @@ const CopyTrading: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
-                <div className="flex items-center gap-2 text-primary mb-2">
-                  <TrendingUp className="w-4 h-4" />
-                  <span className="font-medium">Estimated Result</span>
+              <div className="p-4 bg-success/5 rounded-lg border border-success/20 space-y-3">
+                <div className="flex items-center gap-2 text-success mb-1">
+                  <Shield className="w-4 h-4" />
+                  <span className="font-semibold text-sm">Secure Copy Trading</span>
                 </div>
-                <p className="text-2xl font-bold">
-                  ${(parseFloat(investAmount || '0') * (1 + (selectedPlan.profit_type === 'fixed' ? selectedPlan.fixed_profit_percentage : selectedPlan.random_profit_max) / 100)).toFixed(2)}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  on ${parseFloat(investAmount || '0').toFixed(2)} Copy Trade Amount
-                </p>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success flex-shrink-0" />
+                  <span>AI-powered trade analysis & risk management</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success flex-shrink-0" />
+                  <span>Verified master trader with proven track record</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success flex-shrink-0" />
+                  <span>Real-time portfolio monitoring & auto settlement</span>
+                </div>
               </div>
 
               <Button className="w-full" onClick={handleConfirmInvestment} disabled={processing}>
