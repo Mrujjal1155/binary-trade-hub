@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Bot } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 
 interface UnifiedTransaction {
   id: string;
-  type: 'deposit' | 'withdrawal' | 'tournament_join' | 'tournament_prize';
+  type: 'deposit' | 'withdrawal' | 'tournament_join' | 'tournament_prize' | 'copy_trade';
   amount: number;
   status: string;
   created_at: string;
@@ -99,6 +99,32 @@ const Transactions: React.FC = () => {
     enabled: !!user,
   });
 
+  const { data: copyTradeTxs, isLoading: copyTradeLoading } = useQuery({
+    queryKey: ['copytrade-transactions', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('copy_investments')
+        .select('id, amount, status, created_at, profit, is_demo, copy_trading_plans(trader_name)')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      
+      return (data || []).map(ci => ({
+        id: `ct-${ci.id}`,
+        type: 'copy_trade' as const,
+        amount: ci.amount,
+        status: ci.status === 'completed' ? 'approved' : ci.status === 'active' ? 'pending' : ci.status,
+        created_at: ci.created_at,
+        label: (ci.copy_trading_plans as any)?.trader_name || 'Copy Trade',
+        is_demo: ci.is_demo,
+        profit: ci.profit,
+      })) as UnifiedTransaction[];
+    },
+    enabled: !!user,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -125,11 +151,13 @@ const Transactions: React.FC = () => {
   const allItems = [
     ...(transactions || []),
     ...(tournamentTxs || []),
+    ...(copyTradeTxs || []),
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const deposits = transactions?.filter(t => t.type === 'deposit') || [];
   const withdrawals = transactions?.filter(t => t.type === 'withdrawal') || [];
   const tournamentItems = tournamentTxs || [];
+  const copyTradeItems = copyTradeTxs || [];
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -141,6 +169,8 @@ const Transactions: React.FC = () => {
         return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-primary/20"><Ticket className="w-5 h-5 text-primary" /></div>;
       case 'tournament_prize':
         return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-accent/20"><Trophy className="w-5 h-5 text-accent-foreground" /></div>;
+      case 'copy_trade':
+        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20"><Bot className="w-5 h-5 text-blue-500" /></div>;
       default:
         return null;
     }
@@ -152,7 +182,7 @@ const Transactions: React.FC = () => {
       case 'withdrawal': return 'Withdrawal';
       case 'tournament_join': return `Joined: ${tx.label || 'Tournament'}`;
       case 'tournament_prize': return `Prize: ${tx.label || 'Tournament'}`;
-      default: return tx.type;
+      case 'copy_trade': return `Copy: ${tx.label || 'Trader'}`;
     }
   };
 
@@ -165,6 +195,8 @@ const Transactions: React.FC = () => {
         return 'text-warning';
       case 'tournament_join':
         return 'text-primary';
+      case 'copy_trade':
+        return 'text-blue-500';
       default:
         return 'text-foreground';
     }
@@ -178,7 +210,8 @@ const Transactions: React.FC = () => {
       case 'withdrawal':
         return '-';
       case 'tournament_join':
-        return '';
+      case 'copy_trade':
+        return '-';
       default:
         return '';
     }
@@ -263,14 +296,15 @@ const Transactions: React.FC = () => {
     </div>
   );
 
-  const loading = transactionsLoading || tournamentLoading;
+  const loading = transactionsLoading || tournamentLoading || copyTradeLoading;
 
   const PageContent = () => (
     <Tabs defaultValue="all">
-      <TabsList className="w-full bg-secondary/50 mb-4">
+      <TabsList className="w-full bg-secondary/50 mb-4 flex-wrap h-auto">
         <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
         <TabsTrigger value="deposits" className="flex-1">Deposits</TabsTrigger>
         <TabsTrigger value="withdrawals" className="flex-1">Withdrawals</TabsTrigger>
+        <TabsTrigger value="copytrade" className="flex-1">Copy Trade</TabsTrigger>
         <TabsTrigger value="tournament" className="flex-1">Tournament</TabsTrigger>
       </TabsList>
 
@@ -290,6 +324,10 @@ const Transactions: React.FC = () => {
 
       <TabsContent value="withdrawals">
         <TransactionList items={withdrawals} />
+      </TabsContent>
+
+      <TabsContent value="copytrade">
+        <TransactionList items={copyTradeItems} />
       </TabsContent>
 
       <TabsContent value="tournament">
@@ -317,7 +355,7 @@ const Transactions: React.FC = () => {
         <main className="p-6">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-foreground">Transactions</h1>
-            <p className="text-muted-foreground">View your deposit, withdrawal & tournament history</p>
+            <p className="text-muted-foreground">View your deposit, withdrawal, copy trade & tournament history</p>
           </div>
           <div className="max-w-4xl">
             <PageContent />
