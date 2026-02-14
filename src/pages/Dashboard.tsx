@@ -9,6 +9,8 @@ import ReferralBalanceWidget from '@/components/dashboard/ReferralBalanceWidget'
 import KYCPopup from '@/components/dashboard/KYCPopup';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboard } from '@/hooks/useLeaderboard';
+import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
+import AccountLevelsDialog from '@/components/dashboard/AccountLevelsDialog';
 import { Button } from '@/components/ui/button';
 import { 
   TrendingUp, 
@@ -19,12 +21,15 @@ import {
   Zap,
   ChevronRight,
   Copy,
-  Trophy
+  Trophy,
+  Star
 } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [accountLevelsOpen, setAccountLevelsOpen] = useState(false);
+  const { currentLevel } = useCurrentAccountLevel();
 
   if (isLoading) {
     return (
@@ -66,6 +71,21 @@ const Dashboard: React.FC = () => {
               </h1>
               <div className="flex items-center gap-2 flex-wrap mt-0.5">
                 <p className="text-sm text-muted-foreground">Here's your trading overview for today</p>
+                {currentLevel && (
+                  <button
+                    onClick={() => setAccountLevelsOpen(true)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 no-underline text-[10px] font-bold"
+                    style={{ 
+                      borderColor: currentLevel.color + '60',
+                      background: currentLevel.color + '15',
+                      color: currentLevel.color 
+                    }}
+                  >
+                    <Star className="w-3 h-3" />
+                    {currentLevel.name}
+                    {currentLevel.bonus_percentage > 0 && ` +${currentLevel.bonus_percentage}%`}
+                  </button>
+                )}
                 <Link to="/copy-trading" className="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-500/40 transition-all active:scale-95 no-underline group overflow-hidden shadow-[0_0_8px_rgba(245,158,11,0.2)]" style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(234,88,12,0.18))' }}>
                   <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-shimmer" />
                   <span className="relative z-10 text-[10px] font-extrabold text-red-400 animate-pulse">🔥</span>
@@ -148,6 +168,8 @@ const Dashboard: React.FC = () => {
 
         </main>
       </div>
+
+      <AccountLevelsDialog open={accountLevelsOpen} onOpenChange={setAccountLevelsOpen} />
     </div>
   );
 };

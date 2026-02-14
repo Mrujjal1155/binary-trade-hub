@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2 } from 'lucide-react';
+import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2, Star } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import ContentDialog from '@/components/ContentDialog';
 import { useSoundSettings } from '@/hooks/useSoundSettings';
+import AccountLevelsDialog from '@/components/dashboard/AccountLevelsDialog';
+import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
 
 const Settings: React.FC = () => {
   const { isAuthenticated, isLoading, user, profile, logout } = useAuth();
@@ -18,10 +20,12 @@ const Settings: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const { soundEnabled, setSoundEnabled } = useSoundSettings();
+  const { currentLevel } = useCurrentAccountLevel();
   
   const [helpCenterOpen, setHelpCenterOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [accountLevelsOpen, setAccountLevelsOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -109,6 +113,21 @@ const Settings: React.FC = () => {
               <div>
                 <p className="font-semibold text-foreground">{profile?.full_name || 'User'}</p>
                 <p className="text-sm text-muted-foreground">{user?.email}</p>
+                {currentLevel && (
+                  <button
+                    onClick={() => setAccountLevelsOpen(true)}
+                    className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 text-[10px] font-bold"
+                    style={{ 
+                      borderColor: currentLevel.color + '60',
+                      background: currentLevel.color + '15',
+                      color: currentLevel.color 
+                    }}
+                  >
+                    <Star className="w-3 h-3" />
+                    {currentLevel.name}
+                    {currentLevel.bonus_percentage > 0 && ` +${currentLevel.bonus_percentage}%`}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -159,6 +178,7 @@ const Settings: React.FC = () => {
       <ContentDialog contentKey="help_center" open={helpCenterOpen} onOpenChange={setHelpCenterOpen} />
       <ContentDialog contentKey="terms_of_service" open={termsOpen} onOpenChange={setTermsOpen} />
       <ContentDialog contentKey="privacy_policy" open={privacyOpen} onOpenChange={setPrivacyOpen} />
+      <AccountLevelsDialog open={accountLevelsOpen} onOpenChange={setAccountLevelsOpen} />
     </div>
   );
 };
