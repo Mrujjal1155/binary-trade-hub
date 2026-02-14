@@ -370,7 +370,7 @@ const CopyTrading: React.FC = () => {
                     
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs">
-                         <span className="text-muted-foreground">AI Prediction</span>
+                         <span className="text-muted-foreground flex items-center gap-1">Expected Profit <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-full font-medium">AI Prediction</span></span>
                          <span className="text-success font-medium">
                            {inv.plan?.profit_type === 'fixed' ? `+${inv.plan.fixed_profit_percentage}% - +${(inv.plan.fixed_profit_percentage + 1)}%` : `+${inv.plan?.random_profit_min}% - +${inv.plan?.random_profit_max}%`}
                         </span>
@@ -514,7 +514,7 @@ const CopyTrading: React.FC = () => {
 
                       <div className="p-4 space-y-3">
                         <div className="flex items-center justify-between text-sm">
-                         <span className="text-muted-foreground">AI Prediction</span>
+                         <span className="text-muted-foreground flex items-center gap-1">Expected Profit <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-full font-medium">AI Prediction</span></span>
                           <span className="text-success font-medium">
                             {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}% - ${(plan.fixed_profit_percentage + 1)}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
                           </span>
@@ -635,7 +635,7 @@ const CopyTrading: React.FC = () => {
                   <span>{formatDuration(selectedPlan.duration_seconds)}</span>
                 </div>
                 <div className="flex justify-between">
-                   <span className="text-muted-foreground">AI Prediction</span>
+                   <span className="text-muted-foreground flex items-center gap-1">Expected Profit <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-full font-medium">AI Prediction</span></span>
                    <span className="text-success">
                      {selectedPlan.profit_type === 'fixed' ? `${selectedPlan.fixed_profit_percentage}% - ${(selectedPlan.fixed_profit_percentage + 1)}%` : `${selectedPlan.random_profit_min}% - ${selectedPlan.random_profit_max}%`}
                   </span>
