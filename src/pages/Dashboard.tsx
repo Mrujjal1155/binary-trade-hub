@@ -93,13 +93,21 @@ const Dashboard: React.FC = () => {
                 </Link>
               </div>
             </div>
-            <Link to="/trading" className="hidden lg:block">
-              <Button className="bg-gradient-to-r from-primary to-primary/80 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all">
-                <Zap className="w-4 h-4 mr-2" />
-                Start Trading
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+            <div className="hidden lg:flex items-center gap-3">
+              <Link to="/top">
+                <Button variant="outline" className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10 hover:text-yellow-300">
+                  <Trophy className="w-4 h-4 mr-2" />
+                  Leaderboard
+                </Button>
+              </Link>
+              <Link to="/trading">
+                <Button className="bg-gradient-to-r from-primary to-primary/80 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all">
+                  <Zap className="w-4 h-4 mr-2" />
+                  Start Trading
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
+            </div>
           </div>
 
           {/* Stats Cards */}
