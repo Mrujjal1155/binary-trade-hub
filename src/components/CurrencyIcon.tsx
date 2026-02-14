@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 
 const CRYPTO_ICON_BASE = 'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/svg/color';
 const FLAG_ICON_BASE = 'https://flagcdn.com/w80';
+const STOCK_ICON_BASE = 'https://logo.clearbit.com';
 
 // Crypto symbol to icon filename mapping
 const CRYPTO_ICONS: Record<string, string> = {
@@ -26,6 +27,28 @@ const FOREX_FLAGS: Record<string, string> = {
   INR: 'in', BRL: 'br', MXN: 'mx', KRW: 'kr', TRY: 'tr',
 };
 
+// Stock symbol to company domain mapping (for Clearbit logos)
+const STOCK_DOMAINS: Record<string, string> = {
+  AAPL: 'apple.com', MSFT: 'microsoft.com', GOOGL: 'google.com',
+  AMZN: 'amazon.com', TSLA: 'tesla.com', META: 'meta.com',
+  NVDA: 'nvidia.com', NFLX: 'netflix.com', AMD: 'amd.com',
+  INTC: 'intel.com', DIS: 'disney.com', SPOT: 'spotify.com',
+  UBER: 'uber.com', SNAP: 'snap.com', PYPL: 'paypal.com',
+  SQ: 'squareup.com', COIN: 'coinbase.com', PLTR: 'palantir.com',
+  CRM: 'salesforce.com', BA: 'boeing.com',
+};
+
+// Commodity symbol to emoji/icon mapping
+const COMMODITY_ICONS: Record<string, string> = {
+  GOLD: '🥇', XAU: '🥇', SILVER: '🥈', XAG: '🥈',
+  OIL: '🛢️', BRENT: '🛢️', CRUDE: '🛢️',
+  PLATINUM: '⬜', PALLADIUM: '◻️', COPPER: '🟤',
+  NATURAL: '🔥', GAS: '🔥',
+  WHEAT: '🌾', CORN: '🌽', SOYBEAN: '🫘',
+  COFFEE: '☕', SUGAR: '🍬', COTTON: '☁️',
+  COCOA: '🍫', LUMBER: '🪵', IRON: '⛏️',
+};
+
 // Background colors per symbol
 const BG_COLORS: Record<string, string> = {
   BTC: 'bg-amber-500/15', ETH: 'bg-purple-500/15', BNB: 'bg-yellow-500/15',
@@ -36,6 +59,21 @@ const BG_COLORS: Record<string, string> = {
   EUR: 'bg-blue-600/15', GBP: 'bg-indigo-500/15', USD: 'bg-emerald-500/15',
   JPY: 'bg-red-400/15', AUD: 'bg-yellow-600/15', CAD: 'bg-red-500/15',
   CHF: 'bg-red-600/15', NZD: 'bg-cyan-500/15',
+  // Commodities
+  GOLD: 'bg-amber-400/15', XAU: 'bg-amber-400/15', SILVER: 'bg-gray-300/15', XAG: 'bg-gray-300/15',
+  OIL: 'bg-stone-600/15', BRENT: 'bg-stone-600/15', CRUDE: 'bg-stone-600/15',
+  PLATINUM: 'bg-slate-300/15', PALLADIUM: 'bg-slate-400/15', COPPER: 'bg-orange-700/15',
+  WHEAT: 'bg-yellow-600/15', CORN: 'bg-yellow-500/15', COFFEE: 'bg-amber-800/15',
+  SUGAR: 'bg-pink-300/15', COTTON: 'bg-sky-200/15', COCOA: 'bg-amber-700/15',
+  LUMBER: 'bg-orange-600/15', IRON: 'bg-gray-500/15', SOYBEAN: 'bg-green-600/15',
+  // Stocks
+  AAPL: 'bg-gray-400/15', MSFT: 'bg-blue-500/15', GOOGL: 'bg-blue-400/15',
+  AMZN: 'bg-orange-500/15', TSLA: 'bg-red-500/15', META: 'bg-blue-600/15',
+  NVDA: 'bg-green-500/15', NFLX: 'bg-red-600/15', AMD: 'bg-red-500/15',
+  INTC: 'bg-blue-500/15', DIS: 'bg-blue-400/15', SPOT: 'bg-green-500/15',
+  UBER: 'bg-black/15', SNAP: 'bg-yellow-400/15', PYPL: 'bg-blue-700/15',
+  BA: 'bg-blue-500/15', CRM: 'bg-blue-400/15', COIN: 'bg-blue-500/15',
+  PLTR: 'bg-slate-500/15', SQ: 'bg-emerald-500/15',
 };
 
 const FALLBACK_COLORS: Record<string, string> = {
@@ -57,17 +95,25 @@ function getIconUrl(base: string): string | null {
   
   const flagKey = FOREX_FLAGS[base];
   if (flagKey) return `${FLAG_ICON_BASE}/${flagKey}.png`;
+
+  const stockDomain = STOCK_DOMAINS[base];
+  if (stockDomain) return `${STOCK_ICON_BASE}/${stockDomain}`;
   
   return null;
 }
 
+function getCommodityEmoji(base: string): string | null {
+  return COMMODITY_ICONS[base] || null;
+}
+
 export function getCurrencyInfo(symbol: string) {
   const base = getBaseSymbol(symbol);
-  const isOTC = symbol.startsWith('OTC-');
+  const isOTC = symbol.startsWith('OTC-') || symbol.endsWith('-OTC');
   const bg = BG_COLORS[base] || 'bg-primary/15';
   const fallbackColor = FALLBACK_COLORS[base] || 'text-primary';
   const iconUrl = getIconUrl(base);
-  return { base, isOTC, bg, fallbackColor, iconUrl };
+  const commodityEmoji = getCommodityEmoji(base);
+  return { base, isOTC, bg, fallbackColor, iconUrl, commodityEmoji };
 }
 
 interface CurrencyIconProps {
@@ -84,7 +130,7 @@ const sizeMap = {
 };
 
 const CurrencyIcon: React.FC<CurrencyIconProps> = ({ symbol, size = 'md', className = '' }) => {
-  const { base, bg, fallbackColor, iconUrl } = getCurrencyInfo(symbol);
+  const { base, bg, fallbackColor, iconUrl, commodityEmoji } = getCurrencyInfo(symbol);
   const s = sizeMap[size];
   const [imgError, setImgError] = useState(false);
 
@@ -98,6 +144,8 @@ const CurrencyIcon: React.FC<CurrencyIconProps> = ({ symbol, size = 'md', classN
           onError={() => setImgError(true)}
           loading="lazy"
         />
+      ) : commodityEmoji ? (
+        <span className={`${s.text} leading-none`} style={{ fontSize: size === 'lg' ? 18 : size === 'md' ? 16 : size === 'sm' ? 13 : 11 }}>{commodityEmoji}</span>
       ) : (
         <span className={`${s.text} font-bold ${fallbackColor}`}>{base.slice(0, 3)}</span>
       )}
