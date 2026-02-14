@@ -66,6 +66,7 @@ export const useMyLeaderboardPosition = (period: string) => {
       const totalTrades = trades.length + copyInvestments.length;
       const wonTrades = trades.filter(t => t.status === 'won').length + copyInvestments.filter(c => (c.profit || 0) > 0).length;
       const winRate = totalTrades > 0 ? Math.round((wonTrades / totalTrades) * 100) : 0;
+      const copyTradeCount = copyInvestments.length;
 
       // Fetch leaderboard to determine position
       const { data: leaderboard } = await supabase
@@ -88,6 +89,8 @@ export const useMyLeaderboardPosition = (period: string) => {
         trades: totalTrades,
         winRate,
         position: totalTrades > 0 ? position : null,
+        copyTrades: copyTradeCount,
+        regularTrades: trades.length,
       };
     },
     enabled: !!user?.id,

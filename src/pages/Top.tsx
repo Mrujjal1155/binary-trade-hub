@@ -192,7 +192,7 @@ const Top: React.FC = () => {
             Position: <span className="font-semibold text-foreground">{myPosition?.position ? `#${myPosition.position}` : '-'}</span>
           </p>
           <p className="text-xs text-muted-foreground">
-            {myPosition?.trades ?? 0} trades • {myPosition?.winRate ?? 0}% win
+            {myPosition?.regularTrades ?? 0} trades • {myPosition?.copyTrades ?? 0} copy • {myPosition?.winRate ?? 0}% win
           </p>
         </div>
       </div>
