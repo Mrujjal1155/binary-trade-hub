@@ -47,7 +47,7 @@ const FALLBACK_COLORS: Record<string, string> = {
 };
 
 function getBaseSymbol(symbol: string): string {
-  const cleaned = symbol.startsWith('OTC-') ? symbol.replace('OTC-', '') : symbol;
+  const cleaned = symbol.replace('OTC-', '').replace('-OTC', '');
   return cleaned.split('/')[0].toUpperCase();
 }
 
