@@ -36,7 +36,7 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
       
       {/* Dropdown Content */}
       <div 
-        className="fixed rounded-2xl shadow-2xl overflow-hidden left-4 right-4 lg:left-auto lg:right-4 lg:w-[400px]"
+        className="fixed rounded-2xl shadow-2xl overflow-hidden left-4 right-4 lg:left-1/2 lg:right-auto lg:w-[400px] lg:-translate-x-1/2"
         style={{ 
           zIndex: 99999,
           top: '50%',
