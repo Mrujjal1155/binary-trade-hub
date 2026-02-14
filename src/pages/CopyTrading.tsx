@@ -412,7 +412,7 @@ const CopyTrading: React.FC = () => {
                         <div className="min-w-0">
                           <p className="font-semibold text-sm truncate">{inv.plan?.trader_name}</p>
                           <p className="text-xs text-muted-foreground">
-                            ${inv.amount.toFixed(2)} • <span className={inv.is_demo ? 'text-amber-500' : 'text-success'}>{inv.is_demo ? 'D' : 'R'}</span>
+                            ${inv.amount.toFixed(2)} • <span className={inv.is_demo ? 'text-amber-500' : 'text-success'}>{inv.is_demo ? 'Demo' : 'Real'}</span>
                           </p>
                         </div>
                       </div>
