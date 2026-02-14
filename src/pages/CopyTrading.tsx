@@ -398,8 +398,16 @@ const CopyTrading: React.FC = () => {
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'}`}>
-                          <CheckCircle2 className={`w-4 h-4 ${inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'}`} />
+                        <div className="relative flex-shrink-0">
+                          <Avatar className="w-9 h-9">
+                            <AvatarImage src={inv.plan?.profile_image_url || ''} alt={inv.plan?.trader_name} />
+                            <AvatarFallback className={`font-bold text-xs ${inv.profit && inv.profit >= 0 ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
+                              {inv.plan?.trader_name?.charAt(0) || '?'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="absolute -bottom-0.5 -right-0.5">
+                            {getCountryFlag(inv.plan?.country_code ?? null)}
+                          </span>
                         </div>
                         <div className="min-w-0">
                           <p className="font-semibold text-sm truncate">{inv.plan?.trader_name}</p>
@@ -579,8 +587,16 @@ const CopyTrading: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${inv.profit && inv.profit >= 0 ? 'bg-success/20' : 'bg-destructive/20'}`}>
-                            <CheckCircle2 className={`w-5 h-5 ${inv.profit && inv.profit >= 0 ? 'text-success' : 'text-destructive'}`} />
+                          <div className="relative flex-shrink-0">
+                            <Avatar className="w-10 h-10">
+                              <AvatarImage src={inv.plan?.profile_image_url || ''} alt={inv.plan?.trader_name} />
+                              <AvatarFallback className={`font-bold text-sm ${inv.profit && inv.profit >= 0 ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'}`}>
+                                {inv.plan?.trader_name?.charAt(0) || '?'}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="absolute -bottom-0.5 -right-0.5">
+                              {getCountryFlag(inv.plan?.country_code ?? null)}
+                            </span>
                           </div>
                           <div>
                             <p className="font-semibold">{inv.plan?.trader_name}</p>
