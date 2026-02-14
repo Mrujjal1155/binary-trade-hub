@@ -220,14 +220,20 @@ const Top: React.FC = () => {
             ${(myPosition?.profit ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         </div>
-        <div className="flex items-center justify-between mt-1">
-          <p className="text-xs text-muted-foreground">
-            Position: <span className="font-semibold text-foreground">{myPosition?.position ? `#${myPosition.position}` : '-'}</span>
+        {myPosition && myPosition.trades > 0 ? (
+          <div className="flex items-center justify-between mt-1">
+            <p className="text-xs text-muted-foreground">
+              Position: <span className="font-semibold text-foreground">{myPosition.position ? `#${myPosition.position}` : '-'}</span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {myPosition.regularTrades ?? 0} trades • {myPosition.copyTrades ?? 0} copy • {myPosition.winRate ?? 0}% win
+            </p>
+          </div>
+        ) : (
+          <p className="text-[11px] text-muted-foreground mt-1.5 text-center">
+            Start trading to appear on the leaderboard 🚀
           </p>
-          <p className="text-xs text-muted-foreground">
-            {myPosition?.regularTrades ?? 0} trades • {myPosition?.copyTrades ?? 0} copy • {myPosition?.winRate ?? 0}% win
-          </p>
-        </div>
+        )}
       </div>
 
       {leaderboardLoading ? (
