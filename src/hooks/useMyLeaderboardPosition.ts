@@ -73,18 +73,28 @@ export const useMyLeaderboardPosition = (period: string) => {
       const winRate = totalTrades > 0 ? Math.round((wonTrades / totalTrades) * 100) : 0;
       const copyTradeCount = copyInvestments.length;
 
-      // Use the same RPC as the leaderboard display to determine position
+      // Count how many leaderboard entries (default) have higher profit
+      const { count: defaultAbove } = await supabase
+        .from('leaderboard_entries')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_active', true)
+        .gt('profit', totalProfit);
+
+      // Count real users with higher net P&L using the RPC (limited but sufficient for ranking above)
+      // Since RPC is capped at 1000, we use the default entries count + estimate from RPC for real users
       const { data: leaderboard } = await supabase
         .rpc('get_combined_leaderboard', { p_period: period });
 
-      let position = 1;
+      let realUsersAbove = 0;
       if (leaderboard) {
         for (const entry of leaderboard) {
-          // Skip own entry
+          if (entry.is_default) continue; // already counted from default entries
           if (entry.id === user.id) continue;
-          if (entry.profit > totalProfit) position++;
+          if (entry.profit > totalProfit) realUsersAbove++;
         }
       }
+
+      const position = (defaultAbove || 0) + realUsersAbove + 1;
 
       return {
         profit: totalProfit,
