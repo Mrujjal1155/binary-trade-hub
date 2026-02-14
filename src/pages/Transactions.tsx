@@ -282,6 +282,11 @@ const Transactions: React.FC = () => {
                     ? 'Free' 
                     : `${getAmountPrefix(tx.type)}$${tx.amount.toFixed(2)}`}
                 </p>
+                {tx.type === 'copy_trade' && tx.profit !== null && tx.profit !== undefined && (
+                  <p className={`text-xs font-mono ${tx.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+                    Profit: {tx.profit >= 0 ? '+' : ''}${tx.profit.toFixed(2)}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex items-center justify-between">
