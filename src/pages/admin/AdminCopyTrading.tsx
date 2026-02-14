@@ -19,6 +19,7 @@ import {
   RefreshCw, BarChart3, TrendingDown, Activity
 } from 'lucide-react';
 import { useAdminCopyTrading, CopyTradingPlan } from '@/hooks/useCopyTrading';
+import { countries } from '@/data/countries';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -401,11 +402,7 @@ const AdminCopyTrading: React.FC = () => {
     }
   };
 
-  const countryFlags: Record<string, string> = {
-    US: '🇺🇸', GB: '🇬🇧', DE: '🇩🇪', FR: '🇫🇷', JP: '🇯🇵',
-    CN: '🇨🇳', KR: '🇰🇷', SG: '🇸🇬', HK: '🇭🇰', AE: '🇦🇪',
-    IN: '🇮🇳', BD: '🇧🇩', AU: '🇦🇺', CA: '🇨🇦', BR: '🇧🇷',
-  };
+  // No longer using hardcoded countryFlags - using countries data instead
 
 
   return (
@@ -454,7 +451,7 @@ const AdminCopyTrading: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Profile Image Upload */}
+                  {/* Profile Image Upload + URL */}
                   <div className="space-y-2">
                     <Label>Profile Image</Label>
                     <div className="flex items-center gap-4">
@@ -477,7 +474,7 @@ const AdminCopyTrading: React.FC = () => {
                           <Upload className="w-6 h-6 text-muted-foreground" />
                         </div>
                       )}
-                      <div className="flex-1">
+                      <div className="flex-1 space-y-2">
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -495,7 +492,19 @@ const AdminCopyTrading: React.FC = () => {
                         >
                           {isUploading ? 'Uploading...' : 'Upload Image'}
                         </Button>
-                        <p className="text-xs text-muted-foreground mt-1">Max 2MB, JPG/PNG</p>
+                        <p className="text-xs text-muted-foreground">Max 2MB, JPG/PNG</p>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">or</span>
+                          <Input
+                            placeholder="Paste image URL"
+                            value={formData.profile_image_url}
+                            onChange={(e) => {
+                              setFormData({ ...formData, profile_image_url: e.target.value });
+                              setImagePreview(e.target.value || null);
+                            }}
+                            className="text-xs h-8"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -508,12 +517,28 @@ const AdminCopyTrading: React.FC = () => {
                         onValueChange={(value) => setFormData({ ...formData, country_code: value })}
                       >
                         <SelectTrigger>
-                          <SelectValue />
+                          <SelectValue>
+                            <span className="flex items-center gap-2">
+                              <img 
+                                src={`https://flagcdn.com/20x15/${formData.country_code.toLowerCase()}.png`} 
+                                alt="" 
+                                className="w-5 h-4 object-cover rounded-sm"
+                              />
+                              {countries.find(c => c.code.toUpperCase() === formData.country_code)?.name || formData.country_code}
+                            </span>
+                          </SelectValue>
                         </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(countryFlags).map(([code, flag]) => (
-                            <SelectItem key={code} value={code}>
-                              {flag} {code}
+                        <SelectContent className="max-h-60">
+                          {countries.map((country) => (
+                            <SelectItem key={country.code} value={country.code.toUpperCase()}>
+                              <span className="flex items-center gap-2">
+                                <img 
+                                  src={`https://flagcdn.com/20x15/${country.code}.png`} 
+                                  alt="" 
+                                  className="w-5 h-4 object-cover rounded-sm"
+                                />
+                                {country.name}
+                              </span>
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -809,7 +834,7 @@ const AdminCopyTrading: React.FC = () => {
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="font-semibold">{plan.trader_name}</span>
-                              <span>{countryFlags[plan.country_code] || '🌐'}</span>
+                              <img src={`https://flagcdn.com/20x15/${plan.country_code.toLowerCase()}.png`} alt="" className="w-5 h-4 object-cover rounded-sm" />
                             </div>
                             <p className="text-sm text-muted-foreground">ID: {plan.trader_id}</p>
                           </div>
