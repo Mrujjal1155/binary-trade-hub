@@ -4,10 +4,12 @@ import React, { useState } from 'react';
  * Professional currency icons using CDN sources
  * - Crypto: cryptocurrency-icons via jsDelivr CDN
  * - Forex: country flags via flagcdn.com
+ * - Stocks & Commodities: TradingView S3 CDN logos
  */
 
 const CRYPTO_ICON_BASE = 'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/svg/color';
 const FLAG_ICON_BASE = 'https://flagcdn.com/w80';
+const TV_ICON_BASE = 'https://s3-symbol-logo.tradingview.com';
 
 // Crypto symbol to icon filename mapping
 const CRYPTO_ICONS: Record<string, string> = {
@@ -26,21 +28,28 @@ const FOREX_FLAGS: Record<string, string> = {
   INR: 'in', BRL: 'br', MXN: 'mx', KRW: 'kr', TRY: 'tr',
 };
 
-// Commodity & Stock emoji icons
-const EMOJI_ICONS: Record<string, string> = {
-  // Commodities
-  GOLD: '🥇', XAU: '🥇', SILVER: '🥈', XAG: '🥈',
-  OIL: '🛢️', BRENT: '🛢️', CRUDE: '🛢️',
-  PLATINUM: '⬜', PALLADIUM: '◻️', COPPER: '🟤',
-  NATURAL: '🔥', GAS: '🔥',
-  WHEAT: '🌾', CORN: '🌽', SOYBEAN: '🫘',
-  COFFEE: '☕', SUGAR: '🍬', COTTON: '☁️',
-  COCOA: '🍫', LUMBER: '🪵', IRON: '⛏️',
-  // Stocks
-  AAPL: '🍎', MSFT: '🪟', GOOGL: '🔍', AMZN: '📦', TSLA: '⚡',
-  META: '👁️', NVDA: '💚', NFLX: '🎬', AMD: '🔴', INTC: '🔵',
-  DIS: '🏰', SPOT: '🎵', UBER: '🚗', SNAP: '👻', PYPL: '💳',
-  SQ: '⬛', COIN: '🪙', PLTR: '🛡️', CRM: '☁️', BA: '✈️',
+// TradingView S3 icon slugs for stocks
+const TV_STOCK_ICONS: Record<string, string> = {
+  AAPL: 'apple', MSFT: 'microsoft', GOOGL: 'alphabet',
+  AMZN: 'amazon', TSLA: 'tesla', META: 'meta-platforms',
+  NVDA: 'nvidia', NFLX: 'netflix', AMD: 'advanced-micro-devices',
+  INTC: 'intel', DIS: 'walt-disney', SPOT: 'spotify-technology',
+  UBER: 'uber', SNAP: 'snap', PYPL: 'paypal',
+  SQ: 'block', COIN: 'coinbase', PLTR: 'palantir-technologies',
+  CRM: 'salesforce', BA: 'boeing',
+};
+
+// TradingView S3 icon slugs for commodities
+const TV_COMMODITY_ICONS: Record<string, string> = {
+  GOLD: 'cfd/gold', XAU: 'cfd/gold',
+  SILVER: 'cfd/silver', XAG: 'cfd/silver',
+  OIL: 'crude-oil', BRENT: 'crude-oil', CRUDE: 'crude-oil',
+  PLATINUM: 'cfd/platinum', PALLADIUM: 'cfd/palladium',
+  COPPER: 'cfd/copper',
+  NATURAL: 'cfd/natural-gas', GAS: 'cfd/natural-gas',
+  WHEAT: 'cfd/wheat', CORN: 'cfd/corn', SOYBEAN: 'cfd/soybeans',
+  COFFEE: 'cfd/coffee', SUGAR: 'cfd/sugar', COTTON: 'cfd/cotton',
+  COCOA: 'cfd/cocoa', LUMBER: 'cfd/lumber', IRON: 'cfd/iron-ore',
 };
 
 // Background colors per symbol
@@ -60,6 +69,7 @@ const BG_COLORS: Record<string, string> = {
   WHEAT: 'bg-yellow-600/15', CORN: 'bg-yellow-500/15', COFFEE: 'bg-amber-800/15',
   SUGAR: 'bg-pink-300/15', COTTON: 'bg-sky-200/15', COCOA: 'bg-amber-700/15',
   LUMBER: 'bg-orange-600/15', IRON: 'bg-gray-500/15', SOYBEAN: 'bg-green-600/15',
+  NATURAL: 'bg-orange-500/15', GAS: 'bg-orange-500/15',
   // Stocks
   AAPL: 'bg-gray-400/15', MSFT: 'bg-blue-500/15', GOOGL: 'bg-blue-400/15',
   AMZN: 'bg-orange-500/15', TSLA: 'bg-red-500/15', META: 'bg-blue-600/15',
@@ -76,6 +86,9 @@ const FALLBACK_COLORS: Record<string, string> = {
   DOGE: 'text-yellow-400', DOT: 'text-pink-500',
   EUR: 'text-blue-500', GBP: 'text-indigo-400', USD: 'text-emerald-500',
   JPY: 'text-red-400', AUD: 'text-yellow-500',
+  GOLD: 'text-amber-400', SILVER: 'text-gray-400', OIL: 'text-stone-500',
+  AAPL: 'text-gray-400', MSFT: 'text-blue-500', TSLA: 'text-red-500',
+  NVDA: 'text-green-500', GOOGL: 'text-blue-400', AMZN: 'text-orange-500',
 };
 
 function getBaseSymbol(symbol: string): string {
@@ -89,12 +102,14 @@ function getIconUrl(base: string): string | null {
   
   const flagKey = FOREX_FLAGS[base];
   if (flagKey) return `${FLAG_ICON_BASE}/${flagKey}.png`;
+
+  const stockSlug = TV_STOCK_ICONS[base];
+  if (stockSlug) return `${TV_ICON_BASE}/${stockSlug}--big.svg`;
+
+  const commoditySlug = TV_COMMODITY_ICONS[base];
+  if (commoditySlug) return `${TV_ICON_BASE}/${commoditySlug}--big.svg`;
   
   return null;
-}
-
-function getEmojiIcon(base: string): string | null {
-  return EMOJI_ICONS[base] || null;
 }
 
 export function getCurrencyInfo(symbol: string) {
@@ -103,8 +118,7 @@ export function getCurrencyInfo(symbol: string) {
   const bg = BG_COLORS[base] || 'bg-primary/15';
   const fallbackColor = FALLBACK_COLORS[base] || 'text-primary';
   const iconUrl = getIconUrl(base);
-  const commodityEmoji = getEmojiIcon(base);
-  return { base, isOTC, bg, fallbackColor, iconUrl, commodityEmoji };
+  return { base, isOTC, bg, fallbackColor, iconUrl };
 }
 
 interface CurrencyIconProps {
@@ -121,7 +135,7 @@ const sizeMap = {
 };
 
 const CurrencyIcon: React.FC<CurrencyIconProps> = ({ symbol, size = 'md', className = '' }) => {
-  const { base, bg, fallbackColor, iconUrl, commodityEmoji } = getCurrencyInfo(symbol);
+  const { base, bg, fallbackColor, iconUrl } = getCurrencyInfo(symbol);
   const s = sizeMap[size];
   const [imgError, setImgError] = useState(false);
 
@@ -135,8 +149,6 @@ const CurrencyIcon: React.FC<CurrencyIconProps> = ({ symbol, size = 'md', classN
           onError={() => setImgError(true)}
           loading="lazy"
         />
-      ) : commodityEmoji ? (
-        <span className={`${s.text} leading-none`} style={{ fontSize: size === 'lg' ? 18 : size === 'md' ? 16 : size === 'sm' ? 13 : 11 }}>{commodityEmoji}</span>
       ) : (
         <span className={`${s.text} font-bold ${fallbackColor}`}>{base.slice(0, 3)}</span>
       )}
