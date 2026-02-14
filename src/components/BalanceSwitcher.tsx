@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, CircleDollarSign, Sparkles } from 'lucide-react';
+import { ChevronDown, CircleDollarSign, Sparkles, Star, Eye } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDemoMode } from '@/contexts/DemoModeContext';
 import { useNavigate } from 'react-router-dom';
+import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
+import AccountLevelsDialog from '@/components/dashboard/AccountLevelsDialog';
 
 interface BalanceSwitcherProps {
   compact?: boolean;
@@ -13,7 +15,9 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
   const { wallet } = useAuth();
   const { isDemo, setIsDemo } = useDemoMode();
   const [showDropdown, setShowDropdown] = useState(false);
+  const [accountLevelsOpen, setAccountLevelsOpen] = useState(false);
   const navigate = useNavigate();
+  const { currentLevel } = useCurrentAccountLevel();
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const realBalance = wallet?.real_balance || 0;
@@ -147,6 +151,30 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
           </button>
         </div>
 
+        {/* Account Level */}
+        {currentLevel && (
+          <div className="px-3 pb-2" style={{ backgroundColor: '#1a1a2e' }}>
+            <button
+              onClick={() => { setShowDropdown(false); setAccountLevelsOpen(true); }}
+              className="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all touch-manipulation"
+              style={{ backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid #2d2d44' }}
+            >
+              <div className="flex items-center gap-2">
+                <Star className="w-4 h-4" style={{ color: currentLevel.color }} />
+                <div className="text-left">
+                  <span className="text-xs font-bold" style={{ color: currentLevel.color }}>
+                    {currentLevel.name}:
+                  </span>
+                  <span className="text-xs ml-1" style={{ color: '#a0a0b0' }}>
+                    +{currentLevel.bonus_percentage}% profit
+                  </span>
+                </div>
+              </div>
+              <Eye className="w-4 h-4" style={{ color: '#a0a0b0' }} />
+            </button>
+          </div>
+        )}
+
         {/* Deposit CTA for Real Account with 0 balance */}
         {!isDemo && realBalance === 0 && (
           <div className="px-3 pb-3" style={{ backgroundColor: '#1a1a2e' }}>
@@ -224,6 +252,8 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
 
       {/* Portal for Dropdown */}
       {typeof document !== 'undefined' && createPortal(dropdownContent, document.body)}
+
+      <AccountLevelsDialog open={accountLevelsOpen} onOpenChange={setAccountLevelsOpen} />
     </div>
   );
 };
