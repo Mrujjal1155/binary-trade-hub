@@ -215,6 +215,7 @@ export type Database = {
         Row: {
           avatar_initials: string
           avatar_url: string | null
+          copy_trades_count: number
           country_code: string | null
           created_at: string
           id: string
@@ -231,6 +232,7 @@ export type Database = {
         Insert: {
           avatar_initials?: string
           avatar_url?: string | null
+          copy_trades_count?: number
           country_code?: string | null
           created_at?: string
           id?: string
@@ -247,6 +249,7 @@ export type Database = {
         Update: {
           avatar_initials?: string
           avatar_url?: string | null
+          copy_trades_count?: number
           country_code?: string | null
           created_at?: string
           id?: string

@@ -57,7 +57,11 @@ export const useAdminLeaderboard = () => {
         .order('profit', { ascending: false });
 
       if (error) throw error;
-      return (data || []) as LeaderboardEntry[];
+      return (data || []).map((entry: any) => ({
+        ...entry,
+        regular_trades: entry.trades_count ?? 0,
+        copy_trades: entry.copy_trades_count ?? 0,
+      })) as LeaderboardEntry[];
     },
   });
 };
@@ -81,10 +85,15 @@ export const useAddLeaderboardEntry = () => {
 export const useUpdateLeaderboardEntry = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<LeaderboardEntry> & { id: string }) => {
+    mutationFn: async ({ id, copy_trades, ...updates }: Partial<LeaderboardEntry> & { id: string }) => {
+      const dbUpdates: any = { ...updates, updated_at: new Date().toISOString() };
+      if (copy_trades !== undefined) {
+        dbUpdates.copy_trades_count = copy_trades;
+      }
+      delete dbUpdates.regular_trades;
       const { error } = await supabase
         .from('leaderboard_entries')
-        .update({ ...updates, updated_at: new Date().toISOString() } as any)
+        .update(dbUpdates)
         .eq('id', id);
       if (error) throw error;
     },
