@@ -87,14 +87,16 @@ const Top: React.FC = () => {
         </div>
 
         {/* Avatar */}
-        <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowColor} relative overflow-hidden`}>
-          {entry.avatar_url ? (
-            <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
-          ) : (
-            <span className={`font-bold text-white ${isCenter ? 'text-lg' : 'text-sm'}`}>
-              {entry.avatar_initials || entry.username.charAt(0)}
-            </span>
-          )}
+        <div className="relative">
+          <div className={`${avatarSize} rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center ring-2 ${ringColor} ${glowColor} overflow-hidden`}>
+            {entry.avatar_url ? (
+              <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
+            ) : (
+              <span className={`font-bold text-white ${isCenter ? 'text-lg' : 'text-sm'}`}>
+                {entry.avatar_initials || entry.username.charAt(0)}
+              </span>
+            )}
+          </div>
           {/* Country flag */}
           {entry.country_code && (
             <img
