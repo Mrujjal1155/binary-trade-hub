@@ -348,18 +348,31 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
     }
 
-    // Add 500ms buffer to ensure the trade is actually expired server-side
-    const delayMs = Math.max(500, soonestMs + 500);
+    // Add 300ms buffer to ensure the trade is actually expired server-side
+    const delayMs = Math.max(300, soonestMs + 300);
     
     // Only set immediate settle if it's within 60 seconds
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        await closeExpiredTrades();
-        const latestTrades = await fetchTrades();
-        const currentlyHasOpenTrades = latestTrades.some(t => t.status === 'open');
-        if (!currentlyHasOpenTrades) {
-          await refreshWallet();
+        // Aggressive retry: try up to 3 times with 800ms gaps if trade still open
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await closeExpiredTrades();
+          const latestTrades = await fetchTrades();
+          const stillOpen = latestTrades.some(t => t.status === 'open' && 
+            (new Date(t.created_at).getTime() + t.expiry_time * 1000) < Date.now()
+          );
+          if (!stillOpen) {
+            // All expired trades settled - refresh wallet immediately
+            refreshWallet().catch(() => {});
+            return;
+          }
+          // Wait briefly before retry
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, 800));
+          }
         }
+        // Final fallback wallet refresh
+        refreshWallet().catch(() => {});
       }, delayMs);
     }
 
