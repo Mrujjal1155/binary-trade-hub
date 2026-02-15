@@ -26,6 +26,7 @@ export const useAccountLevels = () => {
       const val = data?.value as any;
       return (val?.levels || []) as AccountLevel[];
     },
+    staleTime: 1000 * 60 * 10, // 10 minutes - account levels rarely change
   });
 };
 

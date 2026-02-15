@@ -24,14 +24,12 @@ export interface LeaderboardEntry {
 export const useLeaderboard = (period: string = 'daily') => {
   const queryClient = useQueryClient();
 
-  // Realtime updates
+  // Realtime updates - only listen to leaderboard_entries changes
+  // Removed trades listener to prevent excessive invalidations on every trade
   useEffect(() => {
     const channel = supabase
       .channel('leaderboard-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard_entries' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['leaderboard', period] });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trades' }, () => {
         queryClient.invalidateQueries({ queryKey: ['leaderboard', period] });
       })
       .subscribe();
@@ -63,7 +61,8 @@ export const useLeaderboard = (period: string = 'daily') => {
         copy_trades: entry.copy_trades ?? 0,
       })) as LeaderboardEntry[];
     },
-    refetchInterval: 30000,
+    staleTime: 1000 * 60 * 2, // 2 minutes
+    refetchInterval: 60000, // Reduce from 30s to 60s
   });
 };
 
