@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Minus, Plus, DollarSign, Percent, Check, ArrowLeftRight } from 'lucide-react';
+import { Minus, Plus, DollarSign, Percent, ArrowLeftRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
@@ -146,131 +147,138 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
   };
 
   const SelectorContent = () => (
-    <div className="p-4 space-y-3">
-      {/* Mode Switch */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground font-medium">
-          {inputMode === 'dollar' ? 'Fixed Amount' : 'Balance %'}
-        </span>
-        <button
-          onClick={toggleMode}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-bold hover:bg-primary/20 transition-all active:scale-95 touch-manipulation"
-        >
-          <ArrowLeftRight className="w-3 h-3" />
-          SWITCH
-        </button>
-      </div>
-
-      {/* Amount Input with +/- */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => adjustAmount(inputMode === 'dollar' ? -10 : -5)}
-          className="w-11 h-11 rounded-lg bg-destructive/10 hover:bg-destructive/20 flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation"
-        >
-          <Minus className="w-4 h-4" />
-        </button>
-        
-        <div className="flex-1 relative">
-          {inputMode === 'dollar' ? (
-            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
-          ) : (
-            <Percent className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
-          )}
-          <input
-            ref={inputRef}
-            type="text"
-            inputMode="decimal"
-            enterKeyHint="done"
-            value={inputMode === 'dollar' ? inputValue : percentValue}
-            onChange={(e) => handleInputChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className={`w-full h-12 text-center text-xl font-bold font-mono bg-muted/30 border border-border/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground transition-all ${
-              inputMode === 'dollar' ? 'pl-8 pr-3' : 'pl-3 pr-8'
-            }`}
-            placeholder={inputMode === 'dollar' ? '100' : '10'}
-          />
+    <div className="flex flex-col h-full">
+      {/* Header - Mode Switch (pill style) */}
+      <div className="flex-shrink-0 px-4 pt-4 pb-3">
+        <div className="flex rounded-full p-1" style={{ background: 'hsl(222 30% 16%)' }}>
+          <button
+            onClick={() => inputMode === 'percent' && toggleMode()}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-sm font-bold transition-all duration-200",
+              inputMode === 'dollar'
+                ? "bg-primary text-primary-foreground shadow-md"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <DollarSign className="w-4 h-4" />
+            Amount
+          </button>
+          <button
+            onClick={() => inputMode === 'dollar' && toggleMode()}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-sm font-bold transition-all duration-200",
+              inputMode === 'percent'
+                ? "bg-primary text-primary-foreground shadow-md"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Percent className="w-4 h-4" />
+            Balance %
+          </button>
         </div>
-        
-        <button
-          onClick={() => adjustAmount(inputMode === 'dollar' ? 10 : 5)}
-          className="w-11 h-11 rounded-lg bg-success/10 hover:bg-success/20 flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
       </div>
 
-      {/* Equivalent display for percent mode */}
-      {inputMode === 'percent' && (
-        <div className="text-center text-xs text-muted-foreground">
-          ≈ <span className="font-mono font-bold text-foreground">${getDisplayDollar()}</span> of ${balance.toFixed(2)} balance
-        </div>
-      )}
-
-      {/* Fine Adjustments */}
-      <div className="flex items-center justify-center gap-1.5">
-        {inputMode === 'dollar' ? (
-          <>
-            {[-5, -1, +1, +5].map((delta) => (
-              <button
-                key={delta}
-                onClick={() => adjustAmount(delta)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 touch-manipulation ${
-                  delta < 0 
-                    ? 'bg-destructive/8 text-destructive hover:bg-destructive/15' 
-                    : 'bg-success/8 text-success hover:bg-success/15'
-                }`}
-              >
-                {delta > 0 ? '+' : ''}{delta}
-              </button>
-            ))}
-          </>
-        ) : (
-          <>
-            {[-10, -5, +5, +10].map((delta) => (
-              <button
-                key={delta}
-                onClick={() => adjustAmount(delta)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all active:scale-95 touch-manipulation ${
-                  delta < 0 
-                    ? 'bg-destructive/8 text-destructive hover:bg-destructive/15' 
-                    : 'bg-success/8 text-success hover:bg-success/15'
-                }`}
-              >
-                {delta > 0 ? '+' : ''}{delta}%
-              </button>
-            ))}
-          </>
-        )}
-      </div>
-
-      {/* Quick Amount / Percentage Grid */}
-      <div className="grid grid-cols-3 gap-1.5">
-        {(inputMode === 'dollar' ? QUICK_AMOUNTS : QUICK_PERCENTAGES).map((value) => {
-          const currentVal = inputMode === 'dollar' ? parseFloat(inputValue) : parseFloat(percentValue);
-          return (
-            <button
-              key={value}
-              onClick={() => handleQuickAmount(value)}
-              className={`py-2.5 rounded-lg text-sm font-bold transition-all active:scale-95 touch-manipulation ${
-                currentVal === value
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'bg-muted/40 text-foreground hover:bg-muted/60'
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-3">
+        {/* Amount Input with +/- */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => adjustAmount(inputMode === 'dollar' ? -10 : -5)}
+            className="w-12 h-12 rounded-xl flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation"
+            style={{ background: 'hsl(222 30% 16%)' }}
+          >
+            <Minus className="w-5 h-5" />
+          </button>
+          
+          <div className="flex-1 relative">
+            {inputMode === 'dollar' ? (
+              <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+            ) : (
+              <Percent className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+            )}
+            <input
+              ref={inputRef}
+              type="text"
+              inputMode="decimal"
+              enterKeyHint="done"
+              value={inputMode === 'dollar' ? inputValue : percentValue}
+              onChange={(e) => handleInputChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className={`w-full h-12 text-center text-xl font-bold font-mono rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground transition-all ${
+                inputMode === 'dollar' ? 'pl-8 pr-3' : 'pl-3 pr-8'
               }`}
+              style={{ background: 'hsl(222 30% 16%)' }}
+              placeholder={inputMode === 'dollar' ? '100' : '10'}
+            />
+          </div>
+          
+          <button
+            onClick={() => adjustAmount(inputMode === 'dollar' ? 10 : 5)}
+            className="w-12 h-12 rounded-xl flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation"
+            style={{ background: 'hsl(222 30% 16%)' }}
+          >
+            <Plus className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Equivalent display for percent mode */}
+        {inputMode === 'percent' && (
+          <div className="text-center text-xs text-muted-foreground">
+            ≈ <span className="font-mono font-bold text-foreground">${getDisplayDollar()}</span> of ${balance.toFixed(2)} balance
+          </div>
+        )}
+
+        {/* Fine Adjustments */}
+        <div className="flex items-center justify-center gap-1.5">
+          {(inputMode === 'dollar' ? [-5, -1, +1, +5] : [-10, -5, +5, +10]).map((delta) => (
+            <button
+              key={delta}
+              onClick={() => adjustAmount(delta)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 touch-manipulation ${
+                delta < 0 
+                  ? 'text-destructive' 
+                  : 'text-success'
+              }`}
+              style={{ background: 'hsl(222 30% 16%)' }}
             >
-              {inputMode === 'dollar' ? `$${value}` : `${value}%`}
+              {delta > 0 ? '+' : ''}{delta}{inputMode === 'percent' ? '%' : ''}
             </button>
-          );
-        })}
+          ))}
+        </div>
+
+        {/* Quick Amount / Percentage Grid */}
+        <div className="grid grid-cols-3 gap-2">
+          {(inputMode === 'dollar' ? QUICK_AMOUNTS : QUICK_PERCENTAGES).map((value) => {
+            const currentVal = inputMode === 'dollar' ? parseFloat(inputValue) : parseFloat(percentValue);
+            return (
+              <button
+                key={value}
+                onClick={() => handleQuickAmount(value)}
+                className={cn(
+                  "py-3.5 rounded-xl text-sm font-bold transition-all active:scale-95 touch-manipulation",
+                  currentVal === value
+                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
+                    : "text-foreground hover:bg-muted/50"
+                )}
+                style={currentVal !== value ? { background: 'hsl(222 30% 16%)' } : {}}
+              >
+                {inputMode === 'dollar' ? `$${value}` : `${value}%`}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Confirm Button */}
-      <button
-        onClick={handleConfirm}
-        className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation"
-      >
-        <Check className="w-4 h-4" />
-        Confirm ${getDisplayDollar()}
-      </button>
+      {/* Footer - Confirm */}
+      <div className="flex-shrink-0 px-4 pb-4 pt-2">
+        <button
+          onClick={handleConfirm}
+          className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-bold text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation shadow-lg shadow-primary/30"
+        >
+          {inputMode === 'dollar' ? <DollarSign className="w-4 h-4" /> : <Percent className="w-4 h-4" />}
+          Confirm ${getDisplayDollar()}
+        </button>
+      </div>
     </div>
   );
 
@@ -330,11 +338,13 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         <div><TriggerButton /></div>
       </DialogTrigger>
       <DialogContent
-        className="bg-card border-border/50 max-w-sm w-[92vw] p-0"
+        className="sm:max-w-[400px] w-[92vw] p-0 overflow-hidden"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <SelectorContent />
+        <div className="h-[520px] max-h-[78vh]">
+          <SelectorContent />
+        </div>
       </DialogContent>
     </Dialog>
   );
