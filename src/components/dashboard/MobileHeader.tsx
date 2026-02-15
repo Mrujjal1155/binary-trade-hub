@@ -81,19 +81,19 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
           </Sheet>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {isSubPage ? (
             <h1 className="text-lg font-bold text-foreground">{subPageTitle}</h1>
           ) : (
             <>
               {branding.logoUrl ? (
-                <img src={branding.logoUrl} alt={branding.siteName} className="w-7 h-7 rounded-lg object-contain" />
+                <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 rounded-xl object-contain shadow-sm" />
               ) : (
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/25">
                   <TrendingUp className="w-4 h-4 text-primary-foreground" />
                 </div>
               )}
-              <span className="font-bold text-foreground">{branding.siteName}</span>
+              <span className="font-bold text-foreground text-base tracking-tight">{branding.siteName}</span>
             </>
           )}
         </div>
