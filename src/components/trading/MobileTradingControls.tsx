@@ -187,7 +187,10 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
             ) : (
               <TrendingDown className="w-4 h-4 text-white" />
             )}
-            <span className="text-sm font-black text-white tracking-tight">DOWN</span>
+            <div className="flex flex-col items-start leading-none">
+              <span className="text-sm font-black text-white tracking-tight">DOWN</span>
+              <span className="text-[9px] font-medium text-white/60">Sell / Put</span>
+            </div>
           </button>
 
           <button
@@ -204,7 +207,10 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
             ) : (
               <TrendingUp className="w-4 h-4 text-white" />
             )}
-            <span className="text-sm font-black text-white tracking-tight">UP</span>
+            <div className="flex flex-col items-start leading-none">
+              <span className="text-sm font-black text-white tracking-tight">UP</span>
+              <span className="text-[9px] font-medium text-white/60">Buy / Call</span>
+            </div>
           </button>
         </div>
       </div>
