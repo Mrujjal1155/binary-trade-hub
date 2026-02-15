@@ -10,6 +10,7 @@ import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Button } from '@/components/ui/button';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useLeaderboard } from '@/hooks/useLeaderboard';
+import { useBranding } from '@/hooks/useBranding';
 import MobileBottomNav from './MobileBottomNav';
 import MobileHeader from './MobileHeader';
 
@@ -23,6 +24,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const { profile, user, logout, wallet } = useAuth();
   const { isDemo, setIsDemo } = useDemoMode();
   const { data: features } = useFeatureToggles();
+  const { branding } = useBranding();
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
 
@@ -46,8 +48,12 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
       {user && (
         <div className="p-4 border-b border-border/30">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center ring-2 ring-primary/20">
-              <span className="text-sm font-bold text-primary">{displayName.charAt(0).toUpperCase()}</span>
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center ring-2 ring-primary/20 overflow-hidden">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-sm font-bold text-primary">{displayName.charAt(0).toUpperCase()}</span>
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm text-foreground truncate">{displayName}</p>
@@ -118,16 +124,24 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
           <div className={`h-16 flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-4 border-b border-border/30`}>
             {!collapsed && (
               <Link to="/" className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
-                  <TrendingUp className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <span className="font-bold text-foreground text-lg tracking-tight">Bitoria</span>
+                {branding.logoUrl ? (
+                  <img src={branding.logoUrl} alt={branding.siteName} className="w-9 h-9 rounded-xl object-contain" />
+                ) : (
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
+                    <TrendingUp className="w-5 h-5 text-primary-foreground" />
+                  </div>
+                )}
+                <span className="font-bold text-foreground text-lg tracking-tight">{branding.siteName}</span>
               </Link>
             )}
             {collapsed && (
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-primary-foreground" />
-              </div>
+              branding.logoUrl ? (
+                <img src={branding.logoUrl} alt={branding.siteName} className="w-9 h-9 rounded-xl object-contain" />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5 text-primary-foreground" />
+                </div>
+              )
             )}
             <button onClick={onToggle} className="p-2 rounded-lg hover:bg-muted/50 text-muted-foreground transition-colors">
               {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -138,8 +152,12 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
           {!collapsed && user && (
             <div className="p-4 border-b border-border/30">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center ring-2 ring-primary/20">
-                  <span className="text-sm font-bold text-primary">{displayName.charAt(0).toUpperCase()}</span>
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center ring-2 ring-primary/20 overflow-hidden">
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-sm font-bold text-primary">{displayName.charAt(0).toUpperCase()}</span>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm text-foreground truncate">{displayName}</p>
