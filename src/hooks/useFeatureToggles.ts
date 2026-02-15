@@ -91,6 +91,7 @@ export const useLeaderboardSettings = () => {
 
       return data.value as { is_pro_only: boolean; ranking_period: string; min_trades: number };
     },
+    staleTime: 1000 * 60 * 5,
   });
 };
 
