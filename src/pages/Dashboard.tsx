@@ -213,37 +213,39 @@ const DashboardLeaderboardWidget: React.FC = () => {
   if (top5.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-      <div className="flex items-center justify-between mb-4">
+    <div className="glass-card p-4 lg:p-6">
+      <div className="flex items-center justify-between mb-3 lg:mb-4">
         <div className="flex items-center gap-2">
-          <Trophy className="w-5 h-5 text-yellow-400" />
-          <h3 className="text-base lg:text-lg font-semibold text-foreground">Top Traders</h3>
+          <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-yellow-500/15 flex items-center justify-center">
+            <Trophy className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-400" />
+          </div>
+          <h3 className="text-sm lg:text-lg font-semibold text-foreground">Top Traders</h3>
         </div>
-        <Link to="/top" className="text-xs text-primary font-medium flex items-center gap-1 no-underline hover:underline">
+        <Link to="/top" className="text-[11px] lg:text-xs text-primary font-medium flex items-center gap-0.5 no-underline hover:underline">
           View All <ChevronRight className="w-3 h-3" />
         </Link>
       </div>
-      <div className="space-y-3">
+      <div className="space-y-1.5 lg:space-y-3">
         {top5.map((entry, i) => (
-          <div key={entry.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
-            <span className="text-base w-6 text-center">{rankEmojis[i]}</span>
+          <div key={entry.id} className="flex items-center gap-2 lg:gap-3 p-2 lg:p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+            <span className="text-sm lg:text-base w-5 lg:w-6 text-center">{rankEmojis[i]}</span>
             <div className="relative flex-shrink-0">
               {entry.avatar_url ? (
-                <img src={entry.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" />
+                <img src={entry.avatar_url} alt="" className="w-8 h-8 lg:w-9 lg:h-9 rounded-full object-cover" />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center">
-                  <span className="text-xs font-bold text-primary">{entry.avatar_initials}</span>
+                <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-primary/20 flex items-center justify-center">
+                  <span className="text-[10px] lg:text-xs font-bold text-primary">{entry.avatar_initials}</span>
                 </div>
               )}
               {entry.country_code && (
-                <img src={`https://flagcdn.com/16x12/${entry.country_code.toLowerCase()}.png`} alt="" className="absolute -bottom-0.5 -right-0.5 w-4 h-3 rounded-[2px] border border-background" />
+                <img src={`https://flagcdn.com/16x12/${entry.country_code.toLowerCase()}.png`} alt="" className="absolute -bottom-0.5 -right-0.5 w-3.5 h-2.5 lg:w-4 lg:h-3 rounded-[2px] border border-background" />
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground truncate">{entry.username}</p>
-              <p className="text-[11px] text-muted-foreground">Win Rate: {entry.win_rate.toFixed(0)}% · {entry.trades_count} trades</p>
+              <p className="text-xs lg:text-sm font-semibold text-foreground truncate">{entry.username}</p>
+              <p className="text-[10px] lg:text-[11px] text-muted-foreground">{entry.win_rate.toFixed(0)}% · {entry.trades_count} trades</p>
             </div>
-            <span className={`text-sm font-bold font-mono ${entry.profit >= 0 ? 'text-emerald-400' : 'text-destructive'}`}>
+            <span className={`text-xs lg:text-sm font-bold font-mono ${entry.profit >= 0 ? 'text-emerald-400' : 'text-destructive'}`}>
               {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString()}
             </span>
           </div>
