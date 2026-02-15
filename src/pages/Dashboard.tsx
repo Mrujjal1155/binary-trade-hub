@@ -205,10 +205,17 @@ function getGreeting(): string {
   return 'Good evening';
 }
 
+const rankConfig = [
+  { bg: 'bg-yellow-500/20', text: 'text-yellow-400', border: 'border-yellow-500/30', label: '1' },
+  { bg: 'bg-gray-400/20', text: 'text-gray-300', border: 'border-gray-400/30', label: '2' },
+  { bg: 'bg-amber-600/20', text: 'text-amber-500', border: 'border-amber-600/30', label: '3' },
+  { bg: 'bg-muted/40', text: 'text-muted-foreground', border: 'border-border/30', label: '4' },
+  { bg: 'bg-muted/40', text: 'text-muted-foreground', border: 'border-border/30', label: '5' },
+];
+
 const DashboardLeaderboardWidget: React.FC = () => {
   const { data: entries } = useLeaderboard('daily');
   const top5 = (entries || []).slice(0, 5);
-  const rankEmojis = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
 
   if (top5.length === 0) return null;
 
@@ -226,9 +233,13 @@ const DashboardLeaderboardWidget: React.FC = () => {
         </Link>
       </div>
       <div className="space-y-1.5 lg:space-y-3">
-        {top5.map((entry, i) => (
+        {top5.map((entry, i) => {
+          const rc = rankConfig[i] || rankConfig[4];
+          return (
           <div key={entry.id} className="flex items-center gap-2 lg:gap-3 p-2 lg:p-2.5 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
-            <span className="text-sm lg:text-base w-5 lg:w-6 text-center">{rankEmojis[i]}</span>
+            <div className={`w-6 h-6 lg:w-7 lg:h-7 rounded-full ${rc.bg} border ${rc.border} flex items-center justify-center flex-shrink-0`}>
+              <span className={`text-[10px] lg:text-xs font-bold ${rc.text}`}>{rc.label}</span>
+            </div>
             <div className="relative flex-shrink-0">
               {entry.avatar_url ? (
                 <img src={entry.avatar_url} alt="" className="w-8 h-8 lg:w-9 lg:h-9 rounded-full object-cover" />
@@ -249,7 +260,8 @@ const DashboardLeaderboardWidget: React.FC = () => {
               {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString()}
             </span>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
