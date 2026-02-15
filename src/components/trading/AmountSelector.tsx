@@ -280,9 +280,16 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();
-          const current = parseFloat(amount) || 0;
-          const newAmount = Math.max(1, current - 1);
-          onAmountChange(newAmount.toString());
+          if (inputMode === 'percent') {
+            const current = parseFloat(percentValue) || 0;
+            const newPct = Math.max(1, current - 5).toString();
+            setPercentValue(newPct);
+            const dollarAmount = Math.max(1, Math.floor(balance * parseFloat(newPct) / 100));
+            onAmountChange(dollarAmount.toString());
+          } else {
+            const current = parseFloat(amount) || 0;
+            onAmountChange(Math.max(1, current - 1).toString());
+          }
         }}
         disabled={disabled}
         className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
@@ -298,9 +305,16 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();
-          const current = parseFloat(amount) || 0;
-          const newAmount = current + 1;
-          onAmountChange(newAmount.toString());
+          if (inputMode === 'percent') {
+            const current = parseFloat(percentValue) || 0;
+            const newPct = Math.min(100, current + 5).toString();
+            setPercentValue(newPct);
+            const dollarAmount = Math.max(1, Math.floor(balance * parseFloat(newPct) / 100));
+            onAmountChange(dollarAmount.toString());
+          } else {
+            const current = parseFloat(amount) || 0;
+            onAmountChange((current + 1).toString());
+          }
         }}
         disabled={disabled}
         className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
