@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, TrendingUp, X, ArrowLeft } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
+import { useBranding } from '@/hooks/useBranding';
 
 interface MobileHeaderProps {
   sidebarContent: React.ReactNode;
@@ -30,6 +31,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { branding } = useBranding();
 
   // Hide on trading page - it has its own TradingTopBar
   if (location.pathname === '/trading') return null;
@@ -58,10 +60,14 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
             <SheetContent side="left" className="w-72 p-0 bg-card/95 backdrop-blur-xl border-r border-border/30">
               <div className="flex items-center justify-between px-4 h-16 border-b border-border/30">
                 <Link to="/" className="flex items-center gap-2.5" onClick={() => setMobileOpen(false)}>
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
-                    <TrendingUp className="w-5 h-5 text-primary-foreground" />
-                  </div>
-                  <span className="font-bold text-foreground text-lg tracking-tight">Bitoria</span>
+                  {branding.logoUrl ? (
+                    <img src={branding.logoUrl} alt={branding.siteName} className="w-9 h-9 rounded-xl object-contain" />
+                  ) : (
+                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
+                      <TrendingUp className="w-5 h-5 text-primary-foreground" />
+                    </div>
+                  )}
+                  <span className="font-bold text-foreground text-lg tracking-tight">{branding.siteName}</span>
                 </Link>
                 <button
                   onClick={() => setMobileOpen(false)}
@@ -80,10 +86,14 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
             <h1 className="text-lg font-bold text-foreground">{subPageTitle}</h1>
           ) : (
             <>
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4 text-primary-foreground" />
-              </div>
-              <span className="font-bold text-foreground">Bitoria</span>
+              {branding.logoUrl ? (
+                <img src={branding.logoUrl} alt={branding.siteName} className="w-7 h-7 rounded-lg object-contain" />
+              ) : (
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+                  <TrendingUp className="w-4 h-4 text-primary-foreground" />
+                </div>
+              )}
+              <span className="font-bold text-foreground">{branding.siteName}</span>
             </>
           )}
         </div>
