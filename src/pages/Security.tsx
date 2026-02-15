@@ -1,27 +1,49 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Shield, Lock, Eye, EyeOff } from 'lucide-react';
+import { Shield, Lock, Eye, EyeOff, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppSidebar from '@/components/dashboard/AppSidebar';
-
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { lovable } from '@/integrations/lovable/index';
+import { QRCodeSVG } from 'qrcode.react';
 
 const Security: React.FC = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  // 2FA states
+  const [is2FAEnabled, setIs2FAEnabled] = useState(false);
+  const [is2FALoading, setIs2FALoading] = useState(false);
+  const [totpUri, setTotpUri] = useState('');
+  const [factorId, setFactorId] = useState('');
+  const [verifyCode, setVerifyCode] = useState('');
+  const [showEnrollStep, setShowEnrollStep] = useState(false);
+  const [challengeId, setChallengeId] = useState('');
+
+  useEffect(() => {
+    const check2FAStatus = async () => {
+      try {
+        const { data, error } = await supabase.auth.mfa.listFactors();
+        if (error) throw error;
+        const verified = data?.totp?.find(f => f.status === 'verified');
+        if (verified) {
+          setIs2FAEnabled(true);
+          setFactorId(verified.id);
+        }
+      } catch (err) {
+        console.error('Failed to check 2FA status', err);
+      }
+    };
+    if (user) check2FAStatus();
+  }, [user]);
 
   if (isLoading) {
     return (
@@ -35,29 +57,77 @@ const Security: React.FC = () => {
     return <Navigate to="/login" />;
   }
 
+  const handleEnable2FA = async () => {
+    setIs2FALoading(true);
+    try {
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp' });
+      if (error) throw error;
+      setTotpUri(data.totp.uri);
+      setFactorId(data.id);
+      setShowEnrollStep(true);
+
+      // Create challenge
+      const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: data.id });
+      if (challengeError) throw challengeError;
+      setChallengeId(challengeData.id);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to start 2FA setup');
+    } finally {
+      setIs2FALoading(false);
+    }
+  };
+
+  const handleVerify2FA = async () => {
+    if (verifyCode.length !== 6) {
+      toast.error('Enter a 6-digit code');
+      return;
+    }
+    setIs2FALoading(true);
+    try {
+      const { error } = await supabase.auth.mfa.verify({ factorId, challengeId, code: verifyCode });
+      if (error) throw error;
+      toast.success('2FA enabled successfully!');
+      setIs2FAEnabled(true);
+      setShowEnrollStep(false);
+      setVerifyCode('');
+    } catch (err: any) {
+      toast.error(err.message || 'Invalid code');
+    } finally {
+      setIs2FALoading(false);
+    }
+  };
+
+  const handleDisable2FA = async () => {
+    setIs2FALoading(true);
+    try {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId });
+      if (error) throw error;
+      toast.success('2FA disabled');
+      setIs2FAEnabled(false);
+      setFactorId('');
+      setShowEnrollStep(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to disable 2FA');
+    } finally {
+      setIs2FALoading(false);
+    }
+  };
+
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     if (newPassword !== confirmPassword) {
       toast.error('Passwords do not match');
       return;
     }
-
     if (newPassword.length < 6) {
       toast.error('Password must be at least 6 characters');
       return;
     }
-
     setIsChangingPassword(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword
-      });
-
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-
       toast.success('Password changed successfully');
-      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error: any) {
@@ -67,54 +137,63 @@ const Security: React.FC = () => {
     }
   };
 
-  const handleGoogleLink = async () => {
-    setIsGoogleLoading(true);
-    try {
-      const { error } = await lovable.auth.signInWithOAuth('google', {
-        redirect_uri: window.location.origin + '/settings'
-      });
-
-      if (error) throw error;
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to link Google account');
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
-
   const PageContent = () => (
     <div className="space-y-6">
-      {/* Google Authentication Section */}
+      {/* 2FA Section */}
       <div className="rounded-xl bg-card border border-border/50 p-4">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center">
-            <svg className="w-5 h-5" viewBox="0 0 24 24">
-              <path fill="#EA4335" d="M5.26620003,9.76452941 C6.19878754,6.93863203 8.85444915,4.90909091 12,4.90909091 C13.6909091,4.90909091 15.2181818,5.50909091 16.4181818,6.49090909 L19.9090909,3 C17.7818182,1.14545455 15.0545455,0 12,0 C7.27006974,0 3.1977497,2.69829785 1.23999023,6.65002441 L5.26620003,9.76452941 Z"/>
-              <path fill="#34A853" d="M16.0407269,18.0125889 C14.9509167,18.7163016 13.5660892,19.0909091 12,19.0909091 C8.86648613,19.0909091 6.21911939,17.076871 5.27698177,14.2678769 L1.23746264,17.3349879 C3.19279051,21.2936293 7.26500293,24 12,24 C14.9328362,24 17.7353462,22.9573905 19.834192,20.9995801 L16.0407269,18.0125889 Z"/>
-              <path fill="#4A90E2" d="M19.834192,20.9995801 C22.0291676,18.9520994 23.4545455,15.903663 23.4545455,12 C23.4545455,11.2909091 23.3454545,10.5272727 23.1818182,9.81818182 L12,9.81818182 L12,14.4545455 L18.4363636,14.4545455 C18.1187732,16.013626 17.2662994,17.2212117 16.0407269,18.0125889 L19.834192,20.9995801 Z"/>
-              <path fill="#FBBC05" d="M5.27698177,14.2678769 C5.03832634,13.556323 4.90909091,12.7937589 4.90909091,12 C4.90909091,11.2182781 5.03443647,10.4668121 5.26620003,9.76452941 L1.23999023,6.65002441 C0.436587156,8.25354098 0,10.0757091 0,12 C0,13.9195419 0.444780743,15.7 1.23746264,17.3349879 L5.27698177,14.2678769 Z"/>
-            </svg>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${is2FAEnabled ? 'bg-green-500/20' : 'bg-destructive/20'}`}>
+            {is2FAEnabled ? <ShieldCheck className="w-5 h-5 text-green-500" /> : <Smartphone className="w-5 h-5 text-destructive" />}
           </div>
           <div className="flex-1">
-            <h3 className="font-semibold text-foreground">Google Authentication</h3>
-            <p className="text-sm text-muted-foreground">Sign in with Google</p>
+            <h3 className="font-semibold text-foreground">Two-Factor Authentication</h3>
+            <p className="text-sm text-muted-foreground">
+              {is2FAEnabled ? 'Your account is protected with 2FA' : 'Add extra security with authenticator app'}
+            </p>
           </div>
         </div>
-        <Button 
-          onClick={handleGoogleLink}
-          disabled={isGoogleLoading}
-          className="w-full"
-          variant="outline"
-        >
-          {isGoogleLoading ? (
-            <div className="animate-spin w-4 h-4 border-2 border-primary border-t-transparent rounded-full mr-2" />
-          ) : (
-            <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
-              <path fill="currentColor" d="M5.26620003,9.76452941 C6.19878754,6.93863203 8.85444915,4.90909091 12,4.90909091 C13.6909091,4.90909091 15.2181818,5.50909091 16.4181818,6.49090909 L19.9090909,3 C17.7818182,1.14545455 15.0545455,0 12,0 C7.27006974,0 3.1977497,2.69829785 1.23999023,6.65002441 L5.26620003,9.76452941 Z"/>
-            </svg>
-          )}
-          Sign in with Google
-        </Button>
+
+        {!is2FAEnabled && !showEnrollStep && (
+          <Button onClick={handleEnable2FA} disabled={is2FALoading} className="w-full" variant="outline">
+            {is2FALoading ? (
+              <div className="animate-spin w-4 h-4 border-2 border-primary border-t-transparent rounded-full mr-2" />
+            ) : (
+              <ShieldCheck className="w-4 h-4 mr-2" />
+            )}
+            Enable 2FA
+          </Button>
+        )}
+
+        {showEnrollStep && !is2FAEnabled && (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)</p>
+            <div className="flex justify-center p-4 bg-white rounded-lg">
+              <QRCodeSVG value={totpUri} size={180} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="verifyCode">Enter 6-digit code</Label>
+              <Input
+                id="verifyCode"
+                value={verifyCode}
+                onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                className="text-center text-lg tracking-widest"
+                maxLength={6}
+              />
+            </div>
+            <Button onClick={handleVerify2FA} disabled={is2FALoading || verifyCode.length !== 6} className="w-full">
+              {is2FALoading ? <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" /> : null}
+              Verify & Enable
+            </Button>
+          </div>
+        )}
+
+        {is2FAEnabled && (
+          <Button onClick={handleDisable2FA} disabled={is2FALoading} className="w-full" variant="destructive">
+            {is2FALoading ? <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" /> : <ShieldOff className="w-4 h-4 mr-2" />}
+            Disable 2FA
+          </Button>
+        )}
       </div>
 
       {/* Change Password Section */}
@@ -187,7 +266,7 @@ const Security: React.FC = () => {
               <li>• Use a strong password</li>
               <li>• Never share your password with anyone</li>
               <li>• Change your password regularly</li>
-              <li>• Use Google Authentication for extra security</li>
+              <li>• Enable Two-Factor Authentication for extra security</li>
             </ul>
           </div>
         </div>
