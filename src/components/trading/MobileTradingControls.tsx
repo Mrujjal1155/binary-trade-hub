@@ -185,31 +185,29 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
           </button>
         </div>
 
-        {/* Time | Amount | Payout Row */}
-        <div className="flex items-center gap-2">
+        {/* Time | Investment | Payout - Horizontal Bar */}
+        <div className="flex items-stretch gap-0 rounded-xl bg-muted/20 border border-border/20 overflow-hidden">
           {/* Timer */}
-          <div className="flex-1 min-w-0">
-            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Time</span>
-            <TimeTimerSelector className="w-full h-10 rounded-xl bg-muted/25 border border-border/20 touch-manipulation" />
+          <div className="flex-1 min-w-0 border-r border-border/15">
+            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block text-center pt-1.5 pb-0.5">Time</span>
+            <TimeTimerSelector className="w-full h-9 touch-manipulation" />
           </div>
 
-          {/* Amount */}
-          <div className="flex-1 min-w-0">
-            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Investment</span>
+          {/* Investment */}
+          <div className="flex-[1.2] min-w-0 border-r border-border/15">
+            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block text-center pt-1.5 pb-0.5">Investment</span>
             <AmountSelector
               amount={amount}
               onAmountChange={onAmountChange}
               disabled={!canTrade}
-              className="h-10"
+              className="h-9 px-1"
             />
           </div>
 
-          {/* Payout badge */}
-          <div className="flex-shrink-0">
-            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider block mb-0.5 px-1">Payout</span>
-            <div className="h-10 rounded-xl bg-success/8 border border-success/15 flex items-center px-3">
-              <span className="font-mono font-bold text-sm text-success whitespace-nowrap">+{profitPercentage}%</span>
-            </div>
+          {/* Payout */}
+          <div className="flex-shrink-0 px-4 flex flex-col items-center justify-center">
+            <span className="text-[9px] text-muted-foreground/60 uppercase font-medium tracking-wider">Payout</span>
+            <span className="font-mono font-bold text-sm text-success">+{profitPercentage}%</span>
           </div>
         </div>
       </div>
