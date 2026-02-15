@@ -105,10 +105,14 @@ const Settings: React.FC = () => {
           <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4">
             <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/5 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/20">
-                <span className="text-xl font-bold text-primary">
-                  {profile?.full_name?.charAt(0) || user?.email?.charAt(0) || '?'}
-                </span>
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/20 overflow-hidden">
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt={profile?.full_name || ''} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xl font-bold text-primary">
+                    {profile?.full_name?.charAt(0) || user?.email?.charAt(0) || '?'}
+                  </span>
+                )}
               </div>
               <div>
                 <p className="font-semibold text-foreground">{profile?.full_name || 'User'}</p>
