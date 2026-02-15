@@ -146,7 +146,32 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
 
       {/* Compact Controls */}
       <div className="px-2.5 py-2 space-y-2">
-        {/* Trading Buttons */}
+        {/* Time | Investment | Payout - Single Horizontal Bar (TOP) */}
+        <div className="rounded-xl overflow-hidden" style={{ background: 'hsl(222 30% 14%)' }}>
+          <div className="flex items-center border-b border-border/10">
+            <span className="flex-1 text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Time</span>
+            <span className="flex-[1.3] text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Investment</span>
+            <span className="w-[72px] text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Payout</span>
+          </div>
+          <div className="flex items-center">
+            <div className="flex-1 min-w-0 border-r border-border/10">
+              <TimeTimerSelector className="w-full h-10 touch-manipulation" />
+            </div>
+            <div className="flex-[1.3] min-w-0 border-r border-border/10">
+              <AmountSelector
+                amount={amount}
+                onAmountChange={onAmountChange}
+                disabled={!canTrade}
+                className="h-10 px-1"
+              />
+            </div>
+            <div className="w-[72px] flex items-center justify-center h-10">
+              <span className="font-mono font-bold text-sm text-success">+{profitPercentage}%</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Trading Buttons (BOTTOM) */}
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={() => handleTrade('put')}
@@ -181,33 +206,6 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
             )}
             <span className="text-sm font-black text-white tracking-tight">UP</span>
           </button>
-        </div>
-
-        {/* Time | Investment | Payout - Single Horizontal Bar */}
-        <div className="rounded-xl overflow-hidden" style={{ background: 'hsl(222 30% 14%)' }}>
-          {/* Labels Row */}
-          <div className="flex items-center border-b border-border/10">
-            <span className="flex-1 text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Time</span>
-            <span className="flex-[1.3] text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Investment</span>
-            <span className="w-[72px] text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Payout</span>
-          </div>
-          {/* Controls Row */}
-          <div className="flex items-center">
-            <div className="flex-1 min-w-0 border-r border-border/10">
-              <TimeTimerSelector className="w-full h-10 touch-manipulation" />
-            </div>
-            <div className="flex-[1.3] min-w-0 border-r border-border/10">
-              <AmountSelector
-                amount={amount}
-                onAmountChange={onAmountChange}
-                disabled={!canTrade}
-                className="h-10 px-1"
-              />
-            </div>
-            <div className="w-[72px] flex items-center justify-center h-10">
-              <span className="font-mono font-bold text-sm text-success">+{profitPercentage}%</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
