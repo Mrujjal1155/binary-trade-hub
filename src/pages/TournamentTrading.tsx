@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate, useParams, useNavigate } from 'react-router-dom';
+import PageSEO from '@/components/PageSEO';
 import { useAuth } from '@/contexts/AuthContext';
 import { TournamentTradingProvider, useTournamentTrading } from '@/contexts/TournamentTradingContext';
 import CandlestickChart from '@/components/trading/CandlestickChart';
@@ -67,6 +68,7 @@ const TournamentTradingContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title={`Tournament Trading - ${tournament?.name || ''}`} noIndex />
       {/* ==================== MOBILE LAYOUT ==================== */}
       <div className="lg:hidden flex flex-col h-[100dvh]">
         {/* Top Bar */}

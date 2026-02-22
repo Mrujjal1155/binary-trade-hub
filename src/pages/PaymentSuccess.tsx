@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { CheckCircle, Loader2, XCircle, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import PageSEO from '@/components/PageSEO';
 
 type PaymentStatus = 'verifying' | 'success' | 'pending' | 'failed';
 
@@ -145,6 +146,7 @@ const PaymentSuccess: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <PageSEO title="Payment Status" noIndex />
       <div className="glass-card p-8 max-w-md w-full text-center">
         {/* Status Icon */}
         <div className="mb-6">

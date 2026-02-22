@@ -3,6 +3,7 @@ import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { XCircle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import PageSEO from '@/components/PageSEO';
 
 const PaymentCancel: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -22,6 +23,7 @@ const PaymentCancel: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <PageSEO title="Payment Cancelled" noIndex />
       <div className="glass-card p-8 max-w-md w-full text-center">
         {/* Status Icon */}
         <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center mb-6">

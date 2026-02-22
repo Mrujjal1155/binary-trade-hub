@@ -8,6 +8,7 @@ import { useBranding } from '@/hooks/useBranding';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import PageSEO from '@/components/PageSEO';
 const AdminLogin: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -55,6 +56,7 @@ const AdminLogin: React.FC = () => {
     }
   };
   return <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      <PageSEO title="Admin Login" noIndex />
       {/* Background Effects */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-destructive/5 via-transparent to-transparent" />
 
