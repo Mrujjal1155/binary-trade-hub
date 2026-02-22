@@ -331,16 +331,15 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
   const displayExitPrice = isOpen ? currentPrice : trade.exit_price;
   const priceDiff = displayExitPrice ? displayExitPrice - trade.entry_price : 0;
   
-  const getPointMultiplier = (symbol: string, entryPrice: number) => {
-    if (entryPrice >= 10000) return 100;
-    if (entryPrice >= 1000) return 100;
-    if (entryPrice >= 100) return 1000;
-    if (entryPrice >= 1) return 100000;
-    return 1000000;
+  // Calculate points as raw price difference with appropriate decimal precision
+  const getPointsDisplay = (diff: number, entryPrice: number) => {
+    const absDiff = Math.abs(diff);
+    if (entryPrice >= 100) return absDiff.toFixed(2);
+    if (entryPrice >= 1) return absDiff.toFixed(4);
+    return absDiff.toFixed(5);
   };
   
-  const pointMultiplier = getPointMultiplier(trade.market_symbol, trade.entry_price);
-  const pointsDiff = Math.abs(Math.round(priceDiff * pointMultiplier));
+  const pointsDisplay = getPointsDisplay(priceDiff, trade.entry_price);
 
   const formatPrice = (price: number) => {
     return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
@@ -506,7 +505,7 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
                   : 'text-foreground')
               : isWin ? 'text-success' : isLoss ? 'text-destructive' : isRefund ? 'text-warning' : 'text-foreground'
           }`}>
-            {pointsDiff} points
+            {pointsDisplay} points
           </p>
         </div>
 
