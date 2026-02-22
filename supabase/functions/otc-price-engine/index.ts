@@ -105,25 +105,62 @@ function generateCandleOHLC(
   return { open, high, low, close };
 }
 
+// Replay candle chain to get the open price for a given aligned candle start
+function replayToOpen(
+  symbol: string, targetCandleStart: number, timeframe: number,
+  volatility: string, replayCount = 200
+): number {
+  const tfMs = timeframe * 1000;
+  const basePrice = FALLBACK_PRICES[symbol] || 100;
+  const initRng = createCandleRandom(symbol, targetCandleStart - ((replayCount + 1) * tfMs));
+  let price = basePrice * (0.997 + initRng() * 0.006);
+
+  for (let i = replayCount; i >= 1; i--) {
+    const candleTime = targetCandleStart - (i * tfMs);
+    const candleRng = createCandleRandom(symbol, candleTime);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    price = ohlc.close;
+  }
+  return price;
+}
+
+function generateHistoricalCandles(
+  symbol: string, serverTimeMs: number, timeframe: number,
+  volatility: string, count: number
+): { time: number; open: number; high: number; low: number; close: number }[] {
+  const tfMs = timeframe * 1000;
+  const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
+  // The oldest candle we need
+  const oldestCandleStart = currentAlignedStart - (count * tfMs);
+
+  // Replay to get the open price of the oldest requested candle
+  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility);
+
+  const candles: { time: number; open: number; high: number; low: number; close: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const candleTime = oldestCandleStart + (i * tfMs);
+    const candleRng = createCandleRandom(symbol, candleTime);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    candles.push({ time: candleTime, ...ohlc });
+    price = ohlc.close;
+  }
+  return candles;
+}
+
 function computeCurrentPrice(
   symbol: string, serverTimeMs: number, timeframe: number,
   volatility: string, marketSpeed: string
 ): { price: number; candleStart: number } {
   const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
-  const basePrice = FALLBACK_PRICES[symbol] || 100;
 
-  // Reduced candle replay from 500 to 200 - sufficient for price drift
-  const numCandles = 200;
-  const initRng = createCandleRandom(symbol, currentAlignedStart - ((numCandles + 1) * tfMs));
-  let price = basePrice * (0.997 + initRng() * 0.006);
+  // Get open price via replay
+  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility);
 
-  for (let i = numCandles; i >= 1; i--) {
-    const candleTime = currentAlignedStart - (i * tfMs);
-    const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
-    price = ohlc.close;
-  }
+  // Generate the current (incomplete) candle's open
+  const candleRng = createCandleRandom(symbol, currentAlignedStart);
+  const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+  price = ohlc.open; // start from open, then apply ticks
 
   const speedConfig = SPEED_CONFIGS[marketSpeed] || SPEED_CONFIGS.normal;
   const tickInterval = speedConfig.tickInterval;
@@ -277,8 +314,26 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (mode === 'candles') {
+      if (!symbol) {
+        return new Response(
+          JSON.stringify({ error: 'symbol is required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const count = Math.min(Math.max(parseInt((parsedBody.count as string) || url.searchParams.get('count') || '200'), 1), 500);
+      const { volatility } = await fetchSettings();
+      const candles = generateHistoricalCandles(symbol, serverTime, timeframe, volatility, count);
+
+      return new Response(
+        JSON.stringify({ serverTime, symbol, timeframe, candles }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
+      );
+    }
+
     return new Response(
-      JSON.stringify({ error: 'Invalid mode. Use "time", "price", or "batch"' }),
+      JSON.stringify({ error: 'Invalid mode. Use "time", "price", "batch", or "candles"' }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
