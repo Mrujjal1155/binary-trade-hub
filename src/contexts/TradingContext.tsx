@@ -228,9 +228,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (closeExpiredFailCountRef.current >= 8) return;
     // Dedup: skip if already in-flight
     if (closeExpiredLockRef.current) return;
-    // Throttle: minimum 4s between calls, 2s if forced
+    // Throttle: minimum 5s between calls, 3s if forced
     const now = Date.now();
-    const minGap = force ? 1000 : 3000;
+    const minGap = force ? 3000 : 5000;
     if (now - lastCloseCallRef.current < minGap) return;
     
     closeExpiredLockRef.current = true;
@@ -255,8 +255,12 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (response.ok) {
         closeExpiredFailCountRef.current = 0;
       } else if (response.status === 429) {
-        // Rate limited - back off aggressively
-        closeExpiredFailCountRef.current += 3;
+        // Rate limited - extract retry_after and back off
+        const retryData = await response.json().catch(() => ({ retry_after: 5 }));
+        const retryAfterMs = (retryData.retry_after || 5) * 1000;
+        // Push lastCloseCallRef forward to respect retry_after
+        lastCloseCallRef.current = Date.now() + retryAfterMs - 5000;
+        closeExpiredFailCountRef.current += 2;
       } else {
         closeExpiredFailCountRef.current++;
       }
@@ -350,14 +354,14 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
 
     // Shorter buffer for short trades (5s), normal for longer trades
-    const buffer = soonestMs <= 5000 ? 300 : 500;
-    const delayMs = Math.max(300, soonestMs + buffer);
+    const buffer = soonestMs <= 5000 ? 500 : 800;
+    const delayMs = Math.max(500, soonestMs + buffer);
     
     // Only set immediate settle if it's within 60 seconds
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        // Try up to 3 times with shorter gaps for fast trades
-        for (let attempt = 0; attempt < 3; attempt++) {
+        // Try up to 2 times with adequate gaps to avoid rate limiting
+        for (let attempt = 0; attempt < 2; attempt++) {
           await closeExpiredTrades(true);
           const latestTrades = await fetchTrades();
           const stillOpen = latestTrades.some(t => t.status === 'open' && 
@@ -367,8 +371,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             refreshWallet().catch(() => {});
             return;
           }
-          if (attempt < 2) {
-            await new Promise(r => setTimeout(r, 800));
+          if (attempt < 1) {
+            await new Promise(r => setTimeout(r, 3000));
           }
         }
         refreshWallet().catch(() => {});
