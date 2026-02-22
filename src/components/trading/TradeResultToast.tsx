@@ -19,7 +19,7 @@ interface TradeResultToastProps {
   index: number;
 }
 
-const TradeResultToast: React.FC<TradeResultToastProps> = ({ result, onDismiss, index }) => {
+const TradeResultToast = React.forwardRef<HTMLDivElement, TradeResultToastProps>(({ result, onDismiss, index }, ref) => {
   const [isVisible, setIsVisible] = useState(false);
   const isMobile = useIsMobile();
 
@@ -57,6 +57,7 @@ const TradeResultToast: React.FC<TradeResultToastProps> = ({ result, onDismiss, 
 
   return (
     <div
+      ref={ref}
       className={`
         fixed z-[100] max-w-[260px] w-auto pointer-events-auto
         transition-all duration-300 ease-out
@@ -137,7 +138,8 @@ const TradeResultToast: React.FC<TradeResultToastProps> = ({ result, onDismiss, 
       </div>
     </div>
   );
-};
+});
+TradeResultToast.displayName = 'TradeResultToast';
 
 // Toast Container to manage multiple toasts - renders via portal
 interface TradeResultToastContainerProps {
