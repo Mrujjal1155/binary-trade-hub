@@ -148,28 +148,20 @@ serve(async (req) => {
     }
 
     // Fetch live entry price
-    // Priority: 1. Live Binance (crypto) 2. Frontend current_price (OTC/Forex) 3. DB fallback
+    // Priority: 1. Frontend current_price (what user sees on chart) 2. Binance REST (crypto fallback) 3. DB fallback
     let entryPrice: number;
     let priceSource: string;
     
-    if (market_type === 'crypto') {
+    // ALWAYS prefer the frontend price first - this is the exact price the user sees on the chart
+    if (current_price && current_price > 0) {
+      entryPrice = current_price;
+      priceSource = 'frontend_realtime';
+    } else if (market_type === 'crypto') {
+      // Fallback to Binance REST API for crypto if no frontend price
       const livePrice = await fetchBinancePrice(market_symbol, logger);
       if (livePrice) {
         entryPrice = livePrice;
-        priceSource = 'binance_live';
-      } else {
-        const { data: market } = await supabase
-          .from('markets')
-          .select('current_price')
-          .eq('id', market_id)
-          .single();
-        entryPrice = market ? Number(market.current_price) : 0;
-        priceSource = 'database_fallback';
-      }
-    } else if (market_type === 'otc' || market_type === 'forex') {
-      if (current_price && current_price > 0) {
-        entryPrice = current_price;
-        priceSource = 'frontend_realtime';
+        priceSource = 'binance_fallback';
       } else {
         const { data: market } = await supabase
           .from('markets')
@@ -186,7 +178,7 @@ serve(async (req) => {
         .eq('id', market_id)
         .single();
       entryPrice = market ? Number(market.current_price) : 0;
-      priceSource = 'database';
+      priceSource = 'database_fallback';
     }
 
     logger.info('Entry price determined', { entryPrice, priceSource, market_type, market_symbol });

@@ -458,33 +458,20 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         throw new Error('Not authenticated');
       }
 
-      // CRITICAL: Get the EXACT current tick price for OTC/Forex markets
-      // This ensures entry price matches what's displayed on the chart
-      // Priority: 1. otcPriceStore (real-time tick) 2. market.current_price (fallback)
+      // CRITICAL: Get the EXACT current price the user sees on the chart
+      // For OTC/Forex: use otcPriceStore (tick-level precision)
+      // For Crypto: use selectedMarket.current_price (from WebSocket stream)
       let entryPrice = selectedMarket.current_price;
       
       const isOTCOrForex = selectedMarket.type === 'otc' || selectedMarket.type === 'forex';
       if (isOTCOrForex) {
         const liveTickPrice = otcPriceStore.getPrice(selectedMarket.symbol);
-        // Use a generous 5 second freshness window - the chart updates every 150-500ms
-        // so prices should always be fresh during normal operation
-        const isFresh = otcPriceStore.isPriceFresh(selectedMarket.symbol, 5000);
-        const staleAge = otcPriceStore.getLastUpdateAge(selectedMarket.symbol);
-        
-        console.log(`[Trade] OTC Price Debug - Symbol: ${selectedMarket.symbol}`);
-        console.log(`[Trade] Store: $${liveTickPrice?.toFixed(6)}, Age: ${staleAge}ms, Fresh: ${isFresh}`);
-        console.log(`[Trade] Market fallback: $${selectedMarket.current_price}`);
-        
-        // ALWAYS prefer the store price if it exists - even if slightly stale
-        // This is the tick price from the chart which is what the user sees
         if (liveTickPrice && liveTickPrice > 0) {
           entryPrice = liveTickPrice;
-          console.log(`[Trade] ✓ Using OTC store tick price: $${liveTickPrice.toFixed(6)}`);
-        } else {
-          // Only use market price if store has no price at all
-          console.log(`[Trade] ⚠ No store price, using market fallback: $${entryPrice}`);
         }
       }
+      
+      console.log(`[Trade] Entry price: $${entryPrice} (${selectedMarket.type}, ${selectedMarket.symbol})`);
 
       // Call Edge Function for trade placement with accurate pricing
       const response = await fetch(
