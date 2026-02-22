@@ -200,8 +200,8 @@ export const useForexRates = ({
       return;
     }
 
-    // Fetch immediately
-    fetchRates();
+    // Defer initial fetch to avoid state updates during render cycle
+    const initialTimeout = setTimeout(fetchRates, 50);
 
     // Set up polling for API updates (every 30 seconds)
     intervalRef.current = setInterval(fetchRates, pollInterval);
@@ -209,7 +209,10 @@ export const useForexRates = ({
     // Set up faster tick simulation (every 1 second) for smoother price movement
     tickIntervalRef.current = setInterval(simulateTicks, 1000);
 
-    return cleanup;
+    return () => {
+      clearTimeout(initialTimeout);
+      cleanup();
+    };
   }, [fetchRates, simulateTicks, pollInterval, enabled, symbolsKey]);
 
   return {
