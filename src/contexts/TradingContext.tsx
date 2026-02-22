@@ -223,14 +223,14 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const closeExpiredLockRef = useRef(false);
   const lastCloseCallRef = useRef(0);
   
-  const closeExpiredTrades = async () => {
+  const closeExpiredTrades = async (force = false) => {
     // Skip if too many consecutive failures (will reset on success)
     if (closeExpiredFailCountRef.current >= 8) return;
     // Dedup: skip if already in-flight
     if (closeExpiredLockRef.current) return;
-    // Throttle: minimum 5s between calls
+    // Throttle: minimum 2s between calls (skip throttle if forced)
     const now = Date.now();
-    if (now - lastCloseCallRef.current < 5000) return;
+    if (!force && now - lastCloseCallRef.current < 2000) return;
     
     closeExpiredLockRef.current = true;
     lastCloseCallRef.current = now;
@@ -321,7 +321,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, [trades]);
 
   // Close expired trades and fetch updated trades on mount and periodically
-  const pollIntervalRef = useRef(7000); // Start at 7s, back off on 429
+  const pollIntervalRef = useRef(5000); // Start at 5s
   const immediateSettleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Immediate settlement: when open trades exist, calculate when the soonest one expires
@@ -348,15 +348,15 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
     }
 
-    // Add 300ms buffer to ensure the trade is actually expired server-side
-    const delayMs = Math.max(300, soonestMs + 300);
+    // Add 200ms buffer to ensure the trade is actually expired server-side
+    const delayMs = Math.max(200, soonestMs + 200);
     
     // Only set immediate settle if it's within 60 seconds
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        // Aggressive retry: try up to 3 times with 800ms gaps if trade still open
-        for (let attempt = 0; attempt < 3; attempt++) {
-          await closeExpiredTrades();
+        // Aggressive retry: try up to 4 times with 500ms gaps if trade still open
+        for (let attempt = 0; attempt < 4; attempt++) {
+          await closeExpiredTrades(true); // force=true bypasses throttle
           const latestTrades = await fetchTrades();
           const stillOpen = latestTrades.some(t => t.status === 'open' && 
             (new Date(t.created_at).getTime() + t.expiry_time * 1000) < Date.now()
@@ -367,8 +367,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             return;
           }
           // Wait briefly before retry
-          if (attempt < 2) {
-            await new Promise(r => setTimeout(r, 800));
+          if (attempt < 3) {
+            await new Promise(r => setTimeout(r, 500));
           }
         }
         // Final fallback wallet refresh
@@ -402,9 +402,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       
       // If we've been rate limited, back off aggressively
       if (closeExpiredFailCountRef.current > 0) {
-        pollIntervalRef.current = Math.min(60000, 10000 + closeExpiredFailCountRef.current * 8000);
+        pollIntervalRef.current = Math.min(60000, 8000 + closeExpiredFailCountRef.current * 5000);
       } else {
-        pollIntervalRef.current = 10000;
+        pollIntervalRef.current = hasOpenTradesRef.current ? 5000 : 10000;
       }
       
       if (mounted) {
