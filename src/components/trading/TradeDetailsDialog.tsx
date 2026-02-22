@@ -413,8 +413,19 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
           <span className="text-sm font-semibold text-muted-foreground">{trade.market_symbol}</span>
         </div>
 
-        {/* Duration & Result */}
-        <div className="px-4 py-2 flex items-center gap-6">
+        {/* Duration, Expiry & Result */}
+        <div className="px-4 py-2 flex items-center gap-4 flex-wrap">
+          <div>
+            <span className="text-xs text-muted-foreground">Expiry: </span>
+            <span className="font-mono font-semibold text-foreground">
+              {trade.expiry_time >= 3600 
+                ? `${Math.floor(trade.expiry_time / 3600)}h ${Math.floor((trade.expiry_time % 3600) / 60)}m`
+                : trade.expiry_time >= 60 
+                  ? `${Math.floor(trade.expiry_time / 60)}m ${trade.expiry_time % 60 > 0 ? `${trade.expiry_time % 60}s` : ''}`
+                  : `${trade.expiry_time}s`
+              }
+            </span>
+          </div>
           <div>
             <span className="text-xs text-muted-foreground">Duration: </span>
             <span className="font-mono font-semibold text-foreground">{durationFormatted}</span>
