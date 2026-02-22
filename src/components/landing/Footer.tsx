@@ -33,10 +33,11 @@ const Footer: React.FC = () => {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Quick Links</h4>
             <ul className="space-y-2">
-              <li><a href="/#home" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</a></li>
-              <li><a href="/#markets" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</a></li>
-              <li><a href="/#about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</a></li>
-              <li><a href="/#contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</a></li>
+              <li><Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</Link></li>
+              <li><Link to="/market" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</Link></li>
+              <li><Link to="/about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</Link></li>
+              <li><Link to="/contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</Link></li>
+              <li><Link to="/blog" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Blog</Link></li>
             </ul>
           </div>
 
@@ -59,14 +60,14 @@ const Footer: React.FC = () => {
             <h4 className="font-semibold text-foreground mb-4">Legal</h4>
             <ul className="space-y-2">
               <li>
-                <button onClick={() => setOpenDialog('terms_of_service')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <Link to="/terms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                   Terms of Service
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => setOpenDialog('privacy_policy')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <Link to="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                   Privacy Policy
-                </button>
+                </Link>
               </li>
               <li>
                 <button onClick={() => setOpenDialog('risk_disclosure')} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
