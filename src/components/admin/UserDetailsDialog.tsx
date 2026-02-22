@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   User, Mail, Calendar, Shield, Wallet, 
   DollarSign, TrendingUp, Save, Loader2,
-  UserCheck, UserX, Ban
+  UserCheck, UserX, Ban, AlertTriangle
 } from 'lucide-react';
 import { AdminUser, useUpdateUserBalance, useToggleUserBlock } from '@/hooks/useAdminData';
 import { toast } from 'sonner';
@@ -238,7 +238,7 @@ const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({ user, onClose }) 
             {user.is_blocked && (
               <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20">
                 <p className="text-sm text-muted-foreground">
-                  ⚠️ This user is currently blocked and cannot access their account or trade.
+                  <AlertTriangle className="w-4 h-4 inline mr-1" /> This user is currently blocked and cannot access their account or trade.
                 </p>
               </div>
             )}

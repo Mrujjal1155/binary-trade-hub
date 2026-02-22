@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, DollarSign, Users, Award, Medal, Crown, Gift } from 'lucide-react';
+import { Trophy, DollarSign, Users, Award, Medal, Crown, Gift, PartyPopper } from 'lucide-react';
 import { TournamentPrize, TournamentParticipant } from '@/hooks/useTournaments';
 import { Progress } from '@/components/ui/progress';
 
@@ -86,7 +86,7 @@ const TournamentPrizeBreakdown: React.FC<TournamentPrizeBreakdownProps> = ({
                   <div>
                     <p className={`font-semibold ${isUserWinner ? 'text-success' : 'text-foreground'}`}>
                       {getRankLabel(prize.rank_from, prize.rank_to)}
-                      {isUserWinner && <span className="ml-2 text-xs">🎉 You!</span>}
+                      {isUserWinner && <span className="ml-2 text-xs inline-flex items-center gap-0.5"><PartyPopper className="w-3 h-3" /> You!</span>}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {winners.length > 0 

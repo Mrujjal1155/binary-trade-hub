@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, Loader2, CheckCircle2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Loader2, CheckCircle2, Ban } from 'lucide-react';
 import { useTrading } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -117,7 +117,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
             <p className={`text-xs font-semibold ${
               tradeNotification.direction === 'call' ? 'text-success' : 'text-destructive'
             }`}>
-              {tradeNotification.direction === 'call' ? '📈' : '📉'} {tradeNotification.direction === 'call' ? 'UP' : 'DOWN'} Trade Opening...
+              {tradeNotification.direction === 'call' ? <><TrendingUp className="w-3.5 h-3.5 inline mr-0.5" /> UP</> : <><TrendingDown className="w-3.5 h-3.5 inline mr-0.5" /> DOWN</>} Trade Opening...
             </p>
             <p className="text-[10px] text-muted-foreground">
               ${tradeNotification.amount} • {tradeNotification.symbol} • {tradeNotification.expiry}
@@ -129,7 +129,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
       {/* Market Closed Warning */}
       {!isMarketActive && (
         <div className="w-full flex items-center justify-center gap-2 py-2 bg-destructive/15 text-destructive text-xs font-bold border-b border-destructive/20">
-          🚫 Market Closed
+          <Ban className="w-3.5 h-3.5" /> Market Closed
         </div>
       )}
 

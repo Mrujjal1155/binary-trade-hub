@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power, Zap } from 'lucide-react';
+import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power, Zap, Turtle, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -65,9 +65,9 @@ const AdminOTCSettings: React.FC = () => {
   };
 
   const speedDescriptions: Record<MarketSpeed, { label: string; icon: React.ReactNode; color: string }> = {
-    slow: { label: 'Slow', icon: '🐢', color: 'bg-success/20 text-success border-success/30' },
-    normal: { label: 'Normal', icon: '⚡', color: 'bg-primary/20 text-primary border-primary/30' },
-    fast: { label: 'Fast', icon: '🚀', color: 'bg-destructive/20 text-destructive border-destructive/30' },
+    slow: { label: 'Slow', icon: <Turtle className="w-4 h-4" />, color: 'bg-success/20 text-success border-success/30' },
+    normal: { label: 'Normal', icon: <Zap className="w-4 h-4" />, color: 'bg-primary/20 text-primary border-primary/30' },
+    fast: { label: 'Fast', icon: <Rocket className="w-4 h-4" />, color: 'bg-destructive/20 text-destructive border-destructive/30' },
   };
 
   return (

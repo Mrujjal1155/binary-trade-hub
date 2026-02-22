@@ -49,11 +49,11 @@ const TradingActionButtons: React.FC<TradingActionButtonsProps> = ({ amount }) =
     playTradeOpenSound();
     
     // Show toast immediately
-    const directionEmoji = direction === 'call' ? '📈' : '📉';
+    const directionIcon = direction === 'call' ? '▲' : '▼';
     const directionText = direction === 'call' ? 'UP' : 'DOWN';
     const expiryText = selectedExpiry?.label || '1m';
     toast.success(
-      `${directionEmoji} ${directionText} Trade Opening...`,
+      `${directionIcon} ${directionText} Trade Opening...`,
       {
         description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${expiryText}`,
         duration: 2000,

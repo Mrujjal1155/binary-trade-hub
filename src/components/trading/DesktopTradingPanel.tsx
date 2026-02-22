@@ -266,7 +266,7 @@ const DesktopTradingPanel: React.FC = () => {
             <p className={`text-[11px] font-semibold ${
               tradeNotification.direction === 'call' ? 'text-success' : 'text-destructive'
             }`}>
-              {tradeNotification.direction === 'call' ? '📈 UP' : '📉 DOWN'} Trade Opening...
+              {tradeNotification.direction === 'call' ? <><TrendingUp className="w-3.5 h-3.5 inline mr-0.5" /> UP</> : <><TrendingDown className="w-3.5 h-3.5 inline mr-0.5" /> DOWN</>} Trade Opening...
             </p>
             <p className="text-[10px] text-muted-foreground">
               ${tradeNotification.amount} • {tradeNotification.symbol} • {tradeNotification.expiry}

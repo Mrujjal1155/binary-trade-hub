@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Crown, Medal, Award, TrendingUp, TrendingDown, Percent, CheckCircle2 } from 'lucide-react';
+import { Trophy, Crown, Medal, Award, TrendingUp, TrendingDown, Percent, CheckCircle2, Sparkles } from 'lucide-react';
 import { TournamentParticipant, TournamentPrize } from '@/hooks/useTournaments';
 import { Badge } from '@/components/ui/badge';
 
@@ -61,7 +61,7 @@ const TournamentFinalLeaderboard: React.FC<TournamentFinalLeaderboardProps> = ({
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
                   {getRankIcon(rank)}
-                  {isWinner && rank <= 3 && <span className="animate-pulse text-xs">✨</span>}
+                  {isWinner && rank <= 3 && <Sparkles className="w-3.5 h-3.5 text-yellow-400 animate-pulse" />}
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
                     rank === 1 ? 'bg-yellow-400/20 text-yellow-400' :
                     rank === 2 ? 'bg-gray-400/20 text-gray-400' :
@@ -135,7 +135,7 @@ const TournamentFinalLeaderboard: React.FC<TournamentFinalLeaderboardProps> = ({
                   <td className="p-3">
                     <div className="flex items-center gap-2">
                       {getRankIcon(rank)}
-                      {isWinner && rank <= 3 && <span className="animate-pulse">✨</span>}
+                      {isWinner && rank <= 3 && <Sparkles className="w-3.5 h-3.5 text-yellow-400 animate-pulse" />}
                     </div>
                   </td>
                   <td className="p-3">

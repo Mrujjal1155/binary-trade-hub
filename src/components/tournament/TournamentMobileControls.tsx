@@ -66,10 +66,10 @@ const TournamentMobileControls: React.FC<TournamentMobileControlsProps> = ({
 
     try {
       await placeTournamentTrade(tradeAmount, direction);
-      const directionEmoji = direction === 'call' ? '📈' : '📉';
+      const directionIcon = direction === 'call' ? '▲' : '▼';
       const directionText = direction === 'call' ? 'UP' : 'DOWN';
       toast.success(
-        `${directionEmoji} Tournament Trade: ${directionText}!`,
+        `${directionIcon} Tournament Trade: ${directionText}!`,
         {
           description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${selectedExpiry.label}`,
           duration: 3000,

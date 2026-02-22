@@ -305,7 +305,7 @@ const AdminWithdrawals: React.FC = () => {
             {actionType === 'approve' && (
               <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
                 <p className="text-sm text-muted-foreground">
-                  ⚠️ This will deduct ${selectedTransaction?.amount.toLocaleString()} from the user's real balance.
+                  <AlertTriangle className="w-4 h-4 inline mr-1" /> This will deduct ${selectedTransaction?.amount.toLocaleString()} from the user's real balance.
                 </p>
               </div>
             )}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
-import { TrendingUp, TrendingDown, X, ArrowUp, ArrowDown, Copy, Check } from 'lucide-react';
+import { TrendingUp, TrendingDown, X, ArrowUp, ArrowDown, Copy, Check, PartyPopper, XCircle, RefreshCw, Clock } from 'lucide-react';
 import { Trade } from '@/contexts/TradingContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -242,7 +242,7 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
                   ? 'bg-warning/20 text-warning border border-warning/30'
                   : 'bg-primary/20 text-primary border border-primary/30'
           }`}>
-            {isWin ? '🎉 TRADE WON' : isLoss ? '❌ TRADE LOST' : isRefund ? '🔄 TRADE REFUNDED' : '⏳ TRADE IN PROGRESS'}
+            {isWin ? <><PartyPopper className="w-4 h-4 inline mr-1" /> TRADE WON</> : isLoss ? <><XCircle className="w-4 h-4 inline mr-1" /> TRADE LOST</> : isRefund ? <><RefreshCw className="w-4 h-4 inline mr-1" /> TRADE REFUNDED</> : <><Clock className="w-4 h-4 inline mr-1 animate-spin" /> TRADE IN PROGRESS</>}
           </div>
         </div>
       </div>

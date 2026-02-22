@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, TrendingUp, TrendingDown, Target, Award, Medal, Percent, BarChart3, Sparkles } from 'lucide-react';
+import { Trophy, TrendingUp, TrendingDown, Target, Award, Medal, Percent, BarChart3, Sparkles, PartyPopper } from 'lucide-react';
 import { TournamentParticipant, Tournament } from '@/hooks/useTournaments';
 import { Badge } from '@/components/ui/badge';
 
@@ -103,7 +103,7 @@ const TournamentMyResult: React.FC<TournamentMyResultProps> = ({
                 <p className="text-2xl font-bold text-success mb-1">
                   ${participant.prize_won.toLocaleString()}
                 </p>
-                <p className="text-xs text-success">Prize Won! 🎉</p>
+                <p className="text-xs text-success flex items-center justify-center gap-1"><PartyPopper className="w-3.5 h-3.5" /> Prize Won!</p>
               </>
             ) : (
               <>

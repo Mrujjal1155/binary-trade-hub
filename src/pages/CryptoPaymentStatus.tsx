@@ -16,7 +16,9 @@ import {
   ArrowLeft,
   Copy,
   Loader2,
-  Zap
+  Zap,
+  AlertTriangle,
+  Hourglass
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -261,7 +263,7 @@ const CryptoPaymentStatus: React.FC = () => {
                 {/* Warning */}
                 <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
                   <p className="text-xs text-warning">
-                    ⚠️ Send exactly {muliPayment.amount} {muliPayment.token} on <strong>{muliPayment.network.toUpperCase()}</strong> network. 
+                    <AlertTriangle className="w-3.5 h-3.5 inline mr-1" /> Send exactly {muliPayment.amount} {muliPayment.token} on <strong>{muliPayment.network.toUpperCase()}</strong> network. 
                     Sending wrong amount or using wrong network may result in lost funds.
                   </p>
                 </div>
@@ -380,7 +382,7 @@ const CryptoPaymentStatus: React.FC = () => {
                     {tx.status === 'pending' && (
                       <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
                         <p className="text-xs text-warning">
-                          ⏳ Your payment is being processed. Please wait for network confirmations.
+                          <Hourglass className="w-3.5 h-3.5 inline mr-1" /> Your payment is being processed. Please wait for network confirmations.
                           Do not close this page.
                         </p>
                       </div>
@@ -388,14 +390,14 @@ const CryptoPaymentStatus: React.FC = () => {
                     {tx.status === 'approved' && (
                       <div className="p-3 rounded-lg bg-success/10 border border-success/20">
                         <p className="text-xs text-success">
-                          ✅ Payment confirmed! ${tx.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} has been credited to your wallet.
+                          <CheckCircle2 className="w-3.5 h-3.5 inline mr-1" /> Payment confirmed! ${tx.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} has been credited to your wallet.
                         </p>
                       </div>
                     )}
                     {tx.status === 'rejected' && (
                       <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20">
                         <p className="text-xs text-destructive">
-                          ❌ Payment failed or expired. {tx.admin_note || 'Please try again or contact support.'}
+                          <XCircle className="w-3.5 h-3.5 inline mr-1" /> Payment failed or expired. {tx.admin_note || 'Please try again or contact support.'}
                         </p>
                       </div>
                     )}

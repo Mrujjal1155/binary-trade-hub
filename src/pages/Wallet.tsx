@@ -471,7 +471,7 @@ const WalletPage: React.FC = () => {
           {/* Page Header */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-foreground">💰 Wallet</h1>
+              <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2"><Wallet className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Wallet</h1>
               <p className="text-sm text-muted-foreground mt-0.5">Manage your deposits and withdrawals</p>
             </div>
           </div>

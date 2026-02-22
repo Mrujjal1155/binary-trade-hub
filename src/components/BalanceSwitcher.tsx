@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, CircleDollarSign, Sparkles, Star, Eye } from 'lucide-react';
+import { ChevronDown, CircleDollarSign, Sparkles, Star, Eye, Coins, Gamepad2, Banknote } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDemoMode } from '@/contexts/DemoModeContext';
 import { useNavigate } from 'react-router-dom';
@@ -186,7 +186,7 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
                 color: '#fff'
               }}
             >
-              💰 Deposit Now to Start Trading
+              <Coins className="w-4 h-4 inline mr-1" /> Deposit Now to Start Trading
             </button>
           </div>
         )}
@@ -199,10 +199,10 @@ const BalanceSwitcher: React.FC<BalanceSwitcherProps> = ({ compact = false }) =>
             borderTop: '1px solid #2d2d44'
           }}
         >
-          <p className="text-xs text-center" style={{ color: '#a0a0b0' }}>
+          <p className="text-xs text-center flex items-center justify-center gap-1" style={{ color: '#a0a0b0' }}>
             {isDemo 
-              ? '🎮 Demo mode - Practice with virtual money' 
-              : '💵 Live mode - Trade with real balance'}
+              ? <><Gamepad2 className="w-3.5 h-3.5 inline" /> Demo mode - Practice with virtual money</>
+              : <><Banknote className="w-3.5 h-3.5 inline" /> Live mode - Trade with real balance</>}
           </p>
         </div>
       </div>
