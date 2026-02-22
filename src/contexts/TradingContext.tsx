@@ -459,19 +459,16 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
 
       // CRITICAL: Get the EXACT current price the user sees on the chart
-      // For OTC/Forex: use otcPriceStore (tick-level precision)
-      // For Crypto: use selectedMarket.current_price (from WebSocket stream)
+      // otcPriceStore now stores the chart's display price for ALL market types
+      // This ensures the entry price always matches the candle the user sees
       let entryPrice = selectedMarket.current_price;
       
-      const isOTCOrForex = selectedMarket.type === 'otc' || selectedMarket.type === 'forex';
-      if (isOTCOrForex) {
-        const liveTickPrice = otcPriceStore.getPrice(selectedMarket.symbol);
-        if (liveTickPrice && liveTickPrice > 0) {
-          entryPrice = liveTickPrice;
-        }
+      const chartPrice = otcPriceStore.getPrice(selectedMarket.symbol);
+      if (chartPrice && chartPrice > 0) {
+        entryPrice = chartPrice;
       }
       
-      console.log(`[Trade] Entry price: $${entryPrice} (${selectedMarket.type}, ${selectedMarket.symbol})`);
+      console.log(`[Trade] Entry price: $${entryPrice} (${selectedMarket.type}, ${selectedMarket.symbol}, chartPrice: ${chartPrice})`);
 
       // Call Edge Function for trade placement with accurate pricing
       const response = await fetch(

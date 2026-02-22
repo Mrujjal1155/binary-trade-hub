@@ -487,6 +487,15 @@ export function useCandleEngine({
   const finalCurrentCandle = effectiveCanUseBinance ? binanceCurrentCandle : currentCandle;
   const isLoading = effectiveCanUseBinance ? binanceLoading : !isInitializedRef.current && candles.length === 0;
 
+  // CRITICAL: Store the chart's display price in otcPriceStore for ALL market types
+  // This ensures trade entry price always matches what the user sees on the chart
+  useEffect(() => {
+    const displayPrice = finalCurrentCandle?.close;
+    if (displayPrice && displayPrice > 0) {
+      otcPriceStore.setPrice(symbol, displayPrice);
+    }
+  }, [finalCurrentCandle?.close, symbol]);
+
   return {
     candles: finalCandles,
     currentCandle: finalCurrentCandle,
