@@ -277,10 +277,13 @@ const StaticMiniChart: React.FC<{ trade: Trade; savedTicks?: PriceTick[] }> = ({
   );
 };
 
-const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ trade, onClose }) => {
+const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ trade: tradeProp, onClose }) => {
   const [copied, setCopied] = React.useState(false);
   const [savedTicks, setSavedTicks] = useState<PriceTick[]>([]);
-  const { markets } = useTrading();
+  const { markets, trades } = useTrading();
+
+  // Always use the latest version of the trade from context
+  const trade = trades.find(t => t.id === tradeProp.id) || tradeProp;
 
   const isWin = trade.status === 'won';
   const isLoss = trade.status === 'lost';
