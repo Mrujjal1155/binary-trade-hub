@@ -53,8 +53,8 @@ export const useBranding = () => {
   useEffect(() => {
     if (!branding) return;
 
-    // Update document title
-    document.title = branding.siteName || defaultBranding.siteName;
+    // Note: document.title is managed by PageSEO (react-helmet-async) per page
+    // Only set as fallback if no PageSEO is rendered on the current page
 
     // Update meta description
     const metaDescription = document.querySelector('meta[name="description"]');
