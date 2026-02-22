@@ -1,0 +1,120 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import PageSEO from '@/components/PageSEO';
+import Navbar from '@/components/landing/Navbar';
+import Footer from '@/components/landing/Footer';
+import { Clock, ArrowRight } from 'lucide-react';
+
+const articles = [
+  {
+    slug: 'what-is-forex-trading',
+    title: 'What Is Forex Trading? A Complete Beginner\'s Guide',
+    excerpt: 'Learn the fundamentals of Forex trading, how currency pairs work, and why the $7.5 trillion daily Forex market is the largest financial market in the world.',
+    category: 'Forex',
+    readTime: '8 min read',
+    date: 'February 20, 2026',
+  },
+  {
+    slug: 'how-to-trade-bitcoin',
+    title: 'How to Trade Bitcoin: Strategies for Beginners and Experts',
+    excerpt: 'Discover effective Bitcoin trading strategies, technical analysis tips, and risk management techniques for both novice and experienced crypto traders.',
+    category: 'Crypto',
+    readTime: '10 min read',
+    date: 'February 18, 2026',
+  },
+  {
+    slug: 'binary-options-explained',
+    title: 'Binary Options Explained: How Call and Put Options Work',
+    excerpt: 'Understand binary options trading mechanics, how to place Call and Put trades, calculate profits, and manage risk effectively on modern trading platforms.',
+    category: 'Trading',
+    readTime: '7 min read',
+    date: 'February 15, 2026',
+  },
+  {
+    slug: 'crypto-market-analysis-2026',
+    title: 'Crypto Market Analysis 2026: Top Coins to Watch',
+    excerpt: 'An in-depth analysis of the cryptocurrency market in 2026, covering Bitcoin, Ethereum, Solana, and emerging altcoins with strong growth potential.',
+    category: 'Crypto',
+    readTime: '12 min read',
+    date: 'February 12, 2026',
+  },
+  {
+    slug: 'forex-technical-analysis',
+    title: 'Forex Technical Analysis: Candlestick Patterns Every Trader Must Know',
+    excerpt: 'Master essential candlestick patterns including Doji, Hammer, Engulfing, and Morning Star to improve your Forex trading accuracy and timing.',
+    category: 'Forex',
+    readTime: '9 min read',
+    date: 'February 10, 2026',
+  },
+  {
+    slug: 'copy-trading-guide',
+    title: 'Copy Trading: How to Earn by Following Expert Traders',
+    excerpt: 'Learn how copy trading works, how to choose the right traders to follow, and how to maximize your returns while minimizing risk on the Bitoria Option platform.',
+    category: 'Trading',
+    readTime: '6 min read',
+    date: 'February 8, 2026',
+  },
+];
+
+const Blog: React.FC = () => {
+  return (
+    <>
+      <PageSEO
+        title="Blog - Forex & Crypto Trading Insights"
+        description="Read the latest articles on Forex trading, cryptocurrency markets, binary options strategies, technical analysis, and trading tips from Bitoria Option experts."
+        path="/blog"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Blog', path: '/blog' },
+        ]}
+      />
+      <Navbar />
+      <main className="min-h-screen bg-background pt-20">
+        <section className="container mx-auto px-4 py-16">
+          <div className="text-center mb-12">
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">Trading Blog</h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              Expert insights, market analysis, and trading strategies to help you become a better trader.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {articles.map((article) => (
+              <Link
+                key={article.slug}
+                to={`/blog/${article.slug}`}
+                className="group rounded-xl bg-card border border-border overflow-hidden hover:border-primary/50 transition-colors"
+              >
+                <div className="p-6">
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+                      {article.category}
+                    </span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock className="w-3 h-3" /> {article.readTime}
+                    </span>
+                  </div>
+                  <h2 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
+                    {article.title}
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
+                    {article.excerpt}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground">{article.date}</span>
+                    <span className="text-primary text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
+                      Read More <ArrowRight className="w-4 h-4" />
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+export default Blog;

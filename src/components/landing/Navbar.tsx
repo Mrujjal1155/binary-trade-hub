@@ -29,10 +29,11 @@ const Navbar: React.FC = () => {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-6 lg:gap-8">
-            <a href="/#home" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</a>
-            <a href="/#markets" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</a>
-            <a href="/#about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</a>
-            <a href="/#contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</a>
+            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Home</Link>
+            <Link to="/market" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Markets</Link>
+            <Link to="/about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">About</Link>
+            <Link to="/blog" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Blog</Link>
+            <Link to="/contact" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Contact</Link>
           </div>
 
           <div className="hidden md:flex items-center gap-3">
@@ -72,34 +73,11 @@ const Navbar: React.FC = () => {
       {isOpen && (
         <div className="md:hidden bg-background border-b border-border">
           <div className="container mx-auto px-4 py-4 flex flex-col gap-2">
-            <a 
-              href="/#home" 
-              className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target"
-              onClick={() => setIsOpen(false)}
-            >
-              Home
-            </a>
-            <a 
-              href="/#markets" 
-              className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target"
-              onClick={() => setIsOpen(false)}
-            >
-              Markets
-            </a>
-            <a 
-              href="/#about" 
-              className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target"
-              onClick={() => setIsOpen(false)}
-            >
-              About
-            </a>
-            <a 
-              href="/#contact" 
-              className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target"
-              onClick={() => setIsOpen(false)}
-            >
-              Contact
-            </a>
+            <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target" onClick={() => setIsOpen(false)}>Home</Link>
+            <Link to="/market" className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target" onClick={() => setIsOpen(false)}>Markets</Link>
+            <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target" onClick={() => setIsOpen(false)}>About</Link>
+            <Link to="/blog" className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target" onClick={() => setIsOpen(false)}>Blog</Link>
+            <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors py-3 touch-target" onClick={() => setIsOpen(false)}>Contact</Link>
             <div className="flex flex-col gap-2 pt-4 border-t border-border">
               {user ? (
                 <Button variant="hero" asChild className="w-full h-12">
