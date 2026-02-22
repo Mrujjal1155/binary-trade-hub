@@ -174,6 +174,7 @@ const NotificationPanel: React.FC = () => {
                             src={notification.image_url}
                             alt=""
                             className="w-full h-auto object-cover"
+                            loading="lazy"
                           />
                         </div>
                       )}

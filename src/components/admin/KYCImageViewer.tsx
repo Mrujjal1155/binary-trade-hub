@@ -45,6 +45,7 @@ const KYCImageViewer: React.FC<KYCImageViewerProps> = ({
               src={url}
               alt={label}
               className="w-full h-40 object-cover rounded-lg border hover:opacity-90 transition-opacity cursor-pointer"
+              loading="lazy"
             />
           </a>
         ) : (
