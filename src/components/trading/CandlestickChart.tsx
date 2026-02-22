@@ -160,7 +160,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     dataSource,
     isConnected,
     marketSpeed,
-    resetCandles
+    resetCandles,
+    loadMoreCandles,
+    isLoadingMore,
+    hasMoreCandles
   } = useCandleEngine({
     symbol,
     currentPrice,
@@ -457,7 +460,23 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     }
   }, [handleZoomIn, handleZoomOut, allCandles.length, visibleCandleCount]);
 
-  // Chart dimensions
+  // Infinite scroll: load more candles when user pans near the oldest available candle
+  const prevCandleCountRef = useRef(allCandles.length);
+  useEffect(() => {
+    const added = allCandles.length - prevCandleCountRef.current;
+    if (added > 0 && panOffset > 0) {
+      setPanOffset(prev => prev + added);
+    }
+    prevCandleCountRef.current = allCandles.length;
+  }, [allCandles.length]);
+
+  useEffect(() => {
+    if (isLoadingMore || !hasMoreCandles) return;
+    const maxPan = Math.max(0, allCandles.length - visibleCandleCount);
+    if (maxPan > 0 && panOffset >= maxPan - 10) {
+      loadMoreCandles();
+    }
+  }, [panOffset, allCandles.length, visibleCandleCount, isLoadingMore, hasMoreCandles, loadMoreCandles]);
   const chartWidth = 800;
   const chartHeight = 350;
   // Apply candle appearance settings
@@ -895,6 +914,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
         
         {/* Back to Live Button */}
         <BackToLiveButton visible={!isAtLive} onClick={goToLive} />
+        
+        {/* Loading more candles indicator */}
+        {isLoadingMore && (
+          <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 px-2 py-1 rounded bg-secondary/80 text-xs text-muted-foreground">
+            <div className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            Loading...
+          </div>
+        )}
 
         {/* Chart SVG */}
         <div className="w-full h-full pr-14 sm:pr-20">
