@@ -4,6 +4,7 @@ import { isForexSymbol } from './useForexRates';
 import { isOTCSymbol } from './useOTCMarketPrices';
 import { useOTCSettings, MARKET_SPEED_CONFIGS, MarketSpeed } from './useOTCSettings';
 import { otcPriceStore } from '@/stores/otcPriceStore';
+import { createCandleRandom, createTickRandom } from '@/utils/seededRandom';
 
 export type { Candle };
 
@@ -145,15 +146,16 @@ export function useCandleEngine({
   const trendStrengthRef = useRef<number>(0);
 
   // === HELPER: Generate price tick ===
-  const generatePriceTick = useCallback((price: number, tickVolatility: number): number => {
-    const u1 = Math.random();
-    const u2 = Math.random();
+  const generatePriceTick = useCallback((price: number, tickVolatility: number, tickSeed?: () => number): number => {
+    const rng = tickSeed || Math.random;
+    const u1 = Math.max(0.0001, rng()); // Avoid log(0)
+    const u2 = rng();
     const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
     const timeframeMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
 
-    if (Math.random() < 0.15) {
-      momentumRef.current = (Math.random() - 0.5) * 2;
-      trendStrengthRef.current = 0.3 + Math.random() * 0.4;
+    if (rng() < 0.15) {
+      momentumRef.current = (rng() - 0.5) * 2;
+      trendStrengthRef.current = 0.3 + rng() * 0.4;
     }
 
     const momentumComponent = momentumRef.current * trendStrengthRef.current * 0.5;
@@ -166,16 +168,16 @@ export function useCandleEngine({
   }, [timeframe]);
 
   // === HELPER: Generate OHLC ===
-  const generateCandleOHLC = useCallback((open: number, vol: 'low' | 'medium' | 'high' = 'medium', tf: TimeframeValue = 60) => {
+  const generateCandleOHLC = useCallback((open: number, vol: 'low' | 'medium' | 'high' = 'medium', tf: TimeframeValue = 60, rng: () => number = Math.random) => {
     const settings = VOLATILITY_SETTINGS[vol];
     const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
     const scaledMin = settings.min * tfMultiplier;
     const scaledMax = settings.max * tfMultiplier;
-    const percentChange = scaledMin + Math.random() * (scaledMax - scaledMin);
+    const percentChange = scaledMin + rng() * (scaledMax - scaledMin);
     const close = open * (1 + percentChange / 100);
     const range = Math.abs(close - open);
-    const wickMultiplier = (0.3 + Math.random() * 0.5) * tfMultiplier;
-    const upperBias = Math.random();
+    const wickMultiplier = (0.3 + rng() * 0.5) * tfMultiplier;
+    const upperBias = rng();
     const lowerBias = 1 - upperBias;
     const upperWick = range * wickMultiplier * upperBias + (open * 0.0002 * tfMultiplier);
     const lowerWick = range * wickMultiplier * lowerBias + (open * 0.0002 * tfMultiplier);
@@ -205,13 +207,18 @@ export function useCandleEngine({
     const tfMs = timeframe * 1000;
     const currentAlignedStart = getAlignedCandleStart(now, timeframe);
 
-    // Generate historical candles aligned to global time
+    // Generate historical candles aligned to global time with seeded random
     const historicalCandles: Candle[] = [];
-    let price = initialPrice * (0.997 + Math.random() * 0.006);
+    
+    // Use seeded random for initial price offset (deterministic per symbol+timeframe)
+    const initRng = createCandleRandom(symbol, currentAlignedStart - (501 * tfMs));
+    let price = initialPrice * (0.997 + initRng() * 0.006);
 
     for (let i = 500; i >= 1; i--) {
       const candleTime = currentAlignedStart - (i * tfMs);
-      const ohlc = generateCandleOHLC(price, volatility, timeframe);
+      // Each candle gets its own deterministic seed based on symbol + time
+      const candleRng = createCandleRandom(symbol, candleTime);
+      const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
       historicalCandles.push({ time: candleTime, ...ohlc });
       price = ohlc.close;
     }
@@ -299,10 +306,14 @@ export function useCandleEngine({
     // FIRST: check candle boundary transition
     checkAndTransitionCandle(now);
 
-    // THEN: generate new price tick
+    // THEN: generate new price tick with seeded random
     const tickVolatility = speedConfig.volatility / 5;
     previousPriceRef.current = lastPriceRef.current;
-    const newPrice = generatePriceTick(lastPriceRef.current, tickVolatility);
+    
+    // Use seeded random based on symbol + time rounded to tick interval
+    const tickInterval = speedConfig.tickInterval || 300;
+    const tickRng = createTickRandom(symbol, now, tickInterval);
+    const newPrice = generatePriceTick(lastPriceRef.current, tickVolatility, tickRng);
     lastPriceRef.current = newPrice;
 
     otcPriceStore.setPrice(symbol, newPrice);
@@ -323,7 +334,7 @@ export function useCandleEngine({
       currentCandleRef.current = updated;
       return updated;
     });
-  }, [speedConfig.volatility, generatePriceTick, symbol, checkAndTransitionCandle]);
+  }, [speedConfig.volatility, speedConfig.tickInterval, generatePriceTick, symbol, checkAndTransitionCandle]);
 
   // === COUNTDOWN UPDATE (high-frequency for smooth display) ===
   const updateCountdown = useCallback(() => {
