@@ -332,11 +332,11 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
   const priceDiff = displayExitPrice ? displayExitPrice - trade.entry_price : 0;
   
   const getPointMultiplier = (symbol: string, entryPrice: number) => {
-    if (entryPrice >= 10000) return 1;
-    if (entryPrice >= 1000) return 10;
-    if (entryPrice >= 100) return 100;
-    if (entryPrice >= 1) return 10000;
-    return 100000;
+    if (entryPrice >= 10000) return 100;
+    if (entryPrice >= 1000) return 100;
+    if (entryPrice >= 100) return 1000;
+    if (entryPrice >= 1) return 100000;
+    return 1000000;
   };
   
   const pointMultiplier = getPointMultiplier(trade.market_symbol, trade.entry_price);
