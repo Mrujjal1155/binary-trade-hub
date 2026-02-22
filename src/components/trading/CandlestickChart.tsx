@@ -416,14 +416,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     setIsAtLive(true);
   }, []);
 
-  // Reset chart
+  // Reset chart view (zoom/pan only, preserve candle data)
   const handleReset = useCallback(() => {
     setVisibleCandleCount(isMobile ? 25 : 40);
     setPanOffset(0);
     setIsAtLive(true);
     setEnabledIndicators([]);
-    resetCandles();
-  }, [resetCandles, isMobile]);
+  }, [isMobile]);
 
   // Handle mouse wheel for zoom/pan
   const handleWheel = useCallback((e: React.WheelEvent) => {
