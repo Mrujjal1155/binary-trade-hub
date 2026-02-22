@@ -212,6 +212,15 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
   const seconds = durationSeconds % 60;
   const durationFormatted = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
+  // Remaining time for open trades
+  const expiryEndTime = startTime.getTime() + trade.expiry_time * 1000;
+  const remainingMs = isOpen ? Math.max(0, expiryEndTime - now) : 0;
+  const remainingSeconds = Math.ceil(remainingMs / 1000);
+  const remH = Math.floor(remainingSeconds / 3600);
+  const remM = Math.floor((remainingSeconds % 3600) / 60);
+  const remS = remainingSeconds % 60;
+  const remainingFormatted = `${remH.toString().padStart(2, '0')}:${remM.toString().padStart(2, '0')}:${remS.toString().padStart(2, '0')}`;
+  const remainingPercent = isOpen ? Math.max(0, Math.min(100, (remainingMs / (trade.expiry_time * 1000)) * 100)) : 0;
   const resultAmount = isWin 
     ? (trade.amount + (trade.profit || 0)) 
     : isLoss 
@@ -325,6 +334,27 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
             </span>
           </div>
         </div>
+
+        {/* Remaining Time Countdown */}
+        {isOpen && (
+          <div className="px-4 py-2">
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-primary animate-pulse" />
+                <span className="text-xs text-muted-foreground">Remaining:</span>
+              </div>
+              <span className={`font-mono font-bold text-sm ${remainingSeconds <= 5 ? 'text-destructive animate-pulse' : 'text-primary'}`}>
+                {remainingFormatted}
+              </span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
+              <div 
+                className={`h-full rounded-full transition-all duration-1000 ease-linear ${remainingSeconds <= 5 ? 'bg-destructive' : 'bg-primary'}`}
+                style={{ width: `${remainingPercent}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Mini Chart */}
         <div className="px-4 py-4 relative">
