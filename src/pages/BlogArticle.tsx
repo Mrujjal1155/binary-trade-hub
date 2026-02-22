@@ -231,8 +231,199 @@ const articlesData: Record<string, { title: string; description: string; date: s
       </div>
     ),
   },
-};
+  'risk-management-trading': {
+    title: 'Risk Management in Trading: The Ultimate Guide to Protecting Your Capital',
+    description: 'Master proven risk management strategies to protect your trading capital and ensure long-term profitability.',
+    date: 'February 5, 2026',
+    category: 'Trading',
+    content: (
+      <div className="space-y-6">
+        <p>Risk management is the single most important skill a trader can develop. Without proper risk management, even the most accurate trading strategy will eventually lead to account depletion. Professional traders consistently emphasize that protecting capital is more important than chasing profits.</p>
 
+        <h2 className="text-2xl font-bold text-foreground">Why Risk Management Matters</h2>
+        <p>Statistics show that over 70% of retail traders lose money. The primary reason isn't bad strategies — it's poor risk management. A trader with a 60% win rate can still blow their account if they risk too much on each trade. Conversely, a trader with a 40% win rate can be profitable with proper position sizing and risk-reward ratios.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">The 2% Rule</h2>
+        <p>One of the most widely used risk management principles is the 2% rule: never risk more than 2% of your total account balance on a single trade. For example, if your account balance is $1,000, your maximum risk per trade should be $20.</p>
+        <p>This ensures that even a streak of 10 consecutive losses would only reduce your account by approximately 18%, leaving you with enough capital to recover.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Position Sizing</h2>
+        <p>Position sizing determines how much money you allocate to each trade. Proper position sizing is calculated based on:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Account Balance:</strong> Your total available trading capital</li>
+          <li><strong>Risk Percentage:</strong> The percentage you're willing to risk (1-5%)</li>
+          <li><strong>Trade Amount:</strong> Risk Percentage × Account Balance</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Risk-to-Reward Ratio</h2>
+        <p>The risk-to-reward (R:R) ratio compares the potential loss to the potential gain. In binary options, if the payout is 85%, your R:R ratio is approximately 1:0.85. To be profitable with this ratio, you need a win rate above 54%.</p>
+        <p>Focus on trades with the highest probability of success. Quality over quantity is the key principle.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Diversification</h2>
+        <p>Don't put all your eggs in one basket. Spread your trades across different asset classes:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Trade both Forex pairs and cryptocurrencies</li>
+          <li>Use different expiry times (short-term and medium-term)</li>
+          <li>Avoid opening multiple correlated trades simultaneously</li>
+          <li>Consider using copy trading to diversify your strategies</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Setting Daily Limits</h2>
+        <p>Establish clear daily trading limits:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Daily Loss Limit:</strong> Stop trading after losing 5-10% of your balance in a single day</li>
+          <li><strong>Daily Profit Target:</strong> Consider stopping after reaching a reasonable profit target</li>
+          <li><strong>Maximum Trades:</strong> Limit the number of trades per day to avoid overtrading</li>
+          <li><strong>Cool-down Period:</strong> Take a break after consecutive losses to reset mentally</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Common Risk Management Mistakes</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Doubling down after a loss (Martingale strategy) — extremely risky</li>
+          <li>Revenge trading to recover losses quickly</li>
+          <li>Ignoring position sizing and betting random amounts</li>
+          <li>Trading with money you cannot afford to lose</li>
+          <li>Not keeping a trading journal to track performance</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Practice on Bitoria Option</h2>
+        <p>Bitoria Option provides a free $10,000 demo account where you can practice risk management strategies without risking real money. Test different position sizes, set daily limits, and develop a consistent approach before transitioning to live trading.</p>
+      </div>
+    ),
+  },
+  'trading-psychology': {
+    title: 'Trading Psychology: How to Master Your Emotions and Trade Like a Pro',
+    description: 'Understand the psychological challenges of trading and develop the mindset of consistently profitable traders.',
+    date: 'February 3, 2026',
+    category: 'Trading',
+    content: (
+      <div className="space-y-6">
+        <p>Trading psychology refers to the emotional and mental state that influences a trader's decisions. Even with the best strategy and technical skills, failing to manage emotions can lead to costly mistakes. Understanding and mastering trading psychology is what separates amateur traders from professionals.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">The Two Biggest Enemies: Fear and Greed</h2>
+        <h3 className="text-xl font-semibold text-foreground">Fear</h3>
+        <p>Fear manifests in several ways in trading:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Fear of losing:</strong> Causes traders to hesitate and miss profitable opportunities</li>
+          <li><strong>Fear of missing out (FOMO):</strong> Drives impulsive trades without proper analysis</li>
+          <li><strong>Fear of being wrong:</strong> Prevents traders from cutting losses early</li>
+        </ul>
+
+        <h3 className="text-xl font-semibold text-foreground">Greed</h3>
+        <p>Greed leads to:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Overtrading — placing too many trades to maximize short-term profits</li>
+          <li>Increasing trade sizes recklessly after a winning streak</li>
+          <li>Ignoring risk management rules in pursuit of larger gains</li>
+          <li>Refusing to take profits and waiting for unrealistic targets</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Building Discipline</h2>
+        <p>Discipline is the foundation of successful trading. Here's how to build it:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Create a Trading Plan:</strong> Define your entry criteria, exit criteria, risk per trade, and daily limits before you start trading</li>
+          <li><strong>Follow the Plan:</strong> Execute trades only when your predefined conditions are met — no exceptions</li>
+          <li><strong>Accept Losses:</strong> Losses are part of trading. Even the best traders lose 30-40% of their trades</li>
+          <li><strong>Review and Adapt:</strong> Regularly review your trading journal and adjust your strategy based on data, not emotions</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">The Importance of a Trading Journal</h2>
+        <p>A trading journal is one of the most powerful tools for improving your trading psychology. Record every trade with the following details:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Date, time, and asset traded</li>
+          <li>Direction (Call/Put) and amount invested</li>
+          <li>Reason for entering the trade (technical/fundamental analysis)</li>
+          <li>Result (win/loss) and profit/loss amount</li>
+          <li>Emotional state during the trade (calm, anxious, excited, frustrated)</li>
+          <li>Lessons learned</li>
+        </ul>
+        <p>Over time, patterns will emerge that reveal your psychological weaknesses and strengths.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Cognitive Biases That Affect Traders</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Confirmation Bias:</strong> Only seeking information that confirms your existing belief about a trade</li>
+          <li><strong>Anchoring Bias:</strong> Fixating on a specific price level and ignoring new information</li>
+          <li><strong>Recency Bias:</strong> Giving too much weight to recent events while ignoring long-term patterns</li>
+          <li><strong>Sunk Cost Fallacy:</strong> Continuing to hold a losing position because you've already invested time and money</li>
+          <li><strong>Overconfidence Bias:</strong> Believing you can predict the market with certainty after a few wins</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Tips for Mental Resilience</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Take regular breaks — don't stare at charts for hours without rest</li>
+          <li>Exercise and maintain a healthy lifestyle to reduce stress</li>
+          <li>Set realistic expectations — consistent 2-5% weekly returns are excellent</li>
+          <li>Celebrate small wins and learn from losses without self-criticism</li>
+          <li>Use the demo account on Bitoria Option to practice without emotional pressure</li>
+        </ul>
+      </div>
+    ),
+  },
+  'mobile-trading-tips': {
+    title: 'Mobile Trading Tips: How to Trade Effectively from Your Smartphone',
+    description: 'Essential tips for mobile trading including chart analysis, trade execution, and staying profitable on the go.',
+    date: 'February 1, 2026',
+    category: 'Trading',
+    content: (
+      <div className="space-y-6">
+        <p>Mobile trading has transformed how millions of traders interact with the financial markets. With platforms like Bitoria Option fully optimized for smartphones, you can analyze markets, place trades, and manage your portfolio from anywhere in the world. However, mobile trading comes with unique challenges that require specific strategies.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Advantages of Mobile Trading</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Trade Anywhere:</strong> Access markets from your phone whether you're commuting, traveling, or at work</li>
+          <li><strong>Real-Time Alerts:</strong> Receive instant notifications about market movements and trade results</li>
+          <li><strong>Quick Execution:</strong> React to market opportunities in seconds with one-tap trading</li>
+          <li><strong>24/7 Access:</strong> Monitor cryptocurrency markets around the clock</li>
+          <li><strong>Portfolio Management:</strong> Check balances, transaction history, and open trades on the go</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Chart Analysis on Mobile</h2>
+        <p>Analyzing charts on a smaller screen requires adapting your approach:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Use landscape mode:</strong> Rotate your phone for a wider chart view with more price history</li>
+          <li><strong>Simplify indicators:</strong> Stick to 1-2 indicators maximum on mobile to avoid clutter</li>
+          <li><strong>Use higher timeframes:</strong> 5-minute and 15-minute charts work better on mobile than 1-minute charts</li>
+          <li><strong>Pinch to zoom:</strong> Zoom in on key support/resistance levels for better precision</li>
+          <li><strong>Pre-mark key levels:</strong> Set up your key levels on desktop and reference them on mobile</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Best Practices for Mobile Trading</h2>
+        <h3 className="text-xl font-semibold text-foreground">1. Ensure a Stable Internet Connection</h3>
+        <p>A poor internet connection can result in delayed executions or missed trades. Always use a reliable Wi-Fi network or strong mobile data connection. Avoid trading during network outages or in areas with weak signals.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">2. Keep Your App Updated</h3>
+        <p>Always use the latest version of the Bitoria Option platform for the best performance, security patches, and new features. Enable automatic updates on your device.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">3. Use Biometric Security</h3>
+        <p>Enable fingerprint or face recognition to protect your trading account. Never save passwords in unsecured note apps and enable two-factor authentication (2FA) for added security.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">4. Manage Screen Time</h3>
+        <p>It's tempting to constantly check your phone for market updates. Set specific trading sessions and avoid obsessively monitoring charts. Overtrading is even more common on mobile due to easy accessibility.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Mobile Trading Mistakes to Avoid</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Fat-finger errors:</strong> Double-check trade direction and amount before confirming</li>
+          <li><strong>Trading while distracted:</strong> Never trade while driving, in meetings, or during conversations</li>
+          <li><strong>Ignoring risk management:</strong> Apply the same risk rules on mobile as you would on desktop</li>
+          <li><strong>Emotional trading:</strong> The convenience of mobile trading can lead to impulsive decisions</li>
+          <li><strong>Poor lighting:</strong> Ensure you can clearly see the chart and trade details on your screen</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Optimizing Your Mobile Setup</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Adjust screen brightness to clearly see chart candles and colors</li>
+          <li>Enable Do Not Disturb mode during trading sessions to avoid distractions</li>
+          <li>Bookmark the Bitoria Option platform for quick access</li>
+          <li>Use the demo account to familiarize yourself with mobile trading controls</li>
+          <li>Set up price alerts to notify you when assets reach key levels</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Bitoria Option Mobile Experience</h2>
+        <p>Bitoria Option's platform is fully responsive and optimized for all mobile devices. Features include one-tap Call/Put trading, interactive candlestick charts, real-time price feeds, instant deposit and withdrawal, and comprehensive trade history — all accessible from your smartphone browser.</p>
+      </div>
+    ),
+  },
+};
 const BlogArticle: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const article = slug ? articlesData[slug] : null;
