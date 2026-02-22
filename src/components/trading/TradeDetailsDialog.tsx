@@ -548,7 +548,7 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md p-0 bg-card border-border/50 rounded-2xl max-h-[90vh] flex flex-col [&>button.absolute]:hidden">
+      <DialogContent className="max-w-md p-0 bg-card border-border/50 rounded-2xl max-h-[90vh] flex flex-col [&>button.absolute]:hidden" aria-describedby={undefined}>
         <DialogTitle className="sr-only">Trade Details</DialogTitle>
         <TradeDetailsContent trade={trade} onClose={onClose} />
       </DialogContent>

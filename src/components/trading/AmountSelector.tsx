@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Minus, Plus, DollarSign, Percent, ArrowLeftRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
 
@@ -336,7 +336,9 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         className="sm:max-w-[400px] w-[92vw] p-0 overflow-hidden"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
+        aria-describedby={undefined}
       >
+        <DialogTitle className="sr-only">Select Amount</DialogTitle>
         <div className="h-[520px] max-h-[78vh]">
           <SelectorContent />
         </div>
