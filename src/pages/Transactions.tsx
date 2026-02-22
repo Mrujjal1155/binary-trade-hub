@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -347,6 +348,7 @@ const Transactions: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Transactions" description="View your deposit, withdrawal and transaction history." path="/transactions" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

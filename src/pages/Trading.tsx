@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import CandlestickChart from '@/components/trading/CandlestickChart';
@@ -31,6 +32,7 @@ const Trading: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Trading" description="Trade binary options on Forex and Crypto markets with real-time charts, instant execution and up to 90% profit." path="/trading" />
       {/* Shared Navigation - Desktop Sidebar + Mobile Header & Bottom Nav */}
       <AppSidebar 
         collapsed={sidebarCollapsed} 

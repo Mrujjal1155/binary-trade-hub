@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useReferral } from '@/hooks/useReferral';
@@ -95,6 +96,7 @@ const Referral: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Referral Program" description="Invite friends and earn commissions on their trades and deposits." path="/referral" noIndex />
       <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
 
 

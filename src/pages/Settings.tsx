@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2, Star } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -88,6 +89,7 @@ const Settings: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Settings" description="Manage your preferences and account settings." path="/settings" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

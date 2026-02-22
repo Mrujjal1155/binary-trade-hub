@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Upload, FileText, CheckCircle, XCircle, Clock, Camera } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -399,6 +400,7 @@ const KYCSubmission: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="KYC Verification" description="Submit your identity documents for account verification." path="/kyc" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

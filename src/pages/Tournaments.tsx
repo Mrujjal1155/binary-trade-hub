@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -213,6 +214,7 @@ const TournamentsPage: React.FC = () => {
   
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Tournaments" description="Join live trading tournaments, compete with traders worldwide and win prizes on Bitoria Option." path="/tournaments" />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

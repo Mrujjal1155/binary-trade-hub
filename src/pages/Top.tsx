@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate } from 'react-router-dom';
 import { Trophy, Lock } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -143,6 +144,7 @@ const Top: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Leaderboard" description="See top traders ranked by profit, win rate and trade count." path="/top" />
       <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
 
       <div className="lg:hidden pb-20 pt-16">

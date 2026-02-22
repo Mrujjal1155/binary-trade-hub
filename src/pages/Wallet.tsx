@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { QRCodeSVG } from 'qrcode.react';
 import { Navigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -461,6 +462,7 @@ const WalletPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Wallet" description="Manage your funds - deposit, withdraw and track your balance on Bitoria Option." path="/wallet" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

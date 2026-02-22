@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2, Globe, Hash } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -159,6 +160,7 @@ const Profile: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Profile" description="Manage your profile information and account details." path="/profile" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

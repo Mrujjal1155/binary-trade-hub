@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
+import PageSEO from '@/components/PageSEO';
 
 // Lazy load below-the-fold sections
 const FeaturesSection = lazy(() => import('@/components/landing/FeaturesSection'));
@@ -20,6 +21,7 @@ const SectionFallback = () => (
 const Index: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Trade Forex & Crypto" description="Bitoria Option - The fastest binary options trading platform. Trade Forex & Crypto with up to 90% profit, free $10,000 demo account, copy trading & live tournaments." path="/" />
       <Navbar />
       <div id="home"><HeroSection /></div>
       <Suspense fallback={<SectionFallback />}>

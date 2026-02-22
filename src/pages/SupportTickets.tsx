@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, MessageCircle, Clock, CheckCircle, AlertCircle, Send, Paperclip, X, FileText, Image as ImageIcon, Download } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -351,6 +352,7 @@ const SupportTickets: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Support" description="Get help with your account, trades or transactions." path="/support" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
