@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Clock, Timer, Keyboard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTrading } from '@/contexts/TradingContext';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ManualTimeInput from './ManualTimeInput';
 
 interface TimeTimerSelectorProps {
@@ -280,7 +280,9 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
         className="sm:max-w-[400px] w-[92vw] p-0 overflow-hidden"
         onPointerDownOutside={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
+        aria-describedby={undefined}
       >
+        <DialogTitle className="sr-only">Select Time</DialogTitle>
         <div className="h-[500px] max-h-[75vh]">
           <SelectorContent />
         </div>
