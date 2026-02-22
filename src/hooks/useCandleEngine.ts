@@ -32,6 +32,7 @@ export interface CandleEngineReturn {
   marketSpeed: MarketSpeed;
   resetCandles: () => void;
   loadMoreCandles: () => Promise<void>;
+  cancelLoadMore: () => void;
   isLoadingMore: boolean;
   hasMoreCandles: boolean;
 }
@@ -629,6 +630,10 @@ export function useCandleEngine({
     marketSpeed,
     resetCandles,
     loadMoreCandles,
+    cancelLoadMore: useCallback(() => {
+      loadingMoreRef.current = false;
+      setIsLoadingMore(false);
+    }, []),
     isLoadingMore,
     hasMoreCandles,
   };

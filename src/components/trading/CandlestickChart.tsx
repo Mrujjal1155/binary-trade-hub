@@ -162,6 +162,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     marketSpeed,
     resetCandles,
     loadMoreCandles,
+    cancelLoadMore,
     isLoadingMore,
     hasMoreCandles
   } = useCandleEngine({
@@ -917,9 +918,17 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
         
         {/* Loading more candles indicator */}
         {isLoadingMore && (
-          <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 px-2 py-1 rounded bg-secondary/80 text-xs text-muted-foreground">
-            <div className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            Loading...
+          <div className="absolute top-2 left-2 z-20 flex items-center gap-2 px-3 py-1.5 rounded-md bg-secondary/90 backdrop-blur-sm border border-border/50 text-xs text-muted-foreground shadow-sm">
+            <div className="w-20 h-1.5 rounded-full bg-muted overflow-hidden">
+              <div className="h-full bg-primary rounded-full animate-[shimmer_1.2s_ease-in-out_infinite]" style={{ width: '60%' }} />
+            </div>
+            <span>Loading history…</span>
+            <button 
+              onClick={cancelLoadMore}
+              className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-muted hover:bg-muted-foreground/20 text-muted-foreground transition-colors"
+            >
+              ✕
+            </button>
           </div>
         )}
 
