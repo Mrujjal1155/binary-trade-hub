@@ -332,8 +332,60 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (mode === 'health-check') {
+      // Record this check in the database
+      const start = Date.now();
+      let isOnline = true;
+      let rtt = 0;
+      try {
+        // Quick self-test: compute a price to verify engine works
+        computeCurrentPrice('OTC-EUR/USD', serverTime, 5, 'medium', 'normal');
+        rtt = Date.now() - start;
+      } catch {
+        isOnline = false;
+        rtt = Date.now() - start;
+      }
+
+      // Write to database via service role
+      try {
+        await getSupabase().from('otc_engine_uptime').insert({
+          is_online: isOnline,
+          response_time: rtt,
+          server_time: serverTime,
+        });
+      } catch (e) {
+        console.error('Failed to write uptime record:', e);
+      }
+
+      return new Response(
+        JSON.stringify({ serverTime, isOnline, responseTime: rtt }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
+      );
+    }
+
+    if (mode === 'uptime-history') {
+      const hours = Math.min(Math.max(parseInt((parsedBody.hours as string) || url.searchParams.get('hours') || '24'), 1), 168);
+      const { data, error } = await getSupabase()
+        .from('otc_engine_uptime')
+        .select('is_online, response_time, checked_at')
+        .gte('checked_at', new Date(Date.now() - hours * 60 * 60 * 1000).toISOString())
+        .order('checked_at', { ascending: true });
+
+      if (error) {
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch uptime history' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ serverTime, hours, records: data || [] }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
+      );
+    }
+
     return new Response(
-      JSON.stringify({ error: 'Invalid mode. Use "time", "price", "batch", or "candles"' }),
+      JSON.stringify({ error: 'Invalid mode. Use "time", "price", "batch", "candles", "health-check", or "uptime-history"' }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

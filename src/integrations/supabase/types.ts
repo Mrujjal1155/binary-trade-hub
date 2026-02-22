@@ -346,6 +346,30 @@ export type Database = {
         }
         Relationships: []
       }
+      otc_engine_uptime: {
+        Row: {
+          checked_at: string
+          id: string
+          is_online: boolean
+          response_time: number
+          server_time: number | null
+        }
+        Insert: {
+          checked_at?: string
+          id?: string
+          is_online: boolean
+          response_time: number
+          server_time?: number | null
+        }
+        Update: {
+          checked_at?: string
+          id?: string
+          is_online?: boolean
+          response_time?: number
+          server_time?: number | null
+        }
+        Relationships: []
+      }
       platform_content: {
         Row: {
           content: string
@@ -1276,6 +1300,7 @@ export type Database = {
       }
       cleanup_old_rate_limit_counters: { Args: never; Returns: undefined }
       cleanup_old_rate_limit_logs: { Args: never; Returns: undefined }
+      cleanup_old_uptime_records: { Args: never; Returns: undefined }
       close_expired_trades: { Args: never; Returns: undefined }
       close_tournament_trade: {
         Args: { p_exit_price: number; p_trade_id: string }
