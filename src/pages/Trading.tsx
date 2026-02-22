@@ -9,12 +9,16 @@ import MobileTradingControls from '@/components/trading/MobileTradingControls';
 import DesktopTradingPanel from '@/components/trading/DesktopTradingPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
+import { useServerTimeSync } from '@/hooks/useServerTimeSync';
 
 const Trading: React.FC = () => {
   const { isAuthenticated, isAdmin, isLoading } = useAuth();
   const { selectedMarket } = useTrading();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [tradeAmount, setTradeAmount] = useState('100');
+
+  // Initialize server time sync for OTC price synchronization
+  useServerTimeSync();
 
   if (isLoading) {
     return (

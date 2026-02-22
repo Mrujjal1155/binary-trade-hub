@@ -53,3 +53,6 @@ verify_jwt = false
 
 [functions.binance-proxy]
 verify_jwt = false
+
+[functions.otc-price-engine]
+verify_jwt = false

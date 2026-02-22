@@ -11,9 +11,11 @@ import TournamentMobileControls from '@/components/tournament/TournamentMobileCo
 import TournamentTradeHistory from '@/components/tournament/TournamentTradeHistory';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Trophy, Loader2 } from 'lucide-react';
+import { useServerTimeSync } from '@/hooks/useServerTimeSync';
 
 const TournamentTradingContent: React.FC = () => {
   const navigate = useNavigate();
+  useServerTimeSync();
   const { 
     tournament, 
     participant, 
