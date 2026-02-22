@@ -69,7 +69,7 @@ export const useWebSocketPrices = ({
       if (error) {
         failCountRef.current++;
         if (failCountRef.current >= maxFailures) {
-          console.log('[PricePolling] Binance API unavailable (geo-restricted), stopping polling. Using OTC/simulated fallback.');
+          console.log('[PricePolling] Binance API unavailable, stopping polling. Using OTC/simulated fallback.');
           disconnect();
         }
         return;
@@ -77,6 +77,18 @@ export const useWebSocketPrices = ({
 
       const parsed = typeof data === 'string' ? JSON.parse(data) : data;
       
+      // Check for geo-restriction or error from proxy
+      if (parsed?.error || parsed?.geo_restricted) {
+        if (parsed?.geo_restricted) {
+          console.log('[PricePolling] Binance geo-restricted, permanently stopping polling.');
+          failCountRef.current = maxFailures;
+          disconnect();
+          return;
+        }
+        failCountRef.current++;
+        return;
+      }
+
       // Check if response has valid data
       if (!parsed?.price) {
         failCountRef.current++;
@@ -142,7 +154,7 @@ export const useWebSocketPrices = ({
 
     // Defer initial fetch to avoid React queue errors during render
     const timer = setTimeout(fetchPrices, 0);
-    intervalRef.current = setInterval(fetchPrices, 3000);
+    intervalRef.current = setInterval(fetchPrices, 5000);
     // Store timer for cleanup
     return () => clearTimeout(timer);
   }, [fetchPrices, disconnect, enabled, symbolsKey]);

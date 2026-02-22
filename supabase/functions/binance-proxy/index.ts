@@ -107,10 +107,11 @@ serve(async (req) => {
     const { data, status } = await fetchWithRetry(binanceUrl.toString());
 
     if (status >= 400 && status < 500) {
-      // Binance client error (e.g. 451 geo-restriction) — pass through
+      // Binance client error (e.g. 451 geo-restriction) — return 200 with error payload
+      // so the client SDK doesn't throw and can handle gracefully
       return new Response(
-        JSON.stringify({ error: `Binance API error: ${status}`, status, details: data }),
-        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: `Binance API error: ${status}`, status, geo_restricted: status === 451, details: data }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

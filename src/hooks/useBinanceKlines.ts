@@ -81,8 +81,15 @@ export const useBinanceKlines = ({
 
       const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
 
-      // Check for error response from proxy
+      // Check for error response from proxy (e.g. geo-restriction)
       if (parsedData?.error) {
+        if (parsedData.geo_restricted) {
+          console.warn('[BinanceKlines] Binance geo-restricted, permanently falling back to OTC engine.');
+          setBinanceAvailable(false);
+          setIsRealData(false);
+          setIsLoading(false);
+          return;
+        }
         throw new Error(parsedData.error);
       }
 
@@ -144,6 +151,11 @@ export const useBinanceKlines = ({
 
       // Check for error response from proxy
       if (parsedData?.error) {
+        if (parsedData.geo_restricted) {
+          setBinanceAvailable(false);
+          disconnect();
+          return;
+        }
         failCountRef.current++;
         if (failCountRef.current >= MAX_CONSECUTIVE_FAILURES) {
           setBinanceAvailable(false);
