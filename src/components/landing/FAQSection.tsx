@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { ChevronDown } from 'lucide-react';
 
 const faqs = [
   {
@@ -54,23 +49,21 @@ const FAQSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="max-w-3xl mx-auto">
-          <Accordion type="single" collapsible className="space-y-4">
-            {faqs.map((faq, index) => (
-              <AccordionItem
-                key={index}
-                value={`item-${index}`}
-                className="glass-card border border-border/50 rounded-xl px-6 data-[state=open]:border-primary/30 transition-colors duration-200"
-              >
-                <AccordionTrigger className="text-left text-foreground hover:text-primary hover:no-underline py-5 text-base font-medium">
-                  {faq.question}
-                </AccordionTrigger>
-                <AccordionContent className="text-muted-foreground pb-5 leading-relaxed">
-                  {faq.answer}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+        <div className="max-w-3xl mx-auto space-y-4">
+          {faqs.map((faq, index) => (
+            <details
+              key={index}
+              className="glass-card border border-border/50 rounded-xl px-6 group open:border-primary/30 transition-colors duration-200"
+            >
+              <summary className="flex items-center justify-between cursor-pointer text-left text-foreground hover:text-primary py-5 text-base font-medium list-none [&::-webkit-details-marker]:hidden">
+                {faq.question}
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <div className="text-muted-foreground pb-5 leading-relaxed">
+                {faq.answer}
+              </div>
+            </details>
+          ))}
         </div>
 
         {/* Bottom help text */}
