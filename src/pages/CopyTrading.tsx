@@ -237,7 +237,7 @@ const CopyTrading: React.FC = () => {
   const activeInvestments = investments.filter(inv => inv.status === 'active');
   const completedInvestments = investments.filter(inv => inv.status === 'completed');
   return <div className="min-h-screen bg-background">
-      <PageSEO title="Copy Trading" description="Copy top traders automatically and earn passive profits on Bitoria Option." path="/copy-trading" />
+      <PageSEO title="Copy Trading" description="Copy top traders automatically and earn passive profits on Bitoria Option." path="/copy-trading" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Copy Trading', path: '/copy-trading' }]} />
       <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
 
 

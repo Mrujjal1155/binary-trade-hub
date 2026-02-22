@@ -32,7 +32,7 @@ const Trading: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageSEO title="Trading" description="Trade binary options on Forex and Crypto markets with real-time charts, instant execution and up to 90% profit." path="/trading" />
+      <PageSEO title="Trading" description="Trade binary options on Forex and Crypto markets with real-time charts, instant execution and up to 90% profit." path="/trading" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Trading', path: '/trading' }]} />
       {/* Shared Navigation - Desktop Sidebar + Mobile Header & Bottom Nav */}
       <AppSidebar 
         collapsed={sidebarCollapsed} 
