@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from "react";
+import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -93,6 +94,7 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
 
 function App() {
   return (
+    <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" storageKey="theme" enableSystem={false}>
         <AuthProvider>
@@ -183,6 +185,7 @@ function App() {
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
+    </HelmetProvider>
   );
 }
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Search, TrendingUp, TrendingDown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -87,6 +88,7 @@ const Market: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Markets" description="Browse Forex and Crypto markets with real-time prices on Bitoria Option." path="/market" />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

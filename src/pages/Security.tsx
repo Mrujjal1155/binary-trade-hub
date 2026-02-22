@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Shield, Lock, Eye, EyeOff, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -276,6 +277,7 @@ const Security: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Security" description="Manage your security settings, change password and enable 2FA." path="/security" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

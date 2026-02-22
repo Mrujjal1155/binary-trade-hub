@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, TrendingUp, TrendingDown, Clock, Zap } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -133,6 +134,7 @@ const Signals: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Trading Signals" description="Get real-time trading signals with confidence levels for Forex and Crypto markets." path="/signals" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

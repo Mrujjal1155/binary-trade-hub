@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, TrendingUp, TrendingDown, Target, Trophy, Calendar } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -128,6 +129,7 @@ const Analytics: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title="Analytics" description="Analyze your trading performance with detailed stats and charts." path="/analytics" noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
