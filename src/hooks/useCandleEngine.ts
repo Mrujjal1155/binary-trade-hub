@@ -4,8 +4,13 @@ import { isForexSymbol } from './useForexRates';
 import { isOTCSymbol } from './useOTCMarketPrices';
 import { useOTCSettings, MARKET_SPEED_CONFIGS, MarketSpeed } from './useOTCSettings';
 import { otcPriceStore } from '@/stores/otcPriceStore';
-import { createCandleRandom, createTickRandom } from '@/utils/seededRandom';
 import { getServerTime } from './useServerTimeSync';
+import {
+  getAlignedCandleStart,
+  generateHistoricalCandles,
+  computeCurrentCandleState,
+  FALLBACK_PRICES,
+} from '@/utils/deterministicPriceReplay';
 
 export type { Candle };
 
@@ -37,45 +42,20 @@ export interface CandleEngineReturn {
   hasMoreCandles: boolean;
 }
 
-// Volatility settings for OTC/simulated markets
-const VOLATILITY_SETTINGS = {
-  low: { min: -0.10, max: 0.10 },
-  medium: { min: -0.25, max: 0.25 },
-  high: { min: -0.50, max: 0.50 },
-};
-
-// Timeframe-specific volatility multipliers
-const TIMEFRAME_VOLATILITY: Record<TimeframeValue, number> = {
-  5: 0.6, 15: 0.75, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6,
-};
-
-// Tick rate per timeframe (ms between ticks)
+// Tick rate per timeframe (ms between UI updates)
 const TIMEFRAME_TICK_RATE: Record<TimeframeValue, number> = {
   5: 150, 15: 200, 30: 250, 60: 300, 300: 400, 900: 500,
 };
 
-// Fallback prices
-const FALLBACK_PRICES: Record<string, number> = {
-  'OTC-EUR/USD': 1.0850, 'OTC-GBP/USD': 1.2650, 'OTC-USD/JPY': 149.50,
-  'OTC-BTC/USD': 67000, 'OTC-ETH/USD': 3500, 'OTC-GOLD': 2050,
-  'EUR/USD': 1.0850, 'GBP/USD': 1.2650, 'USD/JPY': 149.50,
-  'AUD/USD': 0.6550, 'BTC/USDT': 67000, 'ETH/USDT': 3500,
-};
-
 /**
- * Get the aligned candle start time for a given timestamp and timeframe.
- * Candles always start at times divisible by the timeframe.
- * e.g. for 5s: 0, 5, 10, 15... for 60s: 0, 60, 120...
- */
-function getAlignedCandleStart(timestampMs: number, timeframeSec: number): number {
-  const tfMs = timeframeSec * 1000;
-  return Math.floor(timestampMs / tfMs) * tfMs;
-}
-
-/**
- * Unified Candle Engine - Uses strict global time alignment.
- * Candles open/close at exact boundaries: floor(time / timeframe) * timeframe.
- * No setInterval-based candle creation. Tick-driven transitions only.
+ * Unified Candle Engine - Fully Deterministic.
+ * 
+ * All OTC/Forex/Simulated candles are generated using deterministic replay:
+ * same symbol + same server time = same exact price on ALL devices.
+ * 
+ * Historical candles: replayed from FALLBACK_PRICES using seeded PRNG.
+ * Current candle: all ticks replayed from candle start to now on every update.
+ * This guarantees all clients show identical charts.
  */
 export function useCandleEngine({
   symbol,
@@ -97,19 +77,15 @@ export function useCandleEngine({
   // === REFS ===
   const tickIntervalRef = useRef<number | null>(null);
   const countdownIntervalRef = useRef<number | null>(null);
-  const currentCandleStartRef = useRef<number>(0); // aligned start of current candle
+  const lastCandleStartRef = useRef<number>(0);
   const lastPriceRef = useRef<number>(0);
-  const previousPriceRef = useRef<number>(0);
   const symbolRef = useRef<string>(symbol);
   const timeframeRef = useRef<TimeframeValue>(timeframe);
   const isInitializedRef = useRef(false);
   const engineIdRef = useRef<number>(0);
-  const currentCandleRef = useRef<Candle | null>(null); // mirror for tick callback
-  const candlesRef = useRef<Candle[]>([]); // mirror for tick callback
+  const candlesRef = useRef<Candle[]>([]);
   const loadingMoreRef = useRef(false);
 
-  // Keep refs in sync with state
-  useEffect(() => { currentCandleRef.current = currentCandle; }, [currentCandle]);
   useEffect(() => { candlesRef.current = candles; }, [candles]);
 
   // === OTC SETTINGS ===
@@ -133,7 +109,6 @@ export function useCandleEngine({
     isConnected,
   } = useBinanceKlines({ symbol, interval: binanceInterval, enabled: canUseBinance && enabled });
 
-  // If Binance failed or returned no data after loading, fall back to simulated
   const binanceFailed = canUseBinance && !binanceLoading && (!!binanceError || (!isRealData && binanceCandles.length === 0));
   const effectiveCanUseBinance = canUseBinance && !binanceFailed;
 
@@ -143,56 +118,6 @@ export function useCandleEngine({
     if (effectiveCanUseBinance && isRealData) return 'binance';
     return 'simulated';
   }, [isOTC, isForex, effectiveCanUseBinance, isRealData]);
-
-  const getInitialPrice = useCallback((): number => {
-    if (currentPrice > 0) return currentPrice;
-    return FALLBACK_PRICES[symbol] || 100;
-  }, [currentPrice, symbol]);
-
-  // Momentum state
-  const momentumRef = useRef<number>(0);
-  const trendStrengthRef = useRef<number>(0);
-
-  // === HELPER: Generate price tick ===
-  const generatePriceTick = useCallback((price: number, tickVolatility: number, tickSeed?: () => number): number => {
-    const rng = tickSeed || Math.random;
-    const u1 = Math.max(0.0001, rng()); // Avoid log(0)
-    const u2 = rng();
-    const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    const timeframeMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
-
-    if (rng() < 0.15) {
-      momentumRef.current = (rng() - 0.5) * 2;
-      trendStrengthRef.current = 0.3 + rng() * 0.4;
-    }
-
-    const momentumComponent = momentumRef.current * trendStrengthRef.current * 0.5;
-    const randomComponent = gaussian * 0.8;
-    const combinedChange = (momentumComponent + randomComponent) * (tickVolatility / 100) * 0.5 * timeframeMultiplier;
-    const newPrice = price * (1 + combinedChange);
-    const maxChange = (tickVolatility / 100) * timeframeMultiplier * 1.5;
-
-    return Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
-  }, [timeframe]);
-
-  // === HELPER: Generate OHLC ===
-  const generateCandleOHLC = useCallback((open: number, vol: 'low' | 'medium' | 'high' = 'medium', tf: TimeframeValue = 60, rng: () => number = Math.random) => {
-    const settings = VOLATILITY_SETTINGS[vol];
-    const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
-    const scaledMin = settings.min * tfMultiplier;
-    const scaledMax = settings.max * tfMultiplier;
-    const percentChange = scaledMin + rng() * (scaledMax - scaledMin);
-    const close = open * (1 + percentChange / 100);
-    const range = Math.abs(close - open);
-    const wickMultiplier = (0.3 + rng() * 0.5) * tfMultiplier;
-    const upperBias = rng();
-    const lowerBias = 1 - upperBias;
-    const upperWick = range * wickMultiplier * upperBias + (open * 0.0002 * tfMultiplier);
-    const lowerWick = range * wickMultiplier * lowerBias + (open * 0.0002 * tfMultiplier);
-    const high = Math.max(open, close) + upperWick;
-    const low = Math.min(open, close) - lowerWick;
-    return { open, high, low, close };
-  }, []);
 
   // === CLEAR ALL INTERVALS ===
   const clearAllIntervals = useCallback(() => {
@@ -206,149 +131,104 @@ export function useCandleEngine({
     }
   }, []);
 
-  // === INITIALIZE CANDLES (with time-aligned boundaries) ===
-  const initializeCandles = useCallback((preservePrice?: number) => {
-    const initialPrice = preservePrice && preservePrice > 0 ? preservePrice : getInitialPrice();
-    if (initialPrice <= 0) return;
-
+  // === INITIALIZE CANDLES (fully deterministic) ===
+  const initializeCandles = useCallback(() => {
     const now = getServerTime();
-    const tfMs = timeframe * 1000;
-    const currentAlignedStart = getAlignedCandleStart(now, timeframe);
+    const historicalCandlesData = generateHistoricalCandles(symbol, now, timeframe, volatility, 500);
 
-    // Generate historical candles aligned to global time with seeded random
-    const historicalCandles: Candle[] = [];
-    
-    // Use seeded random for initial price offset (deterministic per symbol+timeframe)
-    const initRng = createCandleRandom(symbol, currentAlignedStart - (501 * tfMs));
-    let price = initialPrice * (0.997 + initRng() * 0.006);
-
-    for (let i = 500; i >= 1; i--) {
-      const candleTime = currentAlignedStart - (i * tfMs);
-      // Each candle gets its own deterministic seed based on symbol + time
-      const candleRng = createCandleRandom(symbol, candleTime);
-      const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
-      historicalCandles.push({ time: candleTime, ...ohlc });
-      price = ohlc.close;
-    }
-
-    // Last historical candle closes at initial price for continuity
-    if (historicalCandles.length > 0) {
-      const last = historicalCandles[historicalCandles.length - 1];
-      last.close = initialPrice;
-      last.high = Math.max(last.high, initialPrice);
-      last.low = Math.min(last.low, initialPrice);
-    }
+    const historicalCandles: Candle[] = historicalCandlesData.map(c => ({
+      time: c.time,
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+    }));
 
     setCandles(historicalCandles);
     candlesRef.current = historicalCandles;
 
-    // Initialize current candle at aligned boundary
-    currentCandleStartRef.current = currentAlignedStart;
-    lastPriceRef.current = initialPrice;
-    previousPriceRef.current = initialPrice;
+    // Compute current candle state deterministically
+    const state = computeCurrentCandleState(symbol, now, timeframe, volatility, marketSpeed);
+    lastCandleStartRef.current = state.candleStart;
+    lastPriceRef.current = state.price;
 
-    otcPriceStore.setPrice(symbol, initialPrice);
+    otcPriceStore.setPrice(symbol, state.price);
 
     const newCurrentCandle: Candle = {
-      time: currentAlignedStart,
-      open: initialPrice,
-      high: initialPrice,
-      low: initialPrice,
-      close: initialPrice,
+      time: state.candleStart,
+      open: state.open,
+      high: state.high,
+      low: state.low,
+      close: state.close,
     };
     setCurrentCandle(newCurrentCandle);
-    currentCandleRef.current = newCurrentCandle;
 
-    // Calculate initial countdown
-    const elapsed = (now - currentAlignedStart) / 1000;
+    // Calculate countdown
+    const elapsed = (now - state.candleStart) / 1000;
     const remaining = Math.max(0, timeframe - elapsed);
     setCandleTimeRemaining(Math.ceil(remaining));
     setCandleProgress((elapsed / timeframe) * 100);
 
     isInitializedRef.current = true;
-  }, [getInitialPrice, timeframe, volatility, generateCandleOHLC, symbol]);
+  }, [timeframe, volatility, marketSpeed, symbol]);
 
-  // === TICK-DRIVEN CANDLE TRANSITION ===
-  // Called on every price tick - checks if we crossed a candle boundary
-  const checkAndTransitionCandle = useCallback((now: number) => {
-    const tfMs = timeframe * 1000;
-    const newAlignedStart = getAlignedCandleStart(now, timeframe);
+  // === DETERMINISTIC TICK UPDATE ===
+  // On every UI tick, replay the entire current candle from scratch.
+  // This guarantees all devices show the same price at the same server time.
+  const updateTick = useCallback(() => {
+    const now = getServerTime();
+    const currentAlignedStart = getAlignedCandleStart(now, timeframe);
 
-    // If the aligned start changed, we crossed a candle boundary
-    if (newAlignedStart > currentCandleStartRef.current && currentCandleRef.current) {
-      const closedCandle = { ...currentCandleRef.current };
+    // Check if candle boundary crossed
+    if (currentAlignedStart > lastCandleStartRef.current && lastCandleStartRef.current > 0) {
+      // Close the previous candle by replaying its final state
+      const prevEnd = currentAlignedStart - 1; // 1ms before new candle
+      const closedState = computeCurrentCandleState(symbol, prevEnd, timeframe, volatility, marketSpeed);
 
-      // Add closed candle to history
+      const closedCandle: Candle = {
+        time: lastCandleStartRef.current,
+        open: closedState.open,
+        high: closedState.high,
+        low: closedState.low,
+        close: closedState.close,
+      };
+
       setCandles(prev => {
         const lastCandle = prev[prev.length - 1];
         if (lastCandle && lastCandle.time === closedCandle.time) return prev;
         const updated = [...prev, closedCandle];
         return updated.slice(-999);
       });
-
-      // Start new candle at aligned boundary
-      currentCandleStartRef.current = newAlignedStart;
-      const openPrice = lastPriceRef.current > 0 ? lastPriceRef.current : closedCandle.close;
-      const newCandle: Candle = {
-        time: newAlignedStart,
-        open: openPrice,
-        high: openPrice,
-        low: openPrice,
-        close: openPrice,
-      };
-      setCurrentCandle(newCandle);
-      currentCandleRef.current = newCandle;
     }
 
-    // Update countdown based on current time relative to aligned boundary
-    const elapsed = (now - currentCandleStartRef.current) / 1000;
+    // Compute current state via full replay
+    const state = computeCurrentCandleState(symbol, now, timeframe, volatility, marketSpeed);
+    lastCandleStartRef.current = state.candleStart;
+
+    // Price direction
+    const prevPrice = lastPriceRef.current;
+    const direction = state.price > prevPrice ? 'up' :
+                     state.price < prevPrice ? 'down' : 'neutral';
+    lastPriceRef.current = state.price;
+
+    setPriceDirection(direction);
+    setLastTickTime(now);
+    otcPriceStore.setPrice(symbol, state.price);
+
+    setCurrentCandle({
+      time: state.candleStart,
+      open: state.open,
+      high: state.high,
+      low: state.low,
+      close: state.close,
+    });
+
+    // Update countdown
+    const elapsed = (now - state.candleStart) / 1000;
     const remaining = Math.max(0, timeframe - elapsed);
     setCandleTimeRemaining(Math.ceil(remaining));
     setCandleProgress(Math.min(100, (elapsed / timeframe) * 100));
-  }, [timeframe]);
-
-  // === PRICE TICK UPDATE (also drives candle transitions) ===
-  const updatePriceTick = useCallback(() => {
-    const now = getServerTime();
-
-    // FIRST: check candle boundary transition
-    checkAndTransitionCandle(now);
-
-    // THEN: generate new price tick with seeded random
-    const tickVolatility = speedConfig.volatility / 5;
-    previousPriceRef.current = lastPriceRef.current;
-    
-    // Use seeded random based on symbol + time rounded to tick interval
-    const tickInterval = speedConfig.tickInterval || 300;
-    const tickRng = createTickRandom(symbol, now, tickInterval);
-    const newPrice = generatePriceTick(lastPriceRef.current, tickVolatility, tickRng);
-    lastPriceRef.current = newPrice;
-
-    otcPriceStore.setPrice(symbol, newPrice);
-
-    const direction = newPrice > previousPriceRef.current ? 'up' :
-                     newPrice < previousPriceRef.current ? 'down' : 'neutral';
-    setPriceDirection(direction);
-    setLastTickTime(now);
-
-    setCurrentCandle(prev => {
-      if (!prev) return null;
-      const updated = {
-        ...prev,
-        high: Math.max(prev.high, newPrice),
-        low: Math.min(prev.low, newPrice),
-        close: newPrice,
-      };
-      currentCandleRef.current = updated;
-      return updated;
-    });
-  }, [speedConfig.volatility, speedConfig.tickInterval, generatePriceTick, symbol, checkAndTransitionCandle]);
-
-  // === COUNTDOWN UPDATE (high-frequency for smooth display) ===
-  const updateCountdown = useCallback(() => {
-    const now = getServerTime();
-    checkAndTransitionCandle(now);
-  }, [checkAndTransitionCandle]);
+  }, [symbol, timeframe, volatility, marketSpeed]);
 
   // === START ENGINE ===
   const startEngine = useCallback(() => {
@@ -364,26 +244,31 @@ export function useCandleEngine({
     }
 
     // Immediate first tick
-    updatePriceTick();
+    updateTick();
 
     const timeframeTick = TIMEFRAME_TICK_RATE[timeframe] || 300;
     const effectiveTickInterval = Math.min(speedConfig.tickInterval, timeframeTick);
 
-    // Price ticks (also drive candle transitions)
+    // Price ticks via deterministic replay
     tickIntervalRef.current = window.setInterval(() => {
       if (engineIdRef.current !== currentEngineId) return;
-      updatePriceTick();
+      updateTick();
     }, effectiveTickInterval);
 
-    // High-frequency countdown update for smooth timer display
+    // High-frequency countdown update
     countdownIntervalRef.current = window.setInterval(() => {
       if (engineIdRef.current !== currentEngineId) return;
-      updateCountdown();
-    }, 100); // 100ms for accurate countdown
+      const now = getServerTime();
+      const currentAlignedStart = getAlignedCandleStart(now, timeframe);
+      const elapsed = (now - currentAlignedStart) / 1000;
+      const remaining = Math.max(0, timeframe - elapsed);
+      setCandleTimeRemaining(Math.ceil(remaining));
+      setCandleProgress(Math.min(100, (elapsed / timeframe) * 100));
+    }, 100);
 
     setIsEngineRunning(true);
-    console.log(`[CandleEngine] Started for ${symbol} @ ${timeframe}s, tick: ${effectiveTickInterval}ms`);
-  }, [isEngineRunning, clearAllIntervals, initializeCandles, updatePriceTick, updateCountdown, speedConfig.tickInterval, timeframe, symbol]);
+    console.log(`[CandleEngine] Started deterministic engine for ${symbol} @ ${timeframe}s`);
+  }, [isEngineRunning, clearAllIntervals, initializeCandles, updateTick, speedConfig.tickInterval, timeframe, symbol]);
 
   // === STOP ENGINE ===
   const stopEngine = useCallback(() => {
@@ -398,7 +283,6 @@ export function useCandleEngine({
     isInitializedRef.current = false;
     setCandles([]);
     setCurrentCandle(null);
-    currentCandleRef.current = null;
     candlesRef.current = [];
     setCandleTimeRemaining(timeframe);
     setCandleProgress(0);
@@ -419,10 +303,6 @@ export function useCandleEngine({
     if (symbolChanged || timeframeChanged) {
       console.log(`[CandleEngine] Change: symbol=${symbolChanged}, timeframe=${timeframeChanged}`);
 
-      // Preserve price for continuity on timeframe change only
-      const preservedPrice = !symbolChanged && timeframeChanged && lastPriceRef.current > 0
-        ? lastPriceRef.current : undefined;
-
       if (symbolChanged) {
         otcPriceStore.clearPrice(symbolRef.current);
       }
@@ -435,26 +315,18 @@ export function useCandleEngine({
       isInitializedRef.current = false;
       setCandles([]);
       setCurrentCandle(null);
-      currentCandleRef.current = null;
       candlesRef.current = [];
       setCandleTimeRemaining(timeframe);
       setCandleProgress(0);
       setHasMoreCandles(true);
       loadingMoreRef.current = false;
-
-      // Only reset price refs on symbol change, preserve on timeframe change
-      if (symbolChanged) {
-        lastPriceRef.current = 0;
-        previousPriceRef.current = 0;
-        momentumRef.current = 0;
-        trendStrengthRef.current = 0;
-      }
-      currentCandleStartRef.current = 0;
+      lastPriceRef.current = 0;
+      lastCandleStartRef.current = 0;
 
       if (!effectiveCanUseBinance && enabled) {
         setTimeout(() => {
           if (symbolRef.current === symbol && timeframeRef.current === timeframe) {
-            initializeCandles(preservedPrice);
+            initializeCandles();
             setTimeout(() => startEngine(), 50);
           }
         }, 50);
@@ -493,31 +365,31 @@ export function useCandleEngine({
     }
   }, [candles.length, isEngineRunning, effectiveCanUseBinance, enabled, startEngine]);
 
-  // === SYNC EXTERNAL PRICE ===
+  // === SYNC EXTERNAL PRICE (for live forex/crypto via WebSocket) ===
   useEffect(() => {
     if (effectiveCanUseBinance || currentPrice <= 0) return;
+    // For OTC/simulated, we DON'T sync external prices - deterministic replay handles it
+    if (isOTC || (!isForex && !canUseBinance)) return;
+    
     const priceDiff = Math.abs(currentPrice - lastPriceRef.current) / lastPriceRef.current;
     if (priceDiff > 0.001) {
       const direction = currentPrice > lastPriceRef.current ? 'up' :
                        currentPrice < lastPriceRef.current ? 'down' : 'neutral';
       setPriceDirection(direction);
       setLastTickTime(getServerTime());
-      previousPriceRef.current = lastPriceRef.current;
       lastPriceRef.current = currentPrice;
 
       setCurrentCandle(prev => {
         if (!prev) return null;
-        const updated = {
+        return {
           ...prev,
           high: Math.max(prev.high, currentPrice),
           low: Math.min(prev.low, currentPrice),
           close: currentPrice,
         };
-        currentCandleRef.current = updated;
-        return updated;
       });
     }
-  }, [currentPrice, effectiveCanUseBinance]);
+  }, [currentPrice, effectiveCanUseBinance, isOTC, isForex, canUseBinance]);
 
   // === COUNTDOWN FOR BINANCE CANDLES ===
   const binanceCandleTimeRef = useRef<number>(0);
@@ -552,10 +424,10 @@ export function useCandleEngine({
     };
   }, [clearAllIntervals, symbol]);
 
-  // === LOAD MORE CANDLES (infinite scroll) ===
+  // === LOAD MORE CANDLES (deterministic - matches server) ===
   const loadMoreCandles = useCallback(async () => {
     if (loadingMoreRef.current || !hasMoreCandles) return;
-    if (effectiveCanUseBinance) return; // Binance has its own history
+    if (effectiveCanUseBinance) return;
 
     const currentCandles = candlesRef.current;
     if (currentCandles.length === 0) return;
@@ -591,7 +463,6 @@ export function useCandleEngine({
       if (olderCandles.length === 0) {
         setHasMoreCandles(false);
       } else {
-        // Filter out any duplicates and prepend
         const existingTimes = new Set(currentCandles.map(c => c.time));
         const uniqueOlder = olderCandles.filter(c => !existingTimes.has(c.time));
 
