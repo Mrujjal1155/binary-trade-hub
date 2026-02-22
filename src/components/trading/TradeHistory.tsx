@@ -521,7 +521,7 @@ const TradeHistory: React.FC = () => {
   );
 };
 
-const TradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, onClick }) => {
+const TradeRow = React.forwardRef<HTMLDivElement, { trade: Trade; onClick: () => void }>(({ trade, onClick }, ref) => {
   const [countdown, setCountdown] = useState(0);
   const [isExpiring, setIsExpiring] = useState(false);
 
@@ -546,8 +546,7 @@ const TradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, onCl
 
   const progress = trade.status === 'open' ? ((trade.expiry_time - countdown) / trade.expiry_time) * 100 : 100;
 
-  // Status badge component
-  const StatusBadge = () => {
+  const renderStatusBadge = () => {
     if (trade.status === 'open') {
       return (
         <div className="flex flex-col items-end">
@@ -637,11 +636,12 @@ const TradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, onCl
         </div>
 
         <div className="text-right">
-          <StatusBadge />
+          {renderStatusBadge()}
         </div>
       </div>
     </div>
   );
-};
+});
+TradeRow.displayName = 'TradeRow';
 
 export default TradeHistory;
