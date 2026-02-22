@@ -230,7 +230,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (closeExpiredLockRef.current) return;
     // Throttle: minimum 4s between calls, 2s if forced
     const now = Date.now();
-    const minGap = force ? 2000 : 4000;
+    const minGap = force ? 1000 : 3000;
     if (now - lastCloseCallRef.current < minGap) return;
     
     closeExpiredLockRef.current = true;
@@ -322,7 +322,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, [trades]);
 
   // Close expired trades and fetch updated trades on mount and periodically
-  const pollIntervalRef = useRef(8000); // Start at 8s
+  const pollIntervalRef = useRef(5000); // Start at 5s
   const immediateSettleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Immediate settlement: when open trades exist, calculate when the soonest one expires
@@ -349,13 +349,14 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
     }
 
-    // Add 500ms buffer to ensure the trade is actually expired server-side
-    const delayMs = Math.max(500, soonestMs + 500);
+    // Shorter buffer for short trades (5s), normal for longer trades
+    const buffer = soonestMs <= 5000 ? 300 : 500;
+    const delayMs = Math.max(300, soonestMs + buffer);
     
     // Only set immediate settle if it's within 60 seconds
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        // Try up to 3 times with 2s gaps if trade still open
+        // Try up to 3 times with shorter gaps for fast trades
         for (let attempt = 0; attempt < 3; attempt++) {
           await closeExpiredTrades(true);
           const latestTrades = await fetchTrades();
@@ -367,7 +368,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             return;
           }
           if (attempt < 2) {
-            await new Promise(r => setTimeout(r, 2000));
+            await new Promise(r => setTimeout(r, 800));
           }
         }
         refreshWallet().catch(() => {});
@@ -400,9 +401,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       
       // If we've been rate limited, back off aggressively
       if (closeExpiredFailCountRef.current > 0) {
-        pollIntervalRef.current = Math.min(60000, 8000 + closeExpiredFailCountRef.current * 5000);
+        pollIntervalRef.current = Math.min(60000, 5000 + closeExpiredFailCountRef.current * 5000);
       } else {
-        pollIntervalRef.current = hasOpenTradesRef.current ? 8000 : 15000;
+        pollIntervalRef.current = hasOpenTradesRef.current ? 5000 : 12000;
       }
       
       if (mounted) {
