@@ -140,8 +140,11 @@ export const useWebSocketPrices = ({
     if (!enabled || symbols.length === 0) return;
     failCountRef.current = 0;
 
-    fetchPrices();
+    // Defer initial fetch to avoid React queue errors during render
+    const timer = setTimeout(fetchPrices, 0);
     intervalRef.current = setInterval(fetchPrices, 3000);
+    // Store timer for cleanup
+    return () => clearTimeout(timer);
   }, [fetchPrices, disconnect, enabled, symbolsKey]);
 
   useEffect(() => {
