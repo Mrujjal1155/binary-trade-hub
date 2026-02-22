@@ -2,9 +2,58 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
+
+const MAX_RETRIES = 3;
+const INITIAL_BACKOFF_MS = 500;
+const REQUEST_TIMEOUT_MS = 8000;
+
+async function fetchWithRetry(url: string, retryAttempt = 1): Promise<{ data: string; status: number }> {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    const data = await response.text();
+
+    // Client errors (4xx) — don't retry
+    if (response.status >= 400 && response.status < 500) {
+      console.warn(`Binance API client error ${response.status}: ${data}`);
+      return { data, status: response.status };
+    }
+
+    // Server errors (5xx) — retry
+    if (!response.ok) {
+      throw new Error(`Binance API returned ${response.status}`);
+    }
+
+    return { data, status: 200 };
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const isAbort = errMsg.includes('abort') || errMsg.includes('signal');
+    const label = isAbort ? 'timeout' : 'error';
+
+    console.warn(`Binance proxy ${label} (attempt ${retryAttempt}/${MAX_RETRIES}): ${errMsg}`);
+
+    if (retryAttempt >= MAX_RETRIES) {
+      throw new Error(`Binance API unavailable after ${MAX_RETRIES} attempts: ${errMsg}`);
+    }
+
+    const backoff = INITIAL_BACKOFF_MS * Math.pow(2, retryAttempt - 1);
+    await new Promise(resolve => setTimeout(resolve, backoff));
+
+    return fetchWithRetry(url, retryAttempt + 1);
+  }
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -17,7 +66,6 @@ serve(async (req) => {
     const params: Record<string, string> = {};
 
     if (req.method === 'POST') {
-      // Accept params from JSON body
       const body = await req.json();
       endpoint = body.endpoint;
       for (const [key, value] of Object.entries(body)) {
@@ -26,7 +74,6 @@ serve(async (req) => {
         }
       }
     } else {
-      // GET: params from query string
       endpoint = url.searchParams.get('endpoint');
       for (const [key, value] of url.searchParams.entries()) {
         if (key !== 'endpoint') {
@@ -42,7 +89,6 @@ serve(async (req) => {
       });
     }
 
-    // Whitelist allowed endpoints
     const allowedEndpoints = ['klines', 'ticker/price', 'ticker/24hr'];
     if (!allowedEndpoints.includes(endpoint)) {
       return new Response(JSON.stringify({ error: 'Endpoint not allowed' }), {
@@ -51,45 +97,32 @@ serve(async (req) => {
       });
     }
 
-    // Build Binance API URL
     const binanceUrl = new URL(`https://api.binance.com/api/v3/${endpoint}`);
     for (const [key, value] of Object.entries(params)) {
       binanceUrl.searchParams.set(key, value);
     }
 
-    console.log(`Proxying to: ${binanceUrl.toString()}`);
+    console.info(`Proxying to: ${binanceUrl.toString()}`);
 
-    const response = await fetch(binanceUrl.toString(), {
-      method: 'GET',
-      headers: { 'Accept': 'application/json' },
-    });
+    const { data, status } = await fetchWithRetry(binanceUrl.toString());
 
-    const data = await response.text();
-
-    // If Binance returns a non-success status (e.g. 451 geo-restriction),
-    // return a proper error response so clients can handle fallback gracefully
-    if (!response.ok) {
-      console.warn(`Binance API returned ${response.status}: ${data}`);
+    if (status >= 400 && status < 500) {
+      // Binance client error (e.g. 451 geo-restriction) — pass through
       return new Response(
-        JSON.stringify({ error: `Binance API error: ${response.status}`, status: response.status, details: data }),
-        {
-          status: 502,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        JSON.stringify({ error: `Binance API error: ${status}`, status, details: data }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     return new Response(data, {
       status: 200,
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'application/json',
-      },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (error) {
-    console.error('Binance proxy error:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    console.error('Binance proxy final error:', errMsg);
+    return new Response(JSON.stringify({ error: errMsg }), {
+      status: 502,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
