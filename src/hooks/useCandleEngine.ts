@@ -31,6 +31,9 @@ export interface CandleEngineReturn {
   isConnected: boolean;
   marketSpeed: MarketSpeed;
   resetCandles: () => void;
+  loadMoreCandles: () => Promise<void>;
+  isLoadingMore: boolean;
+  hasMoreCandles: boolean;
 }
 
 // Volatility settings for OTC/simulated markets
@@ -87,6 +90,8 @@ export function useCandleEngine({
   const [isEngineRunning, setIsEngineRunning] = useState(false);
   const [priceDirection, setPriceDirection] = useState<'up' | 'down' | 'neutral'>('neutral');
   const [lastTickTime, setLastTickTime] = useState<number>(getServerTime());
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMoreCandles, setHasMoreCandles] = useState(true);
 
   // === REFS ===
   const tickIntervalRef = useRef<number | null>(null);
@@ -100,6 +105,7 @@ export function useCandleEngine({
   const engineIdRef = useRef<number>(0);
   const currentCandleRef = useRef<Candle | null>(null); // mirror for tick callback
   const candlesRef = useRef<Candle[]>([]); // mirror for tick callback
+  const loadingMoreRef = useRef(false);
 
   // Keep refs in sync with state
   useEffect(() => { currentCandleRef.current = currentCandle; }, [currentCandle]);
@@ -432,6 +438,8 @@ export function useCandleEngine({
       candlesRef.current = [];
       setCandleTimeRemaining(timeframe);
       setCandleProgress(0);
+      setHasMoreCandles(true);
+      loadingMoreRef.current = false;
 
       // Only reset price refs on symbol change, preserve on timeframe change
       if (symbolChanged) {
@@ -543,6 +551,65 @@ export function useCandleEngine({
     };
   }, [clearAllIntervals, symbol]);
 
+  // === LOAD MORE CANDLES (infinite scroll) ===
+  const loadMoreCandles = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMoreCandles) return;
+    if (effectiveCanUseBinance) return; // Binance has its own history
+
+    const currentCandles = candlesRef.current;
+    if (currentCandles.length === 0) return;
+
+    loadingMoreRef.current = true;
+    setIsLoadingMore(true);
+
+    try {
+      const oldestCandleTime = currentCandles[0].time;
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/otc-price-engine`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': anonKey,
+        },
+        body: JSON.stringify({
+          mode: 'candles',
+          symbol,
+          timeframe,
+          count: 200,
+          before: oldestCandleTime,
+        }),
+      });
+
+      if (!response.ok) throw new Error('Failed to fetch older candles');
+
+      const data = await response.json();
+      const olderCandles: Candle[] = data.candles || [];
+
+      if (olderCandles.length === 0) {
+        setHasMoreCandles(false);
+      } else {
+        // Filter out any duplicates and prepend
+        const existingTimes = new Set(currentCandles.map(c => c.time));
+        const uniqueOlder = olderCandles.filter(c => !existingTimes.has(c.time));
+
+        if (uniqueOlder.length > 0) {
+          setCandles(prev => [...uniqueOlder, ...prev]);
+        }
+
+        if (olderCandles.length < 200) {
+          setHasMoreCandles(false);
+        }
+      }
+    } catch (err) {
+      console.error('[CandleEngine] Failed to load more candles:', err);
+    } finally {
+      loadingMoreRef.current = false;
+      setIsLoadingMore(false);
+    }
+  }, [symbol, timeframe, hasMoreCandles, effectiveCanUseBinance]);
+
   // === RETURN ===
   const finalCandles = effectiveCanUseBinance ? binanceCandles : candles;
   const finalCurrentCandle = effectiveCanUseBinance ? binanceCurrentCandle : currentCandle;
@@ -561,6 +628,9 @@ export function useCandleEngine({
     isConnected: effectiveCanUseBinance ? isConnected : isEngineRunning,
     marketSpeed,
     resetCandles,
+    loadMoreCandles,
+    isLoadingMore,
+    hasMoreCandles,
   };
 }
 
