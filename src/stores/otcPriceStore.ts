@@ -21,7 +21,7 @@ class OTCPriceStore {
    */
   setPrice(symbol: string, price: number): void {
     this.prices.set(symbol, price);
-    this.lastUpdateTime.set(symbol, Date.now());
+    this.lastUpdateTime.set(symbol, Date.now()); // local time ok for freshness check
     
     // Notify listeners
     this.listeners.forEach(listener => {

@@ -5,6 +5,7 @@ import { isOTCSymbol } from './useOTCMarketPrices';
 import { useOTCSettings, MARKET_SPEED_CONFIGS, MarketSpeed } from './useOTCSettings';
 import { otcPriceStore } from '@/stores/otcPriceStore';
 import { createCandleRandom, createTickRandom } from '@/utils/seededRandom';
+import { getServerTime } from './useServerTimeSync';
 
 export type { Candle };
 
@@ -85,7 +86,7 @@ export function useCandleEngine({
   const [candleProgress, setCandleProgress] = useState<number>(0);
   const [isEngineRunning, setIsEngineRunning] = useState(false);
   const [priceDirection, setPriceDirection] = useState<'up' | 'down' | 'neutral'>('neutral');
-  const [lastTickTime, setLastTickTime] = useState<number>(Date.now());
+  const [lastTickTime, setLastTickTime] = useState<number>(getServerTime());
 
   // === REFS ===
   const tickIntervalRef = useRef<number | null>(null);
@@ -203,7 +204,7 @@ export function useCandleEngine({
     const initialPrice = preservePrice && preservePrice > 0 ? preservePrice : getInitialPrice();
     if (initialPrice <= 0) return;
 
-    const now = Date.now();
+    const now = getServerTime();
     const tfMs = timeframe * 1000;
     const currentAlignedStart = getAlignedCandleStart(now, timeframe);
 
@@ -301,7 +302,7 @@ export function useCandleEngine({
 
   // === PRICE TICK UPDATE (also drives candle transitions) ===
   const updatePriceTick = useCallback(() => {
-    const now = Date.now();
+    const now = getServerTime();
 
     // FIRST: check candle boundary transition
     checkAndTransitionCandle(now);
@@ -338,7 +339,7 @@ export function useCandleEngine({
 
   // === COUNTDOWN UPDATE (high-frequency for smooth display) ===
   const updateCountdown = useCallback(() => {
-    const now = Date.now();
+    const now = getServerTime();
     checkAndTransitionCandle(now);
   }, [checkAndTransitionCandle]);
 
@@ -491,7 +492,7 @@ export function useCandleEngine({
       const direction = currentPrice > lastPriceRef.current ? 'up' :
                        currentPrice < lastPriceRef.current ? 'down' : 'neutral';
       setPriceDirection(direction);
-      setLastTickTime(Date.now());
+      setLastTickTime(getServerTime());
       previousPriceRef.current = lastPriceRef.current;
       lastPriceRef.current = currentPrice;
 
