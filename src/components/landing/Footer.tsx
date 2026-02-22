@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendingUp } from 'lucide-react';
 import { useBranding } from '@/hooks/useBranding';
-import ContentDialog from '@/components/ContentDialog';
+const ContentDialog = lazy(() => import('@/components/ContentDialog'));
 
 const Footer: React.FC = () => {
   const { branding } = useBranding();
@@ -95,10 +95,14 @@ const Footer: React.FC = () => {
       </div>
 
       {/* Content Dialogs */}
-      <ContentDialog contentKey="help_center" open={openDialog === 'help_center'} onOpenChange={(open) => !open && setOpenDialog(null)} />
-      <ContentDialog contentKey="terms_of_service" open={openDialog === 'terms_of_service'} onOpenChange={(open) => !open && setOpenDialog(null)} />
-      <ContentDialog contentKey="privacy_policy" open={openDialog === 'privacy_policy'} onOpenChange={(open) => !open && setOpenDialog(null)} />
-      <ContentDialog contentKey="risk_disclosure" open={openDialog === 'risk_disclosure'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+      {openDialog && (
+        <Suspense fallback={null}>
+          <ContentDialog contentKey="help_center" open={openDialog === 'help_center'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+          <ContentDialog contentKey="terms_of_service" open={openDialog === 'terms_of_service'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+          <ContentDialog contentKey="privacy_policy" open={openDialog === 'privacy_policy'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+          <ContentDialog contentKey="risk_disclosure" open={openDialog === 'risk_disclosure'} onOpenChange={(open) => !open && setOpenDialog(null)} />
+        </Suspense>
+      )}
     </footer>
   );
 };
