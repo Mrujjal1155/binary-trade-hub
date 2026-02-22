@@ -54,6 +54,30 @@ const articles = [
     readTime: '6 min read',
     date: 'February 8, 2026',
   },
+  {
+    slug: 'risk-management-trading',
+    title: 'Risk Management in Trading: The Ultimate Guide to Protecting Your Capital',
+    excerpt: 'Master the art of risk management with proven strategies like the 2% rule, position sizing, diversification, and emotional discipline to protect your trading capital.',
+    category: 'Trading',
+    readTime: '11 min read',
+    date: 'February 5, 2026',
+  },
+  {
+    slug: 'trading-psychology',
+    title: 'Trading Psychology: How to Master Your Emotions and Trade Like a Pro',
+    excerpt: 'Understand the psychological challenges of trading, overcome fear and greed, build discipline, and develop the mindset of consistently profitable traders.',
+    category: 'Trading',
+    readTime: '10 min read',
+    date: 'February 3, 2026',
+  },
+  {
+    slug: 'mobile-trading-tips',
+    title: 'Mobile Trading Tips: How to Trade Effectively from Your Smartphone',
+    excerpt: 'Discover essential tips for mobile trading, including best practices for chart analysis, trade execution, notifications, and staying profitable on the go.',
+    category: 'Trading',
+    readTime: '7 min read',
+    date: 'February 1, 2026',
+  },
 ];
 
 const Blog: React.FC = () => {
