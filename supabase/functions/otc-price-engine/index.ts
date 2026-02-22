@@ -208,13 +208,16 @@ Deno.serve(async (req: Request) => {
     let mode = url.searchParams.get('mode') || 'time';
     let symbol = url.searchParams.get('symbol');
     let timeframe = parseInt(url.searchParams.get('timeframe') || '5');
+    let symbols: string[] = [];
+    let parsedBody: Record<string, unknown> = {};
 
     if (req.method === 'POST') {
       try {
-        const body = await req.json();
-        mode = body.mode || mode;
-        symbol = body.symbol || symbol;
-        timeframe = body.timeframe || timeframe;
+        parsedBody = await req.json();
+        mode = (parsedBody.mode as string) || mode;
+        symbol = (parsedBody.symbol as string) || symbol;
+        timeframe = (parsedBody.timeframe as number) || timeframe;
+        symbols = (parsedBody.symbols as string[]) || [];
       } catch { /* use query params */ }
     }
 
@@ -249,8 +252,33 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (mode === 'batch') {
+      if (!symbols.length) {
+        const symParam = url.searchParams.get('symbols');
+        if (symParam) symbols = symParam.split(',').map(s => s.trim()).filter(Boolean);
+      }
+
+      if (!symbols.length || symbols.length > 20) {
+        return new Response(
+          JSON.stringify({ error: 'Provide 1-20 symbols' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const { volatility, marketSpeed } = await fetchSettings();
+      const prices: Record<string, { price: number; candleStart: number }> = {};
+      for (const sym of symbols) {
+        prices[sym] = computeCurrentPrice(sym, serverTime, timeframe, volatility, marketSpeed);
+      }
+
+      return new Response(
+        JSON.stringify({ serverTime, timeframe, prices }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
+      );
+    }
+
     return new Response(
-      JSON.stringify({ error: 'Invalid mode. Use "time" or "price"' }),
+      JSON.stringify({ error: 'Invalid mode. Use "time", "price", or "batch"' }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
