@@ -43,6 +43,9 @@ const isRealTimeframeSupported = (seconds: number): boolean => {
   return [60, 300, 900, 3600].includes(seconds);
 };
 
+const POLL_INTERVAL_MS = 5000; // 5s base poll interval
+const MAX_CONSECUTIVE_FAILURES = 3;
+
 export const useBinanceKlines = ({
   symbol,
   interval,
@@ -57,7 +60,7 @@ export const useBinanceKlines = ({
 
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const failCountRef = useRef(0);
-  const maxFailures = 2;
+  const lastPollRef = useRef(0);
   const binanceSymbol = toBinanceSymbol(symbol);
 
   // Fetch historical klines via edge function proxy
@@ -77,6 +80,11 @@ export const useBinanceKlines = ({
       }
 
       const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
+
+      // Check for error response from proxy
+      if (parsedData?.error) {
+        throw new Error(parsedData.error);
+      }
 
       if (!Array.isArray(parsedData) || parsedData.length === 0) {
         throw new Error('Invalid klines data received');
@@ -99,7 +107,7 @@ export const useBinanceKlines = ({
     } catch (err) {
       console.warn('[BinanceKlines] Binance API unavailable, falling back to OTC engine.');
       failCountRef.current++;
-      if (failCountRef.current >= maxFailures) {
+      if (failCountRef.current >= MAX_CONSECUTIVE_FAILURES) {
         setBinanceAvailable(false);
       }
       setError(err instanceof Error ? err.message : 'Failed to fetch data');
@@ -108,9 +116,14 @@ export const useBinanceKlines = ({
     }
   }, [binanceSymbol, interval, enabled, binanceAvailable]);
 
-  // Poll for latest kline data instead of WebSocket
+  // Poll for latest kline data with throttle
   const pollLatestKline = useCallback(async () => {
     if (!binanceSymbol || !enabled || !binanceAvailable) return;
+
+    // Throttle: skip if last poll was too recent
+    const now = Date.now();
+    if (now - lastPollRef.current < 3000) return;
+    lastPollRef.current = now;
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke('binance-proxy', {
@@ -119,7 +132,7 @@ export const useBinanceKlines = ({
 
       if (fnError) {
         failCountRef.current++;
-        if (failCountRef.current >= maxFailures) {
+        if (failCountRef.current >= MAX_CONSECUTIVE_FAILURES) {
           console.log('[BinanceKlines] Persistent failures, disabling Binance polling.');
           setBinanceAvailable(false);
           disconnect();
@@ -128,6 +141,16 @@ export const useBinanceKlines = ({
       }
 
       const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
+
+      // Check for error response from proxy
+      if (parsedData?.error) {
+        failCountRef.current++;
+        if (failCountRef.current >= MAX_CONSECUTIVE_FAILURES) {
+          setBinanceAvailable(false);
+          disconnect();
+        }
+        return;
+      }
 
       if (!Array.isArray(parsedData) || parsedData.length === 0) {
         failCountRef.current++;
@@ -176,7 +199,7 @@ export const useBinanceKlines = ({
       }
     } catch {
       failCountRef.current++;
-      if (failCountRef.current >= maxFailures) {
+      if (failCountRef.current >= MAX_CONSECUTIVE_FAILURES) {
         setBinanceAvailable(false);
         disconnect();
       }
@@ -204,8 +227,8 @@ export const useBinanceKlines = ({
 
     fetchHistoricalKlines();
 
-    // Poll every 3 seconds for live updates
-    pollIntervalRef.current = setInterval(pollLatestKline, 3000);
+    // Poll every 5 seconds for live updates (reduced from 3s)
+    pollIntervalRef.current = setInterval(pollLatestKline, POLL_INTERVAL_MS);
 
     return () => disconnect();
   }, [binanceSymbol, interval, enabled, binanceAvailable, fetchHistoricalKlines, disconnect]);
@@ -215,7 +238,7 @@ export const useBinanceKlines = ({
     if (!pollIntervalRef.current || !enabled || !binanceSymbol || !binanceAvailable) return;
     
     clearInterval(pollIntervalRef.current);
-    pollIntervalRef.current = setInterval(pollLatestKline, 3000);
+    pollIntervalRef.current = setInterval(pollLatestKline, POLL_INTERVAL_MS);
 
     return () => {
       if (pollIntervalRef.current) {
