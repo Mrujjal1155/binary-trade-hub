@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate, useParams, useNavigate } from 'react-router-dom';
+import PageSEO from '@/components/PageSEO';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
@@ -136,6 +137,7 @@ const TournamentDetailPage: React.FC = () => {
   
   return (
     <div className="min-h-screen bg-background">
+      <PageSEO title={tournament?.name || 'Tournament'} noIndex />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
