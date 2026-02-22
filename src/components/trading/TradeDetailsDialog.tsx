@@ -17,7 +17,7 @@ interface PriceTick {
   price: number;
 }
 
-const LiveMiniChart: React.FC<{ trade: Trade; currentPrice: number }> = ({ trade, currentPrice }) => {
+const LiveMiniChart: React.FC<{ trade: Trade; currentPrice: number; onTicksUpdate?: (ticks: PriceTick[]) => void }> = ({ trade, currentPrice, onTicksUpdate }) => {
   const [ticks, setTicks] = useState<PriceTick[]>([]);
   const ticksRef = useRef<PriceTick[]>([]);
   const isOpen = trade.status === 'open';
@@ -27,8 +27,9 @@ const LiveMiniChart: React.FC<{ trade: Trade; currentPrice: number }> = ({ trade
     if (!isOpen || !currentPrice || currentPrice <= 0) return;
 
     const tick: PriceTick = { time: Date.now(), price: currentPrice };
-    ticksRef.current = [...ticksRef.current, tick].slice(-120); // Keep last 120 ticks
+    ticksRef.current = [...ticksRef.current, tick].slice(-120);
     setTicks([...ticksRef.current]);
+    onTicksUpdate?.(ticksRef.current);
   }, [currentPrice, isOpen]);
 
   // Reset ticks when trade changes
@@ -115,13 +116,73 @@ const LiveMiniChart: React.FC<{ trade: Trade; currentPrice: number }> = ({ trade
   );
 };
 
-const StaticMiniChart: React.FC<{ trade: Trade }> = ({ trade }) => {
+const StaticMiniChart: React.FC<{ trade: Trade; savedTicks?: PriceTick[] }> = ({ trade, savedTicks }) => {
   const isWin = trade.status === 'won';
   const isLoss = trade.status === 'lost';
   const isRefund = trade.status === 'refund';
   const isCall = trade.direction === 'call';
-  
-  const priceDiff = trade.exit_price ? trade.exit_price - trade.entry_price : 0;
+  const entryPrice = trade.entry_price;
+
+  const lineColor = isWin ? 'hsl(var(--success))' : isLoss ? 'hsl(var(--destructive))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--primary))';
+
+  // Use real ticks if available
+  if (savedTicks && savedTicks.length >= 2) {
+    const prices = savedTicks.map(t => t.price);
+    const allPrices = [...prices, entryPrice];
+    const minPrice = Math.min(...allPrices);
+    const maxPrice = Math.max(...allPrices);
+    const priceRange = maxPrice - minPrice || entryPrice * 0.001;
+    const padding = priceRange * 0.15;
+    const chartMin = minPrice - padding;
+    const chartMax = maxPrice + padding;
+    const totalRange = chartMax - chartMin;
+
+    const priceToY = (p: number) => 95 - ((p - chartMin) / totalRange) * 85;
+    const entryY = priceToY(entryPrice);
+    const pointSpacing = 360 / Math.max(savedTicks.length - 1, 1);
+
+    let path = '';
+    savedTicks.forEach((tick, i) => {
+      const x = 20 + i * pointSpacing;
+      const y = priceToY(tick.price);
+      if (i === 0) {
+        path += `M ${x} ${y}`;
+      } else {
+        const prevX = 20 + (i - 1) * pointSpacing;
+        const cpx = (prevX + x) / 2;
+        path += ` Q ${cpx} ${priceToY(savedTicks[i - 1].price)}, ${x} ${y}`;
+      }
+    });
+
+    const lastTick = savedTicks[savedTicks.length - 1];
+    const lastX = 20 + (savedTicks.length - 1) * pointSpacing;
+    const lastY = priceToY(lastTick.price);
+
+    return (
+      <div className="bg-secondary/30 rounded-xl p-4 h-40 relative overflow-hidden">
+        <div className="absolute left-2 top-1/2 -translate-y-1/2 z-10">
+          <div className={`px-2 py-1 rounded text-xs font-bold ${
+            isCall ? 'bg-success text-white' : 'bg-destructive text-white'
+          }`}>
+            {trade.amount} $
+          </div>
+        </div>
+        <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+          <line x1="100" y1="0" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+          <line x1="200" y1="0" x2="200" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+          <line x1="300" y1="0" x2="300" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+          <line x1="20" y1={entryY} x2="380" y2={entryY}
+            stroke={lineColor} strokeWidth="1" strokeDasharray="4" opacity="0.6" />
+          <path d={path} fill="none" stroke={lineColor} strokeWidth="2.5" className="drop-shadow-lg" />
+          <circle cx="20" cy={priceToY(savedTicks[0].price)} r="4" fill="hsl(var(--primary))" />
+          <circle cx={lastX} cy={lastY} r="4" fill={lineColor} />
+        </svg>
+      </div>
+    );
+  }
+
+  // Fallback: generated static chart for trades opened before dialog
+  const priceDiff = trade.exit_price ? trade.exit_price - entryPrice : 0;
   const tradedInFavor = isCall ? priceDiff > 0 : priceDiff < 0;
 
   const entryY = 50;
@@ -159,7 +220,7 @@ const StaticMiniChart: React.FC<{ trade: Trade }> = ({ trade }) => {
     <div className="bg-secondary/30 rounded-xl p-4 h-40 relative overflow-hidden">
       <div className="absolute left-2 top-1/2 -translate-y-1/2 z-10">
         <div className={`px-2 py-1 rounded text-xs font-bold ${
-          trade.direction === 'call' ? 'bg-success text-white' : 'bg-destructive text-white'
+          isCall ? 'bg-success text-white' : 'bg-destructive text-white'
         }`}>
           {trade.amount} $
         </div>
@@ -169,13 +230,11 @@ const StaticMiniChart: React.FC<{ trade: Trade }> = ({ trade }) => {
         <line x1="200" y1="0" x2="200" y2="100" stroke="currentColor" strokeOpacity="0.1" />
         <line x1="300" y1="0" x2="300" y2="100" stroke="currentColor" strokeOpacity="0.1" />
         <line x1="20" y1="50" x2="380" y2="50" 
-          stroke={isWin ? 'hsl(var(--success))' : isLoss ? 'hsl(var(--destructive))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--primary))'}
-          strokeWidth="1" strokeDasharray="4" />
+          stroke={lineColor} strokeWidth="1" strokeDasharray="4" />
         <path d={path} fill="none" stroke="hsl(var(--primary))" strokeWidth="2" className="drop-shadow-lg" />
         <circle cx="20" cy="50" r="4" fill="hsl(var(--primary))" />
         {trade.closed_at && (
-          <circle cx="380" cy={exitY} r="4" 
-            fill={isWin ? 'hsl(var(--success))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--destructive))'} />
+          <circle cx="380" cy={exitY} r="4" fill={lineColor} />
         )}
       </svg>
     </div>
@@ -184,6 +243,7 @@ const StaticMiniChart: React.FC<{ trade: Trade }> = ({ trade }) => {
 
 const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ trade, onClose }) => {
   const [copied, setCopied] = React.useState(false);
+  const [savedTicks, setSavedTicks] = useState<PriceTick[]>([]);
   const { markets } = useTrading();
 
   const isWin = trade.status === 'won';
@@ -359,9 +419,9 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
         {/* Mini Chart */}
         <div className="px-4 py-4 relative">
           {isOpen ? (
-            <LiveMiniChart trade={trade} currentPrice={currentPrice} />
+            <LiveMiniChart trade={trade} currentPrice={currentPrice} onTicksUpdate={setSavedTicks} />
           ) : (
-            <StaticMiniChart trade={trade} />
+            <StaticMiniChart trade={trade} savedTicks={savedTicks} />
           )}
         </div>
 
