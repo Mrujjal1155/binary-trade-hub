@@ -181,40 +181,76 @@ const StaticMiniChart: React.FC<{ trade: Trade; savedTicks?: PriceTick[] }> = ({
     );
   }
 
-  // Fallback: generated static chart for trades opened before dialog
-  const priceDiff = trade.exit_price ? trade.exit_price - entryPrice : 0;
-  const tradedInFavor = isCall ? priceDiff > 0 : priceDiff < 0;
+  // Fallback: generate realistic chart using actual entry/exit prices
+  const exitPrice = trade.exit_price || entryPrice;
+  const priceDiff = exitPrice - entryPrice;
+  const absDiff = Math.abs(priceDiff);
+  const volatility = Math.max(absDiff * 2, entryPrice * 0.0005);
 
-  const entryY = 50;
-  let exitY: number;
-  if (isRefund || Math.abs(priceDiff) < 0.0001) {
-    exitY = 50;
-  } else if (tradedInFavor) {
-    exitY = isCall ? 25 : 75;
-  } else {
-    exitY = isCall ? 75 : 25;
+  // Use trade id as seed for consistent randomness
+  const seed = trade.id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  const seededRandom = (i: number) => {
+    const x = Math.sin(seed * 9301 + i * 49297) * 49297;
+    return x - Math.floor(x);
+  };
+
+  // Generate realistic price path with random walk
+  const numPoints = 20;
+  const fakeTicks: PriceTick[] = [];
+  let price = entryPrice;
+  
+  for (let i = 0; i <= numPoints; i++) {
+    const progress = i / numPoints;
+    // Drift toward exit price
+    const remaining = numPoints - i;
+    const drift = remaining > 0 ? (exitPrice - price) / remaining * 0.3 : 0;
+    // Random noise
+    const noise = (seededRandom(i) - 0.5) * volatility;
+    
+    if (i === 0) {
+      price = entryPrice;
+    } else if (i === numPoints) {
+      price = exitPrice;
+    } else {
+      price = price + drift + noise;
+      // Occasional sharp moves for realism
+      if (seededRandom(i + 100) > 0.85) {
+        price += (seededRandom(i + 200) - 0.5) * volatility * 2;
+      }
+    }
+    fakeTicks.push({ time: Date.now() - (numPoints - i) * 1000, price });
   }
 
-  const numPoints = 6;
-  const points: { x: number; y: number }[] = [];
-  points.push({ x: 20, y: entryY });
-  for (let i = 1; i < numPoints - 1; i++) {
-    const progress = i / (numPoints - 1);
-    const x = 20 + (360 * progress);
-    const baseY = entryY + (exitY - entryY) * progress;
-    const noise = (Math.sin(i * 2.5) * 12) * (1 - progress * 0.7);
-    const y = Math.max(15, Math.min(85, baseY + noise));
-    points.push({ x, y });
-  }
-  points.push({ x: 380, y: exitY });
+  // Render using same logic as real ticks
+  const prices = fakeTicks.map(t => t.price);
+  const allPrices = [...prices, entryPrice];
+  const minPrice = Math.min(...allPrices);
+  const maxPrice = Math.max(...allPrices);
+  const priceRange = maxPrice - minPrice || entryPrice * 0.001;
+  const padding = priceRange * 0.15;
+  const chartMin = minPrice - padding;
+  const chartMax = maxPrice + padding;
+  const totalRange = chartMax - chartMin;
 
-  let path = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1];
-    const curr = points[i];
-    const cpx = (prev.x + curr.x) / 2;
-    path += ` Q ${cpx} ${prev.y}, ${curr.x} ${curr.y}`;
-  }
+  const priceToY = (p: number) => 95 - ((p - chartMin) / totalRange) * 85;
+  const entryY = priceToY(entryPrice);
+  const exitY = priceToY(exitPrice);
+  const pointSpacing = 360 / Math.max(fakeTicks.length - 1, 1);
+
+  let path = '';
+  fakeTicks.forEach((tick, i) => {
+    const x = 20 + i * pointSpacing;
+    const y = priceToY(tick.price);
+    if (i === 0) {
+      path += `M ${x} ${y}`;
+    } else {
+      const prevX = 20 + (i - 1) * pointSpacing;
+      const cpx = (prevX + x) / 2;
+      path += ` Q ${cpx} ${priceToY(fakeTicks[i - 1].price)}, ${x} ${y}`;
+    }
+  });
+
+  const lastX = 20 + (fakeTicks.length - 1) * pointSpacing;
 
   return (
     <div className="bg-secondary/30 rounded-xl p-4 h-40 relative overflow-hidden">
@@ -229,12 +265,12 @@ const StaticMiniChart: React.FC<{ trade: Trade; savedTicks?: PriceTick[] }> = ({
         <line x1="100" y1="0" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.1" />
         <line x1="200" y1="0" x2="200" y2="100" stroke="currentColor" strokeOpacity="0.1" />
         <line x1="300" y1="0" x2="300" y2="100" stroke="currentColor" strokeOpacity="0.1" />
-        <line x1="20" y1="50" x2="380" y2="50" 
-          stroke={lineColor} strokeWidth="1" strokeDasharray="4" />
-        <path d={path} fill="none" stroke="hsl(var(--primary))" strokeWidth="2" className="drop-shadow-lg" />
-        <circle cx="20" cy="50" r="4" fill="hsl(var(--primary))" />
+        <line x1="20" y1={entryY} x2="380" y2={entryY}
+          stroke={lineColor} strokeWidth="1" strokeDasharray="4" opacity="0.6" />
+        <path d={path} fill="none" stroke={lineColor} strokeWidth="2.5" className="drop-shadow-lg" />
+        <circle cx="20" cy={priceToY(entryPrice)} r="4" fill="hsl(var(--primary))" />
         {trade.closed_at && (
-          <circle cx="380" cy={exitY} r="4" fill={lineColor} />
+          <circle cx={lastX} cy={exitY} r="4" fill={lineColor} />
         )}
       </svg>
     </div>
