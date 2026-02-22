@@ -3,6 +3,7 @@ import { Navigate, Link } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminDashboardCharts from '@/components/admin/AdminDashboardCharts';
 import RateLimitMonitorWidget from '@/components/admin/RateLimitMonitorWidget';
+import OTCEngineHealthWidget from '@/components/admin/OTCEngineHealthWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { 
   Bell, Users, TrendingUp, BarChart3, DollarSign, 
@@ -274,8 +275,11 @@ const AdminDashboard: React.FC = () => {
             users={users || []}
           />
 
-          {/* Rate Limit Monitor */}
-          <RateLimitMonitorWidget />
+          {/* OTC Engine Health & Rate Limit */}
+          <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
+            <OTCEngineHealthWidget />
+            <RateLimitMonitorWidget />
+          </div>
 
           <div className="grid lg:grid-cols-2 gap-4 lg:gap-6">
             {/* Recent Users */}
