@@ -11,7 +11,7 @@ interface ChartCrosshairProps {
   color?: string;
 }
 
-const ChartCrosshair: React.FC<ChartCrosshairProps> = ({
+const ChartCrosshair = React.forwardRef<SVGGElement, ChartCrosshairProps>(({
   x,
   y,
   chartWidth,
@@ -20,7 +20,7 @@ const ChartCrosshair: React.FC<ChartCrosshairProps> = ({
   time,
   visible,
   color = '#6366f1',
-}) => {
+}, ref) => {
   if (!visible) return null;
 
   const formatPrice = (p: number) => {
@@ -209,6 +209,8 @@ const ChartCrosshair: React.FC<ChartCrosshairProps> = ({
       />
     </g>
   );
-};
+});
+
+ChartCrosshair.displayName = 'ChartCrosshair';
 
 export default ChartCrosshair;
