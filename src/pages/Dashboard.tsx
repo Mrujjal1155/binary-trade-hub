@@ -132,7 +132,7 @@ const Dashboard: React.FC = () => {
 
           {/* Quick Trade CTA - Mobile */}
           <Link to="/trading" className="lg:hidden block">
-            <div className="relative overflow-hidden rounded-2xl p-4 shadow-lg shadow-primary/25" style={{ background: 'linear-gradient(135deg, hsl(199 89% 48%), hsl(199 89% 38%))' }}>
+            <div className="relative overflow-hidden rounded-2xl p-4 shadow-lg shadow-primary/25 bg-primary">
               <div className="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-sm" />
               <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2 blur-sm" />
               <div className="relative flex items-center justify-between">

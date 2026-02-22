@@ -150,7 +150,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
     <div className="flex flex-col h-full">
       {/* Header - Mode Switch (pill style) */}
       <div className="flex-shrink-0 px-4 pt-4 pb-3">
-        <div className="flex rounded-full p-1" style={{ background: 'hsl(222 30% 16%)' }}>
+        <div className="flex rounded-full p-1 bg-muted">
           <button
             onClick={() => inputMode === 'percent' && toggleMode()}
             className={cn(
@@ -184,8 +184,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
         <div className="flex items-center gap-2">
           <button
             onClick={() => adjustAmount(inputMode === 'dollar' ? -10 : -5)}
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation"
-            style={{ background: 'hsl(222 30% 16%)' }}
+            className="w-12 h-12 rounded-xl flex items-center justify-center text-destructive transition-all active:scale-95 touch-manipulation bg-muted"
           >
             <Minus className="w-5 h-5" />
           </button>
@@ -204,18 +203,16 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
               value={inputMode === 'dollar' ? inputValue : percentValue}
               onChange={(e) => handleInputChange(e.target.value)}
               onKeyDown={handleKeyDown}
-              className={`w-full h-12 text-center text-xl font-bold font-mono rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground transition-all ${
+              className={`w-full h-12 text-center text-xl font-bold font-mono rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-foreground transition-all bg-muted ${
                 inputMode === 'dollar' ? 'pl-8 pr-3' : 'pl-3 pr-8'
               }`}
-              style={{ background: 'hsl(222 30% 16%)' }}
               placeholder={inputMode === 'dollar' ? '100' : '10'}
             />
           </div>
           
           <button
             onClick={() => adjustAmount(inputMode === 'dollar' ? 10 : 5)}
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation"
-            style={{ background: 'hsl(222 30% 16%)' }}
+            className="w-12 h-12 rounded-xl flex items-center justify-center text-success transition-all active:scale-95 touch-manipulation bg-muted"
           >
             <Plus className="w-5 h-5" />
           </button>
@@ -234,12 +231,11 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
             <button
               key={delta}
               onClick={() => adjustAmount(delta)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 touch-manipulation ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 touch-manipulation bg-muted ${
                 delta < 0 
                   ? 'text-destructive' 
                   : 'text-success'
               }`}
-              style={{ background: 'hsl(222 30% 16%)' }}
             >
               {delta > 0 ? '+' : ''}{delta}{inputMode === 'percent' ? '%' : ''}
             </button>
@@ -258,9 +254,8 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
                   "py-3.5 rounded-xl text-sm font-bold transition-all active:scale-95 touch-manipulation",
                   currentVal === value
                     ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-                    : "text-foreground hover:bg-muted/50"
+                    : "bg-muted text-foreground hover:bg-muted/80"
                 )}
-                style={currentVal !== value ? { background: 'hsl(222 30% 16%)' } : {}}
               >
                 {inputMode === 'dollar' ? `$${value}` : `${value}%`}
               </button>
