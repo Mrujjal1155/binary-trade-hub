@@ -70,11 +70,11 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
     setIsPlacingTrade(direction);
     playTradeOpenSound();
     
-    const directionEmoji = direction === 'call' ? '📈' : '📉';
+    const directionIcon = direction === 'call' ? '▲' : '▼';
     const directionText = direction === 'call' ? 'UP' : 'DOWN';
     const expiryText = selectedExpiry.label;
     toast.success(
-      `${directionEmoji} ${directionText} Trade Opening...`,
+      `${directionIcon} ${directionText} Trade Opening...`,
       {
         description: `$${tradeAmount} • ${selectedMarket?.symbol || 'Asset'} • ${expiryText}`,
         duration: 2000,

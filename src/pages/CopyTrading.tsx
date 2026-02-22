@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Globe } from 'lucide-react';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Button } from '@/components/ui/button';
@@ -210,7 +210,7 @@ const CopyTrading: React.FC = () => {
     return `${seconds}s`;
   };
   const getCountryFlag = (code: string | null) => {
-    if (!code) return <span className="text-sm">🌐</span>;
+    if (!code) return <Globe className="w-4 h-4 text-muted-foreground" />;
     const lc = code.toLowerCase();
     return (
       <img
