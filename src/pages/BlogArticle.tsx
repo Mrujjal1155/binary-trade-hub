@@ -423,6 +423,159 @@ const articlesData: Record<string, { title: string; description: string; date: s
       </div>
     ),
   },
+  'ethereum-trading-guide': {
+    title: 'Ethereum Trading Guide: How to Trade ETH Profitably in 2026',
+    description: 'A comprehensive guide to Ethereum trading covering ETH price drivers, trading strategies, and how to profit from Ethereum\'s volatility.',
+    date: 'January 28, 2026',
+    category: 'Crypto',
+    content: (
+      <div className="space-y-6">
+        <p>Ethereum (ETH) is the second-largest cryptocurrency by market capitalization and the backbone of decentralized finance (DeFi), NFTs, and smart contracts. For traders, Ethereum offers exceptional volatility and liquidity, making it one of the most profitable assets to trade in 2026.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">What Drives Ethereum's Price?</h2>
+        <p>Understanding the factors that influence ETH's price is crucial for successful trading:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Network Activity:</strong> Higher gas fees and transaction volumes indicate increased demand for ETH</li>
+          <li><strong>DeFi Total Value Locked (TVL):</strong> Growth in DeFi protocols built on Ethereum drives ETH demand</li>
+          <li><strong>Ethereum Burn Rate:</strong> Since EIP-1559, a portion of transaction fees is burned, making ETH deflationary during high activity</li>
+          <li><strong>Layer 2 Adoption:</strong> Solutions like Arbitrum and Optimism affect how ETH is used and valued</li>
+          <li><strong>Macro Environment:</strong> Interest rates, inflation data, and risk sentiment impact all crypto assets</li>
+          <li><strong>Bitcoin Correlation:</strong> ETH often follows BTC trends but with higher beta (larger percentage moves)</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Ethereum Trading Strategies</h2>
+        <h3 className="text-xl font-semibold text-foreground">1. ETH/BTC Ratio Trading</h3>
+        <p>Monitor the ETH/BTC ratio to identify periods when Ethereum outperforms or underperforms Bitcoin. A rising ratio suggests ETH strength — place Call trades on ETH. A falling ratio suggests switching focus to BTC.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">2. Gas Fee Momentum</h3>
+        <p>When Ethereum network gas fees spike, it often correlates with increased demand and bullish price action. Monitor gas trackers and use spikes as confirmation for Call trades.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">3. DeFi Event Trading</h3>
+        <p>Major DeFi protocol launches, token airdrops, and governance votes on Ethereum can create short-term price movements. Stay informed about upcoming Ethereum ecosystem events.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">4. Technical Analysis with RSI</h3>
+        <p>Use the Relative Strength Index (RSI) on 15-minute or 1-hour charts. When RSI drops below 30, ETH may be oversold — consider Call trades. When RSI exceeds 70, ETH may be overbought — consider Put trades.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Trading ETH on Bitoria Option</h2>
+        <p>Bitoria Option offers seamless Ethereum trading with real-time price feeds from major exchanges. Trade ETH binary options with expiry times from 1 minute to 4 hours, earn up to 90% profit per trade, and use professional charting tools with indicators like Bollinger Bands, MACD, and Stochastic Oscillator.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">ETH Trading Tips for 2026</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Watch for Ethereum protocol upgrades — they historically create volatility</li>
+          <li>Trade during overlapping market sessions (US + Europe) for maximum liquidity</li>
+          <li>Use the demo account to test strategies before committing real funds</li>
+          <li>Diversify your trades across multiple crypto assets, not just ETH</li>
+          <li>Set daily profit and loss limits to maintain discipline</li>
+        </ul>
+      </div>
+    ),
+  },
+  'otc-markets-guide': {
+    title: 'OTC Markets Guide: Understanding Over-the-Counter Trading',
+    description: 'Learn how OTC markets work, why they offer unique trading opportunities, and how to trade OTC assets effectively.',
+    date: 'January 25, 2026',
+    category: 'Trading',
+    content: (
+      <div className="space-y-6">
+        <p>Over-the-Counter (OTC) markets represent a unique segment of trading that operates outside traditional exchanges. On Bitoria Option, OTC trading allows you to trade even when major markets are closed, providing 24/7 trading opportunities with consistent profitability potential.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">What Are OTC Markets?</h2>
+        <p>OTC markets are decentralized markets where trading occurs directly between parties, without a centralized exchange. Unlike Forex or stock markets that have specific trading hours, OTC markets on Bitoria Option are available around the clock, including weekends and holidays.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">How OTC Trading Works on Bitoria Option</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>24/7 Availability:</strong> Trade anytime — no market closures or weekend gaps</li>
+          <li><strong>Synthetic Pricing:</strong> OTC assets use algorithm-generated price movements based on real market data</li>
+          <li><strong>Fixed Payouts:</strong> Enjoy consistent profit percentages on winning trades</li>
+          <li><strong>Multiple Assets:</strong> Trade OTC versions of popular Forex pairs and crypto assets</li>
+          <li><strong>Same Interface:</strong> Use the same professional charts and tools as regular trading</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Advantages of OTC Trading</h2>
+        <h3 className="text-xl font-semibold text-foreground">1. Weekend Trading</h3>
+        <p>When Forex markets close on Friday evening, OTC markets remain open. This is perfect for traders who are busy during weekdays and prefer to trade on weekends.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">2. No Market Gaps</h3>
+        <p>Traditional markets often open with gaps after weekends or holidays. OTC markets provide continuous price action, eliminating the risk of gap-related losses.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">3. Consistent Conditions</h3>
+        <p>OTC markets tend to have more predictable volatility patterns compared to live markets during high-impact news events, making them ideal for technical analysis-based strategies.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">OTC Trading Strategies</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Range Trading:</strong> OTC prices often move within defined ranges — identify support and resistance levels</li>
+          <li><strong>Moving Average Crossovers:</strong> Use short and long-term MAs to identify trend changes</li>
+          <li><strong>Candlestick Patterns:</strong> Apply the same pattern recognition techniques used in live markets</li>
+          <li><strong>Time-Based Analysis:</strong> Study which hours produce the most predictable OTC price movements</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Tips for OTC Success</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>Start with the demo account to understand OTC price behavior</li>
+          <li>Use longer expiry times (5-15 minutes) for more reliable signals</li>
+          <li>Apply strict money management — risk no more than 2-3% per trade</li>
+          <li>Keep a trading journal to track which OTC assets perform best for you</li>
+          <li>Combine multiple technical indicators for higher-confidence trades</li>
+        </ul>
+      </div>
+    ),
+  },
+  'trading-tournaments-tips': {
+    title: 'Trading Tournament Tips: How to Win Competitions and Earn Prizes',
+    description: 'Discover winning strategies for trading tournaments, including bankroll management and how to climb the leaderboard.',
+    date: 'January 22, 2026',
+    category: 'Trading',
+    content: (
+      <div className="space-y-6">
+        <p>Trading tournaments on Bitoria Option offer an exciting way to compete with other traders, showcase your skills, and win real cash prizes. Whether you're a beginner or experienced trader, understanding tournament-specific strategies can dramatically improve your chances of finishing on the podium.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">How Trading Tournaments Work</h2>
+        <p>On Bitoria Option, trading tournaments have these key features:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>All participants start with the same virtual balance (e.g., $10,000)</li>
+          <li>Tournaments run for a fixed duration (hours to days)</li>
+          <li>Traders compete to achieve the highest balance by the end</li>
+          <li>Top finishers receive prizes based on their final ranking</li>
+          <li>Some tournaments are free to enter, others require an entry fee</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Winning Tournament Strategies</h2>
+
+        <h3 className="text-xl font-semibold text-foreground">1. Aggressive Start, Conservative Finish</h3>
+        <p>In the early stages of a tournament, take larger positions to build a lead. As the tournament progresses and you're in a winning position, reduce your trade sizes to protect your gains. This is the most common strategy among tournament winners.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">2. Position Sizing Based on Rank</h3>
+        <p>Monitor the leaderboard constantly. If you're behind, you'll need to take bigger risks to catch up. If you're leading, reduce risk to maintain your position. Adapt your strategy dynamically based on your current ranking.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">3. Focus on High-Volatility Assets</h3>
+        <p>In tournaments, you need big moves to climb the leaderboard. Trade assets with higher volatility like BTC/USD, ETH/USD, or major Forex pairs during news events. Higher volatility means bigger potential gains.</p>
+
+        <h3 className="text-xl font-semibold text-foreground">4. Use the Rebuy Option Wisely</h3>
+        <p>Some tournaments allow rebuys — paying to reset your balance after losses. Use rebuys strategically: if it's early in the tournament and you've had a bad start, a rebuy can give you a fresh chance. Late rebuys rarely make sense.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Common Tournament Mistakes</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Going all-in early:</strong> One bad trade can eliminate you before the tournament gets interesting</li>
+          <li><strong>Ignoring the leaderboard:</strong> Your strategy should change based on your position relative to others</li>
+          <li><strong>Over-trading:</strong> Taking too many trades increases costs and reduces focus — quality over quantity</li>
+          <li><strong>Playing it too safe:</strong> Conservative trading rarely wins tournaments. You need calculated aggression</li>
+          <li><strong>Not practicing:</strong> Use demo tournaments or the demo account to test tournament strategies first</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Tournament Prize Structures</h2>
+        <p>Bitoria Option tournaments feature different prize structures:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Winner-take-all:</strong> The top finisher receives the entire prize pool</li>
+          <li><strong>Tiered prizes:</strong> Top 3-10 finishers share the prize pool, with decreasing amounts</li>
+          <li><strong>Free tournaments:</strong> Enter for free with smaller prizes — great for practice and building confidence</li>
+          <li><strong>Premium tournaments:</strong> Higher entry fees with significantly larger prize pools</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Getting Started with Tournaments</h2>
+        <p>Visit the Tournaments section on Bitoria Option to see upcoming and active competitions. Start with free tournaments to learn the dynamics, then progress to paid tournaments as your skills and confidence grow. Remember: tournament trading is different from regular trading — it's a competition, not just a market.</p>
+      </div>
+    ),
+  },
 };
 const BlogArticle: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
