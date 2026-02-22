@@ -151,7 +151,7 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
     <div className="flex flex-col h-full">
       {/* Header Tabs */}
       <div className="flex-shrink-0 px-4 pt-4 pb-3">
-        <div className="flex rounded-full p-1" style={{ background: 'hsl(222 30% 16%)' }}>
+        <div className="flex rounded-full p-1 bg-muted">
           <button
             onClick={() => setMode('timer')}
             className={cn(
@@ -197,9 +197,8 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
                   "py-3.5 px-2 rounded-xl text-sm font-mono font-bold transition-all duration-150 touch-manipulation active:scale-[0.96]",
                   selectedDuration === preset.value && mode === 'timer'
                     ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-                    : "text-foreground hover:bg-muted/50"
+                    : "bg-muted text-foreground hover:bg-muted/80"
                 )}
-                style={selectedDuration !== preset.value || mode !== 'timer' ? { background: 'hsl(222 30% 16%)' } : {}}
               >
                 {preset.label}
               </button>
@@ -215,9 +214,8 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
                   "py-3.5 px-2 rounded-xl text-sm font-mono font-bold transition-all duration-150 touch-manipulation active:scale-[0.96]",
                   selectedTime === preset.label
                     ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30"
-                    : "text-foreground hover:bg-muted/50"
+                    : "bg-muted text-foreground hover:bg-muted/80"
                 )}
-                style={selectedTime !== preset.label ? { background: 'hsl(222 30% 16%)' } : {}}
               >
                 {preset.label}
               </button>
@@ -231,8 +229,7 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
         {!showManualInput && (
           <button
             onClick={() => setShowManualInput(true)}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-muted-foreground hover:text-foreground transition-all text-sm font-medium"
-            style={{ background: 'hsl(222 30% 16%)' }}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-muted text-muted-foreground hover:text-foreground transition-all text-sm font-medium"
           >
             <Keyboard className="w-4 h-4" />
             Enter manually
