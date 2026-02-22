@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { TrendingUp, TrendingDown, X, ArrowUp, ArrowDown, Copy, Check, PartyPopper, XCircle, RefreshCw, Clock } from 'lucide-react';
-import { Trade } from '@/contexts/TradingContext';
+import { Trade, useTrading } from '@/contexts/TradingContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -12,16 +12,200 @@ interface TradeDetailsDialogProps {
   onClose: () => void;
 }
 
+interface PriceTick {
+  time: number;
+  price: number;
+}
+
+const LiveMiniChart: React.FC<{ trade: Trade; currentPrice: number }> = ({ trade, currentPrice }) => {
+  const [ticks, setTicks] = useState<PriceTick[]>([]);
+  const ticksRef = useRef<PriceTick[]>([]);
+  const isOpen = trade.status === 'open';
+
+  // Collect price ticks
+  useEffect(() => {
+    if (!isOpen || !currentPrice || currentPrice <= 0) return;
+
+    const tick: PriceTick = { time: Date.now(), price: currentPrice };
+    ticksRef.current = [...ticksRef.current, tick].slice(-120); // Keep last 120 ticks
+    setTicks([...ticksRef.current]);
+  }, [currentPrice, isOpen]);
+
+  // Reset ticks when trade changes
+  useEffect(() => {
+    ticksRef.current = [{ time: Date.now(), price: trade.entry_price }];
+    setTicks([...ticksRef.current]);
+  }, [trade.id, trade.entry_price]);
+
+  const entryPrice = trade.entry_price;
+  const isCall = trade.direction === 'call';
+
+  // For closed trades, use the static chart
+  if (!isOpen || ticks.length < 2) {
+    return <StaticMiniChart trade={trade} />;
+  }
+
+  // Calculate chart bounds
+  const prices = ticks.map(t => t.price);
+  const allPrices = [...prices, entryPrice];
+  const minPrice = Math.min(...allPrices);
+  const maxPrice = Math.max(...allPrices);
+  const priceRange = maxPrice - minPrice || entryPrice * 0.001;
+  const padding = priceRange * 0.15;
+  const chartMin = minPrice - padding;
+  const chartMax = maxPrice + padding;
+  const totalRange = chartMax - chartMin;
+
+  const priceToY = (p: number) => {
+    return 95 - ((p - chartMin) / totalRange) * 85;
+  };
+
+  const entryY = priceToY(entryPrice);
+  const lastPrice = ticks[ticks.length - 1].price;
+  const lastY = priceToY(lastPrice);
+
+  // Build path
+  const pointSpacing = 400 / Math.max(ticks.length - 1, 1);
+  let path = '';
+  ticks.forEach((tick, i) => {
+    const x = 10 + i * pointSpacing;
+    const y = priceToY(tick.price);
+    if (i === 0) {
+      path += `M ${x} ${y}`;
+    } else {
+      const prevX = 10 + (i - 1) * pointSpacing;
+      const cpx = (prevX + x) / 2;
+      path += ` Q ${cpx} ${priceToY(ticks[i - 1].price)}, ${x} ${y}`;
+    }
+  });
+
+  const lastX = 10 + (ticks.length - 1) * pointSpacing;
+  const aboveEntry = lastPrice >= entryPrice;
+  const lineColor = (isCall && aboveEntry) || (!isCall && !aboveEntry) 
+    ? 'hsl(var(--success))' 
+    : 'hsl(var(--destructive))';
+
+  return (
+    <div className="bg-secondary/30 rounded-xl p-4 h-40 relative overflow-hidden">
+      <div className="absolute left-2 top-1/2 -translate-y-1/2 z-10">
+        <div className={`px-2 py-1 rounded text-xs font-bold ${
+          trade.direction === 'call' ? 'bg-success text-white' : 'bg-destructive text-white'
+        }`}>
+          {trade.amount} $
+        </div>
+      </div>
+      <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+        {/* Grid lines */}
+        <line x1="100" y1="0" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+        <line x1="200" y1="0" x2="200" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+        <line x1="300" y1="0" x2="300" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+        {/* Entry price line */}
+        <line x1="10" y1={entryY} x2="390" y2={entryY}
+          stroke="hsl(var(--primary))" strokeWidth="1" strokeDasharray="4" opacity="0.6" />
+        {/* Price line */}
+        <path d={path} fill="none" stroke={lineColor} strokeWidth="2.5" className="drop-shadow-lg" />
+        {/* Entry dot */}
+        <circle cx="10" cy={entryY} r="4" fill="hsl(var(--primary))" />
+        {/* Current price dot (pulsing) */}
+        <circle cx={lastX} cy={lastY} r="4" fill={lineColor}>
+          <animate attributeName="r" values="3;5;3" dur="1s" repeatCount="indefinite" />
+        </circle>
+      </svg>
+    </div>
+  );
+};
+
+const StaticMiniChart: React.FC<{ trade: Trade }> = ({ trade }) => {
+  const isWin = trade.status === 'won';
+  const isLoss = trade.status === 'lost';
+  const isRefund = trade.status === 'refund';
+  const isCall = trade.direction === 'call';
+  
+  const priceDiff = trade.exit_price ? trade.exit_price - trade.entry_price : 0;
+  const tradedInFavor = isCall ? priceDiff > 0 : priceDiff < 0;
+
+  const entryY = 50;
+  let exitY: number;
+  if (isRefund || Math.abs(priceDiff) < 0.0001) {
+    exitY = 50;
+  } else if (tradedInFavor) {
+    exitY = isCall ? 25 : 75;
+  } else {
+    exitY = isCall ? 75 : 25;
+  }
+
+  const numPoints = 6;
+  const points: { x: number; y: number }[] = [];
+  points.push({ x: 20, y: entryY });
+  for (let i = 1; i < numPoints - 1; i++) {
+    const progress = i / (numPoints - 1);
+    const x = 20 + (360 * progress);
+    const baseY = entryY + (exitY - entryY) * progress;
+    const noise = (Math.sin(i * 2.5) * 12) * (1 - progress * 0.7);
+    const y = Math.max(15, Math.min(85, baseY + noise));
+    points.push({ x, y });
+  }
+  points.push({ x: 380, y: exitY });
+
+  let path = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    const cpx = (prev.x + curr.x) / 2;
+    path += ` Q ${cpx} ${prev.y}, ${curr.x} ${curr.y}`;
+  }
+
+  return (
+    <div className="bg-secondary/30 rounded-xl p-4 h-40 relative overflow-hidden">
+      <div className="absolute left-2 top-1/2 -translate-y-1/2 z-10">
+        <div className={`px-2 py-1 rounded text-xs font-bold ${
+          trade.direction === 'call' ? 'bg-success text-white' : 'bg-destructive text-white'
+        }`}>
+          {trade.amount} $
+        </div>
+      </div>
+      <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
+        <line x1="100" y1="0" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+        <line x1="200" y1="0" x2="200" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+        <line x1="300" y1="0" x2="300" y2="100" stroke="currentColor" strokeOpacity="0.1" />
+        <line x1="20" y1="50" x2="380" y2="50" 
+          stroke={isWin ? 'hsl(var(--success))' : isLoss ? 'hsl(var(--destructive))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--primary))'}
+          strokeWidth="1" strokeDasharray="4" />
+        <path d={path} fill="none" stroke="hsl(var(--primary))" strokeWidth="2" className="drop-shadow-lg" />
+        <circle cx="20" cy="50" r="4" fill="hsl(var(--primary))" />
+        {trade.closed_at && (
+          <circle cx="380" cy={exitY} r="4" 
+            fill={isWin ? 'hsl(var(--success))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--destructive))'} />
+        )}
+      </svg>
+    </div>
+  );
+};
+
 const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ trade, onClose }) => {
   const [copied, setCopied] = React.useState(false);
+  const { markets } = useTrading();
 
   const isWin = trade.status === 'won';
   const isLoss = trade.status === 'lost';
   const isOpen = trade.status === 'open';
   const isRefund = trade.status === 'refund';
 
+  // Get current market price for live chart
+  const currentMarket = markets.find(m => m.symbol === trade.market_symbol);
+  const currentPrice = currentMarket?.current_price || 0;
+
   const startTime = new Date(trade.created_at);
-  const endTime = trade.closed_at ? new Date(trade.closed_at) : new Date();
+  const [now, setNow] = useState(Date.now());
+
+  // Update timer every second for open trades
+  useEffect(() => {
+    if (!isOpen) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [isOpen]);
+
+  const endTime = trade.closed_at ? new Date(trade.closed_at) : new Date(now);
   const durationSeconds = Math.floor((endTime.getTime() - startTime.getTime()) / 1000);
   const hours = Math.floor(durationSeconds / 3600);
   const minutes = Math.floor((durationSeconds % 3600) / 60);
@@ -36,9 +220,8 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
         ? trade.amount
         : 0;
 
-  const priceDiff = trade.exit_price 
-    ? trade.exit_price - trade.entry_price
-    : 0;
+  const displayExitPrice = isOpen ? currentPrice : trade.exit_price;
+  const priceDiff = displayExitPrice ? displayExitPrice - trade.entry_price : 0;
   
   const getPointMultiplier = (symbol: string, entryPrice: number) => {
     if (entryPrice >= 10000) return 1;
@@ -50,10 +233,6 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
   
   const pointMultiplier = getPointMultiplier(trade.market_symbol, trade.entry_price);
   const pointsDiff = Math.abs(Math.round(priceDiff * pointMultiplier));
-  
-  const priceMovedUp = priceDiff > 0;
-  const isCall = trade.direction === 'call';
-  const tradedInFavor = isCall ? priceMovedUp : !priceMovedUp;
 
   const formatPrice = (price: number) => {
     return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
@@ -73,46 +252,12 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const generateChartPath = () => {
-    const entryY = 50;
-    let exitY: number;
-    if (isRefund || Math.abs(priceDiff) < 0.0001) {
-      exitY = 50;
-    } else if (tradedInFavor) {
-      exitY = isCall ? 25 : 75;
-    } else {
-      exitY = isCall ? 75 : 25;
-    }
-    
-    const numPoints = 6;
-    const points: { x: number; y: number }[] = [];
-    points.push({ x: 20, y: entryY });
-    for (let i = 1; i < numPoints - 1; i++) {
-      const progress = i / (numPoints - 1);
-      const x = 20 + (360 * progress);
-      const baseY = entryY + (exitY - entryY) * progress;
-      const noise = (Math.sin(i * 2.5) * 12) * (1 - progress * 0.7);
-      const y = Math.max(15, Math.min(85, baseY + noise));
-      points.push({ x, y });
-    }
-    points.push({ x: 380, y: exitY });
-    
-    let path = `M ${points[0].x} ${points[0].y}`;
-    for (let i = 1; i < points.length; i++) {
-      const prev = points[i - 1];
-      const curr = points[i];
-      const cpx = (prev.x + curr.x) / 2;
-      path += ` Q ${cpx} ${prev.y}, ${curr.x} ${curr.y}`;
-    }
-    return path;
-  };
-  
-  const getExitY = () => {
-    if (isRefund) return 50;
-    if (isWin) return isCall ? 25 : 75;
-    if (isLoss) return isCall ? 75 : 25;
-    return 50;
-  };
+  // Live P&L for open trades
+  const livePnL = isOpen && currentPrice > 0
+    ? (trade.direction === 'call' 
+        ? (currentPrice > trade.entry_price ? trade.amount * (currentMarket?.profit_percentage || 85) / 100 : -trade.amount)
+        : (currentPrice < trade.entry_price ? trade.amount * (currentMarket?.profit_percentage || 85) / 100 : -trade.amount))
+    : resultAmount;
 
   return (
     <>
@@ -169,38 +314,25 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
           <div>
             <span className="text-xs text-muted-foreground">Result: </span>
             <span className={`font-mono font-bold ${
-              isWin ? 'text-success' : isLoss ? 'text-destructive' : isRefund ? 'text-warning' : 'text-primary'
+              isOpen 
+                ? (livePnL >= 0 ? 'text-success' : 'text-destructive')
+                : isWin ? 'text-success' : isLoss ? 'text-destructive' : isRefund ? 'text-warning' : 'text-primary'
             }`}>
-              {isWin ? '+' : isRefund ? '+' : ''}{resultAmount.toFixed(2)} $
+              {isOpen 
+                ? `${livePnL >= 0 ? '+' : ''}${livePnL.toFixed(2)} $`
+                : `${isWin ? '+' : isRefund ? '+' : ''}${resultAmount.toFixed(2)} $`
+              }
             </span>
           </div>
         </div>
 
         {/* Mini Chart */}
         <div className="px-4 py-4 relative">
-          <div className="bg-secondary/30 rounded-xl p-4 h-40 relative overflow-hidden">
-            <div className="absolute left-2 top-1/2 -translate-y-1/2 z-10">
-              <div className={`px-2 py-1 rounded text-xs font-bold ${
-                trade.direction === 'call' ? 'bg-success text-white' : 'bg-destructive text-white'
-              }`}>
-                {trade.amount} $
-              </div>
-            </div>
-            <svg viewBox="0 0 400 100" className="w-full h-full" preserveAspectRatio="none">
-              <line x1="100" y1="0" x2="100" y2="100" stroke="currentColor" strokeOpacity="0.1" />
-              <line x1="200" y1="0" x2="200" y2="100" stroke="currentColor" strokeOpacity="0.1" />
-              <line x1="300" y1="0" x2="300" y2="100" stroke="currentColor" strokeOpacity="0.1" />
-              <line x1="20" y1="50" x2="380" y2="50" 
-                stroke={isWin ? 'hsl(var(--success))' : isLoss ? 'hsl(var(--destructive))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--primary))'}
-                strokeWidth="1" strokeDasharray="4" />
-              <path d={generateChartPath()} fill="none" stroke="hsl(var(--primary))" strokeWidth="2" className="drop-shadow-lg" />
-              <circle cx="20" cy="50" r="4" fill="hsl(var(--primary))" />
-              {trade.closed_at && (
-                <circle cx="380" cy={getExitY()} r="4" 
-                  fill={isWin ? 'hsl(var(--success))' : isRefund ? 'hsl(var(--warning))' : 'hsl(var(--destructive))'} />
-              )}
-            </svg>
-          </div>
+          {isOpen ? (
+            <LiveMiniChart trade={trade} currentPrice={currentPrice} />
+          ) : (
+            <StaticMiniChart trade={trade} />
+          )}
         </div>
 
         {/* Opening & Closing Quotes */}
@@ -212,11 +344,14 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
           </div>
           <div>
             <p className="text-xs text-muted-foreground mb-1">Closing quote:</p>
-            <p className="font-mono font-bold text-foreground">
-              {trade.exit_price ? formatPrice(trade.exit_price) : '—'}
+            <p className={`font-mono font-bold ${isOpen && currentPrice > 0 ? (
+              (trade.direction === 'call' ? currentPrice >= trade.entry_price : currentPrice <= trade.entry_price)
+                ? 'text-success' : 'text-destructive'
+            ) : 'text-foreground'}`}>
+              {isOpen && currentPrice > 0 ? formatPrice(currentPrice) : trade.exit_price ? formatPrice(trade.exit_price) : '—'}
             </p>
             <p className="text-[10px] text-muted-foreground">
-              {trade.closed_at ? formatDateTime(new Date(trade.closed_at)) : '—'}
+              {isOpen ? 'Live' : trade.closed_at ? formatDateTime(new Date(trade.closed_at)) : '—'}
             </p>
           </div>
         </div>
@@ -225,7 +360,11 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
         <div className="px-4 py-3 border-t border-border/30">
           <p className="text-xs text-muted-foreground mb-1">Difference:</p>
           <p className={`font-mono font-bold ${
-            isWin ? 'text-success' : isLoss ? 'text-destructive' : isRefund ? 'text-warning' : 'text-foreground'
+            isOpen 
+              ? (priceDiff !== 0 
+                  ? ((trade.direction === 'call' ? priceDiff > 0 : priceDiff < 0) ? 'text-success' : 'text-destructive') 
+                  : 'text-foreground')
+              : isWin ? 'text-success' : isLoss ? 'text-destructive' : isRefund ? 'text-warning' : 'text-foreground'
           }`}>
             {pointsDiff} points
           </p>
@@ -255,7 +394,6 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
 
   if (!trade) return null;
 
-  // Mobile: Use Drawer with swipe-to-close
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -269,7 +407,6 @@ const TradeDetailsDialog: React.FC<TradeDetailsDialogProps> = ({ trade, open, on
     );
   }
 
-  // Desktop: Use Dialog
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-md p-0 bg-card border-border/50 rounded-2xl max-h-[90vh] flex flex-col [&>button.absolute]:hidden">
