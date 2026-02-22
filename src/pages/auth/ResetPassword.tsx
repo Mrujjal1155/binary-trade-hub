@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TrendingUp, Lock, ArrowLeft, CheckCircle } from 'lucide-react';
+import { useBranding } from '@/hooks/useBranding';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -13,6 +14,7 @@ const ResetPassword: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
+  const { branding } = useBranding();
 
   useEffect(() => {
     // Listen for the PASSWORD_RECOVERY event
@@ -62,10 +64,14 @@ const ResetPassword: React.FC = () => {
 
       <div className="w-full max-w-md relative z-10">
         <Link to="/" className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
-            <TrendingUp className="w-7 h-7 text-primary" />
-          </div>
-          <span className="text-2xl font-bold text-foreground">Bitoria Option</span>
+          {branding.logoUrl ? (
+            <img src={branding.logoUrl} alt={branding.siteName} className="w-12 h-12 rounded-xl object-contain" />
+          ) : (
+            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+              <TrendingUp className="w-7 h-7 text-primary" />
+            </div>
+          )}
+          <span className="text-2xl font-bold text-foreground">{branding.siteName}</span>
         </Link>
 
         <div className="glass-card p-8">
