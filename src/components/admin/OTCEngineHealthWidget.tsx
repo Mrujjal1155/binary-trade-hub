@@ -22,6 +22,12 @@ interface PriceComparison {
   isSynced: boolean;
 }
 
+interface UptimeRecord {
+  is_online: boolean;
+  response_time: number;
+  checked_at: string;
+}
+
 interface UptimePoint {
   timestamp: number;
   isOnline: boolean;
@@ -29,66 +35,54 @@ interface UptimePoint {
 }
 
 const OTC_SYMBOLS = ['OTC-EUR/USD', 'OTC-GBP/USD', 'OTC-USD/JPY', 'OTC-BTC/USD'];
-const UPTIME_STORAGE_KEY = 'otc_engine_uptime_history';
-const MAX_HISTORY_POINTS = 288; // 24h at 5-min intervals
-
-function loadUptimeHistory(): UptimePoint[] {
-  try {
-    const stored = localStorage.getItem(UPTIME_STORAGE_KEY);
-    if (!stored) return [];
-    const parsed = JSON.parse(stored) as UptimePoint[];
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-    return parsed.filter(p => p.timestamp > cutoff);
-  } catch {
-    return [];
-  }
-}
-
-function saveUptimeHistory(points: UptimePoint[]) {
-  try {
-    localStorage.setItem(UPTIME_STORAGE_KEY, JSON.stringify(points.slice(-MAX_HISTORY_POINTS)));
-  } catch { /* ignore */ }
-}
 
 const OTCEngineHealthWidget: React.FC = () => {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [prices, setPrices] = useState<PriceComparison[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [uptimeHistory, setUptimeHistory] = useState<UptimePoint[]>(() => loadUptimeHistory());
+  const [uptimeHistory, setUptimeHistory] = useState<UptimePoint[]>([]);
   const intervalRef = useRef<number | null>(null);
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-  const addUptimePoint = useCallback((isOnline: boolean, responseTime: number) => {
-    setUptimeHistory(prev => {
-      const newPoint: UptimePoint = { timestamp: Date.now(), isOnline, responseTime };
-      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-      const updated = [...prev.filter(p => p.timestamp > cutoff), newPoint].slice(-MAX_HISTORY_POINTS);
-      saveUptimeHistory(updated);
-      return updated;
-    });
-  }, []);
-
-  const checkHealth = useCallback(async () => {
-    const start = Date.now();
+  const fetchUptimeHistory = useCallback(async () => {
     try {
       const res = await fetch(`${supabaseUrl}/functions/v1/otc-price-engine`, {
         method: 'POST',
         headers: { 'apikey': anonKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'time' }),
+        body: JSON.stringify({ mode: 'uptime-history', hours: 24 }),
+      });
+      const data = await res.json();
+      if (data.records) {
+        setUptimeHistory(data.records.map((r: UptimeRecord) => ({
+          timestamp: new Date(r.checked_at).getTime(),
+          isOnline: r.is_online,
+          responseTime: r.response_time,
+        })));
+      }
+    } catch { /* ignore */ }
+  }, [supabaseUrl, anonKey]);
+
+  const checkHealth = useCallback(async () => {
+    const start = Date.now();
+    try {
+      // Use health-check mode which also records to DB
+      const res = await fetch(`${supabaseUrl}/functions/v1/otc-price-engine`, {
+        method: 'POST',
+        headers: { 'apikey': anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'health-check' }),
       });
       const data = await res.json();
       const rtt = Date.now() - start;
       
       setHealth({
-        isOnline: res.ok,
+        isOnline: data.isOnline ?? res.ok,
         responseTime: rtt,
         serverTime: data.serverTime,
         lastChecked: Date.now(),
       });
-      addUptimePoint(res.ok, rtt);
       return res.ok;
     } catch {
       const rtt = Date.now() - start;
@@ -98,10 +92,9 @@ const OTCEngineHealthWidget: React.FC = () => {
         serverTime: 0,
         lastChecked: Date.now(),
       });
-      addUptimePoint(false, rtt);
       return false;
     }
-  }, [supabaseUrl, anonKey, addUptimePoint]);
+  }, [supabaseUrl, anonKey]);
 
   // ... keep existing code (fetchPrices, runCheck, useEffect, helpers)
   const fetchPrices = useCallback(async () => {
@@ -144,9 +137,11 @@ const OTCEngineHealthWidget: React.FC = () => {
   const runCheck = useCallback(async () => {
     setRefreshing(true);
     await Promise.all([checkHealth(), fetchPrices()]);
+    // Fetch history after health-check writes to DB
+    await fetchUptimeHistory();
     setLoading(false);
     setRefreshing(false);
-  }, [checkHealth, fetchPrices]);
+  }, [checkHealth, fetchPrices, fetchUptimeHistory]);
 
   useEffect(() => {
     runCheck();
