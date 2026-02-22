@@ -85,6 +85,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://open.er-api.com" crossorigin />
     <link rel="dns-prefetch" href="https://open.er-api.com" />
+    <link rel="preconnect" href="https://flagcdn.com" crossorigin />
+    <link rel="dns-prefetch" href="https://flagcdn.com" />
 
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json">
@@ -128,7 +130,28 @@
 </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Inline skeleton for faster FCP - removed by React on hydration -->
+      <div style="background:#0a0a0b;min-height:100vh;color:#fff;font-family:Inter,system-ui,sans-serif">
+        <header style="display:flex;align-items:center;justify-content:space-between;padding:16px 24px;max-width:1280px;margin:0 auto">
+          <div style="width:120px;height:32px;background:#1a1a2e;border-radius:6px"></div>
+          <div style="display:flex;gap:12px">
+            <div style="width:64px;height:36px;background:#1a1a2e;border-radius:6px"></div>
+            <div style="width:80px;height:36px;background:#22c55e;border-radius:6px"></div>
+          </div>
+        </header>
+        <main style="text-align:center;padding:80px 24px 40px;max-width:800px;margin:0 auto">
+          <div style="width:60%;height:40px;background:#1a1a2e;border-radius:8px;margin:0 auto 16px"></div>
+          <div style="width:80%;height:40px;background:#1a1a2e;border-radius:8px;margin:0 auto 24px"></div>
+          <div style="width:70%;height:20px;background:#1a1a2e;border-radius:6px;margin:0 auto 12px"></div>
+          <div style="width:50%;height:20px;background:#1a1a2e;border-radius:6px;margin:0 auto 40px"></div>
+          <div style="display:flex;gap:12px;justify-content:center">
+            <div style="width:140px;height:44px;background:#22c55e;border-radius:8px"></div>
+            <div style="width:140px;height:44px;background:#1a1a2e;border-radius:8px"></div>
+          </div>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
