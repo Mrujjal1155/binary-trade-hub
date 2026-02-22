@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { TrendingUp, Mail, ArrowLeft, CheckCircle } from 'lucide-react';
+import { useBranding } from '@/hooks/useBranding';
 import PageSEO from '@/components/PageSEO';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,6 +13,7 @@ const ForgotPassword: React.FC = () => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const { branding } = useBranding();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,10 +44,14 @@ const ForgotPassword: React.FC = () => {
       <div className="w-full max-w-md relative z-10">
         {/* Logo */}
         <Link to="/" className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
-            <TrendingUp className="w-7 h-7 text-primary" />
-          </div>
-          <span className="text-2xl font-bold text-foreground">Bitoria Option</span>
+          {branding.logoUrl ? (
+            <img src={branding.logoUrl} alt={branding.siteName} className="w-12 h-12 rounded-xl object-contain" />
+          ) : (
+            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+              <TrendingUp className="w-7 h-7 text-primary" />
+            </div>
+          )}
+          <span className="text-2xl font-bold text-foreground">{branding.siteName}</span>
         </Link>
 
         {/* Form Card */}

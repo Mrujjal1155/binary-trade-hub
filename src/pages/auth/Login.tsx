@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { TrendingUp, Mail, Lock, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { useBranding } from '@/hooks/useBranding';
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -15,6 +16,7 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { branding } = useBranding();
 
   useEffect(() => {
     document.title = 'Login - Bitoria Option | Secure Binary Options Trading Platform';
@@ -59,10 +61,14 @@ const Login: React.FC = () => {
       <div className="w-full max-w-md relative z-10">
         {/* Logo */}
         <Link to="/" className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
-            <TrendingUp className="w-7 h-7 text-primary" />
-          </div>
-          <span className="text-2xl font-bold text-foreground">Bitoria Option</span>
+          {branding.logoUrl ? (
+            <img src={branding.logoUrl} alt={branding.siteName} className="w-12 h-12 rounded-xl object-contain" />
+          ) : (
+            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+              <TrendingUp className="w-7 h-7 text-primary" />
+            </div>
+          )}
+          <span className="text-2xl font-bold text-foreground">{branding.siteName}</span>
         </Link>
 
         {/* Risk Warning */}
