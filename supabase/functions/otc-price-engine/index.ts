@@ -323,11 +323,13 @@ Deno.serve(async (req: Request) => {
       }
 
       const count = Math.min(Math.max(parseInt((parsedBody.count as string) || url.searchParams.get('count') || '200'), 1), 500);
+      const beforeParam = (parsedBody.before as number) || parseInt(url.searchParams.get('before') || '0');
+      const referenceTime = beforeParam > 0 ? beforeParam : serverTime;
       const { volatility } = await fetchSettings();
-      const candles = generateHistoricalCandles(symbol, serverTime, timeframe, volatility, count);
+      const candles = generateHistoricalCandles(symbol, referenceTime, timeframe, volatility, count);
 
       return new Response(
-        JSON.stringify({ serverTime, symbol, timeframe, candles }),
+        JSON.stringify({ serverTime, symbol, timeframe, candles, before: beforeParam || null }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
       );
     }
