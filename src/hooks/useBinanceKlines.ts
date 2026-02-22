@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 export interface Candle {
   time: number;
@@ -45,6 +46,7 @@ const isRealTimeframeSupported = (seconds: number): boolean => {
 
 const POLL_INTERVAL_MS = 5000; // 5s base poll interval
 const MAX_CONSECUTIVE_FAILURES = 3;
+const geoRestrictedNotified = new Set<string>(); // track per-symbol to avoid duplicate toasts
 
 export const useBinanceKlines = ({
   symbol,
@@ -88,6 +90,13 @@ export const useBinanceKlines = ({
           setBinanceAvailable(false);
           setIsRealData(false);
           setIsLoading(false);
+          if (binanceSymbol && !geoRestrictedNotified.has(binanceSymbol)) {
+            geoRestrictedNotified.add(binanceSymbol);
+            toast.info('Switched to simulated trading data', {
+              description: 'Live market data is unavailable in your region. Using OTC engine instead.',
+              duration: 6000,
+            });
+          }
           return;
         }
         throw new Error(parsedData.error);
@@ -154,6 +163,13 @@ export const useBinanceKlines = ({
         if (parsedData.geo_restricted) {
           setBinanceAvailable(false);
           disconnect();
+          if (binanceSymbol && !geoRestrictedNotified.has(binanceSymbol)) {
+            geoRestrictedNotified.add(binanceSymbol);
+            toast.info('Switched to simulated trading data', {
+              description: 'Live market data is unavailable in your region. Using OTC engine instead.',
+              duration: 6000,
+            });
+          }
           return;
         }
         failCountRef.current++;
