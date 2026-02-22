@@ -5,7 +5,24 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-// ---- Deterministic PRNG (same as client-side) ----
+// ---- Server-side Cache ----
+interface CachedSettings {
+  volatility: string;
+  marketSpeed: string;
+  fetchedAt: number;
+}
+
+let settingsCache: CachedSettings | null = null;
+const SETTINGS_TTL = 30_000; // 30s
+
+function getCachedSettings(): CachedSettings | null {
+  if (settingsCache && (Date.now() - settingsCache.fetchedAt) < SETTINGS_TTL) {
+    return settingsCache;
+  }
+  return null;
+}
+
+// ---- Deterministic PRNG ----
 
 function hashString(str: string): number {
   let hash = 5381;
@@ -38,7 +55,7 @@ function createCandleRandom(symbol: string, candleTimeMs: number): () => number 
   return createSeededRandom(`${symbol}:${candleTimeMs}`);
 }
 
-// ---- Price Generation (mirrors client logic) ----
+// ---- Price Generation ----
 
 const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
   low: { min: -0.10, max: 0.10 },
@@ -69,10 +86,7 @@ function getAlignedCandleStart(timestampMs: number, timeframeSec: number): numbe
 }
 
 function generateCandleOHLC(
-  open: number,
-  vol: string = 'medium',
-  tf: number = 60,
-  rng: () => number = Math.random
+  open: number, vol = 'medium', tf = 60, rng: () => number = Math.random
 ) {
   const settings = VOLATILITY_SETTINGS[vol] || VOLATILITY_SETTINGS.medium;
   const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
@@ -91,26 +105,17 @@ function generateCandleOHLC(
   return { open, high, low, close };
 }
 
-/**
- * Compute the current deterministic OTC price for a symbol at a given server time.
- * Replays the full candle history + ticks within current candle to arrive at the price.
- */
 function computeCurrentPrice(
-  symbol: string,
-  serverTimeMs: number,
-  timeframe: number,
-  volatility: string,
-  marketSpeed: string
+  symbol: string, serverTimeMs: number, timeframe: number,
+  volatility: string, marketSpeed: string
 ): { price: number; candleStart: number } {
   const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
-
-  // Get base price
   const basePrice = FALLBACK_PRICES[symbol] || 100;
 
-  // Generate last N candles to get current price level (deterministic)
-  const numCandles = 500;
-  const initRng = createCandleRandom(symbol, currentAlignedStart - (501 * tfMs));
+  // Reduced candle replay from 500 to 200 - sufficient for price drift
+  const numCandles = 200;
+  const initRng = createCandleRandom(symbol, currentAlignedStart - ((numCandles + 1) * tfMs));
   let price = basePrice * (0.997 + initRng() * 0.006);
 
   for (let i = numCandles; i >= 1; i--) {
@@ -120,17 +125,13 @@ function computeCurrentPrice(
     price = ohlc.close;
   }
 
-  // Now simulate ticks within the current candle up to serverTimeMs
   const speedConfig = SPEED_CONFIGS[marketSpeed] || SPEED_CONFIGS.normal;
   const tickInterval = speedConfig.tickInterval;
   const tickVolatility = speedConfig.volatility / 5;
   const tfMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
-
-  // How many tick slots have passed in the current candle
   const elapsedMs = serverTimeMs - currentAlignedStart;
   const numTicks = Math.floor(elapsedMs / tickInterval);
 
-  // Replay each tick deterministically
   let momentum = 0;
   let trendStrength = 0;
 
@@ -158,6 +159,43 @@ function computeCurrentPrice(
   return { price, candleStart: currentAlignedStart };
 }
 
+// ---- Lazy Supabase client ----
+let _supabase: ReturnType<typeof createClient> | null = null;
+function getSupabase() {
+  if (!_supabase) {
+    _supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    );
+  }
+  return _supabase;
+}
+
+async function fetchSettings(): Promise<{ volatility: string; marketSpeed: string }> {
+  const cached = getCachedSettings();
+  if (cached) return cached;
+
+  let volatility = 'medium';
+  let marketSpeed = 'normal';
+
+  try {
+    const { data: settings } = await getSupabase()
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'otc_settings')
+      .single();
+
+    if (settings?.value) {
+      const val = settings.value as Record<string, unknown>;
+      volatility = (val.volatility_level as string) || 'medium';
+      marketSpeed = (val.market_speed as string) || 'normal';
+    }
+  } catch { /* use defaults */ }
+
+  settingsCache = { volatility, marketSpeed, fetchedAt: Date.now() };
+  return settingsCache;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -167,7 +205,6 @@ Deno.serve(async (req: Request) => {
     const serverTime = Date.now();
     const url = new URL(req.url);
 
-    // Support both GET query params and POST body
     let mode = url.searchParams.get('mode') || 'time';
     let symbol = url.searchParams.get('symbol');
     let timeframe = parseInt(url.searchParams.get('timeframe') || '5');
@@ -178,17 +215,17 @@ Deno.serve(async (req: Request) => {
         mode = body.mode || mode;
         symbol = body.symbol || symbol;
         timeframe = body.timeframe || timeframe;
-      } catch { /* ignore parse errors, use query params */ }
+      } catch { /* use query params */ }
     }
 
+    // Fast path for time sync - no DB call needed
     if (mode === 'time') {
       return new Response(
         JSON.stringify({ serverTime }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
       );
     }
 
-    // Mode 2: Return computed price for a symbol
     if (mode === 'price') {
       if (!symbol) {
         return new Response(
@@ -197,26 +234,7 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      // Get OTC settings from database
-      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-      const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-      const supabase = createClient(supabaseUrl, supabaseKey);
-
-      let volatility = 'medium';
-      let marketSpeed = 'normal';
-
-      const { data: settings } = await supabase
-        .from('platform_settings')
-        .select('value')
-        .eq('key', 'otc_settings')
-        .single();
-
-      if (settings?.value) {
-        const val = settings.value as Record<string, unknown>;
-        volatility = (val.volatility_level as string) || 'medium';
-        marketSpeed = (val.market_speed as string) || 'normal';
-      }
-
+      const { volatility, marketSpeed } = await fetchSettings();
       const result = computeCurrentPrice(symbol, serverTime, timeframe, volatility, marketSpeed);
 
       return new Response(
@@ -227,7 +245,7 @@ Deno.serve(async (req: Request) => {
           candleStart: result.candleStart,
           timeframe,
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
       );
     }
 
