@@ -285,11 +285,10 @@ serve(async (req) => {
       let status: 'won' | 'lost' | 'refund';
       let profit: number;
 
-      // Use a small threshold for "equal" prices to handle floating point
+      // Use exact comparison - only refund when prices are truly identical
       const priceDiff = Math.abs(exitPrice - entryPrice);
-      const threshold = entryPrice * 0.000001;
       
-      if (refundEnabled && priceDiff <= threshold) {
+      if (refundEnabled && priceDiff === 0) {
         status = 'refund';
         profit = amount * (refundPercentage / 100);
         refundCount++;
