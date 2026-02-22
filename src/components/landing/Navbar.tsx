@@ -18,7 +18,7 @@ const Navbar: React.FC = () => {
         <div className="flex items-center justify-between h-14 lg:h-16">
           <Link to="/" className="flex items-center gap-2">
             {branding.logoUrl ? (
-              <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl object-contain" />
+              <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl object-contain" loading="eager" fetchPriority="high" />
             ) : (
               <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-primary/20 flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 lg:w-6 lg:h-6 text-primary" />
