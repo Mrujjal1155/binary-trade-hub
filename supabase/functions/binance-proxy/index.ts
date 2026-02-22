@@ -66,8 +66,21 @@ serve(async (req) => {
 
     const data = await response.text();
 
+    // If Binance returns a non-success status (e.g. 451 geo-restriction),
+    // return a proper error response so clients can handle fallback gracefully
+    if (!response.ok) {
+      console.warn(`Binance API returned ${response.status}: ${data}`);
+      return new Response(
+        JSON.stringify({ error: `Binance API error: ${response.status}`, status: response.status, details: data }),
+        {
+          status: 502,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     return new Response(data, {
-      status: response.status,
+      status: 200,
       headers: {
         ...corsHeaders,
         'Content-Type': 'application/json',

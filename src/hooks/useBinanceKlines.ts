@@ -11,8 +11,8 @@ export interface Candle {
 }
 
 interface UseBinanceKlinesOptions {
-  symbol: string; // e.g., 'BTC/USDT'
-  interval: string; // e.g., '1m', '5m', '15m'
+  symbol: string;
+  interval: string;
   enabled?: boolean;
 }
 
@@ -53,15 +53,16 @@ export const useBinanceKlines = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRealData, setIsRealData] = useState(false);
-  
-  const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [binanceAvailable, setBinanceAvailable] = useState(true);
 
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const failCountRef = useRef(0);
+  const maxFailures = 2;
   const binanceSymbol = toBinanceSymbol(symbol);
 
   // Fetch historical klines via edge function proxy
   const fetchHistoricalKlines = useCallback(async () => {
-    if (!binanceSymbol || !enabled) return;
+    if (!binanceSymbol || !enabled || !binanceAvailable) return;
 
     setIsLoading(true);
     setError(null);
@@ -75,8 +76,11 @@ export const useBinanceKlines = ({
         throw new Error(`Failed to fetch klines: ${fnError.message}`);
       }
 
-      // Handle case where data might be a string (needs parsing)
       const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
+
+      if (!Array.isArray(parsedData) || parsedData.length === 0) {
+        throw new Error('Invalid klines data received');
+      }
 
       const historicalCandles: Candle[] = parsedData.map((kline: (string | number)[]) => ({
         time: Number(kline[0]),
@@ -91,111 +95,135 @@ export const useBinanceKlines = ({
       setCurrentCandle(historicalCandles[historicalCandles.length - 1]);
       setIsRealData(true);
       setIsLoading(false);
+      failCountRef.current = 0;
     } catch (err) {
-      console.error('Error fetching historical klines:', err);
+      console.warn('[BinanceKlines] Binance API unavailable, falling back to OTC engine.');
+      failCountRef.current++;
+      if (failCountRef.current >= maxFailures) {
+        setBinanceAvailable(false);
+      }
       setError(err instanceof Error ? err.message : 'Failed to fetch data');
       setIsRealData(false);
       setIsLoading(false);
     }
-  }, [binanceSymbol, interval, enabled]);
+  }, [binanceSymbol, interval, enabled, binanceAvailable]);
 
-  // Connect to WebSocket for live kline updates
-  const connectWebSocket = useCallback(() => {
-    if (!binanceSymbol || !enabled) return;
-
-    const wsUrl = `wss://stream.binance.com:9443/ws/${binanceSymbol.toLowerCase()}@kline_${interval}`;
+  // Poll for latest kline data instead of WebSocket
+  const pollLatestKline = useCallback(async () => {
+    if (!binanceSymbol || !enabled || !binanceAvailable) return;
 
     try {
-      wsRef.current = new WebSocket(wsUrl);
+      const { data, error: fnError } = await supabase.functions.invoke('binance-proxy', {
+        body: { endpoint: 'klines', symbol: binanceSymbol, interval, limit: 2 },
+      });
 
-      wsRef.current.onopen = () => {
-        console.log(`Kline WebSocket connected for ${symbol} @ ${interval}`);
-      };
-
-      wsRef.current.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          
-          if (data.k) {
-            const kline = data.k;
-            const newCandle: Candle = {
-              time: kline.t, // Kline start time
-              open: parseFloat(kline.o),
-              high: parseFloat(kline.h),
-              low: parseFloat(kline.l),
-              close: parseFloat(kline.c),
-              volume: parseFloat(kline.v),
-            };
-
-            if (kline.x) {
-              // Kline is closed, add to candles array
-              setCandles(prev => {
-                const updated = [...prev, newCandle];
-                return updated.slice(-999); // Keep up to 999 candles
-              });
-              // Start new current candle
-              setCurrentCandle({
-                time: Date.now(),
-                open: newCandle.close,
-                high: newCandle.close,
-                low: newCandle.close,
-                close: newCandle.close,
-              });
-            } else {
-              // Kline is still forming, update current candle
-              setCurrentCandle(newCandle);
-            }
-          }
-        } catch (err) {
-          console.error('Error parsing kline message:', err);
+      if (fnError) {
+        failCountRef.current++;
+        if (failCountRef.current >= maxFailures) {
+          console.log('[BinanceKlines] Persistent failures, disabling Binance polling.');
+          setBinanceAvailable(false);
+          disconnect();
         }
+        return;
+      }
+
+      const parsedData = typeof data === 'string' ? JSON.parse(data) : data;
+
+      if (!Array.isArray(parsedData) || parsedData.length === 0) {
+        failCountRef.current++;
+        return;
+      }
+
+      failCountRef.current = 0;
+
+      const latestKline = parsedData[parsedData.length - 1];
+      const newCandle: Candle = {
+        time: Number(latestKline[0]),
+        open: parseFloat(latestKline[1] as string),
+        high: parseFloat(latestKline[2] as string),
+        low: parseFloat(latestKline[3] as string),
+        close: parseFloat(latestKline[4] as string),
+        volume: parseFloat(latestKline[5] as string),
       };
 
-      wsRef.current.onerror = (error) => {
-        console.error('Kline WebSocket error:', error);
-      };
+      if (currentCandle && newCandle.time === currentCandle.time) {
+        setCurrentCandle(newCandle);
+      } else if (currentCandle && newCandle.time > currentCandle.time) {
+        setCandles(prev => {
+          const updated = [...prev, currentCandle];
+          return updated.slice(-999);
+        });
+        setCurrentCandle(newCandle);
+      }
 
-      wsRef.current.onclose = () => {
-        console.log('Kline WebSocket disconnected');
-        // Attempt to reconnect after 3 seconds
-        reconnectTimeoutRef.current = setTimeout(() => {
-          connectWebSocket();
-        }, 3000);
-      };
-    } catch (err) {
-      console.error('Failed to create WebSocket:', err);
+      if (parsedData.length >= 2) {
+        const completedKline = parsedData[0];
+        const completedCandle: Candle = {
+          time: Number(completedKline[0]),
+          open: parseFloat(completedKline[1] as string),
+          high: parseFloat(completedKline[2] as string),
+          low: parseFloat(completedKline[3] as string),
+          close: parseFloat(completedKline[4] as string),
+          volume: parseFloat(completedKline[5] as string),
+        };
+
+        setCandles(prev => {
+          if (prev.length > 0 && prev[prev.length - 1].time === completedCandle.time) {
+            return [...prev.slice(0, -1), completedCandle];
+          }
+          return prev;
+        });
+      }
+    } catch {
+      failCountRef.current++;
+      if (failCountRef.current >= maxFailures) {
+        setBinanceAvailable(false);
+        disconnect();
+      }
     }
-  }, [binanceSymbol, interval, symbol, enabled]);
+  }, [binanceSymbol, interval, enabled, currentCandle, binanceAvailable]);
 
-  // Disconnect WebSocket
   const disconnect = useCallback(() => {
-    if (reconnectTimeoutRef.current) {
-      clearTimeout(reconnectTimeoutRef.current);
-      reconnectTimeoutRef.current = null;
-    }
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
     }
   }, []);
 
-  // Initialize and manage connections
+  // Reset availability on symbol/interval change
   useEffect(() => {
-    if (!enabled || !binanceSymbol) {
+    setBinanceAvailable(true);
+    failCountRef.current = 0;
+  }, [binanceSymbol, interval]);
+
+  useEffect(() => {
+    if (!enabled || !binanceSymbol || !binanceAvailable) {
       setIsRealData(false);
       return;
     }
 
-    // Fetch historical data first
     fetchHistoricalKlines();
 
-    // Then connect to WebSocket for live updates
-    connectWebSocket();
+    // Poll every 3 seconds for live updates
+    pollIntervalRef.current = setInterval(pollLatestKline, 3000);
+
+    return () => disconnect();
+  }, [binanceSymbol, interval, enabled, binanceAvailable, fetchHistoricalKlines, disconnect]);
+
+  // Update poll callback ref
+  useEffect(() => {
+    if (!pollIntervalRef.current || !enabled || !binanceSymbol || !binanceAvailable) return;
+    
+    clearInterval(pollIntervalRef.current);
+    pollIntervalRef.current = setInterval(pollLatestKline, 3000);
 
     return () => {
-      disconnect();
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
     };
-  }, [binanceSymbol, interval, enabled, fetchHistoricalKlines, connectWebSocket, disconnect]);
+  }, [pollLatestKline, enabled, binanceSymbol, binanceAvailable]);
 
   return {
     candles,
@@ -203,12 +231,11 @@ export const useBinanceKlines = ({
     isLoading,
     error,
     isRealData,
-    isConnected: wsRef.current?.readyState === WebSocket.OPEN,
+    isConnected: isRealData && binanceAvailable,
     refetch: fetchHistoricalKlines,
   };
 };
 
-// Export helper for checking if symbol supports real data
 export const supportsRealKlines = (symbol: string): boolean => {
   return toBinanceSymbol(symbol) !== null;
 };
