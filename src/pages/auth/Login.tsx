@@ -52,7 +52,7 @@ const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <PageSEO title="Login" description="Sign in to your Bitoria Option trading account." path="/login" />
+      <PageSEO title="Login" description="Sign in to your Bitoria Option trading account." path="/login" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Login', path: '/login' }]} />
       {/* Background Effects */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent" />
 

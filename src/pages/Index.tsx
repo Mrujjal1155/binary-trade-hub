@@ -21,7 +21,7 @@ const SectionFallback = () => (
 const Index: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
-      <PageSEO title="Trade Forex & Crypto" description="Bitoria Option - The fastest binary options trading platform. Trade Forex & Crypto with up to 90% profit, free $10,000 demo account, copy trading & live tournaments." path="/" />
+      <PageSEO title="Trade Forex & Crypto" description="Bitoria Option - The fastest binary options trading platform. Trade Forex & Crypto with up to 90% profit, free $10,000 demo account, copy trading & live tournaments." path="/" breadcrumbs={[{ name: 'Home', path: '/' }]} />
       <Navbar />
       <div id="home"><HeroSection /></div>
       <Suspense fallback={<SectionFallback />}>

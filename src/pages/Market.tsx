@@ -88,7 +88,7 @@ const Market: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageSEO title="Markets" description="Browse Forex and Crypto markets with real-time prices on Bitoria Option." path="/market" />
+      <PageSEO title="Markets" description="Browse Forex and Crypto markets with real-time prices on Bitoria Option." path="/market" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Markets', path: '/market' }]} />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 

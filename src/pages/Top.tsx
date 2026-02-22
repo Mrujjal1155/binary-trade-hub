@@ -144,7 +144,7 @@ const Top: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <PageSEO title="Leaderboard" description="See top traders ranked by profit, win rate and trade count." path="/top" />
+      <PageSEO title="Leaderboard" description="See top traders ranked by profit, win rate and trade count." path="/top" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Leaderboard', path: '/top' }]} />
       <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
 
       <div className="lg:hidden pb-20 pt-16">

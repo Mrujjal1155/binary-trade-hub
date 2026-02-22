@@ -214,7 +214,7 @@ const TournamentsPage: React.FC = () => {
   
   return (
     <div className="min-h-screen bg-background">
-      <PageSEO title="Tournaments" description="Join live trading tournaments, compete with traders worldwide and win prizes on Bitoria Option." path="/tournaments" />
+      <PageSEO title="Tournaments" description="Join live trading tournaments, compete with traders worldwide and win prizes on Bitoria Option." path="/tournaments" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Tournaments', path: '/tournaments' }]} />
       <AppSidebar 
         collapsed={sidebarCollapsed} 
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
