@@ -26,9 +26,7 @@ const Market: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" />;
-  }
+  // Markets page is public - no auth redirect needed
 
   const filteredMarkets = markets.filter(market => {
     const matchesSearch = market.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -38,6 +36,10 @@ const Market: React.FC = () => {
   });
 
   const handleSelectMarket = (market: typeof markets[0]) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
     setSelectedMarket(market);
     navigate('/trading');
   };
