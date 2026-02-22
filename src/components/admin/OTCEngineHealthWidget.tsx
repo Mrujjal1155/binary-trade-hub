@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Server, Wifi, WifiOff, Clock, TrendingUp, RefreshCw, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import { Server, Wifi, WifiOff, Clock, TrendingUp, RefreshCw, CheckCircle2, XCircle, AlertTriangle, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
+// ... keep existing code (interfaces)
 interface HealthStatus {
   isOnline: boolean;
   responseTime: number;
@@ -20,17 +22,54 @@ interface PriceComparison {
   isSynced: boolean;
 }
 
+interface UptimePoint {
+  timestamp: number;
+  isOnline: boolean;
+  responseTime: number;
+}
+
 const OTC_SYMBOLS = ['OTC-EUR/USD', 'OTC-GBP/USD', 'OTC-USD/JPY', 'OTC-BTC/USD'];
+const UPTIME_STORAGE_KEY = 'otc_engine_uptime_history';
+const MAX_HISTORY_POINTS = 288; // 24h at 5-min intervals
+
+function loadUptimeHistory(): UptimePoint[] {
+  try {
+    const stored = localStorage.getItem(UPTIME_STORAGE_KEY);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored) as UptimePoint[];
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    return parsed.filter(p => p.timestamp > cutoff);
+  } catch {
+    return [];
+  }
+}
+
+function saveUptimeHistory(points: UptimePoint[]) {
+  try {
+    localStorage.setItem(UPTIME_STORAGE_KEY, JSON.stringify(points.slice(-MAX_HISTORY_POINTS)));
+  } catch { /* ignore */ }
+}
 
 const OTCEngineHealthWidget: React.FC = () => {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [prices, setPrices] = useState<PriceComparison[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [uptimeHistory, setUptimeHistory] = useState<UptimePoint[]>(() => loadUptimeHistory());
   const intervalRef = useRef<number | null>(null);
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+  const addUptimePoint = useCallback((isOnline: boolean, responseTime: number) => {
+    setUptimeHistory(prev => {
+      const newPoint: UptimePoint = { timestamp: Date.now(), isOnline, responseTime };
+      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+      const updated = [...prev.filter(p => p.timestamp > cutoff), newPoint].slice(-MAX_HISTORY_POINTS);
+      saveUptimeHistory(updated);
+      return updated;
+    });
+  }, []);
 
   const checkHealth = useCallback(async () => {
     const start = Date.now();
@@ -49,18 +88,22 @@ const OTCEngineHealthWidget: React.FC = () => {
         serverTime: data.serverTime,
         lastChecked: Date.now(),
       });
+      addUptimePoint(res.ok, rtt);
       return res.ok;
     } catch {
+      const rtt = Date.now() - start;
       setHealth({
         isOnline: false,
-        responseTime: Date.now() - start,
+        responseTime: rtt,
         serverTime: 0,
         lastChecked: Date.now(),
       });
+      addUptimePoint(false, rtt);
       return false;
     }
-  }, [supabaseUrl, anonKey]);
+  }, [supabaseUrl, anonKey, addUptimePoint]);
 
+  // ... keep existing code (fetchPrices, runCheck, useEffect, helpers)
   const fetchPrices = useCallback(async () => {
     const results: PriceComparison[] = [];
     
@@ -74,8 +117,6 @@ const OTCEngineHealthWidget: React.FC = () => {
           });
           const data = await res.json();
           
-          // No client price to compare in admin context, just show server price
-          const diff = 0;
           results.push({
             symbol,
             serverPrice: data.price,
@@ -136,6 +177,38 @@ const OTCEngineHealthWidget: React.FC = () => {
     if (symbol.includes('BTC')) return price.toFixed(2);
     return price.toFixed(5);
   };
+
+  // Uptime calculations
+  const uptimePercent = uptimeHistory.length > 0
+    ? ((uptimeHistory.filter(p => p.isOnline).length / uptimeHistory.length) * 100).toFixed(1)
+    : '--';
+  const avgResponseTime = uptimeHistory.length > 0
+    ? Math.round(uptimeHistory.filter(p => p.isOnline).reduce((s, p) => s + p.responseTime, 0) / Math.max(1, uptimeHistory.filter(p => p.isOnline).length))
+    : 0;
+
+  // Group history into 48 buckets (30-min each) for the chart
+  const buckets = React.useMemo(() => {
+    const now = Date.now();
+    const bucketCount = 48;
+    const bucketMs = (24 * 60 * 60 * 1000) / bucketCount; // 30 min
+    const result: { start: number; online: number; total: number; avgRtt: number }[] = [];
+
+    for (let i = 0; i < bucketCount; i++) {
+      const start = now - (bucketCount - i) * bucketMs;
+      const end = start + bucketMs;
+      const points = uptimeHistory.filter(p => p.timestamp >= start && p.timestamp < end);
+      const onlinePoints = points.filter(p => p.isOnline);
+      result.push({
+        start,
+        online: onlinePoints.length,
+        total: points.length,
+        avgRtt: onlinePoints.length > 0
+          ? Math.round(onlinePoints.reduce((s, p) => s + p.responseTime, 0) / onlinePoints.length)
+          : 0,
+      });
+    }
+    return result;
+  }, [uptimeHistory]);
 
   return (
     <div className="admin-card p-4 lg:p-6">
@@ -226,6 +299,67 @@ const OTCEngineHealthWidget: React.FC = () => {
               <p className="text-sm font-bold text-admin-foreground">
                 {health ? new Date(health.lastChecked).toLocaleTimeString() : '--'}
               </p>
+            </div>
+          </div>
+
+          {/* 24h Uptime Chart */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-sm font-semibold text-admin-foreground flex items-center gap-2">
+                <Activity className="w-4 h-4 text-primary" />
+                24h Uptime History
+              </h4>
+              <div className="flex items-center gap-3 text-xs text-admin-muted-foreground">
+                <span>Uptime: <span className={`font-bold ${
+                  Number(uptimePercent) >= 99 ? 'text-success' :
+                  Number(uptimePercent) >= 95 ? 'text-warning' : 'text-destructive'
+                }`}>{uptimePercent}%</span></span>
+                <span>Avg RTT: <span className="font-bold text-admin-foreground">{avgResponseTime}ms</span></span>
+              </div>
+            </div>
+            <TooltipProvider delayDuration={0}>
+              <div className="flex items-end gap-[2px] h-12 rounded-lg bg-secondary/20 p-1.5">
+                {buckets.map((bucket, i) => {
+                  const isUp = bucket.total === 0 ? null : (bucket.online / bucket.total);
+                  const barColor = isUp === null
+                    ? 'bg-muted/30'
+                    : isUp >= 1
+                      ? 'bg-success'
+                      : isUp > 0
+                        ? 'bg-warning'
+                        : 'bg-destructive';
+                  const height = bucket.total === 0 ? 15 : Math.max(15, (isUp || 0) * 100);
+                  const time = new Date(bucket.start);
+                  const timeStr = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                  return (
+                    <Tooltip key={i}>
+                      <TooltipTrigger asChild>
+                        <div
+                          className={`flex-1 rounded-sm ${barColor} transition-all hover:opacity-80 cursor-pointer min-w-[2px]`}
+                          style={{ height: `${height}%` }}
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="text-xs">
+                        <p className="font-semibold">{timeStr}</p>
+                        {bucket.total > 0 ? (
+                          <>
+                            <p>Checks: {bucket.total} | Online: {bucket.online}</p>
+                            <p>Avg RTT: {bucket.avgRtt}ms</p>
+                          </>
+                        ) : (
+                          <p className="text-muted-foreground">No data</p>
+                        )}
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            </TooltipProvider>
+            <div className="flex justify-between mt-1 text-[10px] text-admin-muted-foreground">
+              <span>24h ago</span>
+              <span>12h ago</span>
+              <span>Now</span>
             </div>
           </div>
 
