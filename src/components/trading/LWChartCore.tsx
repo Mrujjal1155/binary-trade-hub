@@ -60,6 +60,7 @@ interface LWChartCoreProps {
   activeDrawing?: Drawing | null;
   selectedDrawingId?: string | null;
   activeTool?: DrawingTool;
+  magnetEnabled?: boolean;
   onDrawingStart?: (price: number, timeMs: number) => void;
   onDrawingMove?: (price: number, timeMs: number) => void;
   onDrawingEnd?: (price: number, timeMs: number) => void;
@@ -91,7 +92,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   candles, currentCandle, chartType, bullishColor, bearishColor,
   showGrid, showPriceScale, showTimeScale, indicators, openTrades,
   isAtLive, onScrollToEdge, onLiveStatusChange, onVisibleRangeChange,
-  drawings, activeDrawing, selectedDrawingId, activeTool,
+  drawings, activeDrawing, selectedDrawingId, activeTool, magnetEnabled,
   onDrawingStart, onDrawingMove, onDrawingEnd, onSelectDrawing,
 }) => {
   const isMobile = useIsMobile();
@@ -291,6 +292,37 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   // Mouse/touch event handlers for drawing
   const isDrawingActive = activeTool && activeTool !== 'none' && activeTool !== 'crosshair';
 
+  // Snap point to nearest OHLC value of the closest candle
+  const snapToOHLC = useCallback((point: { price: number; timeMs: number }): { price: number; timeMs: number } => {
+    if (!magnetEnabled || !candles || candles.length === 0) return point;
+
+    // Find the candle whose time is closest
+    let bestCandle = candles[0];
+    let bestTimeDist = Math.abs(candles[0].time - point.timeMs);
+    for (let i = 1; i < candles.length; i++) {
+      const dist = Math.abs(candles[i].time - point.timeMs);
+      if (dist < bestTimeDist) {
+        bestTimeDist = dist;
+        bestCandle = candles[i];
+      }
+    }
+
+    // Snap price to nearest O/H/L/C
+    const ohlc = [bestCandle.open, bestCandle.high, bestCandle.low, bestCandle.close];
+    let snappedPrice = ohlc[0];
+    let bestPriceDist = Math.abs(ohlc[0] - point.price);
+    for (let i = 1; i < ohlc.length; i++) {
+      const dist = Math.abs(ohlc[i] - point.price);
+      if (dist < bestPriceDist) {
+        bestPriceDist = dist;
+        snappedPrice = ohlc[i];
+      }
+    }
+
+    // Snap time to candle time
+    return { price: snappedPrice, timeMs: bestCandle.time };
+  }, [magnetEnabled, candles]);
+
   const getPointFromEvent = useCallback((e: React.MouseEvent | React.TouchEvent): { price: number; timeMs: number } | null => {
     const container = containerRef.current;
     if (!container) return null;
@@ -309,8 +341,10 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     const x = clientX - rect.left;
     const y = clientY - rect.top;
 
-    return drawingPrimitiveRef.current.pixelToPoint(x, y);
-  }, []);
+    const raw = drawingPrimitiveRef.current.pixelToPoint(x, y);
+    if (!raw) return null;
+    return snapToOHLC(raw);
+  }, [snapToOHLC]);
 
   const handlePointerDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (isDrawingActive) {
