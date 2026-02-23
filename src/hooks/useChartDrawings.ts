@@ -15,10 +15,8 @@ export type DrawingTool =
   | 'measure';
 
 export interface DrawingPoint {
-  x: number; // Chart X coordinate (0-800)
-  y: number; // Chart Y coordinate (0-350)
-  price?: number; // Price at this point
-  time?: number; // Timestamp
+  price: number;
+  timeMs: number;
 }
 
 export interface Drawing {
@@ -41,9 +39,9 @@ export interface UseChartDrawingsReturn {
   setActiveTool: (tool: DrawingTool) => void;
   setDrawingColor: (color: string) => void;
   
-  handleMouseDown: (x: number, y: number, price: number) => void;
-  handleMouseMove: (x: number, y: number, price: number) => void;
-  handleMouseUp: (x: number, y: number, price: number) => void;
+  handleDrawingStart: (price: number, timeMs: number) => void;
+  handleDrawingMove: (price: number, timeMs: number) => void;
+  handleDrawingEnd: (price: number, timeMs: number) => void;
   
   selectDrawing: (id: string | null) => void;
   deleteDrawing: (id: string) => void;
@@ -62,23 +60,24 @@ export function useChartDrawings(): UseChartDrawingsReturn {
   
   const isDrawingRef = useRef(false);
 
-  const handleMouseDown = useCallback((x: number, y: number, price: number) => {
+  const handleDrawingStart = useCallback((price: number, timeMs: number) => {
     if (activeTool === 'none' || activeTool === 'crosshair') return;
     
     isDrawingRef.current = true;
     
+    const point: DrawingPoint = { price, timeMs };
     const newDrawing: Drawing = {
       id: generateId(),
       type: activeTool,
-      points: [{ x, y, price }],
+      points: [point],
       color: drawingColor,
       strokeWidth: 2,
       completed: false,
     };
     
-    // For tools that need 2 points
+    // For tools that need 2 points, add second point (will be updated on move)
     if (['trendline', 'horizontal', 'vertical', 'ray', 'fibonacci', 'rectangle', 'ellipse', 'arrow', 'measure'].includes(activeTool)) {
-      newDrawing.points.push({ x, y, price });
+      newDrawing.points.push({ ...point });
     }
     
     // For text, prompt for text input
@@ -98,7 +97,7 @@ export function useChartDrawings(): UseChartDrawingsReturn {
     setActiveDrawing(newDrawing);
   }, [activeTool, drawingColor]);
 
-  const handleMouseMove = useCallback((x: number, y: number, price: number) => {
+  const handleDrawingMove = useCallback((price: number, timeMs: number) => {
     if (!isDrawingRef.current || !activeDrawing) return;
     
     setActiveDrawing(prev => {
@@ -108,31 +107,30 @@ export function useChartDrawings(): UseChartDrawingsReturn {
       
       // Update the last point for 2-point tools
       if (['trendline', 'ray', 'fibonacci', 'rectangle', 'ellipse', 'arrow', 'measure'].includes(prev.type)) {
-        points[points.length - 1] = { x, y, price };
+        points[points.length - 1] = { price, timeMs };
       }
       
-      // Horizontal line - only Y changes
+      // Horizontal line - only price changes
       if (prev.type === 'horizontal') {
-        points[0] = { ...points[0], y, price };
-        points[1] = { x, y, price };
+        points[0] = { ...points[0], price };
+        points[1] = { price, timeMs };
       }
       
-      // Vertical line - only X changes
+      // Vertical line - only time changes
       if (prev.type === 'vertical') {
-        points[0] = { ...points[0], x };
-        points[1] = { x, y, price };
+        points[0] = { ...points[0], timeMs };
+        points[1] = { price, timeMs };
       }
       
       return { ...prev, points };
     });
   }, [activeDrawing]);
 
-  const handleMouseUp = useCallback((x: number, y: number, price: number) => {
+  const handleDrawingEnd = useCallback((price: number, timeMs: number) => {
     if (!isDrawingRef.current || !activeDrawing) return;
     
     isDrawingRef.current = false;
     
-    // Finalize the drawing
     const finalDrawing: Drawing = {
       ...activeDrawing,
       completed: true,
@@ -141,7 +139,7 @@ export function useChartDrawings(): UseChartDrawingsReturn {
     // Update last point
     const points = [...finalDrawing.points];
     if (points.length > 1) {
-      points[points.length - 1] = { x, y, price };
+      points[points.length - 1] = { price, timeMs };
     }
     finalDrawing.points = points;
     
@@ -178,9 +176,9 @@ export function useChartDrawings(): UseChartDrawingsReturn {
     drawingColor,
     setActiveTool,
     setDrawingColor,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
+    handleDrawingStart,
+    handleDrawingMove,
+    handleDrawingEnd,
     selectDrawing,
     deleteDrawing,
     clearAllDrawings,

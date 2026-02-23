@@ -64,9 +64,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     drawingColor,
     setActiveTool,
     setDrawingColor,
-    handleMouseDown: drawingMouseDown,
-    handleMouseMove: drawingMouseMove,
-    handleMouseUp: drawingMouseUp,
+    handleDrawingStart,
+    handleDrawingMove,
+    handleDrawingEnd,
     selectDrawing,
     deleteDrawing,
     clearAllDrawings,
@@ -578,6 +578,13 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
           onScrollToEdge={handleScrollToEdge}
           onLiveStatusChange={handleLiveStatusChange}
           profitPercentage={selectedMarket?.profit_percentage || 80}
+          drawings={drawings}
+          activeDrawing={activeDrawing}
+          selectedDrawingId={selectedDrawingId}
+          activeTool={activeTool}
+          onDrawingStart={handleDrawingStart}
+          onDrawingMove={handleDrawingMove}
+          onDrawingEnd={handleDrawingEnd}
         />
       </div>
 
