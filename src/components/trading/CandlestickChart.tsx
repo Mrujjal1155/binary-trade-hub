@@ -218,6 +218,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   // Calculate indicators on all candles
   const indicators = useChartIndicators(allCandles, enabledIndicators);
 
+  // Timestamps array for sub-panel charts (ms)
+  const timestamps = useMemo(() => allCandles.map(c => c.time), [allCandles]);
+
   // Toggle indicator
   const toggleIndicator = (indicator: string) => {
     setEnabledIndicators(prev =>
@@ -264,11 +267,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     bollinger: indicators.bollinger,
   }), [indicators.ma, indicators.ema, indicators.bollinger]);
 
-  // SVG chart dimensions for sub-panels (RSI, MACD etc still use SVG)
-  const chartWidth = 800;
-  const candleWidth = allCandles.length > 0 ? chartWidth / (allCandles.length + 2) : 10;
-  const candleGap = 2;
-
+  // (SVG sub-panel dimensions removed — panels now use lightweight-charts)
   const displayPrice = currentCandle?.close || currentPrice;
 
   if (isLoading || allCandles.length === 0) {
@@ -583,16 +582,16 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
       </div>
 
       {/* RSI Sub-Panel */}
-      {hasRSI && indicators.rsi && <RSIPanel data={indicators.rsi} width={chartWidth} height={60} candleWidth={candleWidth} candleGap={candleGap} />}
+      {hasRSI && indicators.rsi && <RSIPanel data={indicators.rsi} timestamps={timestamps} height={80} />}
 
       {/* MACD Sub-Panel */}
-      {hasMACD && indicators.macd && <MACDPanel data={indicators.macd} width={chartWidth} height={70} candleWidth={candleWidth} candleGap={candleGap} />}
+      {hasMACD && indicators.macd && <MACDPanel data={indicators.macd} timestamps={timestamps} height={90} />}
 
       {/* Williams %R Sub-Panel */}
-      {hasWilliams && indicators.williams && <WilliamsRPanel data={indicators.williams} width={chartWidth} height={60} candleWidth={candleWidth} candleGap={candleGap} />}
+      {hasWilliams && indicators.williams && <WilliamsRPanel data={indicators.williams} timestamps={timestamps} height={80} />}
 
       {/* Momentum Sub-Panel */}
-      {hasMomentum && indicators.momentum && <MomentumPanel data={indicators.momentum} width={chartWidth} height={60} candleWidth={candleWidth} candleGap={candleGap} />}
+      {hasMomentum && indicators.momentum && <MomentumPanel data={indicators.momentum} timestamps={timestamps} height={80} />}
 
       {/* Trade Result Toast Popup */}
       <TradeResultToastContainer results={recentResults} onDismiss={handleDismissResult} />

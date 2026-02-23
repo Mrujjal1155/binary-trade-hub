@@ -1,58 +1,166 @@
-import React from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
+import { createChart, IChartApi, ISeriesApi, LineSeries, HistogramSeries, Time } from 'lightweight-charts';
 
-interface RSIPanelProps {
-  data: number[];
-  width: number;
-  height: number;
-  candleWidth: number;
-  candleGap: number;
+// Shared helper: convert candle timestamps (ms) to lightweight-charts Time (unix seconds)
+const toTime = (ms: number): Time => Math.floor(ms / 1000) as Time;
+
+// ============ Shared mini-chart hook ============
+function useMiniChart(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  height: number
+) {
+  const chartRef = useRef<IChartApi | null>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const chart = createChart(containerRef.current, {
+      height,
+      autoSize: true,
+      layout: {
+        background: { color: 'transparent' },
+        textColor: '#6b7280',
+        fontSize: 9,
+      },
+      grid: {
+        vertLines: { visible: false },
+        horzLines: { color: 'rgba(255,255,255,0.06)', style: 2 },
+      },
+      rightPriceScale: {
+        borderVisible: false,
+        scaleMargins: { top: 0.05, bottom: 0.05 },
+      },
+      timeScale: {
+        visible: false,
+        borderVisible: false,
+      },
+      crosshair: {
+        horzLine: { visible: false },
+        vertLine: { visible: false },
+      },
+      handleScroll: false,
+      handleScale: false,
+    });
+
+    chartRef.current = chart;
+
+    return () => {
+      chart.remove();
+      chartRef.current = null;
+    };
+  }, [height]);
+
+  return chartRef;
 }
 
-export const RSIPanel: React.FC<RSIPanelProps> = ({ 
-  data, 
-  width, 
-  height, 
-  candleWidth, 
-  candleGap 
-}) => {
-  const padding = 2;
-  const chartHeight = height - padding * 2;
-  
-  // RSI scale is 0-100
-  const valueToY = (value: number) => {
-    return padding + chartHeight - (value / 100) * chartHeight;
-  };
-  
-  // Generate polyline points
-  const points = data.map((val, i) => {
-    if (isNaN(val)) return '';
-    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
-    const y = valueToY(val);
-    return `${x},${y}`;
-  }).filter(Boolean).join(' ');
-  
-  // RSI levels
-  const levels = [70, 50, 30];
-  
-  // Current RSI value
-  const currentRSI = data.filter(v => !isNaN(v)).pop();
-  const rsiColor = currentRSI && currentRSI >= 70 
-    ? '#ef4444' // Overbought - red
-    : currentRSI && currentRSI <= 30 
-      ? '#22c55e' // Oversold - green
-      : '#a855f7'; // Neutral - purple
-  
+// ============ RSI Panel ============
+interface RSIPanelProps {
+  data: number[];
+  timestamps: number[];
+  height?: number;
+}
+
+export const RSIPanel: React.FC<RSIPanelProps> = ({ data, timestamps, height = 80 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useMiniChart(containerRef, height);
+  const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const ob70Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const os30Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const mid50Ref = useRef<ISeriesApi<'Line'> | null>(null);
+
+  const currentRSI = useMemo(() => {
+    const valid = data.filter(v => !isNaN(v));
+    return valid.length > 0 ? valid[valid.length - 1] : undefined;
+  }, [data]);
+
+  const rsiColor = currentRSI !== undefined && currentRSI >= 70
+    ? '#ef4444'
+    : currentRSI !== undefined && currentRSI <= 30
+      ? '#22c55e'
+      : '#a855f7';
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+
+    // Create series on first data
+    if (!seriesRef.current) {
+      // Level lines
+      ob70Ref.current = chart.addSeries(LineSeries, {
+        color: 'rgba(239, 68, 68, 0.4)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      os30Ref.current = chart.addSeries(LineSeries, {
+        color: 'rgba(34, 197, 94, 0.4)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      mid50Ref.current = chart.addSeries(LineSeries, {
+        color: 'rgba(255, 255, 255, 0.15)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      seriesRef.current = chart.addSeries(LineSeries, {
+        color: '#a855f7',
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+
+      chart.priceScale('right').applyOptions({
+        scaleMargins: { top: 0.05, bottom: 0.05 },
+        autoScale: false,
+      });
+    }
+
+    // Build data points
+    const points: { time: Time; value: number }[] = [];
+    const levelData70: { time: Time; value: number }[] = [];
+    const levelData30: { time: Time; value: number }[] = [];
+    const levelData50: { time: Time; value: number }[] = [];
+
+    for (let i = 0; i < data.length; i++) {
+      if (i >= timestamps.length) break;
+      const t = toTime(timestamps[i]);
+      levelData70.push({ time: t, value: 70 });
+      levelData30.push({ time: t, value: 30 });
+      levelData50.push({ time: t, value: 50 });
+      if (!isNaN(data[i])) {
+        points.push({ time: t, value: data[i] });
+      }
+    }
+
+    ob70Ref.current?.setData(levelData70);
+    os30Ref.current?.setData(levelData30);
+    mid50Ref.current?.setData(levelData50);
+    seriesRef.current?.setData(points);
+
+    // Fix scale to 0-100
+    chart.priceScale('right').applyOptions({
+      autoScale: false,
+    });
+
+    chart.timeScale().fitContent();
+  }, [data, timestamps, chartRef]);
+
   return (
     <div className="w-full border-t border-border/50 bg-card/50">
-      {/* Header - Mobile Optimized */}
       <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="text-[10px] sm:text-xs font-medium text-purple-400">RSI (14)</span>
           {currentRSI !== undefined && (
-            <span 
-              className="text-[10px] sm:text-xs font-bold"
-              style={{ color: rsiColor }}
-            >
+            <span className="text-[10px] sm:text-xs font-bold" style={{ color: rsiColor }}>
               {currentRSI.toFixed(1)}
             </span>
           )}
@@ -62,162 +170,96 @@ export const RSIPanel: React.FC<RSIPanelProps> = ({
           <span className="text-destructive">70 OB</span>
         </div>
       </div>
-      
-      {/* Chart */}
-      <div className="relative" style={{ height: height }}>
-        {/* Level labels - Responsive */}
-        <div className="absolute right-0.5 sm:right-1 top-0 bottom-0 w-6 sm:w-8 flex flex-col justify-between text-[7px] sm:text-[8px] text-muted-foreground font-mono z-10 py-0.5 sm:py-1">
-          <span>70</span>
-          <span>50</span>
-          <span>30</span>
-        </div>
-        
-        <div className="w-full h-full pr-7 sm:pr-9">
-          <svg 
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-full"
-            preserveAspectRatio="none"
-          >
-            {/* Background */}
-            <rect x="0" y="0" width={width} height={height} fill="transparent" />
-            
-            {/* Overbought zone (70-100) */}
-            <rect 
-              x="0" 
-              y={valueToY(100)} 
-              width={width} 
-              height={valueToY(70) - valueToY(100)}
-              fill="rgba(239, 68, 68, 0.08)"
-            />
-            
-            {/* Oversold zone (0-30) */}
-            <rect 
-              x="0" 
-              y={valueToY(30)} 
-              width={width} 
-              height={valueToY(0) - valueToY(30)}
-              fill="rgba(34, 197, 94, 0.08)"
-            />
-            
-            {/* Level lines */}
-            {levels.map(level => (
-              <line
-                key={level}
-                x1="0"
-                y1={valueToY(level)}
-                x2={width}
-                y2={valueToY(level)}
-                stroke={level === 70 ? 'rgba(239, 68, 68, 0.5)' : level === 30 ? 'rgba(34, 197, 94, 0.5)' : 'rgba(255, 255, 255, 0.2)'}
-                strokeWidth="1"
-                strokeDasharray={level === 50 ? '4 4' : '2 2'}
-              />
-            ))}
-            
-            {/* RSI Line */}
-            <polyline
-              fill="none"
-              stroke="#a855f7"
-              strokeWidth="1.5"
-              points={points}
-            />
-            
-            {/* Current value dot */}
-            {currentRSI !== undefined && (
-              <circle
-                cx={data.length * candleWidth + candleWidth / 2 - candleGap}
-                cy={valueToY(currentRSI)}
-                r="3"
-                fill={rsiColor}
-              >
-                <animate
-                  attributeName="r"
-                  values="3;4;3"
-                  dur="1s"
-                  repeatCount="indefinite"
-                />
-              </circle>
-            )}
-          </svg>
-        </div>
-      </div>
+      <div ref={containerRef} style={{ height }} />
     </div>
   );
 };
 
+// ============ MACD Panel ============
 interface MACDPanelProps {
   data: {
     macd: number[];
     signal: number[];
     histogram: number[];
   };
-  width: number;
-  height: number;
-  candleWidth: number;
-  candleGap: number;
+  timestamps: number[];
+  height?: number;
 }
 
-export const MACDPanel: React.FC<MACDPanelProps> = ({ 
-  data, 
-  width, 
-  height, 
-  candleWidth, 
-  candleGap 
-}) => {
-  const padding = 2;
-  const chartHeight = height - padding * 2;
-  
-  // Find min/max for scaling
-  const allValues = [
-    ...data.macd.filter(v => !isNaN(v)),
-    ...data.signal.filter(v => !isNaN(v)),
-    ...data.histogram.filter(v => !isNaN(v))
-  ];
-  
-  if (allValues.length === 0) {
-    return (
-      <div className="w-full border-t border-border/50 bg-card/50" style={{ height: height + 24 }}>
-        <div className="flex items-center gap-2 px-2 py-1 border-b border-border/30">
-          <span className="text-xs font-medium text-cyan-400">MACD (12, 26, 9)</span>
-        </div>
-        <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
-          Loading...
-        </div>
-      </div>
-    );
-  }
-  
-  const minVal = Math.min(...allValues);
-  const maxVal = Math.max(...allValues);
-  const range = Math.max(Math.abs(maxVal), Math.abs(minVal)) * 2 || 1;
-  
-  const valueToY = (value: number) => {
-    // Center at 0
-    return padding + chartHeight / 2 - (value / (range / 2)) * (chartHeight / 2);
-  };
-  
-  // Generate polyline points for MACD and Signal
-  const macdPoints = data.macd.map((val, i) => {
-    if (isNaN(val)) return '';
-    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
-    const y = valueToY(val);
-    return `${x},${y}`;
-  }).filter(Boolean).join(' ');
-  
-  const signalPoints = data.signal.map((val, i) => {
-    if (isNaN(val)) return '';
-    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
-    const y = valueToY(val);
-    return `${x},${y}`;
-  }).filter(Boolean).join(' ');
-  
-  // Current values
-  const currentMACD = data.macd.filter(v => !isNaN(v)).pop();
-  const currentSignal = data.signal.filter(v => !isNaN(v)).pop();
-  const currentHist = data.histogram.filter(v => !isNaN(v)).pop();
-  
+export const MACDPanel: React.FC<MACDPanelProps> = ({ data, timestamps, height = 90 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useMiniChart(containerRef, height);
+  const histRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const macdRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const sigRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const zeroRef = useRef<ISeriesApi<'Line'> | null>(null);
+
+  const currentMACD = useMemo(() => data.macd.filter(v => !isNaN(v)).pop(), [data.macd]);
+  const currentSignal = useMemo(() => data.signal.filter(v => !isNaN(v)).pop(), [data.signal]);
+  const currentHist = useMemo(() => data.histogram.filter(v => !isNaN(v)).pop(), [data.histogram]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+
+    if (!histRef.current) {
+      zeroRef.current = chart.addSeries(LineSeries, {
+        color: 'rgba(255, 255, 255, 0.2)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      histRef.current = chart.addSeries(HistogramSeries, {
+        priceLineVisible: false,
+        lastValueVisible: false,
+      });
+      sigRef.current = chart.addSeries(LineSeries, {
+        color: '#f97316',
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      macdRef.current = chart.addSeries(LineSeries, {
+        color: '#06b6d4',
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+    }
+
+    const histData: { time: Time; value: number; color: string }[] = [];
+    const macdData: { time: Time; value: number }[] = [];
+    const sigData: { time: Time; value: number }[] = [];
+    const zeroData: { time: Time; value: number }[] = [];
+
+    for (let i = 0; i < timestamps.length && i < data.macd.length; i++) {
+      const t = toTime(timestamps[i]);
+      zeroData.push({ time: t, value: 0 });
+      if (!isNaN(data.histogram[i])) {
+        histData.push({
+          time: t,
+          value: data.histogram[i],
+          color: data.histogram[i] >= 0 ? 'rgba(34, 197, 94, 0.6)' : 'rgba(239, 68, 68, 0.6)',
+        });
+      }
+      if (!isNaN(data.macd[i])) macdData.push({ time: t, value: data.macd[i] });
+      if (!isNaN(data.signal[i])) sigData.push({ time: t, value: data.signal[i] });
+    }
+
+    zeroRef.current?.setData(zeroData);
+    histRef.current?.setData(histData);
+    sigRef.current?.setData(sigData);
+    macdRef.current?.setData(macdData);
+
+    chart.timeScale().fitContent();
+  }, [data, timestamps, chartRef]);
+
   return (
     <div className="w-full border-t border-border/50 bg-card/50">
-      {/* Header - Mobile Optimized */}
       <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="text-[10px] sm:text-xs font-medium text-cyan-400">MACD</span>
@@ -243,67 +285,7 @@ export const MACDPanel: React.FC<MACDPanelProps> = ({
           )}
         </div>
       </div>
-      
-      {/* Chart */}
-      <div className="relative" style={{ height: height }}>
-        <div className="w-full h-full">
-          <svg 
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-full"
-            preserveAspectRatio="none"
-          >
-            {/* Zero line */}
-            <line
-              x1="0"
-              y1={valueToY(0)}
-              x2={width}
-              y2={valueToY(0)}
-              stroke="rgba(255, 255, 255, 0.3)"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-            />
-            
-            {/* Histogram bars */}
-            {data.histogram.map((val, i) => {
-              if (isNaN(val)) return null;
-              const x = (i + 1) * candleWidth - candleGap;
-              const barWidth = Math.max(candleWidth - candleGap * 2, 1);
-              const zeroY = valueToY(0);
-              const valY = valueToY(val);
-              const barHeight = Math.abs(valY - zeroY);
-              const barY = val >= 0 ? valY : zeroY;
-              const color = val >= 0 ? 'rgba(34, 197, 94, 0.6)' : 'rgba(239, 68, 68, 0.6)';
-              
-              return (
-                <rect
-                  key={i}
-                  x={x}
-                  y={barY}
-                  width={barWidth}
-                  height={barHeight}
-                  fill={color}
-                />
-              );
-            })}
-            
-            {/* Signal Line */}
-            <polyline
-              fill="none"
-              stroke="#f97316"
-              strokeWidth="1.5"
-              points={signalPoints}
-            />
-            
-            {/* MACD Line */}
-            <polyline
-              fill="none"
-              stroke="#06b6d4"
-              strokeWidth="1.5"
-              points={macdPoints}
-            />
-          </svg>
-        </div>
-      </div>
+      <div ref={containerRef} style={{ height }} />
     </div>
   );
 };
@@ -311,38 +293,90 @@ export const MACDPanel: React.FC<MACDPanelProps> = ({
 // ============ Williams %R Panel ============
 interface WilliamsRPanelProps {
   data: number[];
-  width: number;
-  height: number;
-  candleWidth: number;
-  candleGap: number;
+  timestamps: number[];
+  height?: number;
 }
 
-export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({ 
-  data, width, height, candleWidth, candleGap 
-}) => {
-  const padding = 2;
-  const chartHeight = height - padding * 2;
-  
-  // Williams %R scale is -100 to 0
-  const valueToY = (value: number) => {
-    return padding + chartHeight - ((value + 100) / 100) * chartHeight;
-  };
-  
-  const points = data.map((val, i) => {
-    if (isNaN(val)) return '';
-    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
-    const y = valueToY(val);
-    return `${x},${y}`;
-  }).filter(Boolean).join(' ');
-  
-  const levels = [-20, -50, -80];
-  const currentVal = data.filter(v => !isNaN(v)).pop();
-  const lineColor = currentVal !== undefined && currentVal >= -20 
-    ? '#ef4444' 
-    : currentVal !== undefined && currentVal <= -80 
-      ? '#22c55e' 
+export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({ data, timestamps, height = 80 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useMiniChart(containerRef, height);
+  const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const ob20Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const os80Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const mid50Ref = useRef<ISeriesApi<'Line'> | null>(null);
+
+  const currentVal = useMemo(() => {
+    const valid = data.filter(v => !isNaN(v));
+    return valid.length > 0 ? valid[valid.length - 1] : undefined;
+  }, [data]);
+
+  const lineColor = currentVal !== undefined && currentVal >= -20
+    ? '#ef4444'
+    : currentVal !== undefined && currentVal <= -80
+      ? '#22c55e'
       : '#f59e0b';
-  
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+
+    if (!seriesRef.current) {
+      ob20Ref.current = chart.addSeries(LineSeries, {
+        color: 'rgba(239, 68, 68, 0.4)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      os80Ref.current = chart.addSeries(LineSeries, {
+        color: 'rgba(34, 197, 94, 0.4)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      mid50Ref.current = chart.addSeries(LineSeries, {
+        color: 'rgba(255, 255, 255, 0.15)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      seriesRef.current = chart.addSeries(LineSeries, {
+        color: '#f59e0b',
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+    }
+
+    const points: { time: Time; value: number }[] = [];
+    const level20: { time: Time; value: number }[] = [];
+    const level80: { time: Time; value: number }[] = [];
+    const level50: { time: Time; value: number }[] = [];
+
+    for (let i = 0; i < data.length && i < timestamps.length; i++) {
+      const t = toTime(timestamps[i]);
+      level20.push({ time: t, value: -20 });
+      level80.push({ time: t, value: -80 });
+      level50.push({ time: t, value: -50 });
+      if (!isNaN(data[i])) {
+        points.push({ time: t, value: data[i] });
+      }
+    }
+
+    ob20Ref.current?.setData(level20);
+    os80Ref.current?.setData(level80);
+    mid50Ref.current?.setData(level50);
+    seriesRef.current?.setData(points);
+
+    chart.timeScale().fitContent();
+  }, [data, timestamps, chartRef]);
+
   return (
     <div className="w-full border-t border-border/50 bg-card/50">
       <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
@@ -359,35 +393,7 @@ export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({
           <span className="text-success">-80 OS</span>
         </div>
       </div>
-      
-      <div className="relative" style={{ height }}>
-        <div className="absolute right-0.5 sm:right-1 top-0 bottom-0 w-6 sm:w-8 flex flex-col justify-between text-[7px] sm:text-[8px] text-muted-foreground font-mono z-10 py-0.5 sm:py-1">
-          <span>-20</span>
-          <span>-50</span>
-          <span>-80</span>
-        </div>
-        
-        <div className="w-full h-full pr-7 sm:pr-9">
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full" preserveAspectRatio="none">
-            <rect x="0" y={valueToY(0)} width={width} height={valueToY(-20) - valueToY(0)} fill="rgba(239, 68, 68, 0.08)" />
-            <rect x="0" y={valueToY(-80)} width={width} height={valueToY(-100) - valueToY(-80)} fill="rgba(34, 197, 94, 0.08)" />
-            
-            {levels.map(level => (
-              <line key={level} x1="0" y1={valueToY(level)} x2={width} y2={valueToY(level)}
-                stroke={level === -20 ? 'rgba(239, 68, 68, 0.5)' : level === -80 ? 'rgba(34, 197, 94, 0.5)' : 'rgba(255, 255, 255, 0.2)'}
-                strokeWidth="1" strokeDasharray={level === -50 ? '4 4' : '2 2'} />
-            ))}
-            
-            <polyline fill="none" stroke="#f59e0b" strokeWidth="1.5" points={points} />
-            
-            {currentVal !== undefined && (
-              <circle cx={data.length * candleWidth + candleWidth / 2 - candleGap} cy={valueToY(currentVal)} r="3" fill={lineColor}>
-                <animate attributeName="r" values="3;4;3" dur="1s" repeatCount="indefinite" />
-              </circle>
-            )}
-          </svg>
-        </div>
-      </div>
+      <div ref={containerRef} style={{ height }} />
     </div>
   );
 };
@@ -395,71 +401,75 @@ export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({
 // ============ Momentum Panel ============
 interface MomentumPanelProps {
   data: number[];
-  width: number;
-  height: number;
-  candleWidth: number;
-  candleGap: number;
+  timestamps: number[];
+  height?: number;
 }
 
-export const MomentumPanel: React.FC<MomentumPanelProps> = ({ 
-  data, width, height, candleWidth, candleGap 
-}) => {
-  const padding = 2;
-  const chartHeight = height - padding * 2;
-  
-  const validData = data.filter(v => !isNaN(v));
-  if (validData.length === 0) {
-    return (
-      <div className="w-full border-t border-border/50 bg-card/50" style={{ height: height + 24 }}>
-        <div className="flex items-center gap-2 px-2 py-1 border-b border-border/30">
-          <span className="text-xs font-medium text-emerald-400">Momentum (10)</span>
-        </div>
-        <div className="flex items-center justify-center h-full text-xs text-muted-foreground">Loading...</div>
-      </div>
-    );
-  }
-  
-  const maxAbs = Math.max(Math.abs(Math.min(...validData)), Math.abs(Math.max(...validData))) || 1;
-  
-  const valueToY = (value: number) => {
-    return padding + chartHeight / 2 - (value / maxAbs) * (chartHeight / 2);
-  };
-  
-  const points = data.map((val, i) => {
-    if (isNaN(val)) return '';
-    const x = (i + 1) * candleWidth + candleWidth / 2 - candleGap;
-    const y = valueToY(val);
-    return `${x},${y}`;
-  }).filter(Boolean).join(' ');
-  
-  const currentVal = validData[validData.length - 1];
-  const lineColor = currentVal >= 0 ? '#22c55e' : '#ef4444';
-  
+export const MomentumPanel: React.FC<MomentumPanelProps> = ({ data, timestamps, height = 80 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useMiniChart(containerRef, height);
+  const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const zeroRef = useRef<ISeriesApi<'Line'> | null>(null);
+
+  const currentVal = useMemo(() => {
+    const valid = data.filter(v => !isNaN(v));
+    return valid.length > 0 ? valid[valid.length - 1] : undefined;
+  }, [data]);
+
+  const lineColor = currentVal !== undefined && currentVal >= 0 ? '#22c55e' : '#ef4444';
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+
+    if (!seriesRef.current) {
+      zeroRef.current = chart.addSeries(LineSeries, {
+        color: 'rgba(255, 255, 255, 0.2)',
+        lineWidth: 1,
+        lineStyle: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      seriesRef.current = chart.addSeries(LineSeries, {
+        color: '#10b981',
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+    }
+
+    const points: { time: Time; value: number }[] = [];
+    const zeroData: { time: Time; value: number }[] = [];
+
+    for (let i = 0; i < data.length && i < timestamps.length; i++) {
+      const t = toTime(timestamps[i]);
+      zeroData.push({ time: t, value: 0 });
+      if (!isNaN(data[i])) {
+        points.push({ time: t, value: data[i] });
+      }
+    }
+
+    zeroRef.current?.setData(zeroData);
+    seriesRef.current?.setData(points);
+
+    chart.timeScale().fitContent();
+  }, [data, timestamps, chartRef]);
+
   return (
     <div className="w-full border-t border-border/50 bg-card/50">
       <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="text-[10px] sm:text-xs font-medium text-emerald-400">Momentum (10)</span>
-          <span className="text-[10px] sm:text-xs font-bold" style={{ color: lineColor }}>
-            {currentVal.toFixed(2)}
-          </span>
+          {currentVal !== undefined && (
+            <span className="text-[10px] sm:text-xs font-bold" style={{ color: lineColor }}>
+              {currentVal.toFixed(2)}
+            </span>
+          )}
         </div>
       </div>
-      
-      <div className="relative" style={{ height }}>
-        <div className="w-full h-full">
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full" preserveAspectRatio="none">
-            <line x1="0" y1={valueToY(0)} x2={width} y2={valueToY(0)}
-              stroke="rgba(255, 255, 255, 0.3)" strokeWidth="1" strokeDasharray="4 4" />
-            <polyline fill="none" stroke="#10b981" strokeWidth="1.5" points={points} />
-            {currentVal !== undefined && (
-              <circle cx={data.length * candleWidth + candleWidth / 2 - candleGap} cy={valueToY(currentVal)} r="3" fill={lineColor}>
-                <animate attributeName="r" values="3;4;3" dur="1s" repeatCount="indefinite" />
-              </circle>
-            )}
-          </svg>
-        </div>
-      </div>
+      <div ref={containerRef} style={{ height }} />
     </div>
   );
 };
