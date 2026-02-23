@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      candles: {
+        Row: {
+          c: string
+          closed: boolean
+          created_at: string
+          h: string
+          id: string
+          l: string
+          market_type: string
+          o: string
+          source: string
+          symbol: string
+          t: number
+          timeframe: string
+          updated_at: string
+          v: string
+        }
+        Insert: {
+          c: string
+          closed?: boolean
+          created_at?: string
+          h: string
+          id?: string
+          l: string
+          market_type?: string
+          o: string
+          source?: string
+          symbol: string
+          t: number
+          timeframe: string
+          updated_at?: string
+          v?: string
+        }
+        Update: {
+          c?: string
+          closed?: boolean
+          created_at?: string
+          h?: string
+          id?: string
+          l?: string
+          market_type?: string
+          o?: string
+          source?: string
+          symbol?: string
+          t?: number
+          timeframe?: string
+          updated_at?: string
+          v?: string
+        }
+        Relationships: []
+      }
       copy_investments: {
         Row: {
           admin_forced_result: string | null
@@ -1298,6 +1349,7 @@ export type Database = {
         Args: { p_key: string; p_max_requests: number; p_window_ms: number }
         Returns: Json
       }
+      cleanup_old_candles: { Args: never; Returns: undefined }
       cleanup_old_rate_limit_counters: { Args: never; Returns: undefined }
       cleanup_old_rate_limit_logs: { Args: never; Returns: undefined }
       cleanup_old_uptime_records: { Args: never; Returns: undefined }
