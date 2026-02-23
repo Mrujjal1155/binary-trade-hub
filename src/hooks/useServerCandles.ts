@@ -419,6 +419,7 @@ export function useServerCandles({
   const cancelLoadMore = useCallback(() => {
     loadingMoreRef.current = false;
     setIsLoadingMore(false);
+    setHasMoreCandles(false); // Prevent re-triggering
   }, []);
 
   // ===== CLEANUP =====
