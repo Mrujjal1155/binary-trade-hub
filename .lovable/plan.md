@@ -32,19 +32,25 @@
 - ChartDrawingTools toolbar এ Magnet toggle button (🧲)
 - ON/OFF toggle — OFF থাকলে freeform drawing
 
+### 6. Resize via Handle Drag
+- Selected drawing এর control points (corners) drag করে resize করা যায়
+- `ChartDrawingPrimitive.ts` এ `resizeHandleHitTest(px, py, tolerance)` — selected drawing এর points check করে
+- `useChartDrawings.ts` এ `resizeDrawingPoint(id, pointIndex, price, timeMs)` ফাংশন
+- Resize handle hit priority > move hit > deselect — সঠিক interaction hierarchy
+- Magnet snap resize এও কাজ করে
+
 ## আর্কিটেকচার
 
 ```
 CandlestickChart.tsx          — State management, wiring
-├── LWChartCore.tsx            — Chart rendering, pointer events, snap logic
-│   └── ChartDrawingPrimitive.ts — Canvas drawing, hit-test, style
+├── LWChartCore.tsx            — Chart rendering, pointer events, snap logic, drag/resize
+│   └── ChartDrawingPrimitive.ts — Canvas drawing, hit-test, resize handle hit-test, style
 ├── ChartDrawingTools.tsx      — Toolbar UI (tools, colors, magnet, lock)
 ├── DrawingStyleEditor.tsx     — Selected drawing style popup
-└── useChartDrawings.ts        — Drawing CRUD, move, style update hooks
+└── useChartDrawings.ts        — Drawing CRUD, move, resize, style update hooks
 ```
 
 ## ভবিষ্যৎ উন্নতি (Backlog)
-- Drawing resize (corner/edge handle drag)
 - Drawing duplication
 - Drawing layer ordering (bring to front/send to back)
 - Undo/Redo stack (multi-step)

@@ -80,6 +80,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     deleteDrawing,
     updateDrawing,
     moveDrawing,
+    resizeDrawingPoint,
     clearAllDrawings,
     undoLastDrawing
   } = useChartDrawings(symbol, selectedTimeframe);
@@ -639,6 +640,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
           onDrawingEnd={handleDrawingEnd}
           onSelectDrawing={selectDrawing}
           onMoveDrawing={moveDrawing}
+          onResizeDrawingPoint={resizeDrawingPoint}
         />
       </div>
 
