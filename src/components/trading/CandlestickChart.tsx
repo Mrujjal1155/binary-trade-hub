@@ -190,12 +190,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   }, []);
 
   const timeframes: { label: string; value: TimeframeValue }[] = [
-    { label: '5s', value: 5 },
-    { label: '15s', value: 15 },
+    { label: '10s', value: 10 },
     { label: '30s', value: 30 },
     { label: '1m', value: 60 },
     { label: '5m', value: 300 },
     { label: '15m', value: 900 },
+    { label: '1h', value: 3600 },
   ];
 
   const formatCountdown = (seconds: number) => {
@@ -215,7 +215,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   };
 
   // All candles including current for indicator calculation
-  const allCandles = useMemo(() => currentCandle ? [...candles, currentCandle] : candles, [candles, currentCandle]);
+  const allCandles = useMemo(() => {
+    if (!currentCandle) return candles;
+    const last = candles.length > 0 ? candles[candles.length - 1] : null;
+    if (last && Math.floor(last.time / 1000) === Math.floor(currentCandle.time / 1000)) {
+      return [...candles.slice(0, -1), currentCandle];
+    }
+    return [...candles, currentCandle];
+  }, [candles, currentCandle]);
 
   // Calculate indicators on all candles
   const indicators = useChartIndicators(allCandles, enabledIndicators);

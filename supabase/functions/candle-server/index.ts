@@ -41,7 +41,7 @@ const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
 };
 
 const TIMEFRAME_VOLATILITY: Record<number, number> = {
-  5: 0.6, 15: 0.75, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6,
+  10: 0.65, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6, 3600: 2.0,
 };
 
 const FALLBACK_PRICES: Record<string, number> = {
@@ -191,7 +191,7 @@ const BINANCE_SYMBOL_MAP: Record<string, string> = {
 };
 
 const TIMEFRAME_TO_BINANCE: Record<number, string> = {
-  60: '1m', 300: '5m', 900: '15m', 3600: '1h',
+  10: '1m', 30: '1m', 60: '1m', 300: '5m', 900: '15m', 3600: '1h',
 };
 
 function toBinanceSymbol(symbol: string): string | null {
