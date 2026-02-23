@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useMemo } from 'react';
 import { createChart, IChartApi, ISeriesApi, LineSeries, HistogramSeries, Time } from 'lightweight-charts';
+import type { VisibleLogicalRange } from './LWChartCore';
 
 // Shared helper: convert candle timestamps (ms) to lightweight-charts Time (unix seconds)
 const toTime = (ms: number): Time => Math.floor(ms / 1000) as Time;
@@ -7,7 +8,8 @@ const toTime = (ms: number): Time => Math.floor(ms / 1000) as Time;
 // ============ Shared mini-chart hook ============
 function useMiniChart(
   containerRef: React.RefObject<HTMLDivElement | null>,
-  height: number
+  height: number,
+  visibleRange?: VisibleLogicalRange | null
 ) {
   const chartRef = useRef<IChartApi | null>(null);
 
@@ -50,6 +52,15 @@ function useMiniChart(
     };
   }, [height]);
 
+  // Sync visible range with main chart
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !visibleRange) return;
+    try {
+      chart.timeScale().setVisibleLogicalRange(visibleRange);
+    } catch {}
+  }, [visibleRange]);
+
   return chartRef;
 }
 
@@ -58,11 +69,12 @@ interface RSIPanelProps {
   data: number[];
   timestamps: number[];
   height?: number;
+  visibleRange?: VisibleLogicalRange | null;
 }
 
-export const RSIPanel: React.FC<RSIPanelProps> = ({ data, timestamps, height = 80 }) => {
+export const RSIPanel: React.FC<RSIPanelProps> = ({ data, timestamps, height = 80, visibleRange }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useMiniChart(containerRef, height);
+  const chartRef = useMiniChart(containerRef, height, visibleRange);
   const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const ob70Ref = useRef<ISeriesApi<'Line'> | null>(null);
   const os30Ref = useRef<ISeriesApi<'Line'> | null>(null);
@@ -184,11 +196,12 @@ interface MACDPanelProps {
   };
   timestamps: number[];
   height?: number;
+  visibleRange?: VisibleLogicalRange | null;
 }
 
-export const MACDPanel: React.FC<MACDPanelProps> = ({ data, timestamps, height = 90 }) => {
+export const MACDPanel: React.FC<MACDPanelProps> = ({ data, timestamps, height = 90, visibleRange }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useMiniChart(containerRef, height);
+  const chartRef = useMiniChart(containerRef, height, visibleRange);
   const histRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const macdRef = useRef<ISeriesApi<'Line'> | null>(null);
   const sigRef = useRef<ISeriesApi<'Line'> | null>(null);
@@ -295,11 +308,12 @@ interface WilliamsRPanelProps {
   data: number[];
   timestamps: number[];
   height?: number;
+  visibleRange?: VisibleLogicalRange | null;
 }
 
-export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({ data, timestamps, height = 80 }) => {
+export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({ data, timestamps, height = 80, visibleRange }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useMiniChart(containerRef, height);
+  const chartRef = useMiniChart(containerRef, height, visibleRange);
   const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const ob20Ref = useRef<ISeriesApi<'Line'> | null>(null);
   const os80Ref = useRef<ISeriesApi<'Line'> | null>(null);
@@ -403,11 +417,12 @@ interface MomentumPanelProps {
   data: number[];
   timestamps: number[];
   height?: number;
+  visibleRange?: VisibleLogicalRange | null;
 }
 
-export const MomentumPanel: React.FC<MomentumPanelProps> = ({ data, timestamps, height = 80 }) => {
+export const MomentumPanel: React.FC<MomentumPanelProps> = ({ data, timestamps, height = 80, visibleRange }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useMiniChart(containerRef, height);
+  const chartRef = useMiniChart(containerRef, height, visibleRange);
   const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
   const zeroRef = useRef<ISeriesApi<'Line'> | null>(null);
 

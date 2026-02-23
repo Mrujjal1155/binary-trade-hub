@@ -12,6 +12,7 @@ import ChartDrawingTools from './ChartDrawingTools';
 import BackToLiveButton from './BackToLiveButton';
 import ChartSettingsPanel from './ChartSettingsPanel';
 import { RSIPanel, MACDPanel, WilliamsRPanel, MomentumPanel } from './IndicatorPanel';
+import type { VisibleLogicalRange } from './LWChartCore';
 import { TradeResultToastContainer, TradeResult } from './TradeResultToast';
 import TradeHistoryPopup from './TradeHistoryPopup';
 import LWChartCore from './LWChartCore';
@@ -54,6 +55,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   const [tradesPopupOpen, setTradesPopupOpen] = useState(false);
   const [settingsPanelOpen, setSettingsPanelOpen] = useState(false);
   const [isAtLive, setIsAtLive] = useState(true);
+  const [visibleRange, setVisibleRange] = useState<VisibleLogicalRange | null>(null);
 
   // Drawing tools hook
   const {
@@ -252,6 +254,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
 
   const handleLiveStatusChange = useCallback((live: boolean) => {
     setIsAtLive(live);
+  }, []);
+
+  const handleVisibleRangeChange = useCallback((range: VisibleLogicalRange | null) => {
+    setVisibleRange(range);
   }, []);
 
   const handleScrollToEdge = useCallback(() => {
@@ -577,6 +583,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
           isAtLive={isAtLive}
           onScrollToEdge={handleScrollToEdge}
           onLiveStatusChange={handleLiveStatusChange}
+          onVisibleRangeChange={handleVisibleRangeChange}
           profitPercentage={selectedMarket?.profit_percentage || 80}
           drawings={drawings}
           activeDrawing={activeDrawing}
@@ -589,16 +596,16 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
       </div>
 
       {/* RSI Sub-Panel */}
-      {hasRSI && indicators.rsi && <RSIPanel data={indicators.rsi} timestamps={timestamps} height={80} />}
+      {hasRSI && indicators.rsi && <RSIPanel data={indicators.rsi} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
 
       {/* MACD Sub-Panel */}
-      {hasMACD && indicators.macd && <MACDPanel data={indicators.macd} timestamps={timestamps} height={90} />}
+      {hasMACD && indicators.macd && <MACDPanel data={indicators.macd} timestamps={timestamps} height={90} visibleRange={visibleRange} />}
 
       {/* Williams %R Sub-Panel */}
-      {hasWilliams && indicators.williams && <WilliamsRPanel data={indicators.williams} timestamps={timestamps} height={80} />}
+      {hasWilliams && indicators.williams && <WilliamsRPanel data={indicators.williams} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
 
       {/* Momentum Sub-Panel */}
-      {hasMomentum && indicators.momentum && <MomentumPanel data={indicators.momentum} timestamps={timestamps} height={80} />}
+      {hasMomentum && indicators.momentum && <MomentumPanel data={indicators.momentum} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
 
       {/* Trade Result Toast Popup */}
       <TradeResultToastContainer results={recentResults} onDismiss={handleDismissResult} />
