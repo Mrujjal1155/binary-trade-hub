@@ -383,12 +383,20 @@ Deno.serve(async (req: Request) => {
           count: candles.length + 1, status: 'backfilled',
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       } else {
-        // REAL market - Binance
+      // REAL market - Binance
         const binSym = toBinanceSymbol(symbol);
         if (!binSym || !binanceInterval) {
-          return new Response(JSON.stringify({ error: 'Unsupported real market symbol/timeframe' }), {
-            status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          // Fallback: treat as OTC/synthetic if not a known Binance symbol
+          const { volatility } = await fetchSettings();
+          const candles = generateOTCHistoricalCandles(symbol!, serverTime, timeframeSec, volatility, limit);
+          await upsertCandles(candles, symbol!, tfStr, 'REAL', 'synthetic');
+          const { volatility: vol2, marketSpeed } = await fetchSettings();
+          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, vol2, marketSpeed);
+          await upsertCandles([current], symbol!, tfStr, 'REAL', 'synthetic');
+          return new Response(JSON.stringify({
+            serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
+            count: candles.length + 1, status: 'backfilled-synthetic',
+          }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
         }
         
         try {
@@ -437,9 +445,14 @@ Deno.serve(async (req: Request) => {
         // REAL market
         const binSym = toBinanceSymbol(symbol);
         if (!binSym || !binanceInterval) {
-          return new Response(JSON.stringify({ error: 'Unsupported symbol/timeframe' }), {
-            status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          // Fallback: treat as synthetic if not a known Binance symbol
+          const { volatility, marketSpeed } = await fetchSettings();
+          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, volatility, marketSpeed);
+          await upsertCandles([current], symbol!, tfStr, 'REAL', 'synthetic');
+          return new Response(JSON.stringify({
+            type: 'candle', marketType: 'REAL', symbol, timeframe: tfStr,
+            serverTime, ...current, source: 'synthetic',
+          }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
         }
         
         try {
