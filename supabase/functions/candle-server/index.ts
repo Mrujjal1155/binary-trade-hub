@@ -337,7 +337,7 @@ Deno.serve(async (req: Request) => {
     // Binance interval string
     const binanceInterval = TIMEFRAME_TO_BINANCE[timeframeSec];
 
-    if (!symbol) {
+    if (!symbol && mode !== 'cron-tick') {
       return new Response(JSON.stringify({ error: 'symbol is required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -464,6 +464,66 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // ============ MODE: cron-tick ============
+    // Called by pg_cron every minute - processes ALL active symbols
+    if (mode === 'cron-tick') {
+      const sb = getSupabase();
+      const { data: markets, error: marketsErr } = await sb
+        .from('markets')
+        .select('symbol, type')
+        .eq('is_active', true);
+
+      if (marketsErr || !markets || markets.length === 0) {
+        return new Response(JSON.stringify({
+          serverTime, status: 'no_active_markets', error: marketsErr?.message,
+        }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+
+      const timeframes = [5, 15, 30, 60, 300];
+      const results: { symbol: string; timeframes: number; status: string }[] = [];
+
+      for (const market of markets) {
+        const mType = (market.type === 'crypto') ? 'REAL' : 'OTC';
+        let processedTFs = 0;
+
+        for (const tf of timeframes) {
+          const tfKey = `${tf}s`;
+          try {
+            if (mType === 'OTC') {
+              const { volatility, marketSpeed } = await fetchSettings();
+              const current = computeOTCCurrentCandle(market.symbol, serverTime, tf, volatility, marketSpeed);
+              const prevCandleStart = current.t - (tf * 1000);
+              const prevState = computeOTCCurrentCandle(market.symbol, current.t - 1, tf, volatility, marketSpeed);
+              if (prevState.t === prevCandleStart) {
+                await upsertCandles([{ ...prevState, closed: true }, current], market.symbol, tfKey, 'OTC', 'synthetic');
+              } else {
+                await upsertCandles([current], market.symbol, tfKey, 'OTC', 'synthetic');
+              }
+              processedTFs++;
+            } else {
+              const binSym = toBinanceSymbol(market.symbol);
+              const binInterval = TIMEFRAME_TO_BINANCE[tf];
+              if (binSym && binInterval) {
+                const klines = await fetchBinanceKlines(binSym, binInterval, 2);
+                if (klines.length > 0) {
+                  await upsertCandles(klines, market.symbol, tfKey, 'REAL', 'binance');
+                  processedTFs++;
+                }
+              }
+            }
+          } catch (err) {
+            console.error(`[cron-tick] Error ${market.symbol} ${tf}s:`, err);
+          }
+        }
+        results.push({ symbol: market.symbol, timeframes: processedTFs, status: 'ok' });
+      }
+
+      return new Response(JSON.stringify({
+        serverTime, status: 'cron-tick-complete',
+        marketsProcessed: results.length, results,
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     // ============ MODE: debug ============
     if (mode === 'debug') {
       const t = parseInt((body.t as string) || url.searchParams.get('t') || '0');
@@ -476,7 +536,7 @@ Deno.serve(async (req: Request) => {
       const sb = getSupabase();
       const { data, error } = await sb.from('candles')
         .select('*')
-        .eq('symbol', symbol)
+        .eq('symbol', symbol || '')
         .eq('timeframe', tfStr)
         .eq('t', t)
         .single();
@@ -493,7 +553,7 @@ Deno.serve(async (req: Request) => {
     }
 
     return new Response(JSON.stringify({ 
-      error: 'Invalid mode. Use "backfill", "tick", "history", or "debug"' 
+      error: 'Invalid mode. Use "backfill", "tick", "history", "cron-tick", or "debug"' 
     }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
   } catch (error) {
