@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MoreHorizontal, X, Pencil, History, Settings, RotateCcw, Check, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, ChevronRight, Trash2, BarChart, Activity } from 'lucide-react';
-import { TimeframeValue } from '@/hooks/useCandleEngine';
+import { TimeframeValue } from '@/hooks/useServerCandles';
 import ChartDrawingTools from './ChartDrawingTools';
 import { DrawingTool } from '@/hooks/useChartDrawings';
 interface TimeframeItem {
