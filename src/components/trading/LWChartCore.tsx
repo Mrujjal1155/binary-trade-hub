@@ -34,6 +34,11 @@ interface ExternalTrade {
   created_at: string;
 }
 
+export interface VisibleLogicalRange {
+  from: number;
+  to: number;
+}
+
 interface LWChartCoreProps {
   candles: Candle[];
   currentCandle: Candle | null;
@@ -48,6 +53,7 @@ interface LWChartCoreProps {
   isAtLive: boolean;
   onScrollToEdge?: () => void;
   onLiveStatusChange?: (isLive: boolean) => void;
+  onVisibleRangeChange?: (range: VisibleLogicalRange | null) => void;
   profitPercentage?: number;
   // Drawing props
   drawings?: Drawing[];
@@ -83,7 +89,7 @@ function computeHeikenAshi(candles: Candle[]): Candle[] {
 const LWChartCore: React.FC<LWChartCoreProps> = ({
   candles, currentCandle, chartType, bullishColor, bearishColor,
   showGrid, showPriceScale, showTimeScale, indicators, openTrades,
-  isAtLive, onScrollToEdge, onLiveStatusChange,
+  isAtLive, onScrollToEdge, onLiveStatusChange, onVisibleRangeChange,
   drawings, activeDrawing, selectedDrawingId, activeTool,
   onDrawingStart, onDrawingMove, onDrawingEnd,
 }) => {
@@ -134,6 +140,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       if (!atLive && !userScrolledRef.current) { userScrolledRef.current = true; onLiveStatusChange?.(false); }
       else if (atLive && userScrolledRef.current) { userScrolledRef.current = false; onLiveStatusChange?.(true); }
       if (range.from !== null && range.from <= 5) onScrollToEdge?.();
+      onVisibleRangeChange?.(range ? { from: range.from, to: range.to } : null);
     });
 
     return () => {
