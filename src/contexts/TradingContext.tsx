@@ -33,12 +33,34 @@ export interface Trade {
   direction: 'call' | 'put';
   entry_price: number;
   exit_price?: number;
-  expiry_time: number;
+  expiry_time: number; // in seconds
   status: 'open' | 'won' | 'lost' | 'refund';
   profit?: number;
   is_demo: boolean;
   created_at: string;
   closed_at?: string;
+}
+
+/** Compute ms remaining for an open trade. Returns 0 if expired. */
+export function getTradeCountdownMs(trade: Trade): number {
+  const createdAtMs = new Date(trade.created_at).getTime();
+  const expiresAtMs = createdAtMs + trade.expiry_time * 1000;
+  return Math.max(0, expiresAtMs - Date.now());
+}
+
+/** Format countdown ms to human-readable string */
+export function formatTradeCountdown(ms: number): string {
+  if (ms <= 0) return '00:00';
+  const totalSec = Math.ceil(ms / 1000);
+  if (totalSec >= 3600) {
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
 export interface ExpiryOption {
@@ -224,11 +246,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const lastCloseCallRef = useRef(0);
   
   const closeExpiredTrades = async (force = false) => {
-    // Skip if too many consecutive failures (will reset on success)
     if (closeExpiredFailCountRef.current >= 8) return;
-    // Dedup: skip if already in-flight
     if (closeExpiredLockRef.current) return;
-    // Throttle: minimum 5s between calls, 3s if forced
     const now = Date.now();
     const minGap = force ? 3000 : 5000;
     if (now - lastCloseCallRef.current < minGap) return;
@@ -255,10 +274,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (response.ok) {
         closeExpiredFailCountRef.current = 0;
       } else if (response.status === 429) {
-        // Rate limited - extract retry_after and back off
         const retryData = await response.json().catch(() => ({ retry_after: 5 }));
         const retryAfterMs = (retryData.retry_after || 5) * 1000;
-        // Push lastCloseCallRef forward to respect retry_after
         lastCloseCallRef.current = Date.now() + retryAfterMs - 5000;
         closeExpiredFailCountRef.current += 2;
       } else {
@@ -304,7 +321,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         closed_at: t.closed_at || undefined,
       }));
       
-      // Only update state if trades actually changed - prevents unnecessary re-renders
       const newHash = JSON.stringify(formattedTrades.map(t => `${t.id}:${t.status}:${t.profit}`));
       if (newHash !== tradesHashRef.current) {
         tradesHashRef.current = newHash;
@@ -317,20 +333,59 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   };
 
-  // Track if we have open trades - used to prevent wallet refresh during active trades
+  // Track if we have open trades
   const hasOpenTradesRef = useRef(false);
-  
-  // Update ref when trades change
   useEffect(() => {
     hasOpenTradesRef.current = trades.some(t => t.status === 'open');
   }, [trades]);
 
-  // Close expired trades and fetch updated trades on mount and periodically
-  const pollIntervalRef = useRef(5000); // Start at 5s
+  // ===================== REALTIME SUBSCRIPTION =====================
+  // Subscribe to trade updates via Supabase Realtime for instant settlement
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel(`trades-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'trades',
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          const updated = payload.new as any;
+          if (!updated) return;
+
+          // Update the specific trade in state immediately
+          setTrades(prev => prev.map(t => {
+            if (t.id !== updated.id) return t;
+            return {
+              ...t,
+              status: updated.status as 'open' | 'won' | 'lost' | 'refund',
+              exit_price: updated.exit_price ? Number(updated.exit_price) : undefined,
+              profit: updated.profit ? Number(updated.profit) : undefined,
+              closed_at: updated.closed_at || undefined,
+            };
+          }));
+
+          // If trade settled, refresh wallet
+          if (updated.status !== 'open') {
+            refreshWallet().catch(() => {});
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
+  // Immediate settlement: schedule close-expired-trades at expiry time
   const immediateSettleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
-  // Immediate settlement: when open trades exist, calculate when the soonest one expires
-  // and trigger close-expired-trades RIGHT at that moment instead of waiting for next poll
   useEffect(() => {
     if (immediateSettleTimeoutRef.current) {
       clearTimeout(immediateSettleTimeoutRef.current);
@@ -340,27 +395,21 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     const openTrades = trades.filter(t => t.status === 'open');
     if (openTrades.length === 0 || !user) return;
 
-    // Find the soonest expiring trade
     const now = Date.now();
     let soonestMs = Infinity;
     
     for (const trade of openTrades) {
-      const createdAt = new Date(trade.created_at).getTime();
-      const expiresAt = createdAt + trade.expiry_time * 1000;
-      const remainingMs = expiresAt - now;
-      if (remainingMs < soonestMs) {
-        soonestMs = remainingMs;
-      }
+      const createdAtMs = new Date(trade.created_at).getTime();
+      const expiresAtMs = createdAtMs + trade.expiry_time * 1000;
+      const remainingMs = expiresAtMs - now;
+      if (remainingMs < soonestMs) soonestMs = remainingMs;
     }
 
-    // Shorter buffer for short trades (5s), normal for longer trades
     const buffer = soonestMs <= 5000 ? 500 : 800;
     const delayMs = Math.max(500, soonestMs + buffer);
     
-    // Only set immediate settle if it's within 60 seconds
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        // Try up to 2 times with adequate gaps to avoid rate limiting
         for (let attempt = 0; attempt < 2; attempt++) {
           await closeExpiredTrades(true);
           const latestTrades = await fetchTrades();
@@ -371,9 +420,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             refreshWallet().catch(() => {});
             return;
           }
-          if (attempt < 1) {
-            await new Promise(r => setTimeout(r, 3000));
-          }
+          if (attempt < 1) await new Promise(r => setTimeout(r, 3000));
         }
         refreshWallet().catch(() => {});
       }, delayMs);
@@ -387,6 +434,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     };
   }, [trades, user]);
 
+  // Polling fallback (less aggressive now that we have Realtime)
+  const pollIntervalRef = useRef(8000);
+  
   useEffect(() => {
     if (!user) return;
     
@@ -397,17 +447,15 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       await closeExpiredTrades();
       const latestTrades = await fetchTrades();
       
-      // CRITICAL: Only refresh wallet if NO open trades exist
       const currentlyHasOpenTrades = latestTrades.some(t => t.status === 'open');
       if (!currentlyHasOpenTrades) {
         await refreshWallet();
       }
       
-      // If we've been rate limited, back off aggressively
       if (closeExpiredFailCountRef.current > 0) {
-        pollIntervalRef.current = Math.min(60000, 5000 + closeExpiredFailCountRef.current * 5000);
+        pollIntervalRef.current = Math.min(60000, 8000 + closeExpiredFailCountRef.current * 5000);
       } else {
-        pollIntervalRef.current = hasOpenTradesRef.current ? 5000 : 12000;
+        pollIntervalRef.current = hasOpenTradesRef.current ? 6000 : 15000;
       }
       
       if (mounted) {
@@ -415,7 +463,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
     };
     
-    // Initial load with small delay to avoid burst with other tabs
     const initialDelay = setTimeout(() => {
       if (mounted) poll();
     }, 1000);
@@ -425,7 +472,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       clearTimeout(timeoutId);
       clearTimeout(initialDelay);
     };
-  }, [user]); // Only depend on user
+  }, [user]);
 
   // Note: Forex prices now come from useForexRates hook (real API data)
   // No manual simulation needed - hook handles polling and tick simulation

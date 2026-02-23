@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, DollarSign, Star, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { useTrading, Trade } from '@/contexts/TradingContext';
+import { useTrading, Trade, getTradeCountdownMs, formatTradeCountdown } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +15,69 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+
+// Open trade row with live countdown
+const OpenTradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, onClick }) => {
+  const [countdownMs, setCountdownMs] = useState(() => getTradeCountdownMs(trade));
+
+  useEffect(() => {
+    if (trade.status !== 'open') return;
+    const interval = setInterval(() => {
+      setCountdownMs(getTradeCountdownMs(trade));
+    }, 100);
+    return () => clearInterval(interval);
+  }, [trade.created_at, trade.expiry_time, trade.status]);
+
+  const totalMs = trade.expiry_time * 1000;
+  const progress = totalMs > 0 ? Math.max(0, Math.min(100, ((totalMs - countdownMs) / totalMs) * 100)) : 100;
+  const isExpiring = countdownMs < 5000 && countdownMs > 0;
+
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-muted/20 transition-all duration-150 group"
+    >
+      <div className="flex items-center gap-2">
+        <div className={`w-0.5 h-8 rounded-full ${
+          trade.status === 'open' ? 'bg-primary animate-pulse' :
+          trade.status === 'won' ? 'bg-emerald-400' : 
+          trade.status === 'refund' ? 'bg-amber-400' : 'bg-red-400'
+        }`} />
+        <div className="text-left">
+          <p className="text-[10px] font-semibold text-foreground leading-tight group-hover:text-primary transition-colors">{trade.market_symbol}</p>
+          <p className="text-[9px] text-muted-foreground/50 font-mono">
+            {trade.direction === 'call' ? '↑' : '↓'} ${trade.amount}
+          </p>
+        </div>
+      </div>
+      <div className="text-right">
+        {trade.status === 'open' ? (
+          <div className="flex flex-col items-end gap-0.5">
+            <span className={`text-[10px] font-bold font-mono tabular-nums ${isExpiring ? 'text-destructive animate-pulse' : 'text-primary'}`}>
+              {formatTradeCountdown(countdownMs)}
+            </span>
+            <div className="w-12 h-1 bg-muted rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-100 ${
+                  isExpiring ? 'bg-destructive' : progress > 60 ? 'bg-warning' : 'bg-primary'
+                }`}
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        ) : (
+          <span className={`text-[10px] font-bold font-mono ${
+            trade.status === 'won' ? 'text-emerald-400' :
+            trade.status === 'refund' ? 'text-amber-400' : 'text-red-400'
+          }`}>
+            {trade.status === 'won' ? `+$${(trade.profit || 0).toFixed(2)}` :
+             trade.status === 'refund' ? '$0' : `-$${trade.amount.toFixed(0)}`}
+          </span>
+        )}
+      </div>
+    </button>
+  );
+};
 
 const DesktopTradingPanel: React.FC = () => {
   const { selectedMarket, setSelectedMarket, markets, isDemo, expiryOptions, selectedExpiry, setSelectedExpiry, placeTrade, getOpenTrades, getClosedTrades } = useTrading();
@@ -373,38 +436,11 @@ const DesktopTradingPanel: React.FC = () => {
           ) : (
             <div className="space-y-0.5">
               {displayTrades.map((trade) => (
-                <button
+                <OpenTradeRow
                   key={trade.id}
+                  trade={trade}
                   onClick={() => { setSelectedTrade(trade); setDialogOpen(true); }}
-                  className="w-full flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-muted/20 transition-all duration-150 group"
-                >
-                  <div className="flex items-center gap-2">
-                    <div className={`w-0.5 h-8 rounded-full ${
-                      trade.status === 'open' ? 'bg-primary animate-pulse' :
-                      trade.status === 'won' ? 'bg-emerald-400' : 
-                      trade.status === 'refund' ? 'bg-amber-400' : 'bg-red-400'
-                    }`} />
-                    <div className="text-left">
-                      <p className="text-[10px] font-semibold text-foreground leading-tight group-hover:text-primary transition-colors">{trade.market_symbol}</p>
-                      <p className="text-[9px] text-muted-foreground/50 font-mono">
-                        {trade.direction === 'call' ? '↑' : '↓'} ${trade.amount}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    {trade.status === 'open' ? (
-                      <span className="text-[9px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-md">ACTIVE</span>
-                    ) : (
-                      <span className={`text-[10px] font-bold font-mono ${
-                        trade.status === 'won' ? 'text-emerald-400' :
-                        trade.status === 'refund' ? 'text-amber-400' : 'text-red-400'
-                      }`}>
-                        {trade.status === 'won' ? `+$${(trade.profit || 0).toFixed(2)}` :
-                         trade.status === 'refund' ? '$0' : `-$${trade.amount.toFixed(0)}`}
-                      </span>
-                    )}
-                  </div>
-                </button>
+                />
               ))}
             </div>
           )}

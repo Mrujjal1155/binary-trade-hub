@@ -9,6 +9,9 @@ import { useChartIndicators } from '@/hooks/useChartIndicators';
 import { useChartDrawings } from '@/hooks/useChartDrawings';
 import { useChartSettings } from '@/hooks/useChartSettings';
 import ChartDrawingTools from './ChartDrawingTools';
+import DrawingStyleEditor from './DrawingStyleEditor';
+import IndicatorSettingsDialog from './IndicatorSettingsDialog';
+import type { IndicatorConfig } from './IndicatorSettingsDialog';
 import BackToLiveButton from './BackToLiveButton';
 import ChartSettingsPanel from './ChartSettingsPanel';
 import { RSIPanel, MACDPanel, WilliamsRPanel, MomentumPanel } from './IndicatorPanel';
@@ -56,8 +59,11 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   const [settingsPanelOpen, setSettingsPanelOpen] = useState(false);
   const [isAtLive, setIsAtLive] = useState(true);
   const [visibleRange, setVisibleRange] = useState<VisibleLogicalRange | null>(null);
+  const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
+  const [selectedIndicatorId, setSelectedIndicatorId] = useState<string | null>(null);
+  const [indicatorConfigs, setIndicatorConfigs] = useState<Record<string, IndicatorConfig>>({});
 
-  // Drawing tools hook
+  // Drawing tools hook - persisted per symbol/timeframe
   const {
     drawings,
     activeTool,
@@ -71,9 +77,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     handleDrawingEnd,
     selectDrawing,
     deleteDrawing,
+    updateDrawing,
     clearAllDrawings,
     undoLastDrawing
-  } = useChartDrawings();
+  } = useChartDrawings(symbol, selectedTimeframe);
 
   // Chart settings
   const {
@@ -484,6 +491,31 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
         onClose={() => setSettingsPanelOpen(false)}
         isOpen={settingsPanelOpen}
       />
+
+      {/* Indicator Settings Dialog */}
+      <IndicatorSettingsDialog
+        open={indicatorSettingsOpen}
+        onOpenChange={setIndicatorSettingsOpen}
+        selectedIndicatorId={selectedIndicatorId}
+        enabledIndicators={enabledIndicators}
+        onConfigChange={setIndicatorConfigs}
+        onToggleIndicator={toggleIndicator}
+        onApplyPreset={(preset) => {
+          setEnabledIndicators(preset.indicators.map(i => i.id));
+        }}
+      />
+
+      {/* Drawing Style Editor for selected drawing */}
+      {selectedDrawingId && drawings.find(d => d.id === selectedDrawingId) && (
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30">
+          <DrawingStyleEditor
+            drawing={drawings.find(d => d.id === selectedDrawingId)!}
+            onUpdate={updateDrawing}
+            onDelete={deleteDrawing}
+            onClose={() => selectDrawing(null)}
+          />
+        </div>
+      )}
 
       {/* Trade History Popup */}
       <TradeHistoryPopup externalOpen={tradesPopupOpen} onExternalOpenChange={setTradesPopupOpen} hideButton={true} />
