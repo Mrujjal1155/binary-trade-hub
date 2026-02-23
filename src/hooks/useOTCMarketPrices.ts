@@ -118,5 +118,5 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled, settings }
 
 // Helper to check if a symbol is OTC
 export function isOTCSymbol(symbol: string): boolean {
-  return symbol.startsWith('OTC-');
+  return symbol.startsWith('OTC-') || symbol.endsWith('-OTC') || symbol.endsWith('_OTC');
 }
