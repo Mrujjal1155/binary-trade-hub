@@ -563,4 +563,89 @@ export class ChartDrawingPrimitive implements ISeriesPrimitive<Time> {
     if (time === null || price === null) return null;
     return { price: price as number, timeMs: (time as number) * 1000 };
   }
+
+  /**
+   * Hit-test: returns the id of the nearest drawing within `tolerance` pixels, or null.
+   * Tolerance defaults to 20px for easy selection (especially on mobile).
+   */
+  drawingHitTest(px: number, py: number, tolerance: number = 20): string | null {
+    if (!this._chart || !this._series) return null;
+
+    let bestId: string | null = null;
+    let bestDist = tolerance;
+
+    for (const drawing of this._drawings) {
+      const dist = this._distanceToDrawing(drawing, px, py);
+      if (dist !== null && dist < bestDist) {
+        bestDist = dist;
+        bestId = drawing.id;
+      }
+    }
+    return bestId;
+  }
+
+  private _pixelOf(point: DrawingPoint): { x: number; y: number } | null {
+    if (!this._chart || !this._series) return null;
+    const time = Math.floor(point.timeMs / 1000) as Time;
+    const x = this._chart.timeScale().timeToCoordinate(time);
+    const y = this._series.priceToCoordinate(point.price);
+    if (x === null || y === null) return null;
+    return { x, y };
+  }
+
+  private _distanceToDrawing(drawing: Drawing, px: number, py: number): number | null {
+    const { type, points } = drawing;
+    if (points.length < 1) return null;
+
+    const p1 = this._pixelOf(points[0]);
+    if (!p1) return null;
+
+    if (type === 'text') {
+      // Text: check bounding box (approx 80x20)
+      return (px >= p1.x - 4 && px <= p1.x + 84 && py >= p1.y - 16 && py <= p1.y + 8) ? 0 : null;
+    }
+
+    if (type === 'horizontal') {
+      return Math.abs(py - p1.y);
+    }
+
+    if (type === 'vertical') {
+      return Math.abs(px - p1.x);
+    }
+
+    const p2 = points.length > 1 ? this._pixelOf(points[1]) : null;
+    if (!p2) return Math.sqrt((px - p1.x) ** 2 + (py - p1.y) ** 2);
+
+    if (type === 'rectangle' || type === 'ellipse') {
+      // Check proximity to edges of bounding box
+      const left = Math.min(p1.x, p2.x);
+      const right = Math.max(p1.x, p2.x);
+      const top = Math.min(p1.y, p2.y);
+      const bottom = Math.max(p1.y, p2.y);
+      // Inside or near edge
+      if (px >= left - 10 && px <= right + 10 && py >= top - 10 && py <= bottom + 10) {
+        const dLeft = Math.abs(px - left);
+        const dRight = Math.abs(px - right);
+        const dTop = Math.abs(py - top);
+        const dBottom = Math.abs(py - bottom);
+        return Math.min(dLeft, dRight, dTop, dBottom);
+      }
+      return null;
+    }
+
+    // Line-based drawings (trendline, ray, arrow, fibonacci, measure): point-to-segment distance
+    return this._pointToSegmentDist(px, py, p1.x, p1.y, p2.x, p2.y);
+  }
+
+  private _pointToSegmentDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.sqrt((px - x1) ** 2 + (py - y1) ** 2);
+    let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+    t = Math.max(0, Math.min(1, t));
+    const projX = x1 + t * dx;
+    const projY = y1 + t * dy;
+    return Math.sqrt((px - projX) ** 2 + (py - projY) ** 2);
+  }
 }

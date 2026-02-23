@@ -632,6 +632,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
           onDrawingStart={handleDrawingStart}
           onDrawingMove={handleDrawingMove}
           onDrawingEnd={handleDrawingEnd}
+          onSelectDrawing={selectDrawing}
         />
       </div>
 
