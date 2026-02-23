@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 
 export type DrawingTool = 
   | 'none'
@@ -45,20 +45,52 @@ export interface UseChartDrawingsReturn {
   
   selectDrawing: (id: string | null) => void;
   deleteDrawing: (id: string) => void;
+  updateDrawing: (id: string, updates: Partial<Drawing>) => void;
   clearAllDrawings: () => void;
   undoLastDrawing: () => void;
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 11);
 
-export function useChartDrawings(): UseChartDrawingsReturn {
-  const [drawings, setDrawings] = useState<Drawing[]>([]);
+function getStorageKey(marketSymbol?: string, timeframe?: number): string {
+  const mkt = marketSymbol || 'default';
+  const tf = timeframe || 60;
+  return `chart_drawings_${mkt}_${tf}`;
+}
+
+function loadDrawings(key: string): Drawing[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [];
+}
+
+function saveDrawings(key: string, drawings: Drawing[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(drawings));
+  } catch {}
+}
+
+export function useChartDrawings(marketSymbol?: string, timeframe?: number): UseChartDrawingsReturn {
+  const storageKey = getStorageKey(marketSymbol, timeframe);
+  const [drawings, setDrawings] = useState<Drawing[]>(() => loadDrawings(storageKey));
   const [activeTool, setActiveTool] = useState<DrawingTool>('none');
   const [activeDrawing, setActiveDrawing] = useState<Drawing | null>(null);
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
   const [drawingColor, setDrawingColor] = useState('#fbbf24');
   
   const isDrawingRef = useRef(false);
+
+  // Reload drawings when market/timeframe changes
+  useEffect(() => {
+    setDrawings(loadDrawings(storageKey));
+  }, [storageKey]);
+
+  // Persist drawings on change
+  useEffect(() => {
+    saveDrawings(storageKey, drawings);
+  }, [drawings, storageKey]);
 
   const handleDrawingStart = useCallback((price: number, timeMs: number) => {
     if (activeTool === 'none' || activeTool === 'crosshair') return;
@@ -168,6 +200,10 @@ export function useChartDrawings(): UseChartDrawingsReturn {
     setDrawings(prev => prev.slice(0, -1));
   }, []);
 
+  const updateDrawing = useCallback((id: string, updates: Partial<Drawing>) => {
+    setDrawings(prev => prev.map(d => d.id === id ? { ...d, ...updates } : d));
+  }, []);
+
   return {
     drawings,
     activeTool,
@@ -181,6 +217,7 @@ export function useChartDrawings(): UseChartDrawingsReturn {
     handleDrawingEnd,
     selectDrawing,
     deleteDrawing,
+    updateDrawing,
     clearAllDrawings,
     undoLastDrawing,
   };
