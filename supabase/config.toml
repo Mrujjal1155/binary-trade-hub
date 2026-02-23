@@ -56,3 +56,6 @@ verify_jwt = false
 
 [functions.otc-price-engine]
 verify_jwt = false
+
+[functions.candle-server]
+verify_jwt = false

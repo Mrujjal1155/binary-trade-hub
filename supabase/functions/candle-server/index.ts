@@ -1,0 +1,505 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders } from "../_shared/cors.ts";
+
+// ============ PRNG (identical to otc-price-engine) ============
+function hashString(str: string): number {
+  let hash = 5381;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) + hash + str.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+function mulberry32(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function createSeededRandom(key: string): () => number {
+  return mulberry32(hashString(key));
+}
+
+function createCandleRandom(symbol: string, candleTimeMs: number): () => number {
+  return createSeededRandom(`${symbol}:${candleTimeMs}`);
+}
+
+function createTickRandom(symbol: string, timestampMs: number, intervalMs: number): () => number {
+  const roundedTime = Math.floor(timestampMs / intervalMs) * intervalMs;
+  return createSeededRandom(`tick:${symbol}:${roundedTime}`);
+}
+
+// ============ OTC Price Generation ============
+const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
+  low: { min: -0.10, max: 0.10 },
+  medium: { min: -0.25, max: 0.25 },
+  high: { min: -0.50, max: 0.50 },
+};
+
+const TIMEFRAME_VOLATILITY: Record<number, number> = {
+  5: 0.6, 15: 0.75, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6,
+};
+
+const FALLBACK_PRICES: Record<string, number> = {
+  'OTC-EUR/USD': 1.0850, 'OTC-GBP/USD': 1.2650, 'OTC-USD/JPY': 149.50,
+  'OTC-BTC/USD': 67000, 'OTC-ETH/USD': 3500, 'OTC-GOLD': 2050,
+  'EUR/USD': 1.0850, 'GBP/USD': 1.2650, 'USD/JPY': 149.50,
+  'AUD/USD': 0.6550, 'BTC/USDT': 67000, 'ETH/USDT': 3500,
+};
+
+const SPEED_CONFIGS: Record<string, { tickInterval: number; volatility: number }> = {
+  slow: { tickInterval: 700, volatility: 0.05 },
+  normal: { tickInterval: 500, volatility: 0.15 },
+  fast: { tickInterval: 300, volatility: 0.30 },
+};
+
+function getAlignedCandleStart(timestampMs: number, timeframeSec: number): number {
+  const tfMs = timeframeSec * 1000;
+  return Math.floor(timestampMs / tfMs) * tfMs;
+}
+
+function generateCandleOHLC(
+  open: number, vol = 'medium', tf = 60, rng: () => number = Math.random
+) {
+  const settings = VOLATILITY_SETTINGS[vol] || VOLATILITY_SETTINGS.medium;
+  const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
+  const scaledMin = settings.min * tfMultiplier;
+  const scaledMax = settings.max * tfMultiplier;
+  const percentChange = scaledMin + rng() * (scaledMax - scaledMin);
+  const close = open * (1 + percentChange / 100);
+  const range = Math.abs(close - open);
+  const wickMultiplier = (0.3 + rng() * 0.5) * tfMultiplier;
+  const upperBias = rng();
+  const lowerBias = 1 - upperBias;
+  const upperWick = range * wickMultiplier * upperBias + (open * 0.0002 * tfMultiplier);
+  const lowerWick = range * wickMultiplier * lowerBias + (open * 0.0002 * tfMultiplier);
+  const high = Math.max(open, close) + upperWick;
+  const low = Math.min(open, close) - lowerWick;
+  return { open, high, low, close };
+}
+
+function replayToOpen(
+  symbol: string, targetCandleStart: number, timeframe: number,
+  volatility: string, replayCount = 200
+): number {
+  const tfMs = timeframe * 1000;
+  const basePrice = FALLBACK_PRICES[symbol] || 100;
+  const initRng = createCandleRandom(symbol, targetCandleStart - ((replayCount + 1) * tfMs));
+  let price = basePrice * (0.997 + initRng() * 0.006);
+
+  for (let i = replayCount; i >= 1; i--) {
+    const candleTime = targetCandleStart - (i * tfMs);
+    const candleRng = createCandleRandom(symbol, candleTime);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    price = ohlc.close;
+  }
+  return price;
+}
+
+function generateOTCHistoricalCandles(
+  symbol: string, serverTimeMs: number, timeframe: number,
+  volatility: string, count: number
+) {
+  const tfMs = timeframe * 1000;
+  const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
+  const oldestCandleStart = currentAlignedStart - (count * tfMs);
+  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility);
+
+  const candles: { t: number; o: string; h: string; l: string; c: string; v: string; closed: boolean }[] = [];
+  for (let i = 0; i < count; i++) {
+    const candleTime = oldestCandleStart + (i * tfMs);
+    const candleRng = createCandleRandom(symbol, candleTime);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    candles.push({
+      t: candleTime,
+      o: ohlc.open.toFixed(8),
+      h: ohlc.high.toFixed(8),
+      l: ohlc.low.toFixed(8),
+      c: ohlc.close.toFixed(8),
+      v: '0',
+      closed: true,
+    });
+    price = ohlc.close;
+  }
+  return candles;
+}
+
+function computeOTCCurrentCandle(
+  symbol: string, serverTimeMs: number, timeframe: number,
+  volatility: string, marketSpeed: string
+) {
+  const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
+  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility);
+  const candleRng = createCandleRandom(symbol, currentAlignedStart);
+  const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+  price = ohlc.open;
+
+  const speedConfig = SPEED_CONFIGS[marketSpeed] || SPEED_CONFIGS.normal;
+  const tickInterval = speedConfig.tickInterval;
+  const tickVol = speedConfig.volatility / 5;
+  const tfMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
+  const elapsedMs = serverTimeMs - currentAlignedStart;
+  const numTicks = Math.floor(elapsedMs / tickInterval);
+
+  let momentum = 0;
+  let trendStrength = 0;
+  let high = price;
+  let low = price;
+  const openPrice = price;
+
+  for (let t = 0; t <= numTicks; t++) {
+    const tickTime = currentAlignedStart + t * tickInterval;
+    const tickRng = createTickRandom(symbol, tickTime, tickInterval);
+    const u1 = Math.max(0.0001, tickRng());
+    const u2 = tickRng();
+    const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    if (tickRng() < 0.15) {
+      momentum = (tickRng() - 0.5) * 2;
+      trendStrength = 0.3 + tickRng() * 0.4;
+    }
+    const momentumComponent = momentum * trendStrength * 0.5;
+    const randomComponent = gaussian * 0.8;
+    const combinedChange = (momentumComponent + randomComponent) * (tickVol / 100) * 0.5 * tfMultiplier;
+    const newPrice = price * (1 + combinedChange);
+    const maxChange = (tickVol / 100) * tfMultiplier * 1.5;
+    price = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
+    high = Math.max(high, price);
+    low = Math.min(low, price);
+  }
+
+  return {
+    t: currentAlignedStart,
+    o: openPrice.toFixed(8),
+    h: high.toFixed(8),
+    l: low.toFixed(8),
+    c: price.toFixed(8),
+    v: '0',
+    closed: false,
+  };
+}
+
+// ============ Binance Helpers ============
+const BINANCE_SYMBOL_MAP: Record<string, string> = {
+  'BTC/USDT': 'BTCUSDT', 'ETH/USDT': 'ETHUSDT', 'BNB/USDT': 'BNBUSDT',
+  'SOL/USDT': 'SOLUSDT', 'XRP/USDT': 'XRPUSDT', 'ADA/USDT': 'ADAUSDT',
+  'DOGE/USDT': 'DOGEUSDT', 'DOT/USDT': 'DOTUSDT', 'LINK/USDT': 'LINKUSDT',
+  'AVAX/USDT': 'AVAXUSDT', 'LTC/USDT': 'LTCUSDT', 'MATIC/USDT': 'MATICUSDT',
+};
+
+const TIMEFRAME_TO_BINANCE: Record<number, string> = {
+  60: '1m', 300: '5m', 900: '15m', 3600: '1h',
+};
+
+function toBinanceSymbol(symbol: string): string | null {
+  return BINANCE_SYMBOL_MAP[symbol] || null;
+}
+
+async function fetchBinanceKlines(binanceSymbol: string, interval: string, limit: number) {
+  const url = `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=${limit}`;
+  const resp = await fetch(url);
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`Binance API error ${resp.status}: ${text}`);
+  }
+  const data = await resp.json();
+  return (data as (string | number)[][]).map(kline => ({
+    t: Number(kline[0]),
+    o: String(kline[1]),
+    h: String(kline[2]),
+    l: String(kline[3]),
+    c: String(kline[4]),
+    v: String(kline[5]),
+    closed: Boolean(kline[6] < Date.now()), // closeTime < now means closed
+  }));
+}
+
+// ============ Settings Cache ============
+interface CachedSettings {
+  volatility: string;
+  marketSpeed: string;
+  fetchedAt: number;
+}
+let settingsCache: CachedSettings | null = null;
+
+let _supabase: ReturnType<typeof createClient> | null = null;
+function getSupabase() {
+  if (!_supabase) {
+    _supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    );
+  }
+  return _supabase;
+}
+
+async function fetchSettings(): Promise<{ volatility: string; marketSpeed: string }> {
+  if (settingsCache && (Date.now() - settingsCache.fetchedAt) < 30000) {
+    return settingsCache;
+  }
+  let volatility = 'medium', marketSpeed = 'normal';
+  try {
+    const { data } = await getSupabase()
+      .from('platform_settings').select('value').eq('key', 'otc_settings').single();
+    if (data?.value) {
+      const val = data.value as Record<string, unknown>;
+      volatility = (val.volatility_level as string) || 'medium';
+      marketSpeed = (val.market_speed as string) || 'normal';
+    }
+  } catch { /* defaults */ }
+  settingsCache = { volatility, marketSpeed, fetchedAt: Date.now() };
+  return settingsCache;
+}
+
+// ============ DB Operations (service role bypasses RLS) ============
+async function upsertCandles(
+  candles: { t: number; o: string; h: string; l: string; c: string; v: string; closed: boolean }[],
+  symbol: string, timeframeStr: string, marketType: string, source: string
+) {
+  if (candles.length === 0) return;
+  const sb = getSupabase();
+  const rows = candles.map(c => ({
+    symbol,
+    timeframe: timeframeStr,
+    market_type: marketType,
+    t: c.t,
+    o: c.o,
+    h: c.h,
+    l: c.l,
+    c: c.c,
+    v: c.v,
+    closed: c.closed,
+    source,
+    updated_at: new Date().toISOString(),
+  }));
+
+  // Batch upsert in chunks of 100
+  for (let i = 0; i < rows.length; i += 100) {
+    const chunk = rows.slice(i, i + 100);
+    const { error } = await sb.from('candles').upsert(chunk, {
+      onConflict: 'symbol,timeframe,t',
+    });
+    if (error) {
+      console.error(`Upsert error for ${symbol}:`, error.message);
+    }
+  }
+}
+
+async function readCandles(
+  symbol: string, timeframeStr: string, limit: number, beforeT?: number
+) {
+  const sb = getSupabase();
+  let query = sb.from('candles')
+    .select('t, o, h, l, c, v, closed, market_type, source')
+    .eq('symbol', symbol)
+    .eq('timeframe', timeframeStr)
+    .order('t', { ascending: false })
+    .limit(limit);
+
+  if (beforeT && beforeT > 0) {
+    query = query.lt('t', beforeT);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || []).reverse(); // return ascending order
+}
+
+// ============ Main Handler ============
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get('origin');
+  const corsHeaders = getCorsHeaders(origin);
+
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const serverTime = Date.now();
+    const url = new URL(req.url);
+    let body: Record<string, unknown> = {};
+    if (req.method === 'POST') {
+      try { body = await req.json(); } catch { /* */ }
+    }
+
+    const mode = (body.mode as string) || url.searchParams.get('mode') || 'history';
+    const symbol = (body.symbol as string) || url.searchParams.get('symbol');
+    const marketType = (body.marketType as string) || url.searchParams.get('marketType') || 'REAL';
+    const timeframeSec = parseInt((body.timeframe as string) || url.searchParams.get('timeframe') || '60');
+    const limit = Math.min(parseInt((body.limit as string) || url.searchParams.get('limit') || '200'), 500);
+    const beforeT = parseInt((body.before as string) || url.searchParams.get('before') || '0');
+
+    // Map timeframe seconds to string key for DB
+    const tfStr = `${timeframeSec}s`;
+    // Binance interval string
+    const binanceInterval = TIMEFRAME_TO_BINANCE[timeframeSec];
+
+    if (!symbol) {
+      return new Response(JSON.stringify({ error: 'symbol is required' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // ============ MODE: backfill ============
+    // Fetches historical candles and stores in DB
+    if (mode === 'backfill') {
+      const isOTC = marketType === 'OTC';
+      
+      if (isOTC) {
+        const { volatility } = await fetchSettings();
+        const candles = generateOTCHistoricalCandles(symbol, serverTime, timeframeSec, volatility, limit);
+        await upsertCandles(candles, symbol, tfStr, 'OTC', 'synthetic');
+        
+        // Also compute current candle
+        const { volatility: vol2, marketSpeed } = await fetchSettings();
+        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, vol2, marketSpeed);
+        await upsertCandles([current], symbol, tfStr, 'OTC', 'synthetic');
+        
+        return new Response(JSON.stringify({
+          serverTime, symbol, timeframe: timeframeSec, marketType: 'OTC',
+          count: candles.length + 1, status: 'backfilled',
+        }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      } else {
+        // REAL market - Binance
+        const binSym = toBinanceSymbol(symbol);
+        if (!binSym || !binanceInterval) {
+          return new Response(JSON.stringify({ error: 'Unsupported real market symbol/timeframe' }), {
+            status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        
+        try {
+          const klines = await fetchBinanceKlines(binSym, binanceInterval, limit);
+          await upsertCandles(klines, symbol, tfStr, 'REAL', 'binance');
+          
+          return new Response(JSON.stringify({
+            serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
+            count: klines.length, status: 'backfilled',
+          }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        } catch (err) {
+          console.error(`Binance backfill error for ${symbol}:`, err);
+          return new Response(JSON.stringify({ error: 'Binance API error', detail: String(err) }), {
+            status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      }
+    }
+
+    // ============ MODE: tick ============
+    // Ingests latest candle and returns it
+    if (mode === 'tick') {
+      const isOTC = marketType === 'OTC';
+      
+      if (isOTC) {
+        const { volatility, marketSpeed } = await fetchSettings();
+        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, volatility, marketSpeed);
+        
+        // Check if previous candle needs closing
+        const prevCandleStart = current.t - (timeframeSec * 1000);
+        const prevState = computeOTCCurrentCandle(symbol, current.t - 1, timeframeSec, volatility, marketSpeed);
+        if (prevState.t === prevCandleStart) {
+          const closedPrev = { ...prevState, closed: true };
+          await upsertCandles([closedPrev, current], symbol, tfStr, 'OTC', 'synthetic');
+        } else {
+          await upsertCandles([current], symbol, tfStr, 'OTC', 'synthetic');
+        }
+        
+        return new Response(JSON.stringify({
+          type: 'candle', marketType: 'OTC', symbol, timeframe: tfStr,
+          serverTime,
+          ...current,
+          source: 'synthetic',
+        }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
+      } else {
+        // REAL market
+        const binSym = toBinanceSymbol(symbol);
+        if (!binSym || !binanceInterval) {
+          return new Response(JSON.stringify({ error: 'Unsupported symbol/timeframe' }), {
+            status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        
+        try {
+          const klines = await fetchBinanceKlines(binSym, binanceInterval, 2);
+          if (klines.length > 0) {
+            await upsertCandles(klines, symbol, tfStr, 'REAL', 'binance');
+            const latest = klines[klines.length - 1];
+            return new Response(JSON.stringify({
+              type: 'candle', marketType: 'REAL', symbol, timeframe: tfStr,
+              serverTime,
+              ...latest,
+              source: 'binance',
+            }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
+          }
+          return new Response(JSON.stringify({ error: 'No data from Binance' }), {
+            status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        } catch (err) {
+          console.error(`Binance tick error for ${symbol}:`, err);
+          return new Response(JSON.stringify({ error: 'Binance API error' }), {
+            status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      }
+    }
+
+    // ============ MODE: history ============
+    // Read candles from DB
+    if (mode === 'history') {
+      try {
+        const candles = await readCandles(symbol, tfStr, limit, beforeT > 0 ? beforeT : undefined);
+        return new Response(JSON.stringify({
+          serverTime, symbol, timeframe: timeframeSec, marketType,
+          candles,
+          count: candles.length,
+        }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      } catch (err) {
+        console.error('History read error:', err);
+        return new Response(JSON.stringify({ error: 'Failed to read candles' }), {
+          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
+    // ============ MODE: debug ============
+    if (mode === 'debug') {
+      const t = parseInt((body.t as string) || url.searchParams.get('t') || '0');
+      if (t <= 0) {
+        return new Response(JSON.stringify({ error: 't (bucket start ms) is required' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      
+      const sb = getSupabase();
+      const { data, error } = await sb.from('candles')
+        .select('*')
+        .eq('symbol', symbol)
+        .eq('timeframe', tfStr)
+        .eq('t', t)
+        .single();
+      
+      if (error || !data) {
+        return new Response(JSON.stringify({ error: 'Candle not found', t, symbol, timeframe: tfStr }), {
+          status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      
+      return new Response(JSON.stringify({ serverTime, candle: data }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    return new Response(JSON.stringify({ 
+      error: 'Invalid mode. Use "backfill", "tick", "history", or "debug"' 
+    }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+  } catch (error) {
+    console.error('Candle server error:', error);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
+      status: 500, headers: { ...getCorsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' },
+    });
+  }
+});
