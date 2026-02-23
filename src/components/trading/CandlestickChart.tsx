@@ -542,7 +542,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
             <div key={ind.id} className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs flex-shrink-0" style={{ backgroundColor: `${ind.color}20`, color: ind.color }}>
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: ind.color }} />
               <span>{ind.name}</span>
-              <button onClick={() => toggleIndicator(ind.id)} className="ml-1 hover:opacity-70"><X className="w-3 h-3" /></button>
+              <button onClick={() => { setSelectedIndicatorId(ind.id); setIndicatorSettingsOpen(true); }} className="ml-0.5 hover:opacity-70" title="Settings"><Settings className="w-3 h-3" /></button>
+              <button onClick={() => toggleIndicator(ind.id)} className="ml-0.5 hover:opacity-70" title="Remove"><X className="w-3 h-3" /></button>
             </div>
           ))}
         </div>
