@@ -5,13 +5,14 @@ import type { VisibleLogicalRange } from './LWChartCore';
 // Shared helper: convert candle timestamps (ms) to lightweight-charts Time (unix seconds)
 const toTime = (ms: number): Time => Math.floor(ms / 1000) as Time;
 
-// ============ Shared mini-chart hook ============
+// ============ Shared mini-chart hook with one-way sync ============
 function useMiniChart(
   containerRef: React.RefObject<HTMLDivElement | null>,
   height: number,
   visibleRange?: VisibleLogicalRange | null
 ) {
   const chartRef = useRef<IChartApi | null>(null);
+  const isSyncingRef = useRef(false);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -52,13 +53,23 @@ function useMiniChart(
     };
   }, [height]);
 
-  // Sync visible range with main chart
+  // One-way sync: main chart (leader) → sub-panel (follower)
+  // isSyncing guard prevents any feedback loop or jitter
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !visibleRange) return;
+    if (isSyncingRef.current) return;
+
+    isSyncingRef.current = true;
     try {
       chart.timeScale().setVisibleLogicalRange(visibleRange);
-    } catch {}
+    } catch {
+      // Range may be invalid if data not yet loaded
+    }
+    // Release lock after a frame to avoid re-entrant updates
+    requestAnimationFrame(() => {
+      isSyncingRef.current = false;
+    });
   }, [visibleRange]);
 
   return chartRef;

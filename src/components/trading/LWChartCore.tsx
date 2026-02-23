@@ -109,7 +109,15 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   const drawingPrimitiveRef = useRef<ChartDrawingPrimitive>(new ChartDrawingPrimitive());
   const primitiveAttachedRef = useRef(false);
 
-  const allCandles = useMemo(() => currentCandle ? [...candles, currentCandle] : candles, [candles, currentCandle]);
+  const allCandles = useMemo(() => {
+    if (!currentCandle) return candles;
+    // Deduplicate: if currentCandle has same time as last closed candle, replace it
+    const lastClosed = candles.length > 0 ? candles[candles.length - 1] : null;
+    if (lastClosed && toChartTime(lastClosed.time) === toChartTime(currentCandle.time)) {
+      return [...candles.slice(0, -1), currentCandle];
+    }
+    return [...candles, currentCandle];
+  }, [candles, currentCandle]);
   const displayCandles = useMemo(() => chartType === 'heikenAshi' ? computeHeikenAshi(allCandles) : allCandles, [allCandles, chartType]);
 
   // Create chart once
