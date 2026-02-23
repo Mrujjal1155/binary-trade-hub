@@ -46,6 +46,7 @@ export interface UseChartDrawingsReturn {
   selectDrawing: (id: string | null) => void;
   deleteDrawing: (id: string) => void;
   updateDrawing: (id: string, updates: Partial<Drawing>) => void;
+  moveDrawing: (id: string, deltaPrice: number, deltaTimeMs: number) => void;
   clearAllDrawings: () => void;
   undoLastDrawing: () => void;
 }
@@ -204,6 +205,19 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     setDrawings(prev => prev.map(d => d.id === id ? { ...d, ...updates } : d));
   }, []);
 
+  const moveDrawing = useCallback((id: string, deltaPrice: number, deltaTimeMs: number) => {
+    setDrawings(prev => prev.map(d => {
+      if (d.id !== id) return d;
+      return {
+        ...d,
+        points: d.points.map(p => ({
+          price: p.price + deltaPrice,
+          timeMs: p.timeMs + deltaTimeMs,
+        })),
+      };
+    }));
+  }, []);
+
   return {
     drawings,
     activeTool,
@@ -218,6 +232,7 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     selectDrawing,
     deleteDrawing,
     updateDrawing,
+    moveDrawing,
     clearAllDrawings,
     undoLastDrawing,
   };
