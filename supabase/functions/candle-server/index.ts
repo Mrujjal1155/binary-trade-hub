@@ -199,22 +199,42 @@ function toBinanceSymbol(symbol: string): string | null {
 }
 
 async function fetchBinanceKlines(binanceSymbol: string, interval: string, limit: number) {
-  const url = `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=${limit}`;
-  const resp = await fetch(url);
-  if (!resp.ok) {
-    const text = await resp.text();
-    throw new Error(`Binance API error ${resp.status}: ${text}`);
+  // Use data-api.binance.vision (unrestricted) with fallback to api.binance.com
+  const endpoints = [
+    `https://data-api.binance.vision/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=${limit}`,
+    `https://api1.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=${limit}`,
+    `https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=${limit}`,
+  ];
+  
+  let lastErr = '';
+  for (const url of endpoints) {
+    try {
+      const resp = await fetch(url);
+      if (resp.status === 451 || resp.status === 403) {
+        lastErr = `Geo-restricted (${resp.status})`;
+        continue; // try next endpoint
+      }
+      if (!resp.ok) {
+        const text = await resp.text();
+        lastErr = `${resp.status}: ${text}`;
+        continue;
+      }
+      const data = await resp.json();
+      return (data as (string | number)[][]).map(kline => ({
+        t: Number(kline[0]),
+        o: String(kline[1]),
+        h: String(kline[2]),
+        l: String(kline[3]),
+        c: String(kline[4]),
+        v: String(kline[5]),
+        closed: Boolean(kline[6] < Date.now()),
+      }));
+    } catch (e) {
+      lastErr = String(e);
+      continue;
+    }
   }
-  const data = await resp.json();
-  return (data as (string | number)[][]).map(kline => ({
-    t: Number(kline[0]),
-    o: String(kline[1]),
-    h: String(kline[2]),
-    l: String(kline[3]),
-    c: String(kline[4]),
-    v: String(kline[5]),
-    closed: Boolean(kline[6] < Date.now()), // closeTime < now means closed
-  }));
+  throw new Error(`All Binance endpoints failed: ${lastErr}`);
 }
 
 // ============ Settings Cache ============
