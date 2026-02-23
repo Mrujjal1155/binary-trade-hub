@@ -63,6 +63,7 @@ interface LWChartCoreProps {
   onDrawingStart?: (price: number, timeMs: number) => void;
   onDrawingMove?: (price: number, timeMs: number) => void;
   onDrawingEnd?: (price: number, timeMs: number) => void;
+  onSelectDrawing?: (id: string | null) => void;
 }
 
 function toChartTime(ms: number): Time {
@@ -91,7 +92,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   showGrid, showPriceScale, showTimeScale, indicators, openTrades,
   isAtLive, onScrollToEdge, onLiveStatusChange, onVisibleRangeChange,
   drawings, activeDrawing, selectedDrawingId, activeTool,
-  onDrawingStart, onDrawingMove, onDrawingEnd,
+  onDrawingStart, onDrawingMove, onDrawingEnd, onSelectDrawing,
 }) => {
   const isMobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -312,10 +313,33 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   }, []);
 
   const handlePointerDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    if (!isDrawingActive || !onDrawingStart) return;
-    const point = getPointFromEvent(e);
-    if (point) onDrawingStart(point.price, point.timeMs);
-  }, [isDrawingActive, onDrawingStart, getPointFromEvent]);
+    if (isDrawingActive) {
+      if (!onDrawingStart) return;
+      const point = getPointFromEvent(e);
+      if (point) onDrawingStart(point.price, point.timeMs);
+      return;
+    }
+
+    // When no drawing tool active, try to select an existing drawing
+    if (onSelectDrawing && drawings && drawings.length > 0) {
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      let clientX: number, clientY: number;
+      if ('touches' in e) {
+        if (e.touches.length === 0) return;
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const hitId = drawingPrimitiveRef.current.drawingHitTest(x, y, 20);
+      onSelectDrawing(hitId);
+    }
+  }, [isDrawingActive, onDrawingStart, getPointFromEvent, onSelectDrawing, drawings]);
 
   const handlePointerMove = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (!isDrawingActive || !onDrawingMove) return;
