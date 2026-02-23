@@ -1,0 +1,566 @@
+import type {
+  ISeriesPrimitive,
+  SeriesAttachedParameter,
+  IPrimitivePaneView,
+  IPrimitivePaneRenderer,
+  Time,
+  SeriesType,
+  IChartApiBase,
+  ISeriesApi,
+} from 'lightweight-charts';
+import type { CanvasRenderingTarget2D } from 'fancy-canvas';
+import type { Drawing, DrawingPoint } from '@/hooks/useChartDrawings';
+
+// Fibonacci levels
+const FIB_LEVELS = [
+  { level: 0, label: '0%', color: '#787878' },
+  { level: 0.236, label: '23.6%', color: '#f44336' },
+  { level: 0.382, label: '38.2%', color: '#ff9800' },
+  { level: 0.5, label: '50%', color: '#8bc34a' },
+  { level: 0.618, label: '61.8%', color: '#00bcd4' },
+  { level: 0.786, label: '78.6%', color: '#2196f3' },
+  { level: 1, label: '100%', color: '#787878' },
+];
+
+function formatPrice(price: number): string {
+  if (price >= 10000) return price.toFixed(1);
+  if (price >= 1000) return price.toFixed(2);
+  if (price >= 1) return price.toFixed(4);
+  return price.toFixed(6);
+}
+
+interface PixelPoint {
+  x: number;
+  y: number;
+  price: number;
+}
+
+class DrawingPaneRenderer implements IPrimitivePaneRenderer {
+  private _drawings: Drawing[];
+  private _activeDrawing: Drawing | null;
+  private _selectedId: string | null;
+  private _chart: IChartApiBase<Time>;
+  private _series: ISeriesApi<SeriesType, Time>;
+
+  constructor(
+    drawings: Drawing[],
+    activeDrawing: Drawing | null,
+    selectedId: string | null,
+    chart: IChartApiBase<Time>,
+    series: ISeriesApi<SeriesType, Time>
+  ) {
+    this._drawings = drawings;
+    this._activeDrawing = activeDrawing;
+    this._selectedId = selectedId;
+    this._chart = chart;
+    this._series = series;
+  }
+
+  draw(target: CanvasRenderingTarget2D): void {
+    target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+      ctx.save();
+      for (const drawing of this._drawings) {
+        this._renderDrawing(ctx, drawing, drawing.id === this._selectedId, mediaSize);
+      }
+      if (this._activeDrawing) {
+        this._renderDrawing(ctx, this._activeDrawing, false, mediaSize, 0.7);
+      }
+      ctx.restore();
+    });
+  }
+
+  private _toPixel(point: DrawingPoint): PixelPoint | null {
+    const time = Math.floor(point.timeMs / 1000) as Time;
+    const x = this._chart.timeScale().timeToCoordinate(time);
+    const y = this._series.priceToCoordinate(point.price);
+    if (x === null || y === null) return null;
+    return { x, y, price: point.price };
+  }
+
+  private _renderDrawing(
+    ctx: CanvasRenderingContext2D,
+    drawing: Drawing,
+    isSelected: boolean,
+    mediaSize: { width: number; height: number },
+    opacity: number = 1
+  ): void {
+    const { type, points, color, strokeWidth, text } = drawing;
+    if (points.length < 1) return;
+
+    const p1 = this._toPixel(points[0]);
+    const p2 = points.length > 1 ? this._toPixel(points[1]) : p1;
+    if (!p1 || !p2) return;
+
+    const effectiveWidth = isSelected ? strokeWidth + 1 : strokeWidth;
+    ctx.globalAlpha = opacity;
+
+    switch (type) {
+      case 'trendline':
+        this._drawLine(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+
+      case 'horizontal':
+        this._drawHorizontalLine(ctx, p1, color, effectiveWidth, isSelected, mediaSize);
+        break;
+
+      case 'vertical':
+        this._drawVerticalLine(ctx, p1, color, effectiveWidth, isSelected, mediaSize);
+        break;
+
+      case 'ray':
+        this._drawRay(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+
+      case 'fibonacci':
+        this._drawFibonacci(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+
+      case 'rectangle':
+        this._drawRectangle(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+
+      case 'ellipse':
+        this._drawEllipse(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+
+      case 'arrow':
+        this._drawArrow(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+
+      case 'text':
+        this._drawText(ctx, p1, color, text || 'Note', isSelected);
+        break;
+
+      case 'measure':
+        this._drawMeasure(ctx, p1, p2, color, effectiveWidth);
+        break;
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  private _drawLine(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width + 4;
+      ctx.globalAlpha = 0.3;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawHorizontalLine(ctx: CanvasRenderingContext2D, p: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    ctx.beginPath();
+    ctx.setLineDash([6, 3]);
+    ctx.moveTo(0, p.y);
+    ctx.lineTo(mediaSize.width, p.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Price label
+    const label = formatPrice(p.price);
+    const labelWidth = ctx.measureText(label).width + 10;
+    ctx.fillStyle = color;
+    this._roundRect(ctx, mediaSize.width - labelWidth - 5, p.y - 10, labelWidth, 20, 3);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, mediaSize.width - labelWidth / 2 - 5, p.y + 4);
+
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.arc(50, p.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  private _drawVerticalLine(ctx: CanvasRenderingContext2D, p: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    ctx.beginPath();
+    ctx.setLineDash([6, 3]);
+    ctx.moveTo(p.x, 0);
+    ctx.lineTo(p.x, mediaSize.height);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.arc(p.x, mediaSize.height / 2, 5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  private _drawRay(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    let extX: number, extY: number;
+    if (dx !== 0) {
+      extX = dx > 0 ? mediaSize.width : 0;
+      extY = p1.y + (dy / dx) * (extX - p1.x);
+    } else {
+      extX = p2.x;
+      extY = dy > 0 ? mediaSize.height : 0;
+    }
+    extY = Math.max(0, Math.min(mediaSize.height, extY));
+
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(extX, extY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    if (isSelected) this._drawControlPoints(ctx, [p1], color);
+  }
+
+  private _drawFibonacci(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const top = Math.min(p1.y, p2.y);
+    const bottom = Math.max(p1.y, p2.y);
+    const left = Math.min(p1.x, p2.x);
+    const right = Math.max(p1.x, p2.x);
+    const fibHeight = bottom - top;
+    const fibWidth = right - left;
+
+    const topPrice = Math.max(p1.price, p2.price);
+    const bottomPrice = Math.min(p1.price, p2.price);
+    const priceRange = topPrice - bottomPrice;
+
+    // Background fill
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.05;
+    ctx.fillRect(left, top, fibWidth, fibHeight);
+    ctx.globalAlpha = 1;
+
+    // Fibonacci levels
+    for (let i = 0; i < FIB_LEVELS.length; i++) {
+      const fib = FIB_LEVELS[i];
+      const y = top + fibHeight * fib.level;
+      const levelPrice = topPrice - priceRange * fib.level;
+      const isMainLevel = fib.level === 0 || fib.level === 0.5 || fib.level === 0.618 || fib.level === 1;
+
+      // Level line
+      ctx.beginPath();
+      if (fib.level === 0.5) ctx.setLineDash([4, 2]);
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+      ctx.strokeStyle = fib.color;
+      ctx.lineWidth = isMainLevel ? 1.5 : 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Label
+      ctx.fillStyle = 'rgba(0,0,0,0.8)';
+      this._roundRect(ctx, right + 5, y - 8, 85, 16, 2);
+      ctx.fill();
+      ctx.font = 'bold 9px monospace';
+      ctx.fillStyle = fib.color;
+      ctx.textAlign = 'left';
+      ctx.fillText(fib.label, right + 10, y + 3);
+      ctx.fillStyle = '#fff';
+      ctx.font = '9px monospace';
+      ctx.fillText(formatPrice(levelPrice), right + 45, y + 3);
+
+      // Zone fills
+      if (i < FIB_LEVELS.length - 1) {
+        const nextY = top + fibHeight * FIB_LEVELS[i + 1].level;
+        ctx.fillStyle = fib.color;
+        ctx.globalAlpha = 0.08;
+        ctx.fillRect(left, y, fibWidth, nextY - y);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Diagonal trend line
+    ctx.beginPath();
+    ctx.setLineDash([3, 2]);
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawRectangle(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const x = Math.min(p1.x, p2.x);
+    const y = Math.min(p1.y, p2.y);
+    const w = Math.abs(p2.x - p1.x);
+    const h = Math.abs(p2.y - p1.y);
+
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.1;
+    ctx.fillRect(x, y, w, h);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.strokeRect(x, y, w, h);
+
+    if (isSelected) {
+      this._drawControlPoints(ctx, [
+        p1, p2,
+        { x: p1.x, y: p2.y, price: 0 },
+        { x: p2.x, y: p1.y, price: 0 },
+      ], color);
+    }
+  }
+
+  private _drawEllipse(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const cx = (p1.x + p2.x) / 2;
+    const cy = (p1.y + p2.y) / 2;
+    const rx = Math.abs(p2.x - p1.x) / 2;
+    const ry = Math.abs(p2.y - p1.y) / 2;
+
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.max(rx, 1), Math.max(ry, 1), 0, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.1;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawArrow(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const len = Math.sqrt((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2);
+    const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    const headLen = Math.min(15, len * 0.3);
+    const headAngle = Math.PI / 6;
+
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Arrow head
+    ctx.beginPath();
+    ctx.moveTo(p2.x, p2.y);
+    ctx.lineTo(p2.x - headLen * Math.cos(angle - headAngle), p2.y - headLen * Math.sin(angle - headAngle));
+    ctx.lineTo(p2.x - headLen * Math.cos(angle + headAngle), p2.y - headLen * Math.sin(angle + headAngle));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawText(ctx: CanvasRenderingContext2D, p: PixelPoint, color: string, text: string, isSelected: boolean): void {
+    ctx.font = '12px sans-serif';
+    const textWidth = ctx.measureText(text).width + 8;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    this._roundRect(ctx, p.x - 2, p.y - 14, textWidth, 20, 4);
+    ctx.fill();
+
+    ctx.fillStyle = color;
+    ctx.font = '500 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(text, p.x + 2, p.y);
+
+    if (isSelected) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 2]);
+      ctx.strokeRect(p.x - 4, p.y - 16, textWidth + 4, 24);
+      ctx.setLineDash([]);
+    }
+  }
+
+  private _drawMeasure(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number): void {
+    const priceDiff = p2.price - p1.price;
+    const pctChange = (priceDiff / p1.price) * 100;
+    const isPositive = priceDiff >= 0;
+    const lineColor = isPositive ? '#22c55e' : '#ef4444';
+
+    // Connecting line
+    ctx.beginPath();
+    ctx.setLineDash([4, 2]);
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = width;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Endpoints
+    ctx.beginPath();
+    ctx.arc(p1.x, p1.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(p2.x, p2.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = lineColor;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Label
+    const midX = (p1.x + p2.x) / 2;
+    const midY = (p1.y + p2.y) / 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.9)';
+    this._roundRect(ctx, midX - 40, midY - 28, 80, 32, 4);
+    ctx.fill();
+
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = lineColor;
+    ctx.fillText(`${isPositive ? '+' : ''}${pctChange.toFixed(2)}%`, midX, midY - 14);
+    ctx.font = '9px monospace';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`${isPositive ? '+' : ''}${formatPrice(priceDiff)}`, midX, midY - 1);
+  }
+
+  private _drawControlPoints(ctx: CanvasRenderingContext2D, points: PixelPoint[], color: string): void {
+    for (const p of points) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  private _roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+}
+
+class DrawingPaneView implements IPrimitivePaneView {
+  private _drawings: Drawing[];
+  private _activeDrawing: Drawing | null;
+  private _selectedId: string | null;
+  private _chart: IChartApiBase<Time>;
+  private _series: ISeriesApi<SeriesType, Time>;
+
+  constructor(
+    drawings: Drawing[],
+    activeDrawing: Drawing | null,
+    selectedId: string | null,
+    chart: IChartApiBase<Time>,
+    series: ISeriesApi<SeriesType, Time>
+  ) {
+    this._drawings = drawings;
+    this._activeDrawing = activeDrawing;
+    this._selectedId = selectedId;
+    this._chart = chart;
+    this._series = series;
+  }
+
+  zOrder(): 'top' {
+    return 'top';
+  }
+
+  renderer(): IPrimitivePaneRenderer {
+    return new DrawingPaneRenderer(
+      this._drawings,
+      this._activeDrawing,
+      this._selectedId,
+      this._chart,
+      this._series
+    );
+  }
+}
+
+export class ChartDrawingPrimitive implements ISeriesPrimitive<Time> {
+  private _drawings: Drawing[] = [];
+  private _activeDrawing: Drawing | null = null;
+  private _selectedId: string | null = null;
+  private _chart: IChartApiBase<Time> | null = null;
+  private _series: ISeriesApi<SeriesType, Time> | null = null;
+  private _requestUpdate: (() => void) | null = null;
+  private _paneViews: DrawingPaneView[] = [];
+
+  attached(param: SeriesAttachedParameter<Time, SeriesType>): void {
+    this._chart = param.chart;
+    this._series = param.series;
+    this._requestUpdate = param.requestUpdate;
+  }
+
+  detached(): void {
+    this._chart = null;
+    this._series = null;
+    this._requestUpdate = null;
+  }
+
+  updateAllViews(): void {
+    if (!this._chart || !this._series) return;
+    this._paneViews = [
+      new DrawingPaneView(
+        this._drawings,
+        this._activeDrawing,
+        this._selectedId,
+        this._chart,
+        this._series
+      ),
+    ];
+  }
+
+  paneViews(): readonly IPrimitivePaneView[] {
+    return this._paneViews;
+  }
+
+  // Public methods for updating drawing state
+  setDrawings(drawings: Drawing[], activeDrawing: Drawing | null, selectedId: string | null): void {
+    this._drawings = drawings;
+    this._activeDrawing = activeDrawing;
+    this._selectedId = selectedId;
+    this._requestUpdate?.();
+  }
+
+  // Coordinate conversion helpers (for mouse event handling)
+  pixelToPoint(x: number, y: number): DrawingPoint | null {
+    if (!this._chart || !this._series) return null;
+    const time = this._chart.timeScale().coordinateToTime(x);
+    const price = this._series.coordinateToPrice(y);
+    if (time === null || price === null) return null;
+    return { price: price as number, timeMs: (time as number) * 1000 };
+  }
+}

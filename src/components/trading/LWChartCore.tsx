@@ -1,11 +1,9 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   createChart,
   IChartApi,
   ISeriesApi,
-  CandlestickData,
   LineData,
-  AreaData,
   Time,
   CrosshairMode,
   LineStyle,
@@ -17,6 +15,8 @@ import {
 import { Candle } from '@/hooks/useServerCandles';
 import { Trade } from '@/contexts/TradingContext';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Drawing, DrawingTool } from '@/hooks/useChartDrawings';
+import { ChartDrawingPrimitive } from './ChartDrawingPrimitive';
 
 interface IndicatorData {
   ma?: number[];
@@ -49,6 +49,14 @@ interface LWChartCoreProps {
   onScrollToEdge?: () => void;
   onLiveStatusChange?: (isLive: boolean) => void;
   profitPercentage?: number;
+  // Drawing props
+  drawings?: Drawing[];
+  activeDrawing?: Drawing | null;
+  selectedDrawingId?: string | null;
+  activeTool?: DrawingTool;
+  onDrawingStart?: (price: number, timeMs: number) => void;
+  onDrawingMove?: (price: number, timeMs: number) => void;
+  onDrawingEnd?: (price: number, timeMs: number) => void;
 }
 
 function toChartTime(ms: number): Time {
@@ -76,6 +84,8 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   candles, currentCandle, chartType, bullishColor, bearishColor,
   showGrid, showPriceScale, showTimeScale, indicators, openTrades,
   isAtLive, onScrollToEdge, onLiveStatusChange,
+  drawings, activeDrawing, selectedDrawingId, activeTool,
+  onDrawingStart, onDrawingMove, onDrawingEnd,
 }) => {
   const isMobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -90,6 +100,8 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   const tradeLinesRef = useRef<Map<string, any>>(new Map());
   const prevCountRef = useRef(0);
   const userScrolledRef = useRef(false);
+  const drawingPrimitiveRef = useRef<ChartDrawingPrimitive>(new ChartDrawingPrimitive());
+  const primitiveAttachedRef = useRef(false);
 
   const allCandles = useMemo(() => currentCandle ? [...candles, currentCandle] : candles, [candles, currentCandle]);
   const displayCandles = useMemo(() => chartType === 'heikenAshi' ? computeHeikenAshi(allCandles) : allCandles, [allCandles, chartType]);
@@ -124,7 +136,20 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       if (range.from !== null && range.from <= 5) onScrollToEdge?.();
     });
 
-    return () => { ro.disconnect(); chart.remove(); chartRef.current = null; mainSeriesRef.current = null; mainSeriesTypeRef.current = ''; maSeriesRef.current = null; emaSeriesRef.current = null; bbUpperRef.current = null; bbMiddleRef.current = null; bbLowerRef.current = null; tradeLinesRef.current.clear(); };
+    return () => {
+      ro.disconnect();
+      primitiveAttachedRef.current = false;
+      chart.remove();
+      chartRef.current = null;
+      mainSeriesRef.current = null;
+      mainSeriesTypeRef.current = '';
+      maSeriesRef.current = null;
+      emaSeriesRef.current = null;
+      bbUpperRef.current = null;
+      bbMiddleRef.current = null;
+      bbLowerRef.current = null;
+      tradeLinesRef.current.clear();
+    };
   }, []);
 
   // Update grid/scale options
@@ -142,6 +167,11 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     if (!chart) return;
     const seriesType = chartType === 'line' ? 'Line' : chartType === 'area' ? 'Area' : 'Candlestick';
     if (mainSeriesRef.current && mainSeriesTypeRef.current !== seriesType) {
+      // Detach primitive before removing series
+      if (primitiveAttachedRef.current) {
+        try { mainSeriesRef.current.detachPrimitive(drawingPrimitiveRef.current); } catch {}
+        primitiveAttachedRef.current = false;
+      }
       chart.removeSeries(mainSeriesRef.current);
       mainSeriesRef.current = null;
       [maSeriesRef, emaSeriesRef, bbUpperRef, bbMiddleRef, bbLowerRef].forEach(ref => { if (ref.current) { try { chart.removeSeries(ref.current); } catch {} ref.current = null; } });
@@ -156,6 +186,12 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
         mainSeriesRef.current = chart.addSeries(CandlestickSeries, { upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor });
       }
       mainSeriesTypeRef.current = seriesType;
+
+      // Attach drawing primitive to new series
+      if (!primitiveAttachedRef.current) {
+        mainSeriesRef.current.attachPrimitive(drawingPrimitiveRef.current);
+        primitiveAttachedRef.current = true;
+      }
     }
   }, [chartType, bullishColor, bearishColor]);
 
@@ -223,7 +259,103 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   // Scroll to live
   useEffect(() => { if (isAtLive) chartRef.current?.timeScale().scrollToRealTime(); }, [isAtLive]);
 
-  return <div ref={containerRef} className="w-full h-full" style={{ minHeight: 200 }} />;
+  // Update drawing primitive when drawings change
+  useEffect(() => {
+    drawingPrimitiveRef.current.setDrawings(
+      drawings || [],
+      activeDrawing || null,
+      selectedDrawingId || null
+    );
+  }, [drawings, activeDrawing, selectedDrawingId]);
+
+  // Mouse/touch event handlers for drawing
+  const isDrawingActive = activeTool && activeTool !== 'none' && activeTool !== 'crosshair';
+
+  const getPointFromEvent = useCallback((e: React.MouseEvent | React.TouchEvent): { price: number; timeMs: number } | null => {
+    const container = containerRef.current;
+    if (!container) return null;
+    const rect = container.getBoundingClientRect();
+
+    let clientX: number, clientY: number;
+    if ('touches' in e) {
+      if (e.touches.length === 0) return null;
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+
+    return drawingPrimitiveRef.current.pixelToPoint(x, y);
+  }, []);
+
+  const handlePointerDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+    if (!isDrawingActive || !onDrawingStart) return;
+    const point = getPointFromEvent(e);
+    if (point) onDrawingStart(point.price, point.timeMs);
+  }, [isDrawingActive, onDrawingStart, getPointFromEvent]);
+
+  const handlePointerMove = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+    if (!isDrawingActive || !onDrawingMove) return;
+    const point = getPointFromEvent(e);
+    if (point) onDrawingMove(point.price, point.timeMs);
+  }, [isDrawingActive, onDrawingMove, getPointFromEvent]);
+
+  const handlePointerUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+    if (!isDrawingActive || !onDrawingEnd) return;
+
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+
+    let clientX: number, clientY: number;
+    if ('changedTouches' in e) {
+      clientX = e.changedTouches[0].clientX;
+      clientY = e.changedTouches[0].clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const point = drawingPrimitiveRef.current.pixelToPoint(x, y);
+    if (point) onDrawingEnd(point.price, point.timeMs);
+  }, [isDrawingActive, onDrawingEnd]);
+
+  // Disable chart interaction when drawing
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    if (isDrawingActive) {
+      chart.applyOptions({
+        handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+        handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: false },
+      });
+    } else {
+      chart.applyOptions({
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+      });
+    }
+  }, [isDrawingActive]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full h-full"
+      style={{ minHeight: 200, cursor: isDrawingActive ? 'crosshair' : undefined }}
+      onMouseDown={handlePointerDown}
+      onMouseMove={handlePointerMove}
+      onMouseUp={handlePointerUp}
+      onTouchStart={handlePointerDown}
+      onTouchMove={handlePointerMove}
+      onTouchEnd={handlePointerUp}
+    />
+  );
 };
 
 export default React.memo(LWChartCore);
