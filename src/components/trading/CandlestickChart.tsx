@@ -402,12 +402,14 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   // Zoom in (show fewer candles) - unlimited zoom, no minimum
   const handleZoomIn = useCallback(() => {
     setVisibleCandleCount(prev => Math.max(1, prev - 5));
+    setIsAtLive(false); // Pause auto-follow on zoom
     if (isMobile) showZoomLevel();
   }, [isMobile, showZoomLevel]);
 
   // Zoom out (show more candles) - unlimited zoom, no maximum
   const handleZoomOut = useCallback(() => {
     setVisibleCandleCount(prev => prev + 5);
+    setIsAtLive(false); // Pause auto-follow on zoom
     if (isMobile) showZoomLevel();
   }, [isMobile, showZoomLevel]);
 
@@ -459,10 +461,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   }, [handleZoomIn, handleZoomOut, allCandles.length, visibleCandleCount]);
 
   // Infinite scroll: load more candles when user pans near the oldest available candle
+  // Also: when auto-follow is OFF, compensate panOffset for new candles to keep viewport stable
   const prevCandleCountRef = useRef(allCandles.length);
   useEffect(() => {
     const added = allCandles.length - prevCandleCountRef.current;
-    if (added > 0 && panOffset > 0) {
+    if (added > 0 && !isAtLive) {
+      // Auto-follow is paused — shift panOffset so viewport doesn't jump
       setPanOffset(prev => prev + added);
     }
     prevCandleCountRef.current = allCandles.length;
@@ -911,7 +915,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
         <ChartOHLCTooltip candle={hoveredCandle?.candle || null} x={hoveredCandle?.x || 0} y={hoveredCandle?.y || 0} visible={!!hoveredCandle && !isDragging} />
         
         {/* Back to Live Button */}
-        <BackToLiveButton visible={!isAtLive} onClick={goToLive} />
+        <BackToLiveButton visible={!isAtLive} onClick={goToLive} isLive={isAtLive} />
         
         {/* Loading more candles indicator */}
         {isLoadingMore && (
