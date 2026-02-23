@@ -584,6 +584,32 @@ export class ChartDrawingPrimitive implements ISeriesPrimitive<Time> {
     return bestId;
   }
 
+  /**
+   * Hit-test for resize handles: returns { drawingId, pointIndex } if a control point is within tolerance.
+   * Only checks the currently selected drawing's control points.
+   */
+  resizeHandleHitTest(px: number, py: number, tolerance: number = 14): { drawingId: string; pointIndex: number } | null {
+    if (!this._chart || !this._series || !this._selectedId) return null;
+
+    const drawing = this._drawings.find(d => d.id === this._selectedId);
+    if (!drawing || drawing.points.length < 2) return null;
+
+    let bestResult: { drawingId: string; pointIndex: number } | null = null;
+    let bestDist = tolerance;
+
+    for (let i = 0; i < drawing.points.length; i++) {
+      const pp = this._pixelOf(drawing.points[i]);
+      if (!pp) continue;
+      const dist = Math.sqrt((px - pp.x) ** 2 + (py - pp.y) ** 2);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestResult = { drawingId: drawing.id, pointIndex: i };
+      }
+    }
+
+    return bestResult;
+  }
+
   private _pixelOf(point: DrawingPoint): { x: number; y: number } | null {
     if (!this._chart || !this._series) return null;
     const time = Math.floor(point.timeMs / 1000) as Time;

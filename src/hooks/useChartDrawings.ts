@@ -47,6 +47,7 @@ export interface UseChartDrawingsReturn {
   deleteDrawing: (id: string) => void;
   updateDrawing: (id: string, updates: Partial<Drawing>) => void;
   moveDrawing: (id: string, deltaPrice: number, deltaTimeMs: number) => void;
+  resizeDrawingPoint: (id: string, pointIndex: number, price: number, timeMs: number) => void;
   clearAllDrawings: () => void;
   undoLastDrawing: () => void;
 }
@@ -218,6 +219,17 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     }));
   }, []);
 
+  const resizeDrawingPoint = useCallback((id: string, pointIndex: number, price: number, timeMs: number) => {
+    setDrawings(prev => prev.map(d => {
+      if (d.id !== id) return d;
+      const points = [...d.points];
+      if (pointIndex >= 0 && pointIndex < points.length) {
+        points[pointIndex] = { price, timeMs };
+      }
+      return { ...d, points };
+    }));
+  }, []);
+
   return {
     drawings,
     activeTool,
@@ -233,6 +245,7 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     deleteDrawing,
     updateDrawing,
     moveDrawing,
+    resizeDrawingPoint,
     clearAllDrawings,
     undoLastDrawing,
   };

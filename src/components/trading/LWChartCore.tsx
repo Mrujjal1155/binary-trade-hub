@@ -66,6 +66,7 @@ interface LWChartCoreProps {
   onDrawingEnd?: (price: number, timeMs: number) => void;
   onSelectDrawing?: (id: string | null) => void;
   onMoveDrawing?: (id: string, deltaPrice: number, deltaTimeMs: number) => void;
+  onResizeDrawingPoint?: (id: string, pointIndex: number, price: number, timeMs: number) => void;
 }
 
 function toChartTime(ms: number): Time {
@@ -95,6 +96,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   isAtLive, onScrollToEdge, onLiveStatusChange, onVisibleRangeChange,
   drawings, activeDrawing, selectedDrawingId, activeTool, magnetEnabled,
   onDrawingStart, onDrawingMove, onDrawingEnd, onSelectDrawing, onMoveDrawing,
+  onResizeDrawingPoint,
 }) => {
   const isMobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -295,6 +297,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
 
   // Drag-to-move state
   const dragStateRef = useRef<{ drawingId: string; lastPrice: number; lastTimeMs: number } | null>(null);
+  const resizeStateRef = useRef<{ drawingId: string; pointIndex: number } | null>(null);
 
   // Snap point to nearest OHLC value of the closest candle
   const snapToOHLC = useCallback((point: { price: number; timeMs: number }): { price: number; timeMs: number } => {
@@ -379,6 +382,23 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     if (drawings && drawings.length > 0) {
       const px = getPixelFromEvent(e);
       if (!px) return;
+
+      // Check resize handles first (only on selected drawing)
+      if (selectedDrawingId && onResizeDrawingPoint) {
+        const resizeHit = drawingPrimitiveRef.current.resizeHandleHitTest(px.x, px.y, 14);
+        if (resizeHit) {
+          resizeStateRef.current = resizeHit;
+          const chart = chartRef.current;
+          if (chart) {
+            chart.applyOptions({
+              handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+              handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: false },
+            });
+          }
+          return;
+        }
+      }
+
       const hitId = drawingPrimitiveRef.current.drawingHitTest(px.x, px.y, 20);
 
       if (onSelectDrawing) onSelectDrawing(hitId);
@@ -388,7 +408,6 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
         const rawPoint = getRawPointFromEvent(e);
         if (rawPoint) {
           dragStateRef.current = { drawingId: hitId, lastPrice: rawPoint.price, lastTimeMs: rawPoint.timeMs };
-          // Disable chart scroll during drag
           const chart = chartRef.current;
           if (chart) {
             chart.applyOptions({
@@ -399,9 +418,18 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
         }
       }
     }
-  }, [isDrawingActive, onDrawingStart, getPointFromEvent, getPixelFromEvent, getRawPointFromEvent, onSelectDrawing, onMoveDrawing, drawings]);
+  }, [isDrawingActive, onDrawingStart, getPointFromEvent, getPixelFromEvent, getRawPointFromEvent, onSelectDrawing, onMoveDrawing, onResizeDrawingPoint, drawings, selectedDrawingId]);
 
   const handlePointerMove = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+    // Handle resize
+    if (resizeStateRef.current && onResizeDrawingPoint) {
+      const point = getPointFromEvent(e);
+      if (point) {
+        onResizeDrawingPoint(resizeStateRef.current.drawingId, resizeStateRef.current.pointIndex, point.price, point.timeMs);
+      }
+      return;
+    }
+
     // Handle drag-to-move
     if (dragStateRef.current && onMoveDrawing) {
       const rawPoint = getRawPointFromEvent(e);
@@ -421,10 +449,22 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   }, [isDrawingActive, onDrawingMove, getPointFromEvent, getRawPointFromEvent, onMoveDrawing]);
 
   const handlePointerUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+    // End resize
+    if (resizeStateRef.current) {
+      resizeStateRef.current = null;
+      const chart = chartRef.current;
+      if (chart) {
+        chart.applyOptions({
+          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+          handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+        });
+      }
+      return;
+    }
+
     // End drag-to-move
     if (dragStateRef.current) {
       dragStateRef.current = null;
-      // Re-enable chart scroll
       const chart = chartRef.current;
       if (chart) {
         chart.applyOptions({
