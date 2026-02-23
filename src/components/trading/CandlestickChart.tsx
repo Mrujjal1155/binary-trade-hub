@@ -2,9 +2,7 @@ import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { RotateCcw, Maximize2, Minimize2, Wifi, Radio, Timer, X, Pencil, CandlestickChart as CandlestickIcon, TrendingUp, AreaChart, BarChart, History, Check, Settings, Activity } from 'lucide-react';
 import MobileChartMenu from './MobileChartMenu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useCandleEngine, TimeframeValue, Candle } from '@/hooks/useCandleEngine';
-import { isOTCSymbol } from '@/hooks/useOTCMarketPrices';
-import { isForexSymbol } from '@/hooks/useForexRates';
+import { useServerCandles, TimeframeValue, Candle } from '@/hooks/useServerCandles';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
@@ -148,7 +146,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
 
   const isMarketActive = selectedMarket?.is_active !== false;
 
-  // Use unified candle engine
+  // Use server-authoritative candle engine
   const {
     candles,
     currentCandle,
@@ -159,13 +157,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     isLoading,
     dataSource,
     isConnected,
-    marketSpeed,
     resetCandles,
     loadMoreCandles,
     cancelLoadMore,
     isLoadingMore,
     hasMoreCandles
-  } = useCandleEngine({
+  } = useServerCandles({
     symbol,
     currentPrice,
     timeframe: selectedTimeframe,

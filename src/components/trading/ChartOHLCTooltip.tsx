@@ -1,5 +1,5 @@
 import React from 'react';
-import { Candle } from '@/hooks/useCandleEngine';
+import { Candle } from '@/hooks/useServerCandles';
 
 interface ChartOHLCTooltipProps {
   candle: Candle | null;

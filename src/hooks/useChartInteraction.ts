@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { Candle } from './useCandleEngine';
+import { Candle } from './useServerCandles';
 
 interface UseChartInteractionProps {
   totalCandles: number;

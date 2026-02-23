@@ -2,23 +2,35 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Candle } from './useBinanceKlines';
 import { otcPriceStore } from '@/stores/otcPriceStore';
+import { isOTCSymbol } from './useOTCMarketPrices';
+import { isForexSymbol } from './useForexRates';
+import { getServerTime } from './useServerTimeSync';
 
 export type { Candle };
 
+export type TimeframeValue = 5 | 15 | 30 | 60 | 300 | 900;
+
 interface ServerCandleConfig {
   symbol: string;
-  timeframe: number; // seconds
-  marketType: 'REAL' | 'OTC';
+  currentPrice: number;
+  timeframe: TimeframeValue;
   enabled?: boolean;
 }
 
 interface ServerCandleReturn {
   candles: Candle[];
   currentCandle: Candle | null;
+  candleTimeRemaining: number;
+  candleProgress: number;
+  priceDirection: 'up' | 'down' | 'neutral';
+  lastTickTime: number;
   isLoading: boolean;
   isConnected: boolean;
   serverTime: number;
+  dataSource: 'binance' | 'forex' | 'otc' | 'simulated';
+  resetCandles: () => void;
   loadMoreCandles: () => Promise<void>;
+  cancelLoadMore: () => void;
   isLoadingMore: boolean;
   hasMoreCandles: boolean;
 }
@@ -53,17 +65,29 @@ function parseServerCandle(row: { t: number; o: string; h: string; l: string; c:
   };
 }
 
+function getMarketType(symbol: string): 'REAL' | 'OTC' {
+  if (isOTCSymbol(symbol) || isForexSymbol(symbol)) return 'OTC';
+  return 'REAL';
+}
+
+function getDataSource(symbol: string): 'binance' | 'forex' | 'otc' | 'simulated' {
+  if (isOTCSymbol(symbol)) return 'otc';
+  if (isForexSymbol(symbol)) return 'forex';
+  return 'binance';
+}
+
 /**
  * Hook that consumes server-authoritative candles.
  * - On mount: triggers backfill + reads history from DB
  * - Polls tick endpoint every 2s for live updates
  * - Subscribes to Supabase Realtime for cross-user sync
  * - NEVER computes candles locally
+ * - Provides candleTimeRemaining / candleProgress for UI countdown
  */
 export function useServerCandles({
   symbol,
+  currentPrice,
   timeframe,
-  marketType,
   enabled = true,
 }: ServerCandleConfig): ServerCandleReturn {
   const [candles, setCandles] = useState<Candle[]>([]);
@@ -73,30 +97,59 @@ export function useServerCandles({
   const [serverTime, setServerTime] = useState(Date.now());
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMoreCandles, setHasMoreCandles] = useState(true);
+  const [candleTimeRemaining, setCandleTimeRemaining] = useState<number>(timeframe);
+  const [candleProgress, setCandleProgress] = useState<number>(0);
+  const [priceDirection, setPriceDirection] = useState<'up' | 'down' | 'neutral'>('neutral');
+  const [lastTickTime, setLastTickTime] = useState<number>(Date.now());
 
   const tickIntervalRef = useRef<number | null>(null);
+  const countdownIntervalRef = useRef<number | null>(null);
   const symbolRef = useRef(symbol);
   const timeframeRef = useRef(timeframe);
-  const marketTypeRef = useRef(marketType);
   const candlesRef = useRef<Candle[]>([]);
   const loadingMoreRef = useRef(false);
   const backfilledRef = useRef(false);
+  const lastPriceRef = useRef<number>(0);
 
+  const marketType = useMemo(() => getMarketType(symbol), [symbol]);
+  const dataSource = useMemo(() => getDataSource(symbol), [symbol]);
   const tfStr = useMemo(() => `${timeframe}s`, [timeframe]);
 
   useEffect(() => { candlesRef.current = candles; }, [candles]);
+
+  // ===== COUNTDOWN TIMER =====
+  useEffect(() => {
+    if (!currentCandle || !enabled) return;
+
+    const updateCountdown = () => {
+      const now = getServerTime();
+      const candleStart = currentCandle.time;
+      const elapsed = (now - candleStart) / 1000;
+      const remaining = Math.max(0, timeframe - elapsed);
+      setCandleTimeRemaining(Math.ceil(remaining));
+      setCandleProgress(Math.min(100, (elapsed / timeframe) * 100));
+    };
+
+    updateCountdown();
+    countdownIntervalRef.current = window.setInterval(updateCountdown, 100);
+
+    return () => {
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current);
+        countdownIntervalRef.current = null;
+      }
+    };
+  }, [currentCandle?.time, timeframe, enabled]);
 
   // ===== BACKFILL + INITIAL LOAD =====
   useEffect(() => {
     if (!enabled || !symbol) return;
 
     const isNewContext = symbolRef.current !== symbol || 
-                         timeframeRef.current !== timeframe ||
-                         marketTypeRef.current !== marketType;
+                         timeframeRef.current !== timeframe;
     
     symbolRef.current = symbol;
     timeframeRef.current = timeframe;
-    marketTypeRef.current = marketType;
 
     if (isNewContext || !backfilledRef.current) {
       setCandles([]);
@@ -105,8 +158,8 @@ export function useServerCandles({
       setIsLoading(true);
       setHasMoreCandles(true);
       backfilledRef.current = false;
+      lastPriceRef.current = 0;
 
-      // Trigger backfill on server, then read history
       (async () => {
         try {
           // Step 1: Trigger server to backfill candles into DB
@@ -144,6 +197,7 @@ export function useServerCandles({
           // Store price for trade entry
           if (lastCandle) {
             otcPriceStore.setPrice(symbol, lastCandle.close);
+            lastPriceRef.current = lastCandle.close;
           }
         } catch (err) {
           console.error('[ServerCandles] Backfill/history error:', err);
@@ -172,6 +226,16 @@ export function useServerCandles({
 
           // Update price store
           otcPriceStore.setPrice(symbol, tickCandle.close);
+
+          // Price direction
+          const prevPrice = lastPriceRef.current;
+          if (prevPrice > 0) {
+            const dir = tickCandle.close > prevPrice ? 'up' :
+                        tickCandle.close < prevPrice ? 'down' : 'neutral';
+            setPriceDirection(dir);
+          }
+          lastPriceRef.current = tickCandle.close;
+          setLastTickTime(Date.now());
 
           // Check candle transition
           setCurrentCandle(prev => {
@@ -240,7 +304,6 @@ export function useServerCandles({
               // Current candle update
               setCurrentCandle(prev => {
                 if (prev && candle.time > prev.time) {
-                  // New candle, push old to history
                   setCandles(prevCandles => {
                     const updated = [...prevCandles, prev];
                     return updated.slice(-999);
@@ -249,6 +312,16 @@ export function useServerCandles({
                 return candle;
               });
               otcPriceStore.setPrice(symbol, candle.close);
+
+              // Price direction from realtime
+              const prevPrice = lastPriceRef.current;
+              if (prevPrice > 0) {
+                const dir = candle.close > prevPrice ? 'up' :
+                            candle.close < prevPrice ? 'down' : 'neutral';
+                setPriceDirection(dir);
+              }
+              lastPriceRef.current = candle.close;
+              setLastTickTime(Date.now());
             }
           }
         }
@@ -259,6 +332,19 @@ export function useServerCandles({
       supabase.removeChannel(channel);
     };
   }, [symbol, tfStr, enabled]);
+
+  // ===== RESET CANDLES =====
+  const resetCandles = useCallback(() => {
+    backfilledRef.current = false;
+    setCandles([]);
+    setCurrentCandle(null);
+    candlesRef.current = [];
+    lastPriceRef.current = 0;
+    setCandleTimeRemaining(timeframe);
+    setCandleProgress(0);
+    setHasMoreCandles(true);
+    // Re-trigger backfill by updating a dependency — the useEffect will handle it
+  }, [timeframe]);
 
   // ===== LOAD MORE =====
   const loadMoreCandles = useCallback(async () => {
@@ -284,9 +370,8 @@ export function useServerCandles({
 
       let olderCandles = (data.candles || []).map(parseServerCandle);
 
-      // If not enough in DB, trigger backfill for older range
+      // If not enough in DB, trigger backfill for older range via OTC engine
       if (olderCandles.length < 50) {
-        // For OTC, use the otc-price-engine's candles mode as fallback
         try {
           const resp = await fetch(`${SUPABASE_URL}/functions/v1/otc-price-engine`, {
             method: 'POST',
@@ -331,11 +416,19 @@ export function useServerCandles({
     }
   }, [symbol, timeframe, marketType, hasMoreCandles]);
 
+  const cancelLoadMore = useCallback(() => {
+    loadingMoreRef.current = false;
+    setIsLoadingMore(false);
+  }, []);
+
   // ===== CLEANUP =====
   useEffect(() => {
     return () => {
       if (tickIntervalRef.current) {
         clearInterval(tickIntervalRef.current);
+      }
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current);
       }
       otcPriceStore.clearPrice(symbol);
     };
@@ -347,7 +440,14 @@ export function useServerCandles({
     isLoading,
     isConnected,
     serverTime,
+    candleTimeRemaining,
+    candleProgress,
+    priceDirection,
+    lastTickTime,
+    dataSource,
+    resetCandles,
     loadMoreCandles,
+    cancelLoadMore,
     isLoadingMore,
     hasMoreCandles,
   };
