@@ -163,7 +163,6 @@ export const RSIPanel: React.FC<RSIPanelProps> = ({ data, timestamps, height = 8
       autoScale: false,
     });
 
-    chart.timeScale().fitContent();
   }, [data, timestamps, chartRef]);
 
   return (
@@ -268,7 +267,6 @@ export const MACDPanel: React.FC<MACDPanelProps> = ({ data, timestamps, height =
     sigRef.current?.setData(sigData);
     macdRef.current?.setData(macdData);
 
-    chart.timeScale().fitContent();
   }, [data, timestamps, chartRef]);
 
   return (
@@ -388,7 +386,6 @@ export const WilliamsRPanel: React.FC<WilliamsRPanelProps> = ({ data, timestamps
     mid50Ref.current?.setData(level50);
     seriesRef.current?.setData(points);
 
-    chart.timeScale().fitContent();
   }, [data, timestamps, chartRef]);
 
   return (
@@ -469,7 +466,6 @@ export const MomentumPanel: React.FC<MomentumPanelProps> = ({ data, timestamps, 
     zeroRef.current?.setData(zeroData);
     seriesRef.current?.setData(points);
 
-    chart.timeScale().fitContent();
   }, [data, timestamps, chartRef]);
 
   return (
