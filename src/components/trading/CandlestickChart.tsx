@@ -62,6 +62,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
   const [selectedIndicatorId, setSelectedIndicatorId] = useState<string | null>(null);
   const [indicatorConfigs, setIndicatorConfigs] = useState<Record<string, IndicatorConfig>>({});
+  const [magnetEnabled, setMagnetEnabled] = useState(false);
 
   // Drawing tools hook - persisted per symbol/timeframe
   const {
@@ -531,6 +532,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
             onUndo={undoLastDrawing}
             onClearAll={clearAllDrawings}
             hasDrawings={drawings.length > 0}
+            magnetEnabled={magnetEnabled}
+            onToggleMagnet={() => setMagnetEnabled(v => !v)}
           />
         </div>
       )}
@@ -629,6 +632,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
           activeDrawing={activeDrawing}
           selectedDrawingId={selectedDrawingId}
           activeTool={activeTool}
+          magnetEnabled={magnetEnabled}
           onDrawingStart={handleDrawingStart}
           onDrawingMove={handleDrawingMove}
           onDrawingEnd={handleDrawingEnd}

@@ -13,7 +13,8 @@ import {
   ChevronDown,
   Lock,
   Unlock,
-  Palette
+  Palette,
+  Magnet
 } from 'lucide-react';
 import { DrawingTool } from '@/hooks/useChartDrawings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -29,6 +30,8 @@ interface ChartDrawingToolsProps {
   hasDrawings: boolean;
   isLocked?: boolean;
   onToggleLock?: () => void;
+  magnetEnabled?: boolean;
+  onToggleMagnet?: () => void;
 }
 
 const DRAWING_COLORS = [
@@ -98,6 +101,8 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   hasDrawings,
   isLocked = false,
   onToggleLock,
+  magnetEnabled = false,
+  onToggleMagnet,
 }) => {
   const isMobile = useIsMobile();
   const [openCategory, setOpenCategory] = useState<string | null>(null);
@@ -238,6 +243,19 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
       )}
 
       <div className={`w-px ${dividerHeight} bg-border/50`} />
+
+      {/* Magnet / Snap to OHLC */}
+      {onToggleMagnet && (
+        <button
+          onClick={onToggleMagnet}
+          className={`${buttonPadding} rounded-md transition-all ${
+            magnetEnabled ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
+          }`}
+          title={magnetEnabled ? 'Magnet ON (snap to OHLC)' : 'Magnet OFF'}
+        >
+          <Magnet className={iconSize} />
+        </button>
+      )}
 
       {/* Lock Mode Toggle */}
       {onToggleLock && (
