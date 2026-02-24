@@ -81,7 +81,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     updateDrawing,
     moveDrawing,
     resizeDrawingPoint,
-    duplicateDrawing,
     clearAllDrawings,
     undoLastDrawing
   } = useChartDrawings(symbol, selectedTimeframe);
@@ -516,7 +515,6 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
             drawing={drawings.find(d => d.id === selectedDrawingId)!}
             onUpdate={updateDrawing}
             onDelete={deleteDrawing}
-            onDuplicate={duplicateDrawing}
             onClose={() => selectDrawing(null)}
           />
         </div>

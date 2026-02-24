@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, Copy, X } from 'lucide-react';
+import { Trash2, Lock, Unlock, X } from 'lucide-react';
 import { Drawing } from '@/hooks/useChartDrawings';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -19,7 +19,6 @@ interface DrawingStyleEditorProps {
   drawing: Drawing;
   onUpdate: (id: string, updates: Partial<Drawing>) => void;
   onDelete: (id: string) => void;
-  onDuplicate: (id: string) => void;
   onClose: () => void;
 }
 
@@ -27,7 +26,6 @@ const DrawingStyleEditor: React.FC<DrawingStyleEditorProps> = ({
   drawing,
   onUpdate,
   onDelete,
-  onDuplicate,
   onClose,
 }) => {
   return (
@@ -82,15 +80,6 @@ const DrawingStyleEditor: React.FC<DrawingStyleEditorProps> = ({
           </button>
         ))}
       </div>
-
-      {/* Duplicate */}
-      <button
-        onClick={() => { onDuplicate(drawing.id); onClose(); }}
-        className="p-1 rounded hover:bg-primary/20 text-muted-foreground hover:text-primary transition-colors"
-        title="Duplicate"
-      >
-        <Copy className="w-3.5 h-3.5" />
-      </button>
 
       {/* Delete */}
       <button
