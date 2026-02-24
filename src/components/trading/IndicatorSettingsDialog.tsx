@@ -26,6 +26,10 @@ const DEFAULT_CONFIGS: Record<string, Partial<IndicatorConfig>> = {
   bollinger: { period: 20, source: 'close', lineWidth: 1, opacity: 80, overlay: true },
   williams: { period: 14, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
   momentum: { period: 10, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
+  stochastic: { period: 14, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
+  atr: { period: 14, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
+  cci: { period: 20, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
+  adx: { period: 14, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
 };
 
 const PRESETS: IndicatorPreset[] = [
@@ -146,6 +150,10 @@ const IndicatorSettingsDialog: React.FC<IndicatorSettingsDialogProps> = ({
     bollinger: 'Bollinger Bands',
     williams: 'Williams %R',
     momentum: 'Momentum',
+    stochastic: 'Stochastic',
+    atr: 'ATR',
+    cci: 'CCI',
+    adx: 'ADX',
   };
 
   return (

@@ -14,7 +14,7 @@ import IndicatorSettingsDialog from './IndicatorSettingsDialog';
 import type { IndicatorConfig } from './IndicatorSettingsDialog';
 import BackToLiveButton from './BackToLiveButton';
 import ChartSettingsPanel from './ChartSettingsPanel';
-import { RSIPanel, MACDPanel, WilliamsRPanel, MomentumPanel } from './IndicatorPanel';
+import { RSIPanel, MACDPanel, WilliamsRPanel, MomentumPanel, StochasticPanel, ATRPanel, CCIPanel, ADXPanel } from './IndicatorPanel';
 import type { VisibleLogicalRange } from './LWChartCore';
 import { TradeResultToastContainer, TradeResult } from './TradeResultToast';
 import TradeHistoryPopup from './TradeHistoryPopup';
@@ -253,14 +253,22 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     { id: 'bollinger', name: 'Bollinger', description: 'Bollinger Bands', color: '#06b6d4' },
     { id: 'rsi', name: 'RSI (14)', description: 'Relative Strength Index', color: '#a855f7', panel: true },
     { id: 'macd', name: 'MACD', description: 'MACD (12, 26, 9)', color: '#06b6d4', panel: true },
+    { id: 'stochastic', name: 'Stochastic', description: 'Stochastic (14, 3)', color: '#3b82f6', panel: true },
     { id: 'williams', name: 'Williams %R', description: 'Williams %R (14)', color: '#f59e0b', panel: true },
     { id: 'momentum', name: 'Momentum', description: 'Momentum (10)', color: '#10b981', panel: true },
+    { id: 'atr', name: 'ATR (14)', description: 'Average True Range', color: '#f59e0b', panel: true },
+    { id: 'cci', name: 'CCI (20)', description: 'Commodity Channel Index', color: '#ec4899', panel: true },
+    { id: 'adx', name: 'ADX (14)', description: 'Average Directional Index', color: '#8b5cf6', panel: true },
   ];
 
   const hasRSI = enabledIndicators.includes('rsi');
   const hasMACD = enabledIndicators.includes('macd');
   const hasWilliams = enabledIndicators.includes('williams');
   const hasMomentum = enabledIndicators.includes('momentum');
+  const hasStochastic = enabledIndicators.includes('stochastic');
+  const hasATR = enabledIndicators.includes('atr');
+  const hasCCI = enabledIndicators.includes('cci');
+  const hasADX = enabledIndicators.includes('adx');
 
   const goToLive = useCallback(() => setIsAtLive(true), []);
 
@@ -650,11 +658,23 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
       {/* MACD Sub-Panel */}
       {hasMACD && indicators.macd && <MACDPanel data={indicators.macd} timestamps={timestamps} height={90} visibleRange={visibleRange} />}
 
+      {/* Stochastic Sub-Panel */}
+      {hasStochastic && indicators.stochastic && <StochasticPanel data={indicators.stochastic} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
+
       {/* Williams %R Sub-Panel */}
       {hasWilliams && indicators.williams && <WilliamsRPanel data={indicators.williams} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
 
       {/* Momentum Sub-Panel */}
       {hasMomentum && indicators.momentum && <MomentumPanel data={indicators.momentum} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
+
+      {/* ATR Sub-Panel */}
+      {hasATR && indicators.atr && <ATRPanel data={indicators.atr} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
+
+      {/* CCI Sub-Panel */}
+      {hasCCI && indicators.cci && <CCIPanel data={indicators.cci} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
+
+      {/* ADX Sub-Panel */}
+      {hasADX && indicators.adx && <ADXPanel data={indicators.adx} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
 
       {/* Trade Result Toast Popup */}
       <TradeResultToastContainer results={recentResults} onDismiss={handleDismissResult} />

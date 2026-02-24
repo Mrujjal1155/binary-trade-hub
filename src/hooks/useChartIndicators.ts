@@ -16,6 +16,10 @@ interface IndicatorData {
   bollinger?: { upper: number[]; middle: number[]; lower: number[] };
   williams?: number[];
   momentum?: number[];
+  stochastic?: { k: number[]; d: number[] };
+  atr?: number[];
+  cci?: number[];
+  adx?: { adx: number[]; plusDI: number[]; minusDI: number[] };
 }
 
 // Simple Moving Average
@@ -169,6 +173,167 @@ const calculateMomentum = (data: number[], period = 10): number[] => {
   return result;
 };
 
+// Stochastic Oscillator (%K and %D)
+const calculateStochastic = (highs: number[], lows: number[], closes: number[], kPeriod = 14, dPeriod = 3): { k: number[]; d: number[] } => {
+  const kValues: number[] = [];
+  for (let i = 0; i < closes.length; i++) {
+    if (i < kPeriod - 1) {
+      kValues.push(NaN);
+    } else {
+      const highSlice = highs.slice(i - kPeriod + 1, i + 1);
+      const lowSlice = lows.slice(i - kPeriod + 1, i + 1);
+      const highestHigh = Math.max(...highSlice);
+      const lowestLow = Math.min(...lowSlice);
+      const range = highestHigh - lowestLow;
+      if (range === 0) {
+        kValues.push(50);
+      } else {
+        kValues.push(((closes[i] - lowestLow) / range) * 100);
+      }
+    }
+  }
+  const dValues = calculateSMA(kValues.map(v => isNaN(v) ? 0 : v), dPeriod);
+  // Fix: NaN where K is NaN
+  for (let i = 0; i < kValues.length; i++) {
+    if (isNaN(kValues[i])) dValues[i] = NaN;
+  }
+  return { k: kValues, d: dValues };
+};
+
+// Average True Range (ATR)
+const calculateATR = (highs: number[], lows: number[], closes: number[], period = 14): number[] => {
+  const trueRanges: number[] = [];
+  for (let i = 0; i < closes.length; i++) {
+    if (i === 0) {
+      trueRanges.push(highs[i] - lows[i]);
+    } else {
+      const tr = Math.max(
+        highs[i] - lows[i],
+        Math.abs(highs[i] - closes[i - 1]),
+        Math.abs(lows[i] - closes[i - 1])
+      );
+      trueRanges.push(tr);
+    }
+  }
+  const result: number[] = [];
+  for (let i = 0; i < trueRanges.length; i++) {
+    if (i < period - 1) {
+      result.push(NaN);
+    } else if (i === period - 1) {
+      result.push(trueRanges.slice(0, period).reduce((a, b) => a + b, 0) / period);
+    } else {
+      result.push((result[i - 1] * (period - 1) + trueRanges[i]) / period);
+    }
+  }
+  return result;
+};
+
+// Commodity Channel Index (CCI)
+const calculateCCI = (highs: number[], lows: number[], closes: number[], period = 20): number[] => {
+  const typicalPrices = closes.map((c, i) => (highs[i] + lows[i] + c) / 3);
+  const result: number[] = [];
+  for (let i = 0; i < typicalPrices.length; i++) {
+    if (i < period - 1) {
+      result.push(NaN);
+    } else {
+      const slice = typicalPrices.slice(i - period + 1, i + 1);
+      const mean = slice.reduce((a, b) => a + b, 0) / period;
+      const meanDev = slice.reduce((sum, val) => sum + Math.abs(val - mean), 0) / period;
+      if (meanDev === 0) {
+        result.push(0);
+      } else {
+        result.push((typicalPrices[i] - mean) / (0.015 * meanDev));
+      }
+    }
+  }
+  return result;
+};
+
+// Average Directional Index (ADX) with +DI and -DI
+const calculateADX = (highs: number[], lows: number[], closes: number[], period = 14): { adx: number[]; plusDI: number[]; minusDI: number[] } => {
+  const trueRanges: number[] = [];
+  const plusDM: number[] = [];
+  const minusDM: number[] = [];
+
+  for (let i = 0; i < closes.length; i++) {
+    if (i === 0) {
+      trueRanges.push(highs[i] - lows[i]);
+      plusDM.push(0);
+      minusDM.push(0);
+    } else {
+      trueRanges.push(Math.max(
+        highs[i] - lows[i],
+        Math.abs(highs[i] - closes[i - 1]),
+        Math.abs(lows[i] - closes[i - 1])
+      ));
+      const upMove = highs[i] - highs[i - 1];
+      const downMove = lows[i - 1] - lows[i];
+      plusDM.push(upMove > downMove && upMove > 0 ? upMove : 0);
+      minusDM.push(downMove > upMove && downMove > 0 ? downMove : 0);
+    }
+  }
+
+  // Smoothed TR, +DM, -DM using Wilder's smoothing
+  const smoothed = (arr: number[]): number[] => {
+    const res: number[] = [];
+    for (let i = 0; i < arr.length; i++) {
+      if (i < period - 1) {
+        res.push(NaN);
+      } else if (i === period - 1) {
+        res.push(arr.slice(0, period).reduce((a, b) => a + b, 0));
+      } else {
+        res.push(res[i - 1] - res[i - 1] / period + arr[i]);
+      }
+    }
+    return res;
+  };
+
+  const smoothTR = smoothed(trueRanges);
+  const smoothPlusDM = smoothed(plusDM);
+  const smoothMinusDM = smoothed(minusDM);
+
+  const plusDIArr: number[] = [];
+  const minusDIArr: number[] = [];
+  const dx: number[] = [];
+
+  for (let i = 0; i < closes.length; i++) {
+    if (isNaN(smoothTR[i]) || smoothTR[i] === 0) {
+      plusDIArr.push(NaN);
+      minusDIArr.push(NaN);
+      dx.push(NaN);
+    } else {
+      const pdi = (smoothPlusDM[i] / smoothTR[i]) * 100;
+      const mdi = (smoothMinusDM[i] / smoothTR[i]) * 100;
+      plusDIArr.push(pdi);
+      minusDIArr.push(mdi);
+      const diSum = pdi + mdi;
+      dx.push(diSum === 0 ? 0 : (Math.abs(pdi - mdi) / diSum) * 100);
+    }
+  }
+
+  // ADX = smoothed DX
+  const adxArr: number[] = [];
+  let adxStartIdx = -1;
+  for (let i = 0; i < dx.length; i++) {
+    if (isNaN(dx[i])) {
+      adxArr.push(NaN);
+    } else if (adxStartIdx === -1) {
+      adxStartIdx = i;
+      adxArr.push(NaN);
+    } else if (i - adxStartIdx < period) {
+      adxArr.push(NaN);
+    } else if (i - adxStartIdx === period) {
+      // First ADX = average of first `period` valid DX values
+      const validDx = dx.slice(adxStartIdx, adxStartIdx + period).filter(v => !isNaN(v));
+      adxArr.push(validDx.reduce((a, b) => a + b, 0) / validDx.length);
+    } else {
+      adxArr.push((adxArr[i - 1] * (period - 1) + dx[i]) / period);
+    }
+  }
+
+  return { adx: adxArr, plusDI: plusDIArr, minusDI: minusDIArr };
+};
+
 export const useChartIndicators = (
   candles: Candle[],
   enabledIndicators: string[]
@@ -207,6 +372,22 @@ export const useChartIndicators = (
     
     if (enabledIndicators.includes('momentum')) {
       result.momentum = calculateMomentum(closePrices, 10);
+    }
+
+    if (enabledIndicators.includes('stochastic')) {
+      result.stochastic = calculateStochastic(highPrices, lowPrices, closePrices, 14, 3);
+    }
+
+    if (enabledIndicators.includes('atr')) {
+      result.atr = calculateATR(highPrices, lowPrices, closePrices, 14);
+    }
+
+    if (enabledIndicators.includes('cci')) {
+      result.cci = calculateCCI(highPrices, lowPrices, closePrices, 20);
+    }
+
+    if (enabledIndicators.includes('adx')) {
+      result.adx = calculateADX(highPrices, lowPrices, closePrices, 14);
     }
     
     return result;
