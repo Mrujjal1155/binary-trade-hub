@@ -48,6 +48,7 @@ export interface UseChartDrawingsReturn {
   updateDrawing: (id: string, updates: Partial<Drawing>) => void;
   moveDrawing: (id: string, deltaPrice: number, deltaTimeMs: number) => void;
   resizeDrawingPoint: (id: string, pointIndex: number, price: number, timeMs: number) => void;
+  duplicateDrawing: (id: string) => void;
   clearAllDrawings: () => void;
   undoLastDrawing: () => void;
 }
@@ -230,6 +231,27 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     }));
   }, []);
 
+  const duplicateDrawing = useCallback((id: string) => {
+    setDrawings(prev => {
+      const source = prev.find(d => d.id === id);
+      if (!source) return prev;
+      // Offset the duplicate slightly to the right (5 candle widths in time)
+      const timeOffset = 30000; // 30 seconds offset
+      const priceRange = source.points.length > 1 
+        ? Math.abs(source.points[1].price - source.points[0].price) * 0.1 
+        : 0;
+      const clone: Drawing = {
+        ...source,
+        id: generateId(),
+        points: source.points.map(p => ({
+          price: p.price + priceRange,
+          timeMs: p.timeMs + timeOffset,
+        })),
+      };
+      return [...prev, clone];
+    });
+  }, []);
+
   return {
     drawings,
     activeTool,
@@ -246,6 +268,7 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     updateDrawing,
     moveDrawing,
     resizeDrawingPoint,
+    duplicateDrawing,
     clearAllDrawings,
     undoLastDrawing,
   };
