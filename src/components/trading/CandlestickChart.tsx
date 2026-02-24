@@ -622,10 +622,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
         )}
 
         {/* Logo overlay to cover TradingView watermark */}
-        <div className="absolute bottom-[2px] left-[4px] z-10 pointer-events-none">
-          <div className="bg-card flex items-center gap-1 px-1.5 py-0.5 rounded">
-            <img src="/logo.png" alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain" />
-            <span className="text-[9px] sm:text-[10px] font-bold text-muted-foreground/70 tracking-wide">BinaryTrade</span>
+        <div className="absolute bottom-[30px] sm:bottom-[34px] left-[10px] z-20 pointer-events-none">
+          <div className="bg-card px-2 py-1.5 rounded flex items-center gap-1.5">
+            <img src="/logo.png" alt="" className="w-5 h-5 sm:w-7 sm:h-7 object-contain" />
+            <span className="text-[10px] sm:text-sm font-bold text-muted-foreground/80 tracking-wide">BinaryTrade</span>
           </div>
         </div>
 
