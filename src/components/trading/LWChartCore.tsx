@@ -207,7 +207,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       } else if (seriesType === 'Area') {
         mainSeriesRef.current = chart.addSeries(AreaSeries, { lineColor: 'hsl(262, 83%, 58%)', topColor: 'rgba(139,92,246,0.4)', bottomColor: 'rgba(139,92,246,0.05)', lineWidth: 2, crosshairMarkerVisible: true, priceLineVisible: true });
       } else {
-        mainSeriesRef.current = chart.addSeries(CandlestickSeries, { upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor });
+        mainSeriesRef.current = chart.addSeries(CandlestickSeries, { upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor, borderVisible: false });
       }
       mainSeriesTypeRef.current = seriesType;
 
@@ -222,7 +222,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   // Update candle colors
   useEffect(() => {
     if (!mainSeriesRef.current || mainSeriesTypeRef.current !== 'Candlestick') return;
-    mainSeriesRef.current.applyOptions({ upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor });
+    mainSeriesRef.current.applyOptions({ upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor, borderVisible: false });
   }, [bullishColor, bearishColor]);
 
   // Set data
