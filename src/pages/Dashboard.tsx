@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import PageSEO from '@/components/PageSEO';
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -25,14 +25,28 @@ import {
   Trophy,
   Star,
   Flame,
-  Hand
+  Hand,
+  CheckCircle2
 } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [accountLevelsOpen, setAccountLevelsOpen] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => {
+    const lastLogin = sessionStorage.getItem('welcome_shown');
+    if (!lastLogin) { sessionStorage.setItem('welcome_shown', '1'); return true; }
+    return false;
+  });
   const { currentLevel } = useCurrentAccountLevel();
+
+  // Auto-dismiss welcome banner
+  useEffect(() => {
+    if (showWelcome) {
+      const timer = setTimeout(() => setShowWelcome(false), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [showWelcome]);
 
   if (isLoading) {
     return (
@@ -67,6 +81,31 @@ const Dashboard: React.FC = () => {
       
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[1400px] mx-auto">
+          {/* Welcome Back Banner - Mobile */}
+          {showWelcome && (
+            <div className="lg:hidden animate-in slide-in-from-top-2 fade-in duration-500">
+              <div className="relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 px-4 py-3">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-xl" />
+                <div className="relative flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-foreground">Welcome back!</p>
+                      <p className="text-[11px] text-muted-foreground">You're logged in successfully</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setShowWelcome(false)} 
+                    className="p-1.5 rounded-lg hover:bg-secondary/50 text-muted-foreground transition-colors"
+                  >
+                    <span className="text-xs">✕</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           {/* Welcome Section - Mobile Enhanced */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
