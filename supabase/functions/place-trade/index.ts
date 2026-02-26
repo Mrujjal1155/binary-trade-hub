@@ -118,6 +118,48 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    // Fetch live entry price
+    // Priority: 1. Frontend current_price (what user sees on chart) 2. Binance REST (crypto fallback) 3. DB fallback
+    let entryPrice: number;
+    let priceSource: string;
+    
+    if (current_price && current_price > 0) {
+      entryPrice = current_price;
+      priceSource = 'frontend_realtime';
+    } else if (market_type === 'crypto') {
+      const livePrice = await fetchBinancePrice(market_symbol, logger);
+      if (livePrice) {
+        entryPrice = livePrice;
+        priceSource = 'binance_fallback';
+      } else {
+        const { data: market } = await supabase
+          .from('markets')
+          .select('current_price')
+          .eq('id', market_id)
+          .single();
+        entryPrice = market ? Number(market.current_price) : 0;
+        priceSource = 'database_fallback';
+      }
+    } else {
+      const { data: market } = await supabase
+        .from('markets')
+        .select('current_price')
+        .eq('id', market_id)
+        .single();
+      entryPrice = market ? Number(market.current_price) : 0;
+      priceSource = 'database_fallback';
+    }
+
+    logger.info('Entry price determined', { entryPrice, priceSource, market_type, market_symbol });
+
+    if (!entryPrice) {
+      logger.error('Could not determine entry price', null, { market_id, market_symbol });
+      logger.logResponse(500);
+      return new Response(
+        JSON.stringify({ error: 'Could not determine entry price' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // Atomically deduct balance using SELECT FOR UPDATE (race-condition safe)
     const { data: newBalance, error: deductError } = await supabase
