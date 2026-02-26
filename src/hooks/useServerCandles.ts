@@ -8,7 +8,7 @@ import { getServerTime } from './useServerTimeSync';
 
 export type { Candle };
 
-export type TimeframeValue = 10 | 30 | 60 | 300 | 900 | 3600;
+export type TimeframeValue = 5 | 10 | 30 | 60 | 300 | 900 | 3600;
 
 interface ServerCandleConfig {
   symbol: string;

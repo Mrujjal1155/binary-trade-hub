@@ -64,7 +64,7 @@ const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
 };
 
 const TIMEFRAME_VOLATILITY: Record<number, number> = {
-  10: 0.65, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6, 3600: 2.0,
+  5: 0.45, 10: 0.65, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6, 3600: 2.0,
 };
 
 const FALLBACK_PRICES: Record<string, number> = {
