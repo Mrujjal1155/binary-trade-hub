@@ -12,17 +12,12 @@ const FLAG_ICON_BASE = 'https://flagcdn.com/w80';
 const TV_ICON_BASE = 'https://s3-symbol-logo.tradingview.com';
 
 // Crypto symbol to icon filename mapping
-// Custom icon paths for platform tokens
-const CUSTOM_ICONS: Record<string, string> = {
-  BTAC: '/icons/btac-coin.png',
-};
-
 const CRYPTO_ICONS: Record<string, string> = {
   BTC: 'btc', ETH: 'eth', BNB: 'bnb', SOL: 'sol', XRP: 'xrp',
   ADA: 'ada', DOGE: 'doge', DOT: 'dot', MATIC: 'matic', LTC: 'ltc',
   LINK: 'link', AVAX: 'avax', ATOM: 'atom', UNI: 'uni', SHIB: 'shib',
   TRX: 'trx', NEAR: 'near', FTM: 'ftm', ALGO: 'algo', APE: 'ape',
-  USDT: 'usdt', USDC: 'usdc',
+  USDT: 'usdt', USDC: 'usdc', BTAC: 'generic',
 };
 
 // Forex currency to country flag code mapping
@@ -109,10 +104,6 @@ function getBaseSymbol(symbol: string): string {
 }
 
 function getIconUrl(base: string): string | null {
-  // Check custom platform token icons first
-  const customIcon = CUSTOM_ICONS[base];
-  if (customIcon) return customIcon;
-
   const cryptoKey = CRYPTO_ICONS[base];
   if (cryptoKey) return `${CRYPTO_ICON_BASE}/${cryptoKey}.svg`;
   

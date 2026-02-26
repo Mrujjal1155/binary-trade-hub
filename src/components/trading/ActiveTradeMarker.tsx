@@ -177,7 +177,7 @@ const ActiveTradeMarker: React.FC<ActiveTradeMarkerProps> = ({
         fontWeight="bold"
         fontFamily="monospace"
       >
-        {trade.entry_price < 1 ? trade.entry_price.toFixed(5) : trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
+        {trade.entry_price >= 1000 ? trade.entry_price.toFixed(2) : trade.entry_price.toFixed(4)}
       </text>
       
       {/* Countdown Timer Badge */}

@@ -5,7 +5,6 @@ import { TrendingUp, TrendingDown, X, ArrowUp, ArrowDown, Copy, Check, PartyPopp
 import { Trade, useTrading } from '@/contexts/TradingContext';
 import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { formatPrice } from '@/utils/formatPrice';
 
 interface TradeDetailsDialogProps {
   trade: Trade | null;
@@ -335,14 +334,16 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
   // Calculate points as raw price difference with appropriate decimal precision
   const getPointsDisplay = (diff: number, entryPrice: number) => {
     const absDiff = Math.abs(diff);
-    if (entryPrice < 0.001) return absDiff.toFixed(8);
-    if (entryPrice < 0.01) return absDiff.toFixed(6);
-    if (entryPrice < 1) return absDiff.toFixed(5);
-    if (entryPrice < 100) return absDiff.toFixed(4);
-    return absDiff.toFixed(2);
+    if (entryPrice >= 100) return absDiff.toFixed(2);
+    if (entryPrice >= 1) return absDiff.toFixed(4);
+    return absDiff.toFixed(5);
   };
   
   const pointsDisplay = getPointsDisplay(priceDiff, trade.entry_price);
+
+  const formatPrice = (price: number) => {
+    return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
+  };
 
   const formatDateTime = (date: Date) => {
     return date.toLocaleString('en-GB', {

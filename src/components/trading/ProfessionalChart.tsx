@@ -362,11 +362,7 @@ const ProfessionalChart: React.FC<ProfessionalChartProps> = ({ showPendingTrades
 
   // Format price for display
   const formatPrice = (price: number) => {
-    if (price < 0.001) return price.toFixed(8);
-    if (price < 0.01) return price.toFixed(6);
-    if (price < 1) return price.toFixed(5);
-    if (price < 100) return price.toFixed(4);
-    return price.toFixed(2);
+    return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
   };
 
   // Calculate viewBox based on zoom and pan
