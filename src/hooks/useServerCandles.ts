@@ -108,7 +108,7 @@ export function useServerCandles({
   const timeframeRef = useRef(timeframe);
   const candlesRef = useRef<Candle[]>([]);
   const loadingMoreRef = useRef(false);
-  const backfilledRef = useRef(false);
+  const [isBackfilled, setIsBackfilled] = useState(false);
   const lastPriceRef = useRef<number>(0);
 
   const marketType = useMemo(() => getMarketType(symbol), [symbol]);
@@ -151,13 +151,13 @@ export function useServerCandles({
     symbolRef.current = symbol;
     timeframeRef.current = timeframe;
 
-    if (isNewContext || !backfilledRef.current) {
+    if (isNewContext || !isBackfilled) {
       setCandles([]);
       setCurrentCandle(null);
       candlesRef.current = [];
       setIsLoading(true);
       setHasMoreCandles(true);
-      backfilledRef.current = false;
+      if (isNewContext) setIsBackfilled(false);
       lastPriceRef.current = 0;
 
       (async () => {
@@ -192,7 +192,7 @@ export function useServerCandles({
           setServerTime(historyData.serverTime || Date.now());
           setIsLoading(false);
           setIsConnected(true);
-          backfilledRef.current = true;
+          setIsBackfilled(true);
 
           // Store price for trade entry
           if (lastCandle) {
@@ -205,14 +205,14 @@ export function useServerCandles({
         }
       })();
     }
-  }, [symbol, timeframe, marketType, enabled]);
+  }, [symbol, timeframe, marketType, enabled, isBackfilled]);
 
   // ===== LIVE TICK POLLING =====
   const tickFailCountRef = useRef(0);
   const tickInFlightRef = useRef(false);
   
   useEffect(() => {
-    if (!enabled || !symbol || !backfilledRef.current) return;
+    if (!enabled || !symbol || !isBackfilled) return;
 
     const pollTick = async () => {
       // Prevent overlapping requests
@@ -268,7 +268,7 @@ export function useServerCandles({
         // After 5 consecutive failures, try re-backfilling
         if (tickFailCountRef.current >= 5) {
           console.warn('[ServerCandles] Too many tick failures, triggering re-backfill');
-          backfilledRef.current = false;
+          setIsBackfilled(false);
           tickFailCountRef.current = 0;
         }
       } finally {
@@ -286,7 +286,7 @@ export function useServerCandles({
         tickIntervalRef.current = null;
       }
     };
-  }, [symbol, timeframe, marketType, enabled]);
+  }, [symbol, timeframe, marketType, enabled, isBackfilled]);
 
   // ===== REALTIME SUBSCRIPTION =====
   useEffect(() => {
@@ -354,7 +354,7 @@ export function useServerCandles({
 
   // ===== RESET CANDLES =====
   const resetCandles = useCallback(() => {
-    backfilledRef.current = false;
+    setIsBackfilled(false);
     setCandles([]);
     setCurrentCandle(null);
     candlesRef.current = [];
