@@ -208,10 +208,17 @@ export function useServerCandles({
   }, [symbol, timeframe, marketType, enabled]);
 
   // ===== LIVE TICK POLLING =====
+  const tickFailCountRef = useRef(0);
+  const tickInFlightRef = useRef(false);
+  
   useEffect(() => {
     if (!enabled || !symbol || !backfilledRef.current) return;
 
     const pollTick = async () => {
+      // Prevent overlapping requests
+      if (tickInFlightRef.current) return;
+      tickInFlightRef.current = true;
+      
       try {
         const data = await callCandleServer({
           mode: 'tick',
@@ -219,6 +226,8 @@ export function useServerCandles({
           timeframe,
           marketType,
         });
+
+        tickFailCountRef.current = 0; // Reset on success
 
         if (data.t) {
           const tickCandle = parseServerCandle(data);
@@ -252,8 +261,18 @@ export function useServerCandles({
           setIsConnected(true);
         }
       } catch (err) {
-        console.error('[ServerCandles] Tick error:', err);
+        tickFailCountRef.current++;
+        console.error(`[ServerCandles] Tick error (attempt ${tickFailCountRef.current}):`, err);
         setIsConnected(false);
+        
+        // After 5 consecutive failures, try re-backfilling
+        if (tickFailCountRef.current >= 5) {
+          console.warn('[ServerCandles] Too many tick failures, triggering re-backfill');
+          backfilledRef.current = false;
+          tickFailCountRef.current = 0;
+        }
+      } finally {
+        tickInFlightRef.current = false;
       }
     };
 
