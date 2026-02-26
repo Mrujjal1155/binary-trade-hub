@@ -101,7 +101,8 @@ const CopyTrading: React.FC = () => {
     refreshWallet
   } = useAuth();
   const {
-    isDemo
+    isDemo,
+    setIsDemo
   } = useTrading();
   const {
     plans,
@@ -246,6 +247,32 @@ const CopyTrading: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <main className="px-3 py-4 space-y-4">
+          {/* Account Type Switch */}
+          <div className="flex items-center justify-center">
+            <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
+              <button
+                onClick={() => setIsDemo(false)}
+                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                  !isDemo
+                    ? 'bg-success text-success-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Real Account
+              </button>
+              <button
+                onClick={() => setIsDemo(true)}
+                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                  isDemo
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Demo Account
+              </button>
+            </div>
+          </div>
+
           <Tabs defaultValue="traders" className="w-full">
             <TabsList className="w-full bg-secondary/50 mb-4 h-11 p-1 grid grid-cols-3">
               <TabsTrigger value="traders" className="text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground min-h-[36px]">
@@ -454,9 +481,33 @@ const CopyTrading: React.FC = () => {
       {/* Desktop Layout */}
       <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-6 space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Copy Trading</h1>
-            <p className="text-muted-foreground">Follow expert traders and earn profits automatically</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Copy Trading</h1>
+              <p className="text-muted-foreground">Follow expert traders and earn profits automatically</p>
+            </div>
+            <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
+              <button
+                onClick={() => setIsDemo(false)}
+                className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
+                  !isDemo
+                    ? 'bg-success text-success-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Real Account
+              </button>
+              <button
+                onClick={() => setIsDemo(true)}
+                className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
+                  isDemo
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Demo Account
+              </button>
+            </div>
           </div>
 
           <Tabs defaultValue="traders">
