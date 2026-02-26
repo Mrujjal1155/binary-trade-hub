@@ -107,12 +107,25 @@ function getDataSource(symbol: string): 'binance' | 'forex' | 'otc' | 'simulated
   return 'binance';
 }
 
+// ===== Smooth Price Interpolation =====
+// Seeded PRNG for deterministic micro-ticks between server polls
+function miniPRNG(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
  * Hook that consumes server-authoritative candles.
  * - On mount: triggers backfill + reads history from DB
- * - Polls tick endpoint every 2s for live updates
+ * - Polls tick endpoint for live updates
+ * - Generates smooth client-side micro-ticks between server polls
  * - Subscribes to Supabase Realtime for cross-user sync
- * - NEVER computes candles locally
+ * - NEVER computes OHLC candles locally (only interpolates close within server bounds)
  * - Provides candleTimeRemaining / candleProgress for UI countdown
  */
 export function useServerCandles({
@@ -143,17 +156,27 @@ export function useServerCandles({
   const [reloadToken, setReloadToken] = useState(0);
   const lastPriceRef = useRef<number>(0);
 
+  // Smooth interpolation refs
+  const animFrameRef = useRef<number | null>(null);
+  const serverTargetCandleRef = useRef<Candle | null>(null);
+  const animatedPriceRef = useRef<number>(0);
+  const lastAnimTimeRef = useRef<number>(0);
+  const microTickSeedRef = useRef<number>(0);
+
   const marketType = useMemo(() => getMarketType(symbol), [symbol]);
   const dataSource = useMemo(() => getDataSource(symbol), [symbol]);
   const tfStr = useMemo(() => `${timeframe}s`, [timeframe]);
   const pollIntervalMs = useMemo(() => {
     if (marketType === 'OTC') {
-      if (timeframe <= 60) return 800;
-      if (timeframe <= 300) return 1000;
-      return 1200;
+      if (timeframe <= 60) return 1200;   // slightly slower polling
+      if (timeframe <= 300) return 1500;
+      return 2000;
     }
     return 2000;
   }, [marketType, timeframe]);
+
+  // Micro-tick interval (how often we animate between server polls)
+  const MICRO_TICK_INTERVAL = 60; // ms - smooth 16fps-ish updates
 
   useEffect(() => { candlesRef.current = candles; }, [candles]);
 
@@ -181,6 +204,96 @@ export function useServerCandles({
     };
   }, [currentCandle?.time, timeframe, enabled]);
 
+  // ===== SMOOTH MICRO-TICK ANIMATION =====
+  // Between server polls, generate smooth price movements toward the server target
+  useEffect(() => {
+    if (!enabled || marketType !== 'OTC') return; // Only for OTC/synthetic
+
+    let stopped = false;
+
+    const animLoop = () => {
+      if (stopped) return;
+
+      const target = serverTargetCandleRef.current;
+      if (!target || animatedPriceRef.current <= 0) {
+        animFrameRef.current = window.setTimeout(animLoop, MICRO_TICK_INTERVAL);
+        return;
+      }
+
+      const now = Date.now();
+      const dt = now - lastAnimTimeRef.current;
+      if (dt < MICRO_TICK_INTERVAL * 0.8) {
+        animFrameRef.current = window.setTimeout(animLoop, MICRO_TICK_INTERVAL);
+        return;
+      }
+      lastAnimTimeRef.current = now;
+
+      const currentAnimPrice = animatedPriceRef.current;
+      const targetPrice = target.close;
+      const diff = targetPrice - currentAnimPrice;
+      const absDiff = Math.abs(diff);
+
+      // Micro-tick noise + drift toward target
+      microTickSeedRef.current++;
+      const rng = miniPRNG(microTickSeedRef.current);
+      
+      // Small random noise (±0.002% of price)
+      const noiseScale = currentAnimPrice * 0.00002;
+      const noise = (rng() - 0.5) * 2 * noiseScale;
+
+      // Pull toward server target (stronger as difference grows)
+      const pullStrength = Math.min(0.15, absDiff / (currentAnimPrice * 0.001));
+      const pull = diff * pullStrength;
+
+      // Combined movement
+      let newPrice = currentAnimPrice + noise + pull;
+      
+      // Clamp within server candle's high/low bounds
+      newPrice = Math.max(target.low, Math.min(target.high, newPrice));
+      
+      // If very close to target, snap
+      if (absDiff < currentAnimPrice * 0.000005) {
+        newPrice = targetPrice;
+      }
+
+      animatedPriceRef.current = newPrice;
+
+      // Update current candle with interpolated price
+      setCurrentCandle(prev => {
+        if (!prev || prev.time !== target.time) return prev;
+        return {
+          ...prev,
+          close: newPrice,
+          high: Math.max(prev.high, newPrice),
+          low: Math.min(prev.low, newPrice),
+        };
+      });
+
+      // Update price direction
+      const prevPrice = lastPriceRef.current;
+      if (prevPrice > 0 && Math.abs(newPrice - prevPrice) > currentAnimPrice * 0.000002) {
+        setPriceDirection(newPrice > prevPrice ? 'up' : 'down');
+        lastPriceRef.current = newPrice;
+      }
+
+      // Update price store for trade entry
+      otcPriceStore.setPrice(symbolRef.current, newPrice);
+      setLastTickTime(now);
+
+      animFrameRef.current = window.setTimeout(animLoop, MICRO_TICK_INTERVAL);
+    };
+
+    animFrameRef.current = window.setTimeout(animLoop, MICRO_TICK_INTERVAL);
+
+    return () => {
+      stopped = true;
+      if (animFrameRef.current) {
+        clearTimeout(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+    };
+  }, [enabled, marketType, symbol]);
+
   // ===== BACKFILL + INITIAL LOAD =====
   useEffect(() => {
     if (!enabled || !symbol) return;
@@ -197,6 +310,8 @@ export function useServerCandles({
     setHasMoreCandles(true);
     setIsBackfilled(false);
     lastPriceRef.current = 0;
+    animatedPriceRef.current = 0;
+    serverTargetCandleRef.current = null;
 
     (async () => {
       try {
@@ -217,10 +332,14 @@ export function useServerCandles({
         setIsConnected(true);
         setIsBackfilled(true);
 
-        // Store price for trade entry
+        // Initialize animation state
         if (lastCandle) {
           otcPriceStore.setPrice(symbol, lastCandle.close);
           lastPriceRef.current = lastCandle.close;
+          animatedPriceRef.current = lastCandle.close;
+          serverTargetCandleRef.current = lastCandle;
+          lastAnimTimeRef.current = Date.now();
+          microTickSeedRef.current = Math.floor(lastCandle.time / 1000);
         }
       } catch (err) {
         if (cancelled) return;
@@ -263,26 +382,63 @@ export function useServerCandles({
           const tickCandle = parseServerCandle(data);
           setServerTime(data.serverTime || Date.now());
 
-          otcPriceStore.setPrice(symbol, tickCandle.close);
-
-          const prevPrice = lastPriceRef.current;
-          if (prevPrice > 0) {
-            const dir = tickCandle.close > prevPrice ? 'up' :
-                        tickCandle.close < prevPrice ? 'down' : 'neutral';
-            setPriceDirection(dir);
-          }
-          lastPriceRef.current = tickCandle.close;
-          setLastTickTime(Date.now());
-
-          setCurrentCandle(prev => {
-            if (prev && tickCandle.time > prev.time) {
+          // For OTC markets, update the server target and let animation handle smooth updates
+          if (marketType === 'OTC') {
+            const prevTarget = serverTargetCandleRef.current;
+            
+            // New candle started? 
+            if (prevTarget && tickCandle.time > prevTarget.time) {
+              // Close previous candle and add to history
               setCandles(prevCandles => {
-                const updated = [...prevCandles, prev];
+                const closedPrev: Candle = {
+                  ...prevTarget,
+                  close: animatedPriceRef.current || prevTarget.close,
+                  high: Math.max(prevTarget.high, animatedPriceRef.current || 0),
+                  low: Math.min(prevTarget.low, animatedPriceRef.current || Infinity),
+                };
+                const updated = [...prevCandles, closedPrev];
                 return updated.slice(-999);
               });
+              // Reset animation to new candle's open
+              animatedPriceRef.current = tickCandle.open;
+              microTickSeedRef.current = Math.floor(tickCandle.time / 1000);
             }
-            return tickCandle;
-          });
+
+            // Update server target (animation loop will smoothly interpolate)
+            serverTargetCandleRef.current = tickCandle;
+            
+            // If no animation yet, initialize
+            if (animatedPriceRef.current <= 0) {
+              animatedPriceRef.current = tickCandle.close;
+            }
+
+            // Set the candle with current animated price (not server price directly)
+            setCurrentCandle({
+              ...tickCandle,
+              close: animatedPriceRef.current,
+              high: Math.max(tickCandle.high, animatedPriceRef.current),
+              low: Math.min(tickCandle.low, animatedPriceRef.current),
+            });
+          } else {
+            // For non-OTC (Binance), update directly
+            otcPriceStore.setPrice(symbol, tickCandle.close);
+            const prevPrice = lastPriceRef.current;
+            if (prevPrice > 0) {
+              setPriceDirection(tickCandle.close > prevPrice ? 'up' : tickCandle.close < prevPrice ? 'down' : 'neutral');
+            }
+            lastPriceRef.current = tickCandle.close;
+            setLastTickTime(Date.now());
+
+            setCurrentCandle(prev => {
+              if (prev && tickCandle.time > prev.time) {
+                setCandles(prevCandles => {
+                  const updated = [...prevCandles, prev];
+                  return updated.slice(-999);
+                });
+              }
+              return tickCandle;
+            });
+          }
 
           setIsConnected(true);
         }
@@ -346,19 +502,26 @@ export function useServerCandles({
                 return updated.slice(-999);
               });
             } else {
-              // Current candle update
-              setCurrentCandle(prev => {
-                if (prev && candle.time > prev.time) {
-                  setCandles(prevCandles => {
-                    const updated = [...prevCandles, prev];
-                    return updated.slice(-999);
-                  });
+              // For OTC, update server target (animation handles the rest)
+              if (marketType === 'OTC') {
+                serverTargetCandleRef.current = candle;
+                if (animatedPriceRef.current <= 0) {
+                  animatedPriceRef.current = candle.close;
                 }
-                return candle;
-              });
+              } else {
+                // For non-OTC, update directly
+                setCurrentCandle(prev => {
+                  if (prev && candle.time > prev.time) {
+                    setCandles(prevCandles => {
+                      const updated = [...prevCandles, prev];
+                      return updated.slice(-999);
+                    });
+                  }
+                  return candle;
+                });
+              }
               otcPriceStore.setPrice(symbol, candle.close);
 
-              // Price direction from realtime
               const prevPrice = lastPriceRef.current;
               if (prevPrice > 0) {
                 const dir = candle.close > prevPrice ? 'up' :
@@ -376,7 +539,7 @@ export function useServerCandles({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [symbol, tfStr, enabled]);
+  }, [symbol, tfStr, enabled, marketType]);
 
   // ===== RESET CANDLES =====
   const resetCandles = useCallback(() => {
@@ -384,6 +547,8 @@ export function useServerCandles({
     setCurrentCandle(null);
     candlesRef.current = [];
     lastPriceRef.current = 0;
+    animatedPriceRef.current = 0;
+    serverTargetCandleRef.current = null;
     setCandleTimeRemaining(timeframe);
     setCandleProgress(0);
     setHasMoreCandles(true);
@@ -464,7 +629,7 @@ export function useServerCandles({
   const cancelLoadMore = useCallback(() => {
     loadingMoreRef.current = false;
     setIsLoadingMore(false);
-    setHasMoreCandles(false); // Prevent re-triggering
+    setHasMoreCandles(false);
   }, []);
 
   // ===== CLEANUP =====
@@ -475,6 +640,9 @@ export function useServerCandles({
       }
       if (countdownIntervalRef.current) {
         clearInterval(countdownIntervalRef.current);
+      }
+      if (animFrameRef.current) {
+        clearTimeout(animFrameRef.current);
       }
       otcPriceStore.clearPrice(symbol);
     };

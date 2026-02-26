@@ -235,15 +235,47 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     mainSeriesRef.current.applyOptions({ upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor, borderVisible: false });
   }, [bullishColor, bearishColor]);
 
-  // Set data
+  // Set data - use update() for current candle changes, setData() only when candle count changes
+  const lastSetDataCountRef = useRef(0);
+  const lastCandleTimeRef = useRef(0);
+  
   useEffect(() => {
     const series = mainSeriesRef.current;
     if (!series || displayCandles.length === 0) return;
-    if (mainSeriesTypeRef.current === 'Candlestick') {
-      series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
+    
+    const lastCandle = displayCandles[displayCandles.length - 1];
+    const candleCountChanged = displayCandles.length !== lastSetDataCountRef.current;
+    const newCandleStarted = lastCandle.time !== lastCandleTimeRef.current;
+    
+    // Full setData when candle count changes or new candle starts
+    if (candleCountChanged || newCandleStarted) {
+      if (mainSeriesTypeRef.current === 'Candlestick') {
+        series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
+      } else {
+        series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close })));
+      }
+      lastSetDataCountRef.current = displayCandles.length;
+      lastCandleTimeRef.current = lastCandle.time;
     } else {
-      series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close })));
+      // Only current candle changed - use efficient update()
+      try {
+        if (mainSeriesTypeRef.current === 'Candlestick') {
+          series.update({ time: toChartTime(lastCandle.time), open: lastCandle.open, high: lastCandle.high, low: lastCandle.low, close: lastCandle.close });
+        } else {
+          series.update({ time: toChartTime(lastCandle.time), value: lastCandle.close });
+        }
+      } catch {
+        // Fallback to setData if update fails
+        if (mainSeriesTypeRef.current === 'Candlestick') {
+          series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
+        } else {
+          series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close })));
+        }
+        lastSetDataCountRef.current = displayCandles.length;
+        lastCandleTimeRef.current = lastCandle.time;
+      }
     }
+    
     if (isAtLive) chartRef.current?.timeScale().scrollToRealTime();
     prevCountRef.current = displayCandles.length;
   }, [displayCandles, isAtLive]);
