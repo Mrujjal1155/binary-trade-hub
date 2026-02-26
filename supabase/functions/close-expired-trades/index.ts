@@ -228,15 +228,17 @@ serve(async (req) => {
     // Get unique symbols
     const symbols = [...new Set(actualExpiredTrades.map(t => t.market_symbol))];
     
-    // Get base prices from database
+    // Get base prices and market types from database
     const { data: marketsData } = await supabase
       .from('markets')
-      .select('symbol, current_price')
+      .select('symbol, current_price, type')
       .in('symbol', symbols);
     
     const basePrices: Record<string, number> = {};
-    marketsData?.forEach((m: { symbol: string; current_price: number }) => {
+    const marketTypes: Record<string, string> = {};
+    marketsData?.forEach((m: { symbol: string; current_price: number; type: string }) => {
       basePrices[m.symbol] = Number(m.current_price);
+      marketTypes[m.symbol] = m.type;
     });
 
     // Only fetch Binance prices for crypto symbols that need it
@@ -246,13 +248,54 @@ serve(async (req) => {
     if (cryptoSymbols.length > 0) {
       cryptoPrices = await fetchBinancePrices(cryptoSymbols, logger);
     }
+
+    // For OTC symbols: fetch deterministic price from candle-server
+    const otcSymbols = symbols.filter(s => marketTypes[s] === 'otc');
+    const otcPrices: Record<string, number> = {};
     
-    // Forex: small variation from DB price
-    const forexSymbols = symbols.filter(s => !s.includes('/USDT'));
+    if (otcSymbols.length > 0) {
+      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+      const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+      
+      for (const otcSym of otcSymbols) {
+        try {
+          const tickUrl = `${supabaseUrl}/functions/v1/candle-server`;
+          const resp = await fetch(tickUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${serviceKey}`,
+            },
+            body: JSON.stringify({
+              mode: 'tick',
+              symbol: otcSym,
+              marketType: 'OTC',
+              timeframe: '60',
+            }),
+          });
+          
+          if (resp.ok) {
+            const tickData = await resp.json();
+            if (tickData.c) {
+              otcPrices[otcSym] = Number(tickData.c);
+              logger.info('OTC deterministic price fetched', { symbol: otcSym, price: otcPrices[otcSym] });
+            }
+          } else {
+            const errText = await resp.text();
+            logger.warn('Failed to fetch OTC tick price', { symbol: otcSym, status: resp.status, error: errText });
+          }
+        } catch (e) {
+          logger.warn('OTC tick fetch error', { symbol: otcSym, error: e instanceof Error ? e.message : String(e) });
+        }
+      }
+    }
+    
+    // Forex: small variation from DB price (non-crypto, non-otc)
+    const forexSymbols = symbols.filter(s => !s.includes('/USDT') && marketTypes[s] !== 'otc');
     const forexPrices = getForexPrices(forexSymbols, basePrices);
     
-    // Merge all prices
-    const livePrices: Record<string, number> = { ...basePrices, ...cryptoPrices, ...forexPrices };
+    // Merge all prices - OTC deterministic prices take priority
+    const livePrices: Record<string, number> = { ...basePrices, ...cryptoPrices, ...forexPrices, ...otcPrices };
 
     // Get refund settings
     const { data: settings } = await supabase

@@ -134,13 +134,13 @@ const sizeMap = {
   lg: { container: 'w-12 h-12', img: 'w-7 h-7', text: 'text-sm' },
 };
 
-const CurrencyIcon: React.FC<CurrencyIconProps> = ({ symbol, size = 'md', className = '' }) => {
+const CurrencyIcon = React.forwardRef<HTMLDivElement, CurrencyIconProps>(({ symbol, size = 'md', className = '' }, ref) => {
   const { base, bg, fallbackColor, iconUrl } = getCurrencyInfo(symbol);
   const s = sizeMap[size];
   const [imgError, setImgError] = useState(false);
 
   return (
-    <div className={`${s.container} rounded-full flex items-center justify-center ${bg} shrink-0 ${className}`}>
+    <div ref={ref} className={`${s.container} rounded-full flex items-center justify-center ${bg} shrink-0 ${className}`}>
       {iconUrl && !imgError ? (
         <img
           src={iconUrl}
@@ -154,6 +154,8 @@ const CurrencyIcon: React.FC<CurrencyIconProps> = ({ symbol, size = 'md', classN
       )}
     </div>
   );
-};
+});
+
+CurrencyIcon.displayName = 'CurrencyIcon';
 
 export default CurrencyIcon;
