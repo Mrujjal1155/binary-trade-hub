@@ -228,7 +228,7 @@ serve(async (req) => {
     // Get unique symbols
     const symbols = [...new Set(actualExpiredTrades.map(t => t.market_symbol))];
     
-    // Get base prices from database for forex pairs
+    // Get base prices from database
     const { data: marketsData } = await supabase
       .from('markets')
       .select('symbol, current_price')
@@ -239,23 +239,20 @@ serve(async (req) => {
       basePrices[m.symbol] = Number(m.current_price);
     });
 
-    logger.info('Fetched base prices from database', { symbols_count: Object.keys(basePrices).length });
-
-    // Fetch live prices from Binance for crypto pairs
-    const cryptoPrices = await fetchBinancePrices(symbols, logger);
+    // Only fetch Binance prices for crypto symbols that need it
+    const cryptoSymbols = symbols.filter(s => s.includes('/USDT'));
+    let cryptoPrices: Record<string, number> = {};
     
-    // Fetch forex prices with small variations
+    if (cryptoSymbols.length > 0) {
+      cryptoPrices = await fetchBinancePrices(cryptoSymbols, logger);
+    }
+    
+    // Forex: small variation from DB price
     const forexSymbols = symbols.filter(s => !s.includes('/USDT'));
     const forexPrices = getForexPrices(forexSymbols, basePrices);
     
-    // Merge all prices - crypto prices override base prices
+    // Merge all prices
     const livePrices: Record<string, number> = { ...basePrices, ...cryptoPrices, ...forexPrices };
-    
-    logger.info('Price sources merged', {
-      base_count: Object.keys(basePrices).length,
-      crypto_count: Object.keys(cryptoPrices).length,
-      forex_count: Object.keys(forexPrices).length,
-    });
 
     // Get refund settings
     const { data: settings } = await supabase

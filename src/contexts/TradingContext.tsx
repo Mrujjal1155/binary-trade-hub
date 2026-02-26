@@ -249,7 +249,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (closeExpiredFailCountRef.current >= 8) return;
     if (closeExpiredLockRef.current) return;
     const now = Date.now();
-    const minGap = force ? 3000 : 5000;
+    const minGap = force ? 1500 : 5000;
     if (now - lastCloseCallRef.current < minGap) return;
     
     closeExpiredLockRef.current = true;
@@ -392,7 +392,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       immediateSettleTimeoutRef.current = null;
     }
 
-    const openTrades = trades.filter(t => t.status === 'open');
+    const openTrades = trades.filter(t => t.status === 'open' && !t.id.startsWith('pending-'));
     if (openTrades.length === 0 || !user) return;
 
     const now = Date.now();
@@ -405,22 +405,24 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (remainingMs < soonestMs) soonestMs = remainingMs;
     }
 
-    const buffer = soonestMs <= 5000 ? 500 : 800;
-    const delayMs = Math.max(500, soonestMs + buffer);
+    // Reduced buffer for faster settlement
+    const buffer = 200;
+    const delayMs = Math.max(200, soonestMs + buffer);
     
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        for (let attempt = 0; attempt < 2; attempt++) {
+        for (let attempt = 0; attempt < 3; attempt++) {
           await closeExpiredTrades(true);
           const latestTrades = await fetchTrades();
-          const stillOpen = latestTrades.some(t => t.status === 'open' && 
+          const stillOpen = latestTrades.some(t => 
+            t.status === 'open' && !t.id.startsWith('pending-') &&
             (new Date(t.created_at).getTime() + t.expiry_time * 1000) < Date.now()
           );
           if (!stillOpen) {
             refreshWallet().catch(() => {});
             return;
           }
-          if (attempt < 1) await new Promise(r => setTimeout(r, 3000));
+          if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
         }
         refreshWallet().catch(() => {});
       }, delayMs);
@@ -517,28 +519,47 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       throw new Error('Insufficient balance');
     }
 
+    // CRITICAL: Get the EXACT current price the user sees on the chart
+    let entryPrice = selectedMarket.current_price;
+    const chartPrice = otcPriceStore.getPrice(selectedMarket.symbol);
+    if (chartPrice && chartPrice > 0) {
+      entryPrice = chartPrice;
+    }
+
+    // OPTIMISTIC UI: Show trade immediately before server responds
+    const optimisticTrade: Trade = {
+      id: `pending-${Date.now()}`,
+      user_id: user.id,
+      market_id: selectedMarket.id,
+      market_symbol: selectedMarket.symbol,
+      amount,
+      direction,
+      entry_price: entryPrice,
+      expiry_time: selectedExpiry.value,
+      status: 'open',
+      is_demo: isDemo,
+      created_at: new Date().toISOString(),
+    };
+
+    // Add optimistic trade + deduct balance locally INSTANTLY
+    setTrades(prev => [optimisticTrade, ...prev]);
+    updateBalance(balance - amount, isDemo);
+
     try {
-      // Get session token
+      // Get cached session token (this is fast - no network call)
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
       
       if (!token) {
+        // Rollback optimistic update
+        setTrades(prev => prev.filter(t => t.id !== optimisticTrade.id));
+        updateBalance(balance, isDemo);
         throw new Error('Not authenticated');
       }
 
-      // CRITICAL: Get the EXACT current price the user sees on the chart
-      // otcPriceStore now stores the chart's display price for ALL market types
-      // This ensures the entry price always matches the candle the user sees
-      let entryPrice = selectedMarket.current_price;
-      
-      const chartPrice = otcPriceStore.getPrice(selectedMarket.symbol);
-      if (chartPrice && chartPrice > 0) {
-        entryPrice = chartPrice;
-      }
-      
-      console.log(`[Trade] Entry price: $${entryPrice} (${selectedMarket.type}, ${selectedMarket.symbol}, chartPrice: ${chartPrice})`);
+      console.log(`[Trade] Entry price: $${entryPrice} (${selectedMarket.type}, ${selectedMarket.symbol})`);
 
-      // Call Edge Function for trade placement with accurate pricing
+      // Fire edge function in background - don't block UI
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/place-trade`,
         {
@@ -555,7 +576,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             direction,
             expiry_time: selectedExpiry.value,
             is_demo: isDemo,
-            // Send the exact live tick price for OTC/Forex
             current_price: entryPrice,
           }),
         }
@@ -564,10 +584,13 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       const result = await response.json();
 
       if (!response.ok) {
+        // Rollback optimistic update
+        setTrades(prev => prev.filter(t => t.id !== optimisticTrade.id));
+        updateBalance(balance, isDemo);
         throw new Error(result.error || 'Failed to place trade');
       }
 
-      // Format the trade from response
+      // Replace optimistic trade with real server trade
       const formattedTrade: Trade = {
         id: result.trade.id,
         user_id: result.trade.user_id,
@@ -582,13 +605,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         created_at: result.trade.created_at,
       };
 
-      // Add trade to state first
-      setTrades(prev => [formattedTrade, ...prev]);
-
-      // Refresh wallet in background - don't let failure break trade flow
-      refreshWallet().catch(() => {});
-
-      console.log(`Trade placed with entry price: $${result.entry_price}, new balance: $${result.new_balance}`);
+      setTrades(prev => prev.map(t => t.id === optimisticTrade.id ? formattedTrade : t));
 
     } catch (error) {
       console.error('Error placing trade:', error);
