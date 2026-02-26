@@ -41,7 +41,7 @@ const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
 };
 
 const TIMEFRAME_VOLATILITY: Record<number, number> = {
-  10: 0.65, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6, 3600: 2.0,
+  5: 0.45, 10: 0.65, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6, 3600: 2.0,
 };
 
 const FALLBACK_PRICES: Record<string, number> = {
@@ -227,7 +227,7 @@ const BINANCE_SYMBOL_MAP: Record<string, string> = {
 };
 
 const TIMEFRAME_TO_BINANCE: Record<number, string> = {
-  10: '1m', 30: '1m', 60: '1m', 300: '5m', 900: '15m', 3600: '1h',
+  5: '1m', 10: '1m', 30: '1m', 60: '1m', 300: '5m', 900: '15m', 3600: '1h',
 };
 
 function toBinanceSymbol(symbol: string): string | null {
@@ -552,7 +552,7 @@ Deno.serve(async (req: Request) => {
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
 
-      const timeframes = [5, 15, 30, 60, 300];
+      const timeframes = [5, 10, 30, 60, 300, 900, 3600];
       const results: { symbol: string; timeframes: number; status: string }[] = [];
 
       for (const market of markets) {

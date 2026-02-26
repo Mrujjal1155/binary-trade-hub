@@ -200,6 +200,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   }, []);
 
   const timeframes: { label: string; value: TimeframeValue }[] = [
+    { label: '5s', value: 5 },
     { label: '10s', value: 10 },
     { label: '30s', value: 30 },
     { label: '1m', value: 60 },
