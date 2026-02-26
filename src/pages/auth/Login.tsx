@@ -40,7 +40,6 @@ const Login: React.FC = () => {
     try {
       const { success, error } = await login(email, password);
       if (success) {
-        toast.success('Welcome back!');
         navigate('/dashboard');
       } else {
         toast.error(error || 'Invalid credentials');
