@@ -16,7 +16,11 @@ const ChartOHLCTooltip: React.FC<ChartOHLCTooltipProps> = ({ candle, x, y, visib
   const range = candle.high - candle.low;
   
   const formatPrice = (price: number) => {
-    return price >= 1000 ? price.toFixed(2) : price.toFixed(5);
+    if (price < 0.001) return price.toFixed(8);
+    if (price < 0.01) return price.toFixed(6);
+    if (price < 1) return price.toFixed(5);
+    if (price < 100) return price.toFixed(4);
+    return price.toFixed(2);
   };
 
   const formatTime = (time: number) => {

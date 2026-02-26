@@ -75,6 +75,16 @@ function toChartTime(ms: number): Time {
   return Math.floor(ms / 1000) as Time;
 }
 
+// Determine price precision based on price magnitude
+function getPriceFormat(price: number): { precision: number; minMove: number } {
+  if (price < 0.001) return { precision: 8, minMove: 0.00000001 };
+  if (price < 0.01) return { precision: 6, minMove: 0.000001 };
+  if (price < 1) return { precision: 5, minMove: 0.00001 };
+  if (price < 100) return { precision: 4, minMove: 0.0001 };
+  if (price < 1000) return { precision: 2, minMove: 0.01 };
+  return { precision: 2, minMove: 0.01 };
+}
+
 function computeHeikenAshi(candles: Candle[]): Candle[] {
   const result: Candle[] = [];
   for (let i = 0; i < candles.length; i++) {
@@ -195,6 +205,13 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     });
   }, [showGrid, showPriceScale, showTimeScale]);
 
+  // Derive price format from candle data
+  const priceFormat = useMemo(() => {
+    if (displayCandles.length === 0) return { precision: 2, minMove: 0.01 };
+    const refPrice = displayCandles[displayCandles.length - 1]?.close || 0;
+    return getPriceFormat(refPrice);
+  }, [displayCandles.length > 0 ? Math.floor(Math.log10(Math.abs(displayCandles[displayCandles.length - 1]?.close || 1) + 1e-15)) : 0]);
+
   // Create/recreate main series on chartType change
   useEffect(() => {
     const chart = chartRef.current;
@@ -212,12 +229,13 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       tradeLinesRef.current.clear();
     }
     if (!mainSeriesRef.current) {
+      const pf = { priceFormat: { type: 'price' as const, ...priceFormat } };
       if (seriesType === 'Line') {
-        mainSeriesRef.current = chart.addSeries(LineSeries, { color: 'hsl(262, 83%, 58%)', lineWidth: 2, crosshairMarkerVisible: true, priceLineVisible: true });
+        mainSeriesRef.current = chart.addSeries(LineSeries, { color: 'hsl(262, 83%, 58%)', lineWidth: 2, crosshairMarkerVisible: true, priceLineVisible: true, ...pf });
       } else if (seriesType === 'Area') {
-        mainSeriesRef.current = chart.addSeries(AreaSeries, { lineColor: 'hsl(262, 83%, 58%)', topColor: 'rgba(139,92,246,0.4)', bottomColor: 'rgba(139,92,246,0.05)', lineWidth: 2, crosshairMarkerVisible: true, priceLineVisible: true });
+        mainSeriesRef.current = chart.addSeries(AreaSeries, { lineColor: 'hsl(262, 83%, 58%)', topColor: 'rgba(139,92,246,0.4)', bottomColor: 'rgba(139,92,246,0.05)', lineWidth: 2, crosshairMarkerVisible: true, priceLineVisible: true, ...pf });
       } else {
-        mainSeriesRef.current = chart.addSeries(CandlestickSeries, { upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor, borderVisible: false });
+        mainSeriesRef.current = chart.addSeries(CandlestickSeries, { upColor: bullishColor, downColor: bearishColor, borderUpColor: bullishColor, borderDownColor: bearishColor, wickUpColor: bullishColor, wickDownColor: bearishColor, borderVisible: false, ...pf });
       }
       mainSeriesTypeRef.current = seriesType;
 
@@ -227,7 +245,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
         primitiveAttachedRef.current = true;
       }
     }
-  }, [chartType, bullishColor, bearishColor]);
+  }, [chartType, bullishColor, bearishColor, priceFormat]);
 
   // Update candle colors
   useEffect(() => {
