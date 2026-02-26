@@ -106,7 +106,7 @@ const AdminEmailSettings: React.FC = () => {
         body: {
           to: testEmail,
           subject: 'Test Email from Platform',
-          html: '<h2>Test Email</h2><p>This is a test email to verify your SMTP configuration is working correctly.</p><p>If you received this email, your email settings are configured properly! ✅</p>',
+          html: '<h2>Test Email</h2><p>This is a test email to verify your SMTP configuration is working correctly.</p><p>If you received this email, your email settings are configured properly!</p>',
         },
       });
       if (error) throw error;

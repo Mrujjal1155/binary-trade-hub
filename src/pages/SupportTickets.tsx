@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, MessageCircle, Clock, CheckCircle, AlertCircle, Send, Paperclip, X, FileText, Image as ImageIcon, Download } from 'lucide-react';
+import { ArrowLeft, Plus, MessageCircle, Clock, CheckCircle, AlertCircle, Send, Paperclip, X, FileText, Image as ImageIcon, Download, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -450,7 +450,7 @@ const SupportTickets: React.FC = () => {
                 }`}
               >
                 <p className="text-sm text-muted-foreground mb-1">
-                  {reply.is_admin_reply ? '🛡️ Support Team' : 'You'}
+                  {reply.is_admin_reply ? <><ShieldCheck className="w-3.5 h-3.5 inline text-primary mr-1" />Support Team</> : 'You'}
                 </p>
                 <p className="text-foreground">{reply.message}</p>
                 {reply.attachment_url && reply.attachment_name && (

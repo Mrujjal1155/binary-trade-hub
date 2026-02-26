@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2, Star } from 'lucide-react';
+import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2, Star, Settings as SettingsIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -99,7 +99,7 @@ const Settings: React.FC = () => {
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[800px] mx-auto">
           {/* Page Header */}
           <div>
-            <h1 className="text-xl lg:text-2xl font-bold text-foreground">⚙️ Settings</h1>
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2"><SettingsIcon className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Settings</h1>
             <p className="text-sm text-muted-foreground mt-0.5">Manage your preferences and account settings</p>
           </div>
 

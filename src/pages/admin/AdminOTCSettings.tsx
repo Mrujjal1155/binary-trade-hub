@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power, Zap, Turtle, Rocket, Sliders } from 'lucide-react';
+import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power, Zap, Turtle, Rocket, Sliders, Shield, Scale, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -213,9 +213,9 @@ const AdminOTCSettings: React.FC = () => {
                     {/* Presets */}
                     <div className="grid grid-cols-3 gap-2">
                       {([
-                        { label: 'Conservative', value: 0.08, icon: '🛡️', desc: 'Smooth, low movement', color: 'bg-success/10 border-success/30 text-success' },
-                        { label: 'Normal', value: 0.15, icon: '⚖️', desc: 'Balanced trading', color: 'bg-primary/10 border-primary/30 text-primary' },
-                        { label: 'Aggressive', value: 0.35, icon: '🔥', desc: 'High volatility swings', color: 'bg-destructive/10 border-destructive/30 text-destructive' },
+                        { label: 'Conservative', value: 0.08, Icon: Shield, desc: 'Smooth, low movement', color: 'bg-success/10 border-success/30 text-success' },
+                        { label: 'Normal', value: 0.15, Icon: Scale, desc: 'Balanced trading', color: 'bg-primary/10 border-primary/30 text-primary' },
+                        { label: 'Aggressive', value: 0.35, Icon: Flame, desc: 'High volatility swings', color: 'bg-destructive/10 border-destructive/30 text-destructive' },
                       ] as const).map((preset) => {
                         const isSelected = Math.abs((localSettings?.max_candle_movement ?? 0.15) - preset.value) < 0.005;
                         return (
@@ -226,7 +226,7 @@ const AdminOTCSettings: React.FC = () => {
                               isSelected ? `${preset.color} border-current` : 'bg-secondary/30 border-border hover:border-primary/50'
                             }`}
                           >
-                            <div className="text-xl mb-1">{preset.icon}</div>
+                            <div className="flex justify-center mb-1"><preset.Icon className="w-5 h-5" /></div>
                             <div className={`font-bold text-sm ${isSelected ? '' : 'text-foreground'}`}>{preset.label}</div>
                             <div className="text-[10px] text-muted-foreground mt-0.5">±{(preset.value * 100).toFixed(0)}% · {preset.desc}</div>
                           </button>

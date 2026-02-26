@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import type { LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, TrendingUp, TrendingDown, Zap, Lock } from 'lucide-react';
 
 export type OTCMarketMode = 'RANGE' | 'TREND_UP' | 'TREND_DOWN' | 'VOLATILE' | 'SQUEEZE';
 
@@ -24,12 +26,12 @@ export const DEFAULT_CONFIG: Omit<OTCMarketConfig, 'symbol'> = {
   spike_strength_percent: 0.3,
 };
 
-export const MODE_LABELS: Record<OTCMarketMode, { label: string; description: string; icon: string }> = {
-  RANGE: { label: 'Range', description: 'Sideways movement within bounds', icon: '↔️' },
-  TREND_UP: { label: 'Trend Up', description: 'Gradual upward movement', icon: '📈' },
-  TREND_DOWN: { label: 'Trend Down', description: 'Gradual downward movement', icon: '📉' },
-  VOLATILE: { label: 'Volatile', description: 'Large unpredictable swings', icon: '⚡' },
-  SQUEEZE: { label: 'Squeeze', description: 'Very tight, low movement', icon: '🔒' },
+export const MODE_LABELS: Record<OTCMarketMode, { label: string; description: string; Icon: LucideIcon }> = {
+  RANGE: { label: 'Range', description: 'Sideways movement within bounds', Icon: ArrowLeftRight },
+  TREND_UP: { label: 'Trend Up', description: 'Gradual upward movement', Icon: TrendingUp },
+  TREND_DOWN: { label: 'Trend Down', description: 'Gradual downward movement', Icon: TrendingDown },
+  VOLATILE: { label: 'Volatile', description: 'Large unpredictable swings', Icon: Zap },
+  SQUEEZE: { label: 'Squeeze', description: 'Very tight, low movement', Icon: Lock },
 };
 
 export function useOTCMarketConfigs() {
