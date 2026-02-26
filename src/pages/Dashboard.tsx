@@ -29,19 +29,23 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
+// Module-level flag: resets on full page reload, persists across route changes
+let welcomeShownThisSession = false;
+
 const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [accountLevelsOpen, setAccountLevelsOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(() => {
-    return !sessionStorage.getItem('welcome_dismissed');
+    if (welcomeShownThisSession) return false;
+    welcomeShownThisSession = true;
+    return true;
   });
   const [welcomeFading, setWelcomeFading] = useState(false);
   const { currentLevel } = useCurrentAccountLevel();
 
   const dismissWelcome = () => {
     setWelcomeFading(true);
-    sessionStorage.setItem('welcome_dismissed', '1');
     setTimeout(() => setShowWelcome(false), 400);
   };
 
