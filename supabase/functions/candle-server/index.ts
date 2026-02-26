@@ -404,6 +404,17 @@ Deno.serve(async (req: Request) => {
     if (mode === 'backfill') {
       const isOTC = marketType === 'OTC';
       
+      // Delete old candles first to prevent stale data with wrong base price
+      try {
+        const sb = getSupabase();
+        await sb.from('candles')
+          .delete()
+          .eq('symbol', symbol)
+          .eq('timeframe', tfStr);
+      } catch (e) {
+        console.error(`Failed to clear old candles for ${symbol}/${tfStr}:`, e);
+      }
+      
       if (isOTC) {
         const { volatility } = await fetchSettings();
         const basePrice = await getBasePrice(symbol);
