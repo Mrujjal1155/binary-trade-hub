@@ -294,18 +294,42 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     } else { removeLine(psarSeriesRef); }
   }, [indicators, displayCandles]);
 
-  // Trade entry price lines
+  // Trade entry price lines - deduplicate by price to avoid overlap
   useEffect(() => {
     const series = mainSeriesRef.current;
     if (!series) return;
     tradeLinesRef.current.forEach(line => { try { series.removePriceLine(line); } catch {} });
     tradeLinesRef.current.clear();
+    
+    // Group trades by price to avoid overlapping lines
+    const priceGroups = new Map<string, { isCall: boolean; totalAmount: number; count: number; id: string }>();
     openTrades.forEach(trade => {
       if (trade.status !== 'open') return;
-      const isCall = trade.direction === 'call';
+      const priceKey = trade.entry_price.toFixed(6);
+      const existing = priceGroups.get(priceKey);
+      if (existing) {
+        existing.totalAmount += trade.amount;
+        existing.count += 1;
+      } else {
+        priceGroups.set(priceKey, { isCall: trade.direction === 'call', totalAmount: trade.amount, count: 1, id: trade.id });
+      }
+    });
+    
+    priceGroups.forEach((group, priceKey) => {
+      const price = parseFloat(priceKey);
+      const label = group.count > 1 
+        ? `${group.isCall ? '▲' : '▼'} $${group.totalAmount} (${group.count})`
+        : `${group.isCall ? '▲' : '▼'} $${group.totalAmount}`;
       try {
-        const pl = series.createPriceLine({ price: trade.entry_price, color: isCall ? '#22c55e' : '#ef4444', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${isCall ? '▲' : '▼'} $${trade.amount}` });
-        tradeLinesRef.current.set(trade.id, pl);
+        const pl = series.createPriceLine({ 
+          price, 
+          color: group.isCall ? '#22c55e' : '#ef4444', 
+          lineWidth: 2, 
+          lineStyle: LineStyle.Dashed, 
+          axisLabelVisible: true, 
+          title: label 
+        });
+        tradeLinesRef.current.set(group.id, pl);
       } catch {}
     });
   }, [openTrades]);
