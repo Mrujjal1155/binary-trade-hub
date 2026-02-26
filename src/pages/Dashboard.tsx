@@ -34,14 +34,20 @@ const Dashboard: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [accountLevelsOpen, setAccountLevelsOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
+  const [welcomeFading, setWelcomeFading] = useState(false);
   const { currentLevel } = useCurrentAccountLevel();
 
+  const dismissWelcome = () => {
+    setWelcomeFading(true);
+    setTimeout(() => setShowWelcome(false), 400);
+  };
+
   useEffect(() => {
-    if (showWelcome) {
-      const timer = setTimeout(() => setShowWelcome(false), 4000);
+    if (showWelcome && !welcomeFading) {
+      const timer = setTimeout(() => dismissWelcome(), 4000);
       return () => clearTimeout(timer);
     }
-  }, [showWelcome]);
+  }, [showWelcome, welcomeFading]);
 
   if (isLoading) {
     return (
@@ -78,7 +84,7 @@ const Dashboard: React.FC = () => {
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[1400px] mx-auto">
           {/* Welcome Back Banner - Mobile */}
           {showWelcome && (
-            <div className="lg:hidden animate-in slide-in-from-top-2 fade-in duration-500">
+            <div className={`lg:hidden transition-all duration-400 ease-out ${welcomeFading ? 'opacity-0 -translate-y-2 scale-95 max-h-0' : 'opacity-100 translate-y-0 scale-100 max-h-24 animate-in slide-in-from-top-2 fade-in duration-500'}`}>
               <div className="relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 px-4 py-3">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-xl" />
                 <div className="relative flex items-center justify-between">
@@ -92,7 +98,7 @@ const Dashboard: React.FC = () => {
                     </div>
                   </div>
                   <button 
-                    onClick={() => setShowWelcome(false)} 
+                    onClick={dismissWelcome} 
                     className="p-1.5 rounded-lg hover:bg-secondary/50 text-muted-foreground transition-colors"
                   >
                     <span className="text-xs">✕</span>
