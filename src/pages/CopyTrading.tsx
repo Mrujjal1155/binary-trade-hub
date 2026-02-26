@@ -252,23 +252,23 @@ const CopyTrading: React.FC = () => {
             <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
               <button
                 onClick={() => setIsDemo(false)}
-                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   !isDemo
                     ? 'bg-success text-success-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Real Account
+                Real: ${(wallet?.real_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
               <button
                 onClick={() => setIsDemo(true)}
-                className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   isDemo
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Demo Account
+                Demo: ${(wallet?.demo_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
             </div>
           </div>
@@ -495,7 +495,7 @@ const CopyTrading: React.FC = () => {
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Real Account
+                Real: ${(wallet?.real_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
               <button
                 onClick={() => setIsDemo(true)}
@@ -505,7 +505,7 @@ const CopyTrading: React.FC = () => {
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Demo Account
+                Demo: ${(wallet?.demo_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
             </div>
           </div>
