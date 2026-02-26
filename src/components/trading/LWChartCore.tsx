@@ -145,7 +145,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     const chart = createChart(containerRef.current, {
       layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#9ca3af', fontSize: isMobile ? 10 : 12 },
       grid: { vertLines: { visible: showGrid, color: 'rgba(255,255,255,0.04)' }, horzLines: { visible: showGrid, color: 'rgba(255,255,255,0.04)' } },
-      rightPriceScale: { visible: showPriceScale, borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.08 }, ticksVisible: true, entireTextOnly: false, minimumWidth: 60 },
+      rightPriceScale: { visible: showPriceScale, borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.1 } },
       timeScale: { visible: showTimeScale, borderVisible: false, rightOffset: 5, barSpacing: isMobile ? 6 : 8, minBarSpacing: 2, timeVisible: true, secondsVisible: true },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { style: LineStyle.Dashed, width: 1, color: 'rgba(99,102,241,0.5)' }, horzLine: { style: LineStyle.Dashed, width: 1, color: 'rgba(99,102,241,0.5)' } },
       handleScroll: { vertTouchDrag: false },
