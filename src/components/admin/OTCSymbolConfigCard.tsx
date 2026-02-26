@@ -62,7 +62,7 @@ const OTCSymbolConfigCard: React.FC<OTCSymbolConfigCardProps> = ({ symbol, exist
           <div className="flex items-center gap-2">
             <span className="font-mono font-bold">{symbol}</span>
             <Badge variant="outline" className="text-xs">
-              {modeInfo.icon} {modeInfo.label}
+              <modeInfo.Icon className="w-3 h-3" /> {modeInfo.label}
             </Badge>
           </div>
           <div className="flex gap-1">
@@ -91,7 +91,7 @@ const OTCSymbolConfigCard: React.FC<OTCSymbolConfigCardProps> = ({ symbol, exist
               {(Object.keys(MODE_LABELS) as OTCMarketMode[]).map(mode => (
                 <SelectItem key={mode} value={mode}>
                   <span className="flex items-center gap-1.5">
-                    <span>{MODE_LABELS[mode].icon}</span>
+                    {React.createElement(MODE_LABELS[mode].Icon, { className: 'w-3.5 h-3.5' })}
                     <span>{MODE_LABELS[mode].label}</span>
                     <span className="text-muted-foreground text-[10px]">— {MODE_LABELS[mode].description}</span>
                   </span>

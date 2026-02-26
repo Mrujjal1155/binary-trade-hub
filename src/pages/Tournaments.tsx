@@ -236,7 +236,7 @@ const TournamentsPage: React.FC = () => {
             <div className="absolute inset-0 bg-[url('/placeholder.svg')] opacity-5" />
             <div className="relative z-10">
               <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground mb-1 sm:mb-2">
-                🏆 Join Trading Competitions
+                <Trophy className="w-5 h-5 sm:w-6 sm:h-6 inline text-yellow-400" /> Join Trading Competitions
               </h2>
               <p className="text-sm text-muted-foreground max-w-xl">
                 Test your skills against other traders. Trade with virtual balance 

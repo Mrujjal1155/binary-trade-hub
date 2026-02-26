@@ -1,11 +1,11 @@
 import React from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, Megaphone, ExternalLink, CheckCheck } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { sanitizeHtml } from '@/lib/sanitize';
 import {
   Sheet,
@@ -119,94 +119,117 @@ const NotificationPanel: React.FC = () => {
         <button className="relative p-2 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors">
           <Bell className="w-5 h-5 text-foreground" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground text-xs font-bold rounded-full flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background">
-        <SheetHeader className="p-4 border-b border-border flex flex-row items-center justify-between">
-          <SheetTitle className="text-lg font-semibold">Notifications</SheetTitle>
+      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background border-l border-border/50">
+        <SheetHeader className="px-4 py-3 border-b border-border/50 flex flex-row items-center justify-between bg-card/50">
+          <div className="flex items-center gap-2">
+            <Bell className="w-4 h-4 text-primary" />
+            <SheetTitle className="text-base font-semibold">Notifications</SheetTitle>
+            {unreadCount > 0 && (
+              <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-destructive/20 text-destructive">
+                {unreadCount}
+              </span>
+            )}
+          </div>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => markAllAsReadMutation.mutate()}
-              className="text-primary hover:text-primary/80 text-sm font-medium"
+              className="text-primary hover:text-primary/80 text-xs font-medium h-7 gap-1"
             >
-              MARK ALL AS READ
+              <CheckCheck className="w-3.5 h-3.5" />
+              Mark all read
             </Button>
           )}
         </SheetHeader>
         
-        <ScrollArea className="h-[calc(100vh-80px)]">
+        <ScrollArea className="h-[calc(100vh-60px)]">
           {notifications.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 px-4">
-              <Bell className="w-12 h-12 text-muted-foreground mb-4" />
-              <p className="text-muted-foreground text-center">No notifications yet</p>
+            <div className="flex flex-col items-center justify-center py-20 px-4">
+              <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+                <Bell className="w-8 h-8 text-muted-foreground/50" />
+              </div>
+              <p className="text-sm font-medium text-muted-foreground">No notifications yet</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">We'll notify you when something happens</p>
             </div>
           ) : (
-            <div className="divide-y divide-border">
+            <div className="p-3 space-y-2">
               {notifications.map((notification) => {
                 const isRead = readIds.has(notification.id);
+                const timeAgo = formatDistanceToNow(new Date(notification.created_at), { addSuffix: true });
+                
                 return (
                   <div
                     key={notification.id}
-                    className="relative flex gap-3 p-4 hover:bg-secondary/30 cursor-pointer transition-colors"
+                    className={`relative rounded-xl border transition-all duration-200 cursor-pointer group overflow-hidden ${
+                      isRead 
+                        ? 'bg-card/30 border-border/30 hover:bg-card/50' 
+                        : 'bg-card/80 border-primary/20 hover:border-primary/40 shadow-sm shadow-primary/5'
+                    }`}
                     onClick={() => handleNotificationClick(notification)}
                   >
-                    {/* Unread indicator */}
+                    {/* Unread accent bar */}
                     {!isRead && (
-                      <div className="absolute top-4 right-4 w-2.5 h-2.5 bg-destructive rounded-full" />
+                      <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary rounded-full" />
                     )}
                     
-                    {/* Icon */}
-                    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                      <Bell className="w-5 h-5 text-primary" />
-                    </div>
-                    
-                    <div className="flex-1 min-w-0 pr-4">
+                    <div className="p-3.5 pl-4">
                       {/* Image banner */}
                       {notification.image_url && (
-                        <div className="mb-3 rounded-lg overflow-hidden">
+                        <div className="mb-3 rounded-lg overflow-hidden border border-border/30">
                           <img
                             src={notification.image_url}
                             alt=""
-                            className="w-full h-auto object-cover"
+                            className="w-full h-auto object-cover max-h-40"
                             loading="lazy"
                           />
                         </div>
                       )}
                       
-                      {/* Title */}
-                      <h4 className={`font-semibold text-sm mb-1 ${isRead ? 'text-muted-foreground' : 'text-foreground'}`}>
-                        {notification.title}
-                      </h4>
+                      {/* Header row */}
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className={`flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center ${
+                            isRead ? 'bg-muted/50' : 'bg-primary/15'
+                          }`}>
+                            <Megaphone className={`w-3.5 h-3.5 ${isRead ? 'text-muted-foreground' : 'text-primary'}`} />
+                          </div>
+                          <h4 className={`font-semibold text-sm truncate ${isRead ? 'text-muted-foreground' : 'text-foreground'}`}>
+                            {notification.title}
+                          </h4>
+                        </div>
+                        <span className="text-[10px] text-muted-foreground/60 flex-shrink-0 mt-0.5">
+                          {timeAgo}
+                        </span>
+                      </div>
                       
-                      {/* Content - Render sanitized HTML from rich text editor */}
+                      {/* Content */}
                       <div 
-                        className={`text-sm notification-content ${isRead ? 'text-muted-foreground/70' : 'text-muted-foreground'}`}
+                        className={`text-xs leading-relaxed ml-9 notification-content ${isRead ? 'text-muted-foreground/60' : 'text-muted-foreground'}`}
                         dangerouslySetInnerHTML={{ __html: sanitizeHtml(notification.content) }}
                       />
                       
-                      {/* Link */}
+                      {/* Link button */}
                       {notification.link_text && notification.link_url && (
-                        <a
-                          href={notification.link_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline text-sm mt-2 inline-block"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {notification.link_text}
-                        </a>
+                        <div className="ml-9 mt-2">
+                          <a
+                            href={notification.link_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            {notification.link_text}
+                          </a>
+                        </div>
                       )}
-                      
-                      {/* Timestamp */}
-                      <p className="text-xs text-muted-foreground mt-2">
-                        {format(new Date(notification.created_at), 'dd/MM/yyyy HH:mm')}
-                      </p>
                     </div>
                   </div>
                 );

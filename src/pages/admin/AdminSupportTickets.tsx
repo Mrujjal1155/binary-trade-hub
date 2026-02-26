@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Clock, CheckCircle, AlertCircle, Send, User, Paperclip, X, FileText, Image as ImageIcon, Download } from 'lucide-react';
+import { MessageCircle, Clock, CheckCircle, AlertCircle, Send, User, Paperclip, X, FileText, Image as ImageIcon, Download, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -389,7 +389,7 @@ const AdminSupportTickets: React.FC = () => {
                 }`}
               >
                 <p className="text-sm text-muted-foreground mb-1">
-                  {reply.is_admin_reply ? '🛡️ Admin' : 'User'} • {format(new Date(reply.created_at), 'MMM d, h:mm a')}
+                  {reply.is_admin_reply ? <><ShieldCheck className="w-3.5 h-3.5 inline text-primary mr-1" />Admin</> : 'User'} {String.fromCharCode(8226)} {format(new Date(reply.created_at), 'MMM d, h:mm a')}
                 </p>
                 <p className="text-foreground">{reply.message}</p>
                 {reply.attachment_url && reply.attachment_name && (

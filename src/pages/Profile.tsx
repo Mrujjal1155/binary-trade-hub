@@ -170,7 +170,7 @@ const Profile: React.FC = () => {
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[800px] mx-auto">
           {/* Page Header */}
           <div>
-            <h1 className="text-xl lg:text-2xl font-bold text-foreground">👤 Profile</h1>
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2"><User className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Profile</h1>
             <p className="text-sm text-muted-foreground mt-0.5">Manage your personal information</p>
           </div>
 
