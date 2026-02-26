@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -16,6 +16,16 @@ const Trading: React.FC = () => {
   const { selectedMarket } = useTrading();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [tradeAmount, setTradeAmount] = useState('100');
+  const [isDesktopLayout, setIsDesktopLayout] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const updateLayout = () => setIsDesktopLayout(mediaQuery.matches);
+    updateLayout();
+    mediaQuery.addEventListener('change', updateLayout);
+
+    return () => mediaQuery.removeEventListener('change', updateLayout);
+  }, []);
 
   // Initialize server time sync for OTC price synchronization
   useServerTimeSync();
@@ -38,57 +48,51 @@ const Trading: React.FC = () => {
     <div className="min-h-screen bg-background">
       <PageSEO title="Trading" description="Trade binary options on Forex and Crypto markets with real-time charts, instant execution and up to 90% profit." path="/trading" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Trading', path: '/trading' }]} />
       {/* Shared Navigation - Desktop Sidebar + Mobile Header & Bottom Nav */}
-      <AppSidebar 
-        collapsed={sidebarCollapsed} 
-        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
+      <AppSidebar
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
 
-      {/* ==================== MOBILE LAYOUT ==================== */}
-      <div className="lg:hidden flex flex-col h-[100dvh] pb-16">
-        {/* Trading-specific top bar (below mobile header) */}
-        <div className="flex-shrink-0">
-          <TradingTopBar />
-        </div>
-        <div className="flex-1 min-h-0 relative overflow-hidden">
-          {selectedMarket && (
-            <CandlestickChart 
-              currentPrice={selectedMarket.current_price} 
-              symbol={selectedMarket.symbol}
-            />
-          )}
-          <TradingAssetSelector />
-        </div>
-        <div className="flex-shrink-0">
-          <MobileTradingControls 
-            amount={tradeAmount}
-            onAmountChange={setTradeAmount}
-          />
-        </div>
-      </div>
+      {isDesktopLayout ? (
+        <div className={`flex h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+          <div className="flex-1 min-w-0 flex flex-col">
+            <TradingTopBar />
+            <div className="flex-1 min-h-0 relative">
+              {selectedMarket && (
+                <CandlestickChart
+                  currentPrice={selectedMarket.current_price}
+                  symbol={selectedMarket.symbol}
+                />
+              )}
+            </div>
+          </div>
 
-      {/* ==================== DESKTOP LAYOUT (Quotex Style) ==================== */}
-      <div className={`hidden lg:flex h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        {/* Left: Chart (full width, edge-to-edge) */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          {/* Compact top bar */}
-          <TradingTopBar />
-          
-          {/* Chart fills all remaining space */}
-          <div className="flex-1 min-h-0 relative">
+          <div className="w-56 xl:w-64 flex-shrink-0">
+            <DesktopTradingPanel />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col h-[100dvh] pb-16">
+          <div className="flex-shrink-0">
+            <TradingTopBar />
+          </div>
+          <div className="flex-1 min-h-0 relative overflow-hidden">
             {selectedMarket && (
-              <CandlestickChart 
+              <CandlestickChart
                 currentPrice={selectedMarket.current_price}
                 symbol={selectedMarket.symbol}
               />
             )}
+            <TradingAssetSelector />
+          </div>
+          <div className="flex-shrink-0">
+            <MobileTradingControls
+              amount={tradeAmount}
+              onAmountChange={setTradeAmount}
+            />
           </div>
         </div>
-
-        {/* Right: Narrow Compact Trading Panel */}
-        <div className="w-56 xl:w-64 flex-shrink-0">
-          <DesktopTradingPanel />
-        </div>
-      </div>
+      )}
     </div>
   );
 };

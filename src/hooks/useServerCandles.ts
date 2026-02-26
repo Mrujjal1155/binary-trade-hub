@@ -38,6 +38,8 @@ interface ServerCandleReturn {
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
+const initRequestCache = new Map<string, Promise<{ serverTime?: number; candles?: Array<{ t: number; o: string; h: string; l: string; c: string; v?: string; closed?: boolean }> }>>();
+
 async function callCandleServer(body: Record<string, unknown>) {
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/candle-server`, {
     method: 'POST',
@@ -52,6 +54,35 @@ async function callCandleServer(body: Record<string, unknown>) {
     throw new Error(`candle-server error ${resp.status}: ${text}`);
   }
   return resp.json();
+}
+
+async function initServerCandlesContext(symbol: string, timeframe: TimeframeValue, marketType: 'REAL' | 'OTC') {
+  const key = `${symbol}|${timeframe}|${marketType}`;
+  const cached = initRequestCache.get(key);
+  if (cached) return cached;
+
+  const request = (async () => {
+    await callCandleServer({
+      mode: 'backfill',
+      symbol,
+      timeframe,
+      marketType,
+      limit: 200,
+    });
+
+    return callCandleServer({
+      mode: 'history',
+      symbol,
+      timeframe,
+      marketType,
+      limit: 500,
+    });
+  })().finally(() => {
+    initRequestCache.delete(key);
+  });
+
+  initRequestCache.set(key, request);
+  return request;
 }
 
 function parseServerCandle(row: { t: number; o: string; h: string; l: string; c: string; v?: string; closed?: boolean }): Candle {
@@ -109,6 +140,7 @@ export function useServerCandles({
   const candlesRef = useRef<Candle[]>([]);
   const loadingMoreRef = useRef(false);
   const [isBackfilled, setIsBackfilled] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
   const lastPriceRef = useRef<number>(0);
 
   const marketType = useMemo(() => getMarketType(symbol), [symbol]);
@@ -145,67 +177,55 @@ export function useServerCandles({
   useEffect(() => {
     if (!enabled || !symbol) return;
 
-    const isNewContext = symbolRef.current !== symbol || 
-                         timeframeRef.current !== timeframe;
-    
+    let cancelled = false;
+
     symbolRef.current = symbol;
     timeframeRef.current = timeframe;
 
-    if (isNewContext || !isBackfilled) {
-      setCandles([]);
-      setCurrentCandle(null);
-      candlesRef.current = [];
-      setIsLoading(true);
-      setHasMoreCandles(true);
-      if (isNewContext) setIsBackfilled(false);
-      lastPriceRef.current = 0;
+    setCandles([]);
+    setCurrentCandle(null);
+    candlesRef.current = [];
+    setIsLoading(true);
+    setHasMoreCandles(true);
+    setIsBackfilled(false);
+    lastPriceRef.current = 0;
 
-      (async () => {
-        try {
-          // Step 1: Trigger server to backfill candles into DB
-          await callCandleServer({
-            mode: 'backfill',
-            symbol,
-            timeframe,
-            marketType,
-            limit: 200,
-          });
+    (async () => {
+      try {
+        const historyData = await initServerCandlesContext(symbol, timeframe, marketType);
+        if (cancelled) return;
 
-          // Step 2: Read candles from DB
-          const historyData = await callCandleServer({
-            mode: 'history',
-            symbol,
-            timeframe,
-            marketType,
-            limit: 500,
-          });
+        const serverCandles = (historyData.candles || []).map(parseServerCandle);
 
-          const serverCandles = (historyData.candles || []).map(parseServerCandle);
-          
-          // Separate closed candles from current
-          const closedCandles = serverCandles.filter((_: Candle, i: number) => i < serverCandles.length - 1);
-          const lastCandle = serverCandles.length > 0 ? serverCandles[serverCandles.length - 1] : null;
-          
-          setCandles(closedCandles);
-          candlesRef.current = closedCandles;
-          setCurrentCandle(lastCandle);
-          setServerTime(historyData.serverTime || Date.now());
-          setIsLoading(false);
-          setIsConnected(true);
-          setIsBackfilled(true);
+        // Separate closed candles from current
+        const closedCandles = serverCandles.filter((_: Candle, i: number) => i < serverCandles.length - 1);
+        const lastCandle = serverCandles.length > 0 ? serverCandles[serverCandles.length - 1] : null;
 
-          // Store price for trade entry
-          if (lastCandle) {
-            otcPriceStore.setPrice(symbol, lastCandle.close);
-            lastPriceRef.current = lastCandle.close;
-          }
-        } catch (err) {
-          console.error('[ServerCandles] Backfill/history error:', err);
-          setIsLoading(false);
+        setCandles(closedCandles);
+        candlesRef.current = closedCandles;
+        setCurrentCandle(lastCandle);
+        setServerTime(historyData.serverTime || Date.now());
+        setIsLoading(false);
+        setIsConnected(true);
+        setIsBackfilled(true);
+
+        // Store price for trade entry
+        if (lastCandle) {
+          otcPriceStore.setPrice(symbol, lastCandle.close);
+          lastPriceRef.current = lastCandle.close;
         }
-      })();
-    }
-  }, [symbol, timeframe, marketType, enabled, isBackfilled]);
+      } catch (err) {
+        if (cancelled) return;
+        console.error('[ServerCandles] Backfill/history error:', err);
+        setIsLoading(false);
+        setIsConnected(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [symbol, timeframe, marketType, enabled, reloadToken]);
 
   // ===== LIVE TICK POLLING =====
   const tickFailCountRef = useRef(0);
@@ -273,8 +293,8 @@ export function useServerCandles({
         // After 5 consecutive failures, try re-backfilling
         if (tickFailCountRef.current >= 5) {
           console.warn('[ServerCandles] Too many tick failures, triggering re-backfill');
-          setIsBackfilled(false);
           tickFailCountRef.current = 0;
+          setReloadToken(prev => prev + 1);
         }
       } finally {
         tickInFlightRef.current = false;
@@ -360,7 +380,6 @@ export function useServerCandles({
 
   // ===== RESET CANDLES =====
   const resetCandles = useCallback(() => {
-    setIsBackfilled(false);
     setCandles([]);
     setCurrentCandle(null);
     candlesRef.current = [];
@@ -368,7 +387,8 @@ export function useServerCandles({
     setCandleTimeRemaining(timeframe);
     setCandleProgress(0);
     setHasMoreCandles(true);
-    // Re-trigger backfill by updating a dependency — the useEffect will handle it
+    setIsBackfilled(false);
+    setReloadToken(prev => prev + 1);
   }, [timeframe]);
 
   // ===== LOAD MORE =====
