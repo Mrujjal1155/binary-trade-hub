@@ -142,7 +142,6 @@ function replayToOpen(
   const tfMs = timeframe * 1000;
   const initRng = createCandleRandom(symbol, targetCandleStart - ((replayCount + 1) * tfMs));
   let price = basePrice * (0.997 + initRng() * 0.006);
-  let price = basePrice * (0.997 + initRng() * 0.006);
 
   for (let i = replayCount; i >= 1; i--) {
     const candleTime = targetCandleStart - (i * tfMs);
