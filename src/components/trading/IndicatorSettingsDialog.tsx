@@ -30,6 +30,9 @@ const DEFAULT_CONFIGS: Record<string, Partial<IndicatorConfig>> = {
   atr: { period: 14, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
   cci: { period: 20, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
   adx: { period: 14, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
+  ichimoku: { period: 9, source: 'close', lineWidth: 1, opacity: 80, overlay: true },
+  psar: { period: 14, source: 'close', lineWidth: 1, opacity: 100, overlay: true },
+  obv: { period: 1, source: 'close', lineWidth: 2, opacity: 100, overlay: false },
 };
 
 const PRESETS: IndicatorPreset[] = [
@@ -154,6 +157,9 @@ const IndicatorSettingsDialog: React.FC<IndicatorSettingsDialogProps> = ({
     atr: 'ATR',
     cci: 'CCI',
     adx: 'ADX',
+    ichimoku: 'Ichimoku Cloud',
+    psar: 'Parabolic SAR',
+    obv: 'OBV',
   };
 
   return (
@@ -266,7 +272,7 @@ const IndicatorSettingsDialog: React.FC<IndicatorSettingsDialogProps> = ({
               </div>
 
               {/* Overlay toggle */}
-              {['ma', 'ema', 'bollinger'].includes(indicatorId) && (
+              {['ma', 'ema', 'bollinger', 'ichimoku', 'psar'].includes(indicatorId) && (
                 <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-secondary/50">
                   <span className="text-xs font-medium">Show on main chart</span>
                   <button

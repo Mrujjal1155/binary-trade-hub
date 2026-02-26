@@ -20,6 +20,9 @@ interface IndicatorData {
   atr?: number[];
   cci?: number[];
   adx?: { adx: number[]; plusDI: number[]; minusDI: number[] };
+  ichimoku?: { tenkan: number[]; kijun: number[]; senkouA: number[]; senkouB: number[]; chikou: number[] };
+  psar?: number[];
+  obv?: number[];
 }
 
 // Simple Moving Average
@@ -334,6 +337,90 @@ const calculateADX = (highs: number[], lows: number[], closes: number[], period 
   return { adx: adxArr, plusDI: plusDIArr, minusDI: minusDIArr };
 };
 
+// Ichimoku Cloud
+const calculateIchimoku = (highs: number[], lows: number[], closes: number[], tenkanPeriod = 9, kijunPeriod = 26, senkouBPeriod = 52, displacement = 26) => {
+  const periodHL = (h: number[], l: number[], period: number): number[] => {
+    const result: number[] = [];
+    for (let i = 0; i < h.length; i++) {
+      if (i < period - 1) { result.push(NaN); continue; }
+      const hSlice = h.slice(i - period + 1, i + 1);
+      const lSlice = l.slice(i - period + 1, i + 1);
+      result.push((Math.max(...hSlice) + Math.min(...lSlice)) / 2);
+    }
+    return result;
+  };
+
+  const tenkan = periodHL(highs, lows, tenkanPeriod);
+  const kijun = periodHL(highs, lows, kijunPeriod);
+
+  // Senkou Span A = (Tenkan + Kijun) / 2, shifted forward by displacement
+  const senkouA: number[] = Array(displacement).fill(NaN);
+  for (let i = 0; i < closes.length; i++) {
+    if (isNaN(tenkan[i]) || isNaN(kijun[i])) senkouA.push(NaN);
+    else senkouA.push((tenkan[i] + kijun[i]) / 2);
+  }
+
+  // Senkou Span B = period HL of senkouBPeriod, shifted forward
+  const senkouBRaw = periodHL(highs, lows, senkouBPeriod);
+  const senkouB: number[] = Array(displacement).fill(NaN).concat(senkouBRaw);
+
+  // Chikou Span = close shifted back by displacement
+  const chikou: number[] = closes.slice(displacement).concat(Array(displacement).fill(NaN));
+
+  return { tenkan, kijun, senkouA: senkouA.slice(0, closes.length), senkouB: senkouB.slice(0, closes.length), chikou };
+};
+
+// Parabolic SAR
+const calculateParabolicSAR = (highs: number[], lows: number[], afStart = 0.02, afMax = 0.2, afStep = 0.02): number[] => {
+  if (highs.length < 2) return Array(highs.length).fill(NaN);
+  const result: number[] = [NaN];
+  let isLong = highs[1] > highs[0];
+  let sar = isLong ? lows[0] : highs[0];
+  let ep = isLong ? highs[0] : lows[0];
+  let af = afStart;
+
+  for (let i = 1; i < highs.length; i++) {
+    const prevSar = sar;
+    sar = prevSar + af * (ep - prevSar);
+
+    if (isLong) {
+      sar = Math.min(sar, lows[Math.max(0, i - 1)], lows[Math.max(0, i - 2)]);
+      if (lows[i] < sar) {
+        isLong = false;
+        sar = ep;
+        ep = lows[i];
+        af = afStart;
+      } else {
+        if (highs[i] > ep) { ep = highs[i]; af = Math.min(af + afStep, afMax); }
+      }
+    } else {
+      sar = Math.max(sar, highs[Math.max(0, i - 1)], highs[Math.max(0, i - 2)]);
+      if (highs[i] > sar) {
+        isLong = true;
+        sar = ep;
+        ep = highs[i];
+        af = afStart;
+      } else {
+        if (lows[i] < ep) { ep = lows[i]; af = Math.min(af + afStep, afMax); }
+      }
+    }
+    result.push(sar);
+  }
+  return result;
+};
+
+// On Balance Volume
+const calculateOBV = (closes: number[], volumes?: number[]): number[] => {
+  const result: number[] = [0];
+  for (let i = 1; i < closes.length; i++) {
+    const vol = volumes ? volumes[i] : 1; // Use 1 as unit volume if no volume data
+    if (closes[i] > closes[i - 1]) result.push(result[i - 1] + vol);
+    else if (closes[i] < closes[i - 1]) result.push(result[i - 1] - vol);
+    else result.push(result[i - 1]);
+  }
+  return result;
+};
+
 export const useChartIndicators = (
   candles: Candle[],
   enabledIndicators: string[]
@@ -388,6 +475,18 @@ export const useChartIndicators = (
 
     if (enabledIndicators.includes('adx')) {
       result.adx = calculateADX(highPrices, lowPrices, closePrices, 14);
+    }
+
+    if (enabledIndicators.includes('ichimoku')) {
+      result.ichimoku = calculateIchimoku(highPrices, lowPrices, closePrices);
+    }
+
+    if (enabledIndicators.includes('psar')) {
+      result.psar = calculateParabolicSAR(highPrices, lowPrices);
+    }
+
+    if (enabledIndicators.includes('obv')) {
+      result.obv = calculateOBV(closePrices);
     }
     
     return result;

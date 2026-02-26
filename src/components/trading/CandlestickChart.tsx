@@ -14,7 +14,7 @@ import IndicatorSettingsDialog from './IndicatorSettingsDialog';
 import type { IndicatorConfig } from './IndicatorSettingsDialog';
 import BackToLiveButton from './BackToLiveButton';
 import ChartSettingsPanel from './ChartSettingsPanel';
-import { RSIPanel, MACDPanel, WilliamsRPanel, MomentumPanel, StochasticPanel, ATRPanel, CCIPanel, ADXPanel } from './IndicatorPanel';
+import { RSIPanel, MACDPanel, WilliamsRPanel, MomentumPanel, StochasticPanel, ATRPanel, CCIPanel, ADXPanel, OBVPanel } from './IndicatorPanel';
 import type { VisibleLogicalRange } from './LWChartCore';
 import { TradeResultToastContainer, TradeResult } from './TradeResultToast';
 import TradeHistoryPopup from './TradeHistoryPopup';
@@ -251,6 +251,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     { id: 'ma', name: 'MA (20)', description: 'Moving Average', color: '#fbbf24' },
     { id: 'ema', name: 'EMA (12)', description: 'Exponential MA', color: '#8b5cf6' },
     { id: 'bollinger', name: 'Bollinger', description: 'Bollinger Bands', color: '#06b6d4' },
+    { id: 'ichimoku', name: 'Ichimoku', description: 'Ichimoku Cloud', color: '#e11d48' },
+    { id: 'psar', name: 'PSAR', description: 'Parabolic SAR', color: '#f97316' },
     { id: 'rsi', name: 'RSI (14)', description: 'Relative Strength Index', color: '#a855f7', panel: true },
     { id: 'macd', name: 'MACD', description: 'MACD (12, 26, 9)', color: '#06b6d4', panel: true },
     { id: 'stochastic', name: 'Stochastic', description: 'Stochastic (14, 3)', color: '#3b82f6', panel: true },
@@ -259,6 +261,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     { id: 'atr', name: 'ATR (14)', description: 'Average True Range', color: '#f59e0b', panel: true },
     { id: 'cci', name: 'CCI (20)', description: 'Commodity Channel Index', color: '#ec4899', panel: true },
     { id: 'adx', name: 'ADX (14)', description: 'Average Directional Index', color: '#8b5cf6', panel: true },
+    { id: 'obv', name: 'OBV', description: 'On Balance Volume', color: '#14b8a6', panel: true },
   ];
 
   const hasRSI = enabledIndicators.includes('rsi');
@@ -269,7 +272,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   const hasATR = enabledIndicators.includes('atr');
   const hasCCI = enabledIndicators.includes('cci');
   const hasADX = enabledIndicators.includes('adx');
-
+  const hasOBV = enabledIndicators.includes('obv');
   const goToLive = useCallback(() => setIsAtLive(true), []);
 
   const handleReset = useCallback(() => {
@@ -296,7 +299,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     ma: indicators.ma,
     ema: indicators.ema,
     bollinger: indicators.bollinger,
-  }), [indicators.ma, indicators.ema, indicators.bollinger]);
+    ichimoku: indicators.ichimoku,
+    psar: indicators.psar,
+  }), [indicators.ma, indicators.ema, indicators.bollinger, indicators.ichimoku, indicators.psar]);
 
   // (SVG sub-panel dimensions removed — panels now use lightweight-charts)
   const displayPrice = currentCandle?.close || currentPrice;
@@ -683,6 +688,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
 
       {/* ADX Sub-Panel */}
       {hasADX && indicators.adx && <ADXPanel data={indicators.adx} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
+
+      {/* OBV Sub-Panel */}
+      {hasOBV && indicators.obv && <OBVPanel data={indicators.obv} timestamps={timestamps} height={80} visibleRange={visibleRange} />}
 
       {/* Trade Result Toast Popup */}
       <TradeResultToastContainer results={recentResults} onDismiss={handleDismissResult} />

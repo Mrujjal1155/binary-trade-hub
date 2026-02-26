@@ -22,6 +22,8 @@ interface IndicatorData {
   ma?: number[];
   ema?: number[];
   bollinger?: { upper: number[]; middle: number[]; lower: number[] };
+  ichimoku?: { tenkan: number[]; kijun: number[]; senkouA: number[]; senkouB: number[]; chikou: number[] };
+  psar?: number[];
 }
 
 interface ExternalTrade {
@@ -113,6 +115,14 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   const userScrolledRef = useRef(false);
   const drawingPrimitiveRef = useRef<ChartDrawingPrimitive>(new ChartDrawingPrimitive());
   const primitiveAttachedRef = useRef(false);
+  // Ichimoku refs
+  const ichTenkanRef = useRef<ISeriesApi<any> | null>(null);
+  const ichKijunRef = useRef<ISeriesApi<any> | null>(null);
+  const ichSenkouARef = useRef<ISeriesApi<any> | null>(null);
+  const ichSenkouBRef = useRef<ISeriesApi<any> | null>(null);
+  const ichChikouRef = useRef<ISeriesApi<any> | null>(null);
+  // PSAR ref
+  const psarSeriesRef = useRef<ISeriesApi<any> | null>(null);
 
   const allCandles = useMemo(() => {
     const merged = currentCandle ? [...candles, currentCandle] : [...candles];
@@ -198,7 +208,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       }
       chart.removeSeries(mainSeriesRef.current);
       mainSeriesRef.current = null;
-      [maSeriesRef, emaSeriesRef, bbUpperRef, bbMiddleRef, bbLowerRef].forEach(ref => { if (ref.current) { try { chart.removeSeries(ref.current); } catch {} ref.current = null; } });
+      [maSeriesRef, emaSeriesRef, bbUpperRef, bbMiddleRef, bbLowerRef, ichTenkanRef, ichKijunRef, ichSenkouARef, ichSenkouBRef, ichChikouRef, psarSeriesRef].forEach(ref => { if (ref.current) { try { chart.removeSeries(ref.current); } catch {} ref.current = null; } });
       tradeLinesRef.current.clear();
     }
     if (!mainSeriesRef.current) {
@@ -262,6 +272,26 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       ensureLine(bbMiddleRef, 'rgba(6,182,212,0.8)', LineStyle.Dashed).setData(makeLineData(indicators.bollinger.middle));
       ensureLine(bbLowerRef, 'rgba(6,182,212,0.5)', LineStyle.Dotted).setData(makeLineData(indicators.bollinger.lower));
     } else { removeLine(bbUpperRef); removeLine(bbMiddleRef); removeLine(bbLowerRef); }
+
+    // Ichimoku Cloud
+    if (indicators.ichimoku) {
+      const ich = indicators.ichimoku;
+      ensureLine(ichTenkanRef, '#e11d48').setData(makeLineData(ich.tenkan));
+      ensureLine(ichKijunRef, '#2563eb').setData(makeLineData(ich.kijun));
+      ensureLine(ichSenkouARef, 'rgba(34, 197, 94, 0.6)').setData(makeLineData(ich.senkouA));
+      ensureLine(ichSenkouBRef, 'rgba(239, 68, 68, 0.6)').setData(makeLineData(ich.senkouB));
+      ensureLine(ichChikouRef, 'rgba(168, 85, 247, 0.7)').setData(makeLineData(ich.chikou));
+    } else {
+      removeLine(ichTenkanRef); removeLine(ichKijunRef); removeLine(ichSenkouARef); removeLine(ichSenkouBRef); removeLine(ichChikouRef);
+    }
+
+    // Parabolic SAR
+    if (indicators.psar?.length) {
+      if (!psarSeriesRef.current) {
+        psarSeriesRef.current = chart.addSeries(LineSeries, { color: '#f97316', lineWidth: 1, lineStyle: LineStyle.SparseDotted, pointMarkersVisible: true, pointMarkersRadius: 2, priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: false });
+      }
+      psarSeriesRef.current.setData(makeLineData(indicators.psar));
+    } else { removeLine(psarSeriesRef); }
   }, [indicators, displayCandles]);
 
   // Trade entry price lines
