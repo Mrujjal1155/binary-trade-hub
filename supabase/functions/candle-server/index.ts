@@ -908,6 +908,7 @@ Deno.serve(async (req: Request) => {
       for (const market of markets) {
         const mType = (market.type === 'crypto') ? 'REAL' : 'OTC';
         let processedTFs = 0;
+        let latestOTCPrice: number | null = null;
 
         for (const tf of timeframes) {
           const tfKey = `${tf}s`;
@@ -919,6 +920,10 @@ Deno.serve(async (req: Request) => {
                 market.symbol, tf, 2, serverTime,
                 config, marketSpeed, maxCandleMovement, mBasePrice, 'OTC',
               );
+              // Capture latest price from 1m (60s) timeframe for markets table sync
+              if (tf === 60 && _c.length > 0) {
+                latestOTCPrice = Number(_c[_c.length - 1].c);
+              }
               processedTFs++;
             } else {
               const binSym = toBinanceSymbol(market.symbol);
@@ -935,6 +940,18 @@ Deno.serve(async (req: Request) => {
             console.error(`[cron-tick] Error ${market.symbol} ${tf}s:`, err);
           }
         }
+
+        // Sync OTC latest price back to markets table so close-expired-trades gets fresh exit price
+        if (mType === 'OTC' && latestOTCPrice && latestOTCPrice > 0) {
+          try {
+            await sb.from('markets')
+              .update({ current_price: latestOTCPrice, updated_at: new Date().toISOString() })
+              .eq('symbol', market.symbol);
+          } catch (e) {
+            console.error(`[cron-tick] Failed to sync OTC price for ${market.symbol}:`, e);
+          }
+        }
+
         results.push({ symbol: market.symbol, timeframes: processedTFs, status: 'ok' });
       }
 
