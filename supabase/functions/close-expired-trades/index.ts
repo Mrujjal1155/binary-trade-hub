@@ -272,7 +272,7 @@ serve(async (req) => {
     let lostCount = 0;
     let refundCount = 0;
 
-    // Process each expired trade
+    // Process each expired trade - ATOMIC: only update if still 'open' to prevent double-processing
     for (const trade of actualExpiredTrades) {
       const exitPrice = livePrices[trade.market_symbol] || Number(trade.entry_price);
       const entryPrice = Number(trade.entry_price);
@@ -322,8 +322,8 @@ serve(async (req) => {
         is_demo: trade.is_demo,
       });
 
-      // Update trade record
-      const { error: updateError } = await supabase
+      // ATOMIC: Update trade ONLY if status is still 'open' (prevents double-processing)
+      const { data: updatedRows, error: updateError } = await supabase
         .from('trades')
         .update({
           status,
@@ -331,14 +331,22 @@ serve(async (req) => {
           profit,
           closed_at: new Date().toISOString()
         })
-        .eq('id', trade.id);
+        .eq('id', trade.id)
+        .eq('status', 'open')  // CRITICAL: Only update if still open
+        .select('id');
 
       if (updateError) {
         logger.error('Failed to update trade', updateError, { trade_id: trade.id });
         continue;
       }
 
-      // Update wallet balance
+      // If no rows were updated, another process already handled this trade
+      if (!updatedRows || updatedRows.length === 0) {
+        logger.warn('Trade already processed by another instance, skipping', { trade_id: trade.id });
+        continue;
+      }
+
+      // Update wallet balance using atomic RPC to prevent race conditions
       let amountToAdd = 0;
       if (status === 'won') {
         amountToAdd = amount + profit;
@@ -347,59 +355,53 @@ serve(async (req) => {
       }
       
       if (amountToAdd > 0) {
-        const { data: wallet } = await supabase
-          .from('wallets')
-          .select('demo_balance, real_balance')
-          .eq('user_id', trade.user_id)
-          .single();
+        const balanceColumn = trade.is_demo ? 'demo_balance' : 'real_balance';
         
-        if (wallet) {
-          if (trade.is_demo) {
-            const currentBalance = Number(wallet.demo_balance) || 0;
+        // ATOMIC increment: use raw SQL via rpc to prevent read-then-write race
+        const { error: walletError } = await supabase.rpc('increment_wallet_balance', {
+          p_user_id: trade.user_id,
+          p_column: balanceColumn,
+          p_amount: amountToAdd,
+        }).single();
+        
+        if (walletError) {
+          // Fallback to non-atomic if RPC doesn't exist yet
+          logger.warn('Atomic increment failed, using fallback', { error: walletError.message });
+          const { data: wallet } = await supabase
+            .from('wallets')
+            .select('demo_balance, real_balance')
+            .eq('user_id', trade.user_id)
+            .single();
+          
+          if (wallet) {
+            const currentBalance = Number(trade.is_demo ? wallet.demo_balance : wallet.real_balance) || 0;
             await supabase
               .from('wallets')
               .update({ 
-                demo_balance: currentBalance + amountToAdd,
+                [balanceColumn]: currentBalance + amountToAdd,
                 updated_at: new Date().toISOString()
               })
               .eq('user_id', trade.user_id);
-            
-            logger.info('Demo wallet updated', {
-              trade_id: trade.id,
-              previous_balance: currentBalance,
-              amount_added: amountToAdd,
-              new_balance: currentBalance + amountToAdd,
-            });
-          } else {
-            const currentBalance = Number(wallet.real_balance) || 0;
-            await supabase
-              .from('wallets')
-              .update({ 
-                real_balance: currentBalance + amountToAdd,
-                updated_at: new Date().toISOString()
-              })
-              .eq('user_id', trade.user_id);
-            
-            logger.info('Real wallet updated', {
-              trade_id: trade.id,
-              previous_balance: currentBalance,
-              amount_added: amountToAdd,
-              new_balance: currentBalance + amountToAdd,
-            });
+          }
+        }
+        
+        logger.info('Wallet updated', {
+          trade_id: trade.id,
+          amount_added: amountToAdd,
+          is_demo: trade.is_demo,
+        });
 
-            // Process trade commission for real money wins
-            if (status === 'won') {
-              try {
-                await supabase.rpc('process_trade_commission', {
-                  p_user_id: trade.user_id,
-                  p_profit_amount: profit,
-                  p_trade_id: trade.id
-                });
-                logger.info('Trade commission processed', { trade_id: trade.id, profit });
-              } catch (commissionError) {
-                logger.error('Failed to process commission', commissionError, { trade_id: trade.id });
-              }
-            }
+        // Process trade commission for real money wins
+        if (!trade.is_demo && status === 'won') {
+          try {
+            await supabase.rpc('process_trade_commission', {
+              p_user_id: trade.user_id,
+              p_profit_amount: profit,
+              p_trade_id: trade.id
+            });
+            logger.info('Trade commission processed', { trade_id: trade.id, profit });
+          } catch (commissionError) {
+            logger.error('Failed to process commission', commissionError, { trade_id: trade.id });
           }
         }
       } else {
