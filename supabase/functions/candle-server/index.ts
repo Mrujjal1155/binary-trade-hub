@@ -99,29 +99,59 @@ function getAlignedCandleStart(timestampMs: number, timeframeSec: number): numbe
   return Math.floor(timestampMs / tfMs) * tfMs;
 }
 
+function clampPercentChange(percentChange: number, maxAbsPercent: number): number {
+  return Math.max(-maxAbsPercent, Math.min(maxAbsPercent, percentChange));
+}
+
+function getEffectiveMaxMovementPercent(maxCandleMovement: number, timeframeSec: number): number {
+  const tfMultiplier = TIMEFRAME_VOLATILITY[timeframeSec] || 1.0;
+  return Math.max(0.03, maxCandleMovement * tfMultiplier);
+}
+
 function generateCandleOHLC(
-  open: number, vol = 'medium', tf = 60, rng: () => number = Math.random
+  open: number,
+  vol = 'medium',
+  tf = 60,
+  maxCandleMovement = 0.15,
+  rng: () => number = Math.random
 ) {
   const settings = VOLATILITY_SETTINGS[vol] || VOLATILITY_SETTINGS.medium;
   const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
   const scaledMin = settings.min * tfMultiplier;
   const scaledMax = settings.max * tfMultiplier;
-  const percentChange = scaledMin + rng() * (scaledMax - scaledMin);
+  const rawPercentChange = scaledMin + rng() * (scaledMax - scaledMin);
+  const movementCapPercent = getEffectiveMaxMovementPercent(maxCandleMovement, tf);
+  const percentChange = clampPercentChange(rawPercentChange, movementCapPercent);
   const close = open * (1 + percentChange / 100);
+
   const range = Math.abs(close - open);
   const wickMultiplier = (0.3 + rng() * 0.5) * tfMultiplier;
   const upperBias = rng();
   const lowerBias = 1 - upperBias;
   const upperWick = range * wickMultiplier * upperBias + (open * 0.0002 * tfMultiplier);
   const lowerWick = range * wickMultiplier * lowerBias + (open * 0.0002 * tfMultiplier);
-  const high = Math.max(open, close) + upperWick;
-  const low = Math.min(open, close) - lowerWick;
+
+  const wickCapFactor = 1.25;
+  const maxAllowedHigh = open * (1 + (movementCapPercent * wickCapFactor) / 100);
+  const minAllowedLow = open * (1 - (movementCapPercent * wickCapFactor) / 100);
+
+  const unclampedHigh = Math.max(open, close) + upperWick;
+  const unclampedLow = Math.min(open, close) - lowerWick;
+
+  const high = Math.min(maxAllowedHigh, unclampedHigh);
+  const low = Math.max(minAllowedLow, unclampedLow);
+
   return { open, high, low, close };
 }
 
 function replayToOpen(
-  symbol: string, targetCandleStart: number, timeframe: number,
-  volatility: string, replayCount = 200, basePrice = 100
+  symbol: string,
+  targetCandleStart: number,
+  timeframe: number,
+  volatility: string,
+  maxCandleMovement: number,
+  replayCount = 200,
+  basePrice = 100
 ): number {
   const tfMs = timeframe * 1000;
   const initRng = createCandleRandom(symbol, targetCandleStart - ((replayCount + 1) * tfMs));
@@ -130,26 +160,31 @@ function replayToOpen(
   for (let i = replayCount; i >= 1; i--) {
     const candleTime = targetCandleStart - (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
     price = ohlc.close;
   }
   return price;
 }
 
 function generateOTCHistoricalCandles(
-  symbol: string, serverTimeMs: number, timeframe: number,
-  volatility: string, count: number, basePrice: number
+  symbol: string,
+  serverTimeMs: number,
+  timeframe: number,
+  volatility: string,
+  maxCandleMovement: number,
+  count: number,
+  basePrice: number
 ) {
   const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
   const oldestCandleStart = currentAlignedStart - (count * tfMs);
-  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility, 200, basePrice);
+  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility, maxCandleMovement, 200, basePrice);
 
   const candles: { t: number; o: string; h: string; l: string; c: string; v: string; closed: boolean }[] = [];
   for (let i = 0; i < count; i++) {
     const candleTime = oldestCandleStart + (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
     candles.push({
       t: candleTime,
       o: ohlc.open.toFixed(8),
@@ -165,13 +200,18 @@ function generateOTCHistoricalCandles(
 }
 
 function computeOTCCurrentCandle(
-  symbol: string, serverTimeMs: number, timeframe: number,
-  volatility: string, marketSpeed: string, basePrice: number
+  symbol: string,
+  serverTimeMs: number,
+  timeframe: number,
+  volatility: string,
+  marketSpeed: string,
+  maxCandleMovement: number,
+  basePrice: number
 ) {
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
-  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility, 200, basePrice);
+  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility, maxCandleMovement, 200, basePrice);
   const candleRng = createCandleRandom(symbol, currentAlignedStart);
-  const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+  const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
   price = ohlc.open;
 
   const speedConfig = SPEED_CONFIGS[marketSpeed] || SPEED_CONFIGS.normal;
@@ -186,6 +226,9 @@ function computeOTCCurrentCandle(
   let high = price;
   let low = price;
   const openPrice = price;
+  const movementCapPercent = getEffectiveMaxMovementPercent(maxCandleMovement, timeframe);
+  const maxAllowedPrice = openPrice * (1 + movementCapPercent / 100);
+  const minAllowedPrice = openPrice * (1 - movementCapPercent / 100);
 
   for (let t = 0; t <= numTicks; t++) {
     const tickTime = currentAlignedStart + t * tickInterval;
@@ -202,7 +245,8 @@ function computeOTCCurrentCandle(
     const combinedChange = (momentumComponent + randomComponent) * (tickVol / 100) * 0.5 * tfMultiplier;
     const newPrice = price * (1 + combinedChange);
     const maxChange = (tickVol / 100) * tfMultiplier * 1.5;
-    price = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
+    const tickClampedPrice = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
+    price = Math.max(minAllowedPrice, Math.min(maxAllowedPrice, tickClampedPrice));
     high = Math.max(high, price);
     low = Math.min(low, price);
   }
@@ -277,6 +321,7 @@ async function fetchBinanceKlines(binanceSymbol: string, interval: string, limit
 interface CachedSettings {
   volatility: string;
   marketSpeed: string;
+  maxCandleMovement: number;
   fetchedAt: number;
 }
 let settingsCache: CachedSettings | null = null;
@@ -292,11 +337,11 @@ function getSupabase() {
   return _supabase;
 }
 
-async function fetchSettings(): Promise<{ volatility: string; marketSpeed: string }> {
+async function fetchSettings(): Promise<{ volatility: string; marketSpeed: string; maxCandleMovement: number }> {
   if (settingsCache && (Date.now() - settingsCache.fetchedAt) < 30000) {
     return settingsCache;
   }
-  let volatility = 'medium', marketSpeed = 'normal';
+  let volatility = 'medium', marketSpeed = 'normal', maxCandleMovement = 0.15;
   try {
     const { data } = await getSupabase()
       .from('platform_settings').select('value').eq('key', 'otc_settings').single();
@@ -304,9 +349,10 @@ async function fetchSettings(): Promise<{ volatility: string; marketSpeed: strin
       const val = data.value as Record<string, unknown>;
       volatility = (val.volatility_level as string) || 'medium';
       marketSpeed = (val.market_speed as string) || 'normal';
+      maxCandleMovement = Number(val.max_candle_movement ?? 0.15);
     }
   } catch { /* defaults */ }
-  settingsCache = { volatility, marketSpeed, fetchedAt: Date.now() };
+  settingsCache = { volatility, marketSpeed, maxCandleMovement, fetchedAt: Date.now() };
   return settingsCache;
 }
 
@@ -415,16 +461,16 @@ Deno.serve(async (req: Request) => {
       const needsBackfill = (existingCount ?? 0) < 50;
 
       if (isOTC) {
-        const { volatility, marketSpeed } = await fetchSettings();
+        const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
         const basePrice = await getBasePrice(symbol);
 
         if (needsBackfill) {
-          const candles = generateOTCHistoricalCandles(symbol, serverTime, timeframeSec, volatility, limit, basePrice);
+          const candles = generateOTCHistoricalCandles(symbol, serverTime, timeframeSec, volatility, maxCandleMovement, limit, basePrice);
           await upsertCandles(candles, symbol, tfStr, 'OTC', 'synthetic');
         }
 
         // Always compute & upsert current candle so it's fresh
-        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, volatility, marketSpeed, basePrice);
+        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, volatility, marketSpeed, maxCandleMovement, basePrice);
         await upsertCandles([current], symbol, tfStr, 'OTC', 'synthetic');
 
         return new Response(JSON.stringify({
@@ -435,13 +481,13 @@ Deno.serve(async (req: Request) => {
         // REAL market - Binance
         const binSym = toBinanceSymbol(symbol);
         if (!binSym || !binanceInterval) {
-          const { volatility, marketSpeed } = await fetchSettings();
+          const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
           const basePrice = await getBasePrice(symbol!);
           if (needsBackfill) {
-            const candles = generateOTCHistoricalCandles(symbol!, serverTime, timeframeSec, volatility, limit, basePrice);
+            const candles = generateOTCHistoricalCandles(symbol!, serverTime, timeframeSec, volatility, maxCandleMovement, limit, basePrice);
             await upsertCandles(candles, symbol!, tfStr, 'REAL', 'synthetic');
           }
-          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, volatility, marketSpeed, basePrice);
+          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, volatility, marketSpeed, maxCandleMovement, basePrice);
           await upsertCandles([current], symbol!, tfStr, 'REAL', 'synthetic');
           return new Response(JSON.stringify({
             serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
@@ -478,13 +524,13 @@ Deno.serve(async (req: Request) => {
       const isOTC = marketType === 'OTC';
       
       if (isOTC) {
-        const { volatility, marketSpeed } = await fetchSettings();
+        const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
         const basePrice = await getBasePrice(symbol);
-        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, volatility, marketSpeed, basePrice);
+        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, volatility, marketSpeed, maxCandleMovement, basePrice);
         
         // Check if previous candle needs closing
         const prevCandleStart = current.t - (timeframeSec * 1000);
-        const prevState = computeOTCCurrentCandle(symbol, current.t - 1, timeframeSec, volatility, marketSpeed, basePrice);
+        const prevState = computeOTCCurrentCandle(symbol, current.t - 1, timeframeSec, volatility, marketSpeed, maxCandleMovement, basePrice);
         if (prevState.t === prevCandleStart) {
           const closedPrev = { ...prevState, closed: true };
           await upsertCandles([closedPrev, current], symbol, tfStr, 'OTC', 'synthetic');
@@ -503,9 +549,9 @@ Deno.serve(async (req: Request) => {
         const binSym = toBinanceSymbol(symbol);
         if (!binSym || !binanceInterval) {
           // Fallback: treat as synthetic if not a known Binance symbol
-          const { volatility, marketSpeed } = await fetchSettings();
+          const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
           const basePrice = await getBasePrice(symbol!);
-          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, volatility, marketSpeed, basePrice);
+          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, volatility, marketSpeed, maxCandleMovement, basePrice);
           await upsertCandles([current], symbol!, tfStr, 'REAL', 'synthetic');
           return new Response(JSON.stringify({
             type: 'candle', marketType: 'REAL', symbol, timeframe: tfStr,
@@ -581,11 +627,11 @@ Deno.serve(async (req: Request) => {
           const tfKey = `${tf}s`;
           try {
             if (mType === 'OTC') {
-              const { volatility, marketSpeed } = await fetchSettings();
+              const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
               const mBasePrice = Number(market.current_price) || await getBasePrice(market.symbol);
-              const current = computeOTCCurrentCandle(market.symbol, serverTime, tf, volatility, marketSpeed, mBasePrice);
+              const current = computeOTCCurrentCandle(market.symbol, serverTime, tf, volatility, marketSpeed, maxCandleMovement, mBasePrice);
               const prevCandleStart = current.t - (tf * 1000);
-              const prevState = computeOTCCurrentCandle(market.symbol, current.t - 1, tf, volatility, marketSpeed, mBasePrice);
+              const prevState = computeOTCCurrentCandle(market.symbol, current.t - 1, tf, volatility, marketSpeed, maxCandleMovement, mBasePrice);
               if (prevState.t === prevCandleStart) {
                 await upsertCandles([{ ...prevState, closed: true }, current], market.symbol, tfKey, 'OTC', 'synthetic');
               } else {
