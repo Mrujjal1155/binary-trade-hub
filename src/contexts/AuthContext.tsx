@@ -115,6 +115,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        // Clear welcome flag on fresh login so dashboard shows it again
+        if (event === 'SIGNED_IN') {
+          sessionStorage.removeItem('dashboard_welcome_shown');
+        }
         setSession(session);
         setUser(session?.user ?? null);
 
