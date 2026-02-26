@@ -421,6 +421,39 @@ export type Database = {
         }
         Relationships: []
       }
+      otc_market_config: {
+        Row: {
+          base_volatility_percent: number
+          bias_percent: number
+          mode: string
+          spike_probability_percent: number
+          spike_strength_percent: number
+          symbol: string
+          trend_strength_percent: number
+          updated_at: string
+        }
+        Insert: {
+          base_volatility_percent?: number
+          bias_percent?: number
+          mode?: string
+          spike_probability_percent?: number
+          spike_strength_percent?: number
+          symbol: string
+          trend_strength_percent?: number
+          updated_at?: string
+        }
+        Update: {
+          base_volatility_percent?: number
+          bias_percent?: number
+          mode?: string
+          spike_probability_percent?: number
+          spike_strength_percent?: number
+          symbol?: string
+          trend_strength_percent?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       platform_content: {
         Row: {
           content: string
