@@ -210,9 +210,14 @@ export function useServerCandles({
   // ===== LIVE TICK POLLING =====
   const tickFailCountRef = useRef(0);
   const tickInFlightRef = useRef(false);
+  const tickMountedRef = useRef(false);
   
   useEffect(() => {
     if (!enabled || !symbol || !isBackfilled) return;
+    
+    // Prevent React StrictMode double-mount from creating duplicate intervals
+    if (tickMountedRef.current) return;
+    tickMountedRef.current = true;
 
     const pollTick = async () => {
       // Prevent overlapping requests
@@ -281,6 +286,7 @@ export function useServerCandles({
     tickIntervalRef.current = window.setInterval(pollTick, 2000);
 
     return () => {
+      tickMountedRef.current = false;
       if (tickIntervalRef.current) {
         clearInterval(tickIntervalRef.current);
         tickIntervalRef.current = null;
