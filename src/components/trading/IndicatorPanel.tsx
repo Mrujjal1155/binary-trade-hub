@@ -759,3 +759,62 @@ export const ADXPanel: React.FC<ADXPanelProps> = ({ data, timestamps, height = 8
     </div>
   );
 };
+
+// ============ OBV Panel ============
+interface OBVPanelProps {
+  data: number[];
+  timestamps: number[];
+  height?: number;
+  visibleRange?: VisibleLogicalRange | null;
+}
+
+export const OBVPanel: React.FC<OBVPanelProps> = ({ data, timestamps, height = 80, visibleRange }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useMiniChart(containerRef, height, visibleRange);
+  const seriesRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const zeroRef = useRef<ISeriesApi<'Line'> | null>(null);
+
+  const currentVal = useMemo(() => {
+    return data.length > 0 ? data[data.length - 1] : undefined;
+  }, [data]);
+
+  const lineColor = currentVal !== undefined && currentVal >= 0 ? '#14b8a6' : '#ef4444';
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+
+    if (!seriesRef.current) {
+      zeroRef.current = chart.addSeries(LineSeries, { color: 'rgba(255, 255, 255, 0.15)', lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      seriesRef.current = chart.addSeries(LineSeries, { color: '#14b8a6', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    }
+
+    const points: { time: Time; value: number }[] = [];
+    const zeroData: { time: Time; value: number }[] = [];
+
+    for (let i = 0; i < data.length && i < timestamps.length; i++) {
+      const t = toTime(timestamps[i]);
+      zeroData.push({ time: t, value: 0 });
+      if (!isNaN(data[i])) points.push({ time: t, value: data[i] });
+    }
+
+    zeroRef.current?.setData(zeroData);
+    seriesRef.current?.setData(points);
+  }, [data, timestamps, chartRef]);
+
+  return (
+    <div className="w-full border-t border-border/50 bg-card/50">
+      <div className="flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 border-b border-border/30">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="text-[10px] sm:text-xs font-medium text-teal-400">OBV</span>
+          {currentVal !== undefined && (
+            <span className="text-[10px] sm:text-xs font-bold" style={{ color: lineColor }}>
+              {currentVal.toFixed(0)}
+            </span>
+          )}
+        </div>
+      </div>
+      <div ref={containerRef} style={{ height }} />
+    </div>
+  );
+};
