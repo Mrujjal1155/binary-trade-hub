@@ -518,7 +518,7 @@ async function ensureContinuousOTCWindow(
   basePrice: number,
   marketType: 'OTC' | 'REAL',
   beforeT?: number,
-): Promise<CandleRow[]> {
+): Promise<{ candles: CandleRow[]; debug: { missingBucketsFixed: number; backfilledCount: number; chainStartT: number; totalBuckets: number; reusedFromDB: number } }> {
   const tfMs = timeframeSec * 1000;
   const endBucketStart = beforeT && beforeT > 0
     ? getAlignedCandleStart(beforeT - 1, timeframeSec)
@@ -530,31 +530,20 @@ async function ensureContinuousOTCWindow(
 
   const prevT = startBucket - tfMs;
   let prevClose = await ensurePrevCloseChain(
-    symbol,
-    timeframeSec,
-    `${timeframeSec}s`,
-    prevT,
-    config,
-    globalMaxMovement,
-    basePrice,
-    marketType,
+    symbol, timeframeSec, `${timeframeSec}s`, prevT, config, globalMaxMovement, basePrice, marketType,
   );
 
   const candles: CandleRow[] = [];
   const toUpsert: CandleRow[] = [];
+  let missingBucketsFixed = 0;
+  let reusedFromDB = 0;
 
   for (let t = startBucket; t <= endBucketStart; t += tfMs) {
     const isCurrentBucket = (!beforeT || beforeT <= 0) && t === endBucketStart;
 
     if (isCurrentBucket) {
       const current = computeOTCCurrentCandleFromOpen(
-        symbol,
-        serverTimeMs,
-        timeframeSec,
-        prevClose,
-        config,
-        marketSpeed,
-        globalMaxMovement,
+        symbol, serverTimeMs, timeframeSec, prevClose, config, marketSpeed, globalMaxMovement,
       );
       candles.push(current);
       toUpsert.push(current);
@@ -566,16 +555,13 @@ async function ensureContinuousOTCWindow(
     if (existingCandle && candleContinuityOk(existingCandle, prevClose, timeframeSec)) {
       candles.push(existingCandle);
       prevClose = Number(existingCandle.c);
+      reusedFromDB++;
       continue;
     }
 
+    missingBucketsFixed++;
     const generated = generateClosedCandleFromPrevClose(
-      symbol,
-      timeframeSec,
-      t,
-      prevClose,
-      config,
-      globalMaxMovement,
+      symbol, timeframeSec, t, prevClose, config, globalMaxMovement,
     );
     candles.push(generated);
     toUpsert.push(generated);
@@ -586,7 +572,16 @@ async function ensureContinuousOTCWindow(
     await upsertCandles(toUpsert, symbol, `${timeframeSec}s`, marketType, 'synthetic');
   }
 
-  return candles;
+  return {
+    candles,
+    debug: {
+      missingBucketsFixed,
+      backfilledCount: toUpsert.length,
+      chainStartT: startBucket,
+      totalBuckets: candles.length,
+      reusedFromDB,
+    },
+  };
 }
 
 // ============ Binance Helpers ============
@@ -734,25 +729,14 @@ Deno.serve(async (req: Request) => {
         const { marketSpeed, maxCandleMovement } = await fetchSettings();
         const config = await getSymbolConfig(symbol!);
         const basePrice = await getBasePrice(symbol!);
-        const candles = await ensureContinuousOTCWindow(
-          symbol!,
-          timeframeSec,
-          Math.max(200, limit),
-          serverTime,
-          config,
-          marketSpeed,
-          maxCandleMovement,
-          basePrice,
-          'OTC',
+        const { candles, debug } = await ensureContinuousOTCWindow(
+          symbol!, timeframeSec, Math.max(200, limit), serverTime,
+          config, marketSpeed, maxCandleMovement, basePrice, 'OTC',
         );
 
         return new Response(JSON.stringify({
-          serverTime,
-          symbol,
-          timeframe: timeframeSec,
-          marketType: 'OTC',
-          status: 'backfilled',
-          count: candles.length,
+          serverTime, symbol, timeframe: timeframeSec, marketType: 'OTC',
+          status: 'backfilled', count: candles.length, debug,
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
 
@@ -761,25 +745,14 @@ Deno.serve(async (req: Request) => {
         const { marketSpeed, maxCandleMovement } = await fetchSettings();
         const config = await getSymbolConfig(symbol!);
         const basePrice = await getBasePrice(symbol!);
-        const candles = await ensureContinuousOTCWindow(
-          symbol!,
-          timeframeSec,
-          Math.max(200, limit),
-          serverTime,
-          config,
-          marketSpeed,
-          maxCandleMovement,
-          basePrice,
-          'REAL',
+        const { candles, debug } = await ensureContinuousOTCWindow(
+          symbol!, timeframeSec, Math.max(200, limit), serverTime,
+          config, marketSpeed, maxCandleMovement, basePrice, 'REAL',
         );
 
         return new Response(JSON.stringify({
-          serverTime,
-          symbol,
-          timeframe: timeframeSec,
-          marketType: 'REAL',
-          status: 'backfilled-synthetic',
-          count: candles.length,
+          serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
+          status: 'backfilled-synthetic', count: candles.length, debug,
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
 
@@ -811,16 +784,9 @@ Deno.serve(async (req: Request) => {
         const { marketSpeed, maxCandleMovement } = await fetchSettings();
         const config = await getSymbolConfig(symbol!);
         const basePrice = await getBasePrice(symbol!);
-        const windowCandles = await ensureContinuousOTCWindow(
-          symbol!,
-          timeframeSec,
-          2,
-          serverTime,
-          config,
-          marketSpeed,
-          maxCandleMovement,
-          basePrice,
-          'OTC',
+        const { candles: windowCandles } = await ensureContinuousOTCWindow(
+          symbol!, timeframeSec, 2, serverTime,
+          config, marketSpeed, maxCandleMovement, basePrice, 'OTC',
         );
         const current = windowCandles[windowCandles.length - 1];
 
@@ -840,16 +806,9 @@ Deno.serve(async (req: Request) => {
         const { marketSpeed, maxCandleMovement } = await fetchSettings();
         const config = await getSymbolConfig(symbol!);
         const basePrice = await getBasePrice(symbol!);
-        const windowCandles = await ensureContinuousOTCWindow(
-          symbol!,
-          timeframeSec,
-          2,
-          serverTime,
-          config,
-          marketSpeed,
-          maxCandleMovement,
-          basePrice,
-          'REAL',
+        const { candles: windowCandles } = await ensureContinuousOTCWindow(
+          symbol!, timeframeSec, 2, serverTime,
+          config, marketSpeed, maxCandleMovement, basePrice, 'REAL',
         );
         const current = windowCandles[windowCandles.length - 1];
         return new Response(JSON.stringify({
@@ -899,26 +858,15 @@ Deno.serve(async (req: Request) => {
           const { marketSpeed, maxCandleMovement } = await fetchSettings();
           const config = await getSymbolConfig(symbol!);
           const basePrice = await getBasePrice(symbol!);
-          const candles = await ensureContinuousOTCWindow(
-            symbol!,
-            timeframeSec,
-            limit,
-            serverTime,
-            config,
-            marketSpeed,
-            maxCandleMovement,
-            basePrice,
-            'OTC',
+          const { candles, debug } = await ensureContinuousOTCWindow(
+            symbol!, timeframeSec, limit, serverTime,
+            config, marketSpeed, maxCandleMovement, basePrice, 'OTC',
             beforeT > 0 ? beforeT : undefined,
           );
 
           return new Response(JSON.stringify({
-            serverTime,
-            symbol,
-            timeframe: timeframeSec,
-            marketType,
-            candles,
-            count: candles.length,
+            serverTime, symbol, timeframe: timeframeSec, marketType,
+            candles, count: candles.length, debug,
           }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
         }
 
@@ -967,16 +915,9 @@ Deno.serve(async (req: Request) => {
             if (mType === 'OTC') {
               const config = allConfigs.get(market.symbol) || DEFAULT_SYMBOL_CONFIG;
               const mBasePrice = Number(market.current_price) || await getBasePrice(market.symbol);
-              await ensureContinuousOTCWindow(
-                market.symbol,
-                tf,
-                2,
-                serverTime,
-                config,
-                marketSpeed,
-                maxCandleMovement,
-                mBasePrice,
-                'OTC',
+              const { candles: _c } = await ensureContinuousOTCWindow(
+                market.symbol, tf, 2, serverTime,
+                config, marketSpeed, maxCandleMovement, mBasePrice, 'OTC',
               );
               processedTFs++;
             } else {
