@@ -9,6 +9,7 @@ const corsHeaders = {
 interface CachedSettings {
   volatility: string;
   marketSpeed: string;
+  maxCandleMovement: number;
   fetchedAt: number;
 }
 
@@ -114,30 +115,60 @@ function getAlignedCandleStart(timestampMs: number, timeframeSec: number): numbe
   return Math.floor(timestampMs / tfMs) * tfMs;
 }
 
+function clampPercentChange(percentChange: number, maxAbsPercent: number): number {
+  return Math.max(-maxAbsPercent, Math.min(maxAbsPercent, percentChange));
+}
+
+function getEffectiveMaxMovementPercent(maxCandleMovement: number, timeframeSec: number): number {
+  const tfMultiplier = TIMEFRAME_VOLATILITY[timeframeSec] || 1.0;
+  return Math.max(0.03, maxCandleMovement * tfMultiplier);
+}
+
 function generateCandleOHLC(
-  open: number, vol = 'medium', tf = 60, rng: () => number = Math.random
+  open: number,
+  vol = 'medium',
+  tf = 60,
+  maxCandleMovement = 0.15,
+  rng: () => number = Math.random
 ) {
   const settings = VOLATILITY_SETTINGS[vol] || VOLATILITY_SETTINGS.medium;
   const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
   const scaledMin = settings.min * tfMultiplier;
   const scaledMax = settings.max * tfMultiplier;
-  const percentChange = scaledMin + rng() * (scaledMax - scaledMin);
+  const rawPercentChange = scaledMin + rng() * (scaledMax - scaledMin);
+  const movementCapPercent = getEffectiveMaxMovementPercent(maxCandleMovement, tf);
+  const percentChange = clampPercentChange(rawPercentChange, movementCapPercent);
   const close = open * (1 + percentChange / 100);
+
   const range = Math.abs(close - open);
   const wickMultiplier = (0.3 + rng() * 0.5) * tfMultiplier;
   const upperBias = rng();
   const lowerBias = 1 - upperBias;
   const upperWick = range * wickMultiplier * upperBias + (open * 0.0002 * tfMultiplier);
   const lowerWick = range * wickMultiplier * lowerBias + (open * 0.0002 * tfMultiplier);
-  const high = Math.max(open, close) + upperWick;
-  const low = Math.min(open, close) - lowerWick;
+
+  const wickCapFactor = 1.25;
+  const maxAllowedHigh = open * (1 + (movementCapPercent * wickCapFactor) / 100);
+  const minAllowedLow = open * (1 - (movementCapPercent * wickCapFactor) / 100);
+
+  const unclampedHigh = Math.max(open, close) + upperWick;
+  const unclampedLow = Math.min(open, close) - lowerWick;
+
+  const high = Math.min(maxAllowedHigh, unclampedHigh);
+  const low = Math.max(minAllowedLow, unclampedLow);
+
   return { open, high, low, close };
 }
 
 // Replay candle chain to get the open price for a given aligned candle start
 function replayToOpen(
-  symbol: string, targetCandleStart: number, timeframe: number,
-  volatility: string, replayCount = 200, basePrice = 100
+  symbol: string,
+  targetCandleStart: number,
+  timeframe: number,
+  volatility: string,
+  maxCandleMovement: number,
+  replayCount = 200,
+  basePrice = 100
 ): number {
   const tfMs = timeframe * 1000;
   const initRng = createCandleRandom(symbol, targetCandleStart - ((replayCount + 1) * tfMs));
@@ -146,27 +177,32 @@ function replayToOpen(
   for (let i = replayCount; i >= 1; i--) {
     const candleTime = targetCandleStart - (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
     price = ohlc.close;
   }
   return price;
 }
 
 function generateHistoricalCandles(
-  symbol: string, serverTimeMs: number, timeframe: number,
-  volatility: string, count: number, basePrice: number
+  symbol: string,
+  serverTimeMs: number,
+  timeframe: number,
+  volatility: string,
+  maxCandleMovement: number,
+  count: number,
+  basePrice: number
 ): { time: number; open: number; high: number; low: number; close: number }[] {
   const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
   const oldestCandleStart = currentAlignedStart - (count * tfMs);
 
-  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility, 200, basePrice);
+  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility, maxCandleMovement, 200, basePrice);
 
   const candles: { time: number; open: number; high: number; low: number; close: number }[] = [];
   for (let i = 0; i < count; i++) {
     const candleTime = oldestCandleStart + (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+    const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
     candles.push({ time: candleTime, ...ohlc });
     price = ohlc.close;
   }
@@ -174,17 +210,21 @@ function generateHistoricalCandles(
 }
 
 function computeCurrentPrice(
-  symbol: string, serverTimeMs: number, timeframe: number,
-  volatility: string, marketSpeed: string, basePrice: number
+  symbol: string,
+  serverTimeMs: number,
+  timeframe: number,
+  volatility: string,
+  marketSpeed: string,
+  maxCandleMovement: number,
+  basePrice: number
 ): { price: number; candleStart: number } {
-  const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
 
-  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility, 200, basePrice);
+  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility, maxCandleMovement, 200, basePrice);
 
   // Generate the current (incomplete) candle's open
   const candleRng = createCandleRandom(symbol, currentAlignedStart);
-  const ohlc = generateCandleOHLC(price, volatility, timeframe, candleRng);
+  const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
   price = ohlc.open; // start from open, then apply ticks
 
   const speedConfig = SPEED_CONFIGS[marketSpeed] || SPEED_CONFIGS.normal;
@@ -196,6 +236,10 @@ function computeCurrentPrice(
 
   let momentum = 0;
   let trendStrength = 0;
+  const openPrice = price;
+  const movementCapPercent = getEffectiveMaxMovementPercent(maxCandleMovement, timeframe);
+  const maxAllowedPrice = openPrice * (1 + movementCapPercent / 100);
+  const minAllowedPrice = openPrice * (1 - movementCapPercent / 100);
 
   for (let t = 0; t <= numTicks; t++) {
     const tickTime = currentAlignedStart + t * tickInterval;
@@ -215,7 +259,8 @@ function computeCurrentPrice(
     const combinedChange = (momentumComponent + randomComponent) * (tickVolatility / 100) * 0.5 * tfMultiplier;
     const newPrice = price * (1 + combinedChange);
     const maxChange = (tickVolatility / 100) * tfMultiplier * 1.5;
-    price = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
+    const tickClampedPrice = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
+    price = Math.max(minAllowedPrice, Math.min(maxAllowedPrice, tickClampedPrice));
   }
 
   return { price, candleStart: currentAlignedStart };
@@ -233,12 +278,13 @@ function getSupabase() {
   return _supabase;
 }
 
-async function fetchSettings(): Promise<{ volatility: string; marketSpeed: string }> {
+async function fetchSettings(): Promise<{ volatility: string; marketSpeed: string; maxCandleMovement: number }> {
   const cached = getCachedSettings();
   if (cached) return cached;
 
   let volatility = 'medium';
   let marketSpeed = 'normal';
+  let maxCandleMovement = 0.15;
 
   try {
     const { data: settings } = await getSupabase()
@@ -251,10 +297,11 @@ async function fetchSettings(): Promise<{ volatility: string; marketSpeed: strin
       const val = settings.value as Record<string, unknown>;
       volatility = (val.volatility_level as string) || 'medium';
       marketSpeed = (val.market_speed as string) || 'normal';
+      maxCandleMovement = Number(val.max_candle_movement ?? 0.15);
     }
   } catch { /* use defaults */ }
 
-  settingsCache = { volatility, marketSpeed, fetchedAt: Date.now() };
+  settingsCache = { volatility, marketSpeed, maxCandleMovement, fetchedAt: Date.now() };
   return settingsCache;
 }
 
@@ -299,9 +346,9 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      const { volatility, marketSpeed } = await fetchSettings();
+      const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
       const bp = await getBasePrice(symbol);
-      const result = computeCurrentPrice(symbol, serverTime, timeframe, volatility, marketSpeed, bp);
+      const result = computeCurrentPrice(symbol, serverTime, timeframe, volatility, marketSpeed, maxCandleMovement, bp);
 
       return new Response(
         JSON.stringify({
@@ -328,11 +375,11 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      const { volatility, marketSpeed } = await fetchSettings();
+      const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
       const prices: Record<string, { price: number; candleStart: number }> = {};
       for (const sym of symbols) {
         const bp = await getBasePrice(sym);
-        prices[sym] = computeCurrentPrice(sym, serverTime, timeframe, volatility, marketSpeed, bp);
+        prices[sym] = computeCurrentPrice(sym, serverTime, timeframe, volatility, marketSpeed, maxCandleMovement, bp);
       }
 
       return new Response(
@@ -352,9 +399,9 @@ Deno.serve(async (req: Request) => {
       const count = Math.min(Math.max(parseInt((parsedBody.count as string) || url.searchParams.get('count') || '200'), 1), 500);
       const beforeParam = (parsedBody.before as number) || parseInt(url.searchParams.get('before') || '0');
       const referenceTime = beforeParam > 0 ? beforeParam : serverTime;
-      const { volatility } = await fetchSettings();
+      const { volatility, maxCandleMovement } = await fetchSettings();
       const bp = await getBasePrice(symbol);
-      const candles = generateHistoricalCandles(symbol, referenceTime, timeframe, volatility, count, bp);
+      const candles = generateHistoricalCandles(symbol, referenceTime, timeframe, volatility, maxCandleMovement, count, bp);
 
       return new Response(
         JSON.stringify({ serverTime, symbol, timeframe, candles, before: beforeParam || null }),
@@ -369,7 +416,7 @@ Deno.serve(async (req: Request) => {
       let rtt = 0;
       try {
         // Quick self-test: compute a price to verify engine works
-        computeCurrentPrice('OTC-EUR/USD', serverTime, 5, 'medium', 'normal');
+        computeCurrentPrice('OTC-EUR/USD', serverTime, 5, 'medium', 'normal', 0.15, 1.0850);
         rtt = Date.now() - start;
       } catch {
         isOnline = false;

@@ -146,6 +146,14 @@ export function useServerCandles({
   const marketType = useMemo(() => getMarketType(symbol), [symbol]);
   const dataSource = useMemo(() => getDataSource(symbol), [symbol]);
   const tfStr = useMemo(() => `${timeframe}s`, [timeframe]);
+  const pollIntervalMs = useMemo(() => {
+    if (marketType === 'OTC') {
+      if (timeframe <= 60) return 800;
+      if (timeframe <= 300) return 1000;
+      return 1200;
+    }
+    return 2000;
+  }, [marketType, timeframe]);
 
   useEffect(() => { candlesRef.current = candles; }, [candles]);
 
@@ -295,7 +303,7 @@ export function useServerCandles({
     };
 
     pollTick();
-    tickIntervalRef.current = window.setInterval(pollTick, 2000);
+    tickIntervalRef.current = window.setInterval(pollTick, pollIntervalMs);
 
     return () => {
       stopped = true;
@@ -304,7 +312,7 @@ export function useServerCandles({
         tickIntervalRef.current = null;
       }
     };
-  }, [symbol, timeframe, marketType, enabled, isBackfilled]);
+  }, [symbol, timeframe, marketType, enabled, isBackfilled, pollIntervalMs]);
 
   // ===== REALTIME SUBSCRIPTION =====
   useEffect(() => {
