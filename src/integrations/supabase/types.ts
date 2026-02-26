@@ -1405,6 +1405,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      deduct_trade_balance: {
+        Args: { p_amount: number; p_is_demo: boolean; p_user_id: string }
+        Returns: number
+      }
       finalize_tournament: {
         Args: { p_tournament_id: string }
         Returns: undefined
