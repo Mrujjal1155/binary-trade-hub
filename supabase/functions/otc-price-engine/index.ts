@@ -74,6 +74,35 @@ const FALLBACK_PRICES: Record<string, number> = {
   'AUD/USD': 0.6550, 'BTC/USDT': 67000, 'ETH/USDT': 3500,
 };
 
+// ============ Dynamic Base Price Cache ============
+const basePriceCache: Map<string, { price: number; fetchedAt: number }> = new Map();
+
+async function getBasePrice(symbol: string): Promise<number> {
+  const cached = basePriceCache.get(symbol);
+  if (cached && (Date.now() - cached.fetchedAt) < 60000) {
+    return cached.price;
+  }
+  if (FALLBACK_PRICES[symbol]) {
+    return FALLBACK_PRICES[symbol];
+  }
+  try {
+    const sb = getSupabase();
+    const { data } = await sb
+      .from('markets')
+      .select('current_price')
+      .eq('symbol', symbol)
+      .maybeSingle();
+    if (data?.current_price && data.current_price > 0) {
+      const price = Number(data.current_price);
+      basePriceCache.set(symbol, { price, fetchedAt: Date.now() });
+      return price;
+    }
+  } catch (e) {
+    console.error(`Failed to fetch base price for ${symbol}:`, e);
+  }
+  return 100;
+}
+
 const SPEED_CONFIGS: Record<string, { tickInterval: number; volatility: number }> = {
   slow: { tickInterval: 700, volatility: 0.05 },
   normal: { tickInterval: 500, volatility: 0.15 },
@@ -108,11 +137,11 @@ function generateCandleOHLC(
 // Replay candle chain to get the open price for a given aligned candle start
 function replayToOpen(
   symbol: string, targetCandleStart: number, timeframe: number,
-  volatility: string, replayCount = 200
+  volatility: string, replayCount = 200, basePrice = 100
 ): number {
   const tfMs = timeframe * 1000;
-  const basePrice = FALLBACK_PRICES[symbol] || 100;
   const initRng = createCandleRandom(symbol, targetCandleStart - ((replayCount + 1) * tfMs));
+  let price = basePrice * (0.997 + initRng() * 0.006);
   let price = basePrice * (0.997 + initRng() * 0.006);
 
   for (let i = replayCount; i >= 1; i--) {
@@ -126,15 +155,13 @@ function replayToOpen(
 
 function generateHistoricalCandles(
   symbol: string, serverTimeMs: number, timeframe: number,
-  volatility: string, count: number
+  volatility: string, count: number, basePrice: number
 ): { time: number; open: number; high: number; low: number; close: number }[] {
   const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
-  // The oldest candle we need
   const oldestCandleStart = currentAlignedStart - (count * tfMs);
 
-  // Replay to get the open price of the oldest requested candle
-  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility);
+  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility, 200, basePrice);
 
   const candles: { time: number; open: number; high: number; low: number; close: number }[] = [];
   for (let i = 0; i < count; i++) {
@@ -149,13 +176,12 @@ function generateHistoricalCandles(
 
 function computeCurrentPrice(
   symbol: string, serverTimeMs: number, timeframe: number,
-  volatility: string, marketSpeed: string
+  volatility: string, marketSpeed: string, basePrice: number
 ): { price: number; candleStart: number } {
   const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
 
-  // Get open price via replay
-  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility);
+  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility, 200, basePrice);
 
   // Generate the current (incomplete) candle's open
   const candleRng = createCandleRandom(symbol, currentAlignedStart);
@@ -275,7 +301,8 @@ Deno.serve(async (req: Request) => {
       }
 
       const { volatility, marketSpeed } = await fetchSettings();
-      const result = computeCurrentPrice(symbol, serverTime, timeframe, volatility, marketSpeed);
+      const bp = await getBasePrice(symbol);
+      const result = computeCurrentPrice(symbol, serverTime, timeframe, volatility, marketSpeed, bp);
 
       return new Response(
         JSON.stringify({
@@ -305,7 +332,8 @@ Deno.serve(async (req: Request) => {
       const { volatility, marketSpeed } = await fetchSettings();
       const prices: Record<string, { price: number; candleStart: number }> = {};
       for (const sym of symbols) {
-        prices[sym] = computeCurrentPrice(sym, serverTime, timeframe, volatility, marketSpeed);
+        const bp = await getBasePrice(sym);
+        prices[sym] = computeCurrentPrice(sym, serverTime, timeframe, volatility, marketSpeed, bp);
       }
 
       return new Response(
@@ -326,7 +354,8 @@ Deno.serve(async (req: Request) => {
       const beforeParam = (parsedBody.before as number) || parseInt(url.searchParams.get('before') || '0');
       const referenceTime = beforeParam > 0 ? beforeParam : serverTime;
       const { volatility } = await fetchSettings();
-      const candles = generateHistoricalCandles(symbol, referenceTime, timeframe, volatility, count);
+      const bp = await getBasePrice(symbol);
+      const candles = generateHistoricalCandles(symbol, referenceTime, timeframe, volatility, count, bp);
 
       return new Response(
         JSON.stringify({ serverTime, symbol, timeframe, candles, before: beforeParam || null }),
