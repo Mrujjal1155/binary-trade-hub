@@ -179,21 +179,17 @@ function getCandleMomentum(symbol: string, timeframeSec: number, candleTimeMs: n
 }
 
 function getMinBodyPercent(tf: number): number {
-  if (tf <= 5)  return 0.12;   // 0.12% - very visible on 5s
-  if (tf <= 10) return 0.10;   // 0.10%
-  if (tf <= 30) return 0.07;   // 0.07%
-  if (tf <= 60) return 0.05;   // 0.05%
-  if (tf <= 300) return 0.03;
-  return 0.02;
+  if (tf <= 10) return 0.02;   // 0.02%
+  if (tf <= 30) return 0.015;
+  if (tf <= 60) return 0.01;
+  return 0.006;
 }
 
 function getMinRangePercent(tf: number): number {
-  if (tf <= 5)  return 0.25;   // 0.25% - ensures visible candle shape
-  if (tf <= 10) return 0.20;   // 0.20%
-  if (tf <= 30) return 0.15;   // 0.15%
-  if (tf <= 60) return 0.12;   // 0.12%
-  if (tf <= 300) return 0.08;
-  return 0.05;
+  if (tf <= 10) return 0.05;   // 0.05%
+  if (tf <= 30) return 0.04;
+  if (tf <= 60) return 0.03;
+  return 0.02;
 }
 
 function generateCandleOHLC(
