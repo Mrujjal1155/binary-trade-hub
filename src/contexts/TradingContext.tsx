@@ -543,7 +543,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
 
     // Add optimistic trade + deduct balance locally INSTANTLY
     setTrades(prev => [optimisticTrade, ...prev]);
-    updateBalance(balance - amount, isDemo);
+    updateBalance(-amount, isDemo);
 
     try {
       // Get cached session token (this is fast - no network call)
@@ -553,7 +553,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (!token) {
         // Rollback optimistic update
         setTrades(prev => prev.filter(t => t.id !== optimisticTrade.id));
-        updateBalance(balance, isDemo);
+        updateBalance(amount, isDemo);
         throw new Error('Not authenticated');
       }
 
@@ -586,7 +586,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (!response.ok) {
         // Rollback optimistic update
         setTrades(prev => prev.filter(t => t.id !== optimisticTrade.id));
-        updateBalance(balance, isDemo);
+        updateBalance(amount, isDemo);
         throw new Error(result.error || 'Failed to place trade');
       }
 
