@@ -242,7 +242,7 @@ export function useServerCandles({
       const noise = (rng() - 0.5) * 2 * noiseScale;
 
       // Pull toward server target (stronger as difference grows)
-      const pullStrength = Math.min(0.15, absDiff / (currentAnimPrice * 0.001));
+      const pullStrength = Math.min(0.25, absDiff / (currentAnimPrice * 0.0008));
       const pull = diff * pullStrength;
 
       // Combined movement
@@ -388,19 +388,28 @@ export function useServerCandles({
             
             // New candle started? 
             if (prevTarget && tickCandle.time > prevTarget.time) {
+              // Use the current animated price as the closing price of the previous candle
+              // This prevents visual gaps between candles
+              const transitionPrice = animatedPriceRef.current > 0 
+                ? animatedPriceRef.current 
+                : prevTarget.close;
+              
               // Close previous candle and add to history
               setCandles(prevCandles => {
                 const closedPrev: Candle = {
                   ...prevTarget,
-                  close: animatedPriceRef.current || prevTarget.close,
-                  high: Math.max(prevTarget.high, animatedPriceRef.current || 0),
-                  low: Math.min(prevTarget.low, animatedPriceRef.current || Infinity),
+                  close: transitionPrice,
+                  high: Math.max(prevTarget.high, transitionPrice),
+                  low: Math.min(prevTarget.low, transitionPrice),
                 };
                 const updated = [...prevCandles, closedPrev];
                 return updated.slice(-999);
               });
-              // Reset animation to new candle's open
-              animatedPriceRef.current = tickCandle.open;
+              
+              // Keep animated price continuous — DON'T jump to tickCandle.open
+              // The new candle visually starts from where the last one ended
+              // Animation will smoothly converge to the server's target close
+              // animatedPriceRef.current stays as transitionPrice (no reset)
               microTickSeedRef.current = Math.floor(tickCandle.time / 1000);
             }
 
@@ -413,11 +422,16 @@ export function useServerCandles({
             }
 
             // Set the candle with current animated price (not server price directly)
+            // Use animated price as open if this is a brand-new candle to prevent visual gap
+            const currentAnim = animatedPriceRef.current > 0 ? animatedPriceRef.current : tickCandle.close;
             setCurrentCandle({
               ...tickCandle,
-              close: animatedPriceRef.current,
-              high: Math.max(tickCandle.high, animatedPriceRef.current),
-              low: Math.min(tickCandle.low, animatedPriceRef.current),
+              open: (serverTargetCandleRef.current === null || tickCandle.time !== serverTargetCandleRef.current?.time) 
+                ? currentAnim  // new candle: visual open = last animated price
+                : tickCandle.open,  // same candle: keep server open
+              close: currentAnim,
+              high: Math.max(tickCandle.high, currentAnim),
+              low: Math.min(tickCandle.low, currentAnim),
             });
           } else {
             // For non-OTC (Binance), update directly
