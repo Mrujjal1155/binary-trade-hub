@@ -116,10 +116,7 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled, settings }
   }, [settings?.volatility_level]);
 }
 
-// Known OTC-only symbols that don't follow the OTC- prefix convention
-const KNOWN_OTC_SYMBOLS = ['BTACUSDT'];
-
 // Helper to check if a symbol is OTC
 export function isOTCSymbol(symbol: string): boolean {
-  return symbol.startsWith('OTC-') || symbol.endsWith('-OTC') || symbol.endsWith('_OTC') || KNOWN_OTC_SYMBOLS.includes(symbol);
+  return symbol.startsWith('OTC-') || symbol.endsWith('-OTC') || symbol.endsWith('_OTC');
 }
