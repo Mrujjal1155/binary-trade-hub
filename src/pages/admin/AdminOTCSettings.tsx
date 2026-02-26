@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power, Zap, Turtle, Rocket } from 'lucide-react';
+import { Menu, Settings, Radio, Activity, DollarSign, Gauge, Save, Loader2, Power, Zap, Turtle, Rocket, Sliders } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -19,6 +19,9 @@ import {
 import { useOTCSettings, useUpdateOTCSettings, OTCSettings, MarketSpeed, MARKET_SPEED_CONFIGS } from '@/hooks/useOTCSettings';
 import { VolatilityLevel } from '@/hooks/useOTCPriceEngine';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useOTCMarketConfigs } from '@/hooks/useOTCMarketConfig';
+import OTCSymbolConfigCard from '@/components/admin/OTCSymbolConfigCard';
+import { supabase } from '@/integrations/supabase/client';
 
 const AdminOTCSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
@@ -26,9 +29,18 @@ const AdminOTCSettings: React.FC = () => {
   
   const { data: settings, isLoading } = useOTCSettings();
   const updateSettings = useUpdateOTCSettings();
+  const { data: marketConfigs, isLoading: configsLoading } = useOTCMarketConfigs();
+  const [otcSymbols, setOtcSymbols] = useState<string[]>([]);
   
   const [localSettings, setLocalSettings] = useState<OTCSettings | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
+
+  // Fetch OTC symbols from markets table
+  useEffect(() => {
+    supabase.from('markets').select('symbol').eq('type', 'otc').eq('is_active', true).then(({ data }) => {
+      if (data) setOtcSymbols(data.map(m => m.symbol).sort());
+    });
+  }, []);
   
   useEffect(() => {
     if (settings && !localSettings) {
@@ -344,6 +356,36 @@ const AdminOTCSettings: React.FC = () => {
             </CardContent>
           </Card>
           
+          {/* Per-Symbol OTC Config */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sliders className="w-5 h-5" />
+                Per-Symbol Configuration
+              </CardTitle>
+              <CardDescription>
+                Control each OTC symbol individually — mode, volatility, trend, bias, and spikes. Config applies to future candles only.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {configsLoading ? (
+                <Skeleton className="h-32 w-full" />
+              ) : otcSymbols.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No active OTC markets found.</p>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {otcSymbols.map(sym => (
+                    <OTCSymbolConfigCard
+                      key={sym}
+                      symbol={sym}
+                      existingConfig={marketConfigs?.find(c => c.symbol === sym)}
+                    />
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Info Card */}
           <Card className="border-primary/20 bg-primary/5">
             <CardHeader>

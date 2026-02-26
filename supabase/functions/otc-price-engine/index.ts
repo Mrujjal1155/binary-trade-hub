@@ -5,26 +5,65 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
+// ---- Per-Symbol Config ----
+interface SymbolConfig {
+  mode: 'RANGE' | 'TREND_UP' | 'TREND_DOWN' | 'VOLATILE' | 'SQUEEZE';
+  base_volatility_percent: number;
+  trend_strength_percent: number;
+  bias_percent: number;
+  spike_probability_percent: number;
+  spike_strength_percent: number;
+}
+
+const DEFAULT_SYMBOL_CONFIG: SymbolConfig = {
+  mode: 'RANGE',
+  base_volatility_percent: 0.15,
+  trend_strength_percent: 0,
+  bias_percent: 0,
+  spike_probability_percent: 5,
+  spike_strength_percent: 0.3,
+};
+
+const symbolConfigCache: Map<string, { config: SymbolConfig; fetchedAt: number }> = new Map();
+
+async function getSymbolConfig(symbol: string): Promise<SymbolConfig> {
+  const cached = symbolConfigCache.get(symbol);
+  if (cached && (Date.now() - cached.fetchedAt) < 15000) return cached.config;
+  try {
+    const sb = getSupabase();
+    const { data } = await sb.from('otc_market_config').select('*').eq('symbol', symbol).maybeSingle();
+    if (data) {
+      const config: SymbolConfig = {
+        mode: data.mode as SymbolConfig['mode'],
+        base_volatility_percent: Number(data.base_volatility_percent),
+        trend_strength_percent: Number(data.trend_strength_percent),
+        bias_percent: Number(data.bias_percent),
+        spike_probability_percent: Number(data.spike_probability_percent),
+        spike_strength_percent: Number(data.spike_strength_percent),
+      };
+      symbolConfigCache.set(symbol, { config, fetchedAt: Date.now() });
+      return config;
+    }
+  } catch (e) { console.error(`Failed to fetch config for ${symbol}:`, e); }
+  return DEFAULT_SYMBOL_CONFIG;
+}
+
 // ---- Server-side Cache ----
 interface CachedSettings {
-  volatility: string;
   marketSpeed: string;
   maxCandleMovement: number;
   fetchedAt: number;
 }
 
 let settingsCache: CachedSettings | null = null;
-const SETTINGS_TTL = 30_000; // 30s
+const SETTINGS_TTL = 30_000;
 
 function getCachedSettings(): CachedSettings | null {
-  if (settingsCache && (Date.now() - settingsCache.fetchedAt) < SETTINGS_TTL) {
-    return settingsCache;
-  }
+  if (settingsCache && (Date.now() - settingsCache.fetchedAt) < SETTINGS_TTL) return settingsCache;
   return null;
 }
 
 // ---- Deterministic PRNG ----
-
 function hashString(str: string): number {
   let hash = 5381;
   for (let i = 0; i < str.length; i++) {
@@ -57,13 +96,6 @@ function createCandleRandom(symbol: string, candleTimeMs: number): () => number 
 }
 
 // ---- Price Generation ----
-
-const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
-  low: { min: -0.10, max: 0.10 },
-  medium: { min: -0.25, max: 0.25 },
-  high: { min: -0.50, max: 0.50 },
-};
-
 const TIMEFRAME_VOLATILITY: Record<number, number> = {
   5: 0.45, 10: 0.65, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6, 3600: 2.0,
 };
@@ -75,32 +107,21 @@ const FALLBACK_PRICES: Record<string, number> = {
   'AUD/USD': 0.6550, 'BTC/USDT': 67000, 'ETH/USDT': 3500,
 };
 
-// ============ Dynamic Base Price Cache ============
 const basePriceCache: Map<string, { price: number; fetchedAt: number }> = new Map();
 
 async function getBasePrice(symbol: string): Promise<number> {
   const cached = basePriceCache.get(symbol);
-  if (cached && (Date.now() - cached.fetchedAt) < 60000) {
-    return cached.price;
-  }
-  if (FALLBACK_PRICES[symbol]) {
-    return FALLBACK_PRICES[symbol];
-  }
+  if (cached && (Date.now() - cached.fetchedAt) < 60000) return cached.price;
+  if (FALLBACK_PRICES[symbol]) return FALLBACK_PRICES[symbol];
   try {
     const sb = getSupabase();
-    const { data } = await sb
-      .from('markets')
-      .select('current_price')
-      .eq('symbol', symbol)
-      .maybeSingle();
+    const { data } = await sb.from('markets').select('current_price').eq('symbol', symbol).maybeSingle();
     if (data?.current_price && data.current_price > 0) {
       const price = Number(data.current_price);
       basePriceCache.set(symbol, { price, fetchedAt: Date.now() });
       return price;
     }
-  } catch (e) {
-    console.error(`Failed to fetch base price for ${symbol}:`, e);
-  }
+  } catch (e) { console.error(`Failed to fetch base price for ${symbol}:`, e); }
   return 100;
 }
 
@@ -115,94 +136,94 @@ function getAlignedCandleStart(timestampMs: number, timeframeSec: number): numbe
   return Math.floor(timestampMs / tfMs) * tfMs;
 }
 
-function clampPercentChange(percentChange: number, maxAbsPercent: number): number {
-  return Math.max(-maxAbsPercent, Math.min(maxAbsPercent, percentChange));
-}
-
-function getEffectiveMaxMovementPercent(maxCandleMovement: number, timeframeSec: number): number {
-  const tfMultiplier = TIMEFRAME_VOLATILITY[timeframeSec] || 1.0;
-  return Math.max(0.03, maxCandleMovement * tfMultiplier);
-}
-
 function generateCandleOHLC(
   open: number,
-  vol = 'medium',
-  tf = 60,
-  maxCandleMovement = 0.15,
-  rng: () => number = Math.random
-) {
-  const settings = VOLATILITY_SETTINGS[vol] || VOLATILITY_SETTINGS.medium;
+  tf: number,
+  config: SymbolConfig,
+  rng: () => number,
+  globalMaxMovement: number
+): { open: number; high: number; low: number; close: number } {
   const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
-  const scaledMin = settings.min * tfMultiplier;
-  const scaledMax = settings.max * tfMultiplier;
-  const rawPercentChange = scaledMin + rng() * (scaledMax - scaledMin);
-  const movementCapPercent = getEffectiveMaxMovementPercent(maxCandleMovement, tf);
-  const percentChange = clampPercentChange(rawPercentChange, movementCapPercent);
-  const close = open * (1 + percentChange / 100);
-
+  const baseVol = config.base_volatility_percent * tfMultiplier;
+  
+  const u1 = Math.max(0.0001, rng());
+  const u2 = rng();
+  const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  const randomMove = gaussian * baseVol * 0.6;
+  
+  let trendMove = 0;
+  const trendStr = config.trend_strength_percent * tfMultiplier;
+  switch (config.mode) {
+    case 'TREND_UP': trendMove = trendStr * (0.5 + rng() * 0.5); break;
+    case 'TREND_DOWN': trendMove = -trendStr * (0.5 + rng() * 0.5); break;
+    case 'VOLATILE': trendMove = (rng() - 0.5) * trendStr * 2; break;
+    case 'SQUEEZE': trendMove = (rng() - 0.5) * trendStr * 0.3; break;
+    default: trendMove = (rng() - 0.5) * trendStr * 0.8; break;
+  }
+  
+  let biasMove = 0;
+  if (config.bias_percent > 0 && rng() < (config.bias_percent / 100)) {
+    biasMove = (rng() > 0.5 ? 1 : -1) * baseVol * 0.3;
+  }
+  
+  const totalMove = randomMove + trendMove + biasMove;
+  const effectiveMax = Math.max(0.03, globalMaxMovement * tfMultiplier);
+  const clampedMove = Math.max(-effectiveMax, Math.min(effectiveMax, totalMove));
+  const close = open * (1 + clampedMove / 100);
+  
   const range = Math.abs(close - open);
-  const wickMultiplier = (0.3 + rng() * 0.5) * tfMultiplier;
+  const wickBase = open * 0.0002 * tfMultiplier;
+  const wickMultiplier = config.mode === 'SQUEEZE' ? 0.2 : (0.3 + rng() * 0.5);
   const upperBias = rng();
-  const lowerBias = 1 - upperBias;
-  const upperWick = range * wickMultiplier * upperBias + (open * 0.0002 * tfMultiplier);
-  const lowerWick = range * wickMultiplier * lowerBias + (open * 0.0002 * tfMultiplier);
-
-  const wickCapFactor = 1.25;
-  const maxAllowedHigh = open * (1 + (movementCapPercent * wickCapFactor) / 100);
-  const minAllowedLow = open * (1 - (movementCapPercent * wickCapFactor) / 100);
-
-  const unclampedHigh = Math.max(open, close) + upperWick;
-  const unclampedLow = Math.min(open, close) - lowerWick;
-
-  const high = Math.min(maxAllowedHigh, unclampedHigh);
-  const low = Math.max(minAllowedLow, unclampedLow);
-
+  const upperWick = range * wickMultiplier * upperBias + wickBase;
+  const lowerWick = range * wickMultiplier * (1 - upperBias) + wickBase;
+  
+  let high = Math.max(open, close) + upperWick;
+  let low = Math.min(open, close) - lowerWick;
+  
+  if (rng() * 100 < config.spike_probability_percent) {
+    const spikeAmount = open * (config.spike_strength_percent / 100) * tfMultiplier;
+    if (rng() > 0.5) { high += spikeAmount; } else { low -= spikeAmount; }
+  }
+  
+  const wickCapFactor = 1.5;
+  high = Math.min(open * (1 + (effectiveMax * wickCapFactor) / 100), high);
+  low = Math.max(open * (1 - (effectiveMax * wickCapFactor) / 100), low);
+  
   return { open, high, low, close };
 }
 
-// Replay candle chain to get the open price for a given aligned candle start
 function replayToOpen(
-  symbol: string,
-  targetCandleStart: number,
-  timeframe: number,
-  volatility: string,
-  maxCandleMovement: number,
-  replayCount = 200,
-  basePrice = 100
+  symbol: string, targetCandleStart: number, timeframe: number,
+  config: SymbolConfig, globalMaxMovement: number,
+  replayCount = 200, basePrice = 100
 ): number {
   const tfMs = timeframe * 1000;
   const initRng = createCandleRandom(symbol, targetCandleStart - ((replayCount + 1) * tfMs));
   let price = basePrice * (0.997 + initRng() * 0.006);
-
   for (let i = replayCount; i >= 1; i--) {
     const candleTime = targetCandleStart - (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
+    const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement);
     price = ohlc.close;
   }
   return price;
 }
 
 function generateHistoricalCandles(
-  symbol: string,
-  serverTimeMs: number,
-  timeframe: number,
-  volatility: string,
-  maxCandleMovement: number,
-  count: number,
-  basePrice: number
+  symbol: string, serverTimeMs: number, timeframe: number,
+  config: SymbolConfig, globalMaxMovement: number,
+  count: number, basePrice: number
 ): { time: number; open: number; high: number; low: number; close: number }[] {
   const tfMs = timeframe * 1000;
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
   const oldestCandleStart = currentAlignedStart - (count * tfMs);
-
-  let price = replayToOpen(symbol, oldestCandleStart, timeframe, volatility, maxCandleMovement, 200, basePrice);
-
+  let price = replayToOpen(symbol, oldestCandleStart, timeframe, config, globalMaxMovement, 200, basePrice);
   const candles: { time: number; open: number; high: number; low: number; close: number }[] = [];
   for (let i = 0; i < count; i++) {
     const candleTime = oldestCandleStart + (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
+    const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement);
     candles.push({ time: candleTime, ...ohlc });
     price = ohlc.close;
   }
@@ -210,26 +231,19 @@ function generateHistoricalCandles(
 }
 
 function computeCurrentPrice(
-  symbol: string,
-  serverTimeMs: number,
-  timeframe: number,
-  volatility: string,
-  marketSpeed: string,
-  maxCandleMovement: number,
-  basePrice: number
+  symbol: string, serverTimeMs: number, timeframe: number,
+  config: SymbolConfig, marketSpeed: string,
+  globalMaxMovement: number, basePrice: number
 ): { price: number; candleStart: number } {
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
-
-  let price = replayToOpen(symbol, currentAlignedStart, timeframe, volatility, maxCandleMovement, 200, basePrice);
-
-  // Generate the current (incomplete) candle's open
+  let price = replayToOpen(symbol, currentAlignedStart, timeframe, config, globalMaxMovement, 200, basePrice);
   const candleRng = createCandleRandom(symbol, currentAlignedStart);
-  const ohlc = generateCandleOHLC(price, volatility, timeframe, maxCandleMovement, candleRng);
-  price = ohlc.open; // start from open, then apply ticks
+  const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement);
+  price = ohlc.open;
 
   const speedConfig = SPEED_CONFIGS[marketSpeed] || SPEED_CONFIGS.normal;
   const tickInterval = speedConfig.tickInterval;
-  const tickVolatility = speedConfig.volatility / 5;
+  const tickVol = (config.base_volatility_percent || speedConfig.volatility) / 5;
   const tfMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
   const elapsedMs = serverTimeMs - currentAlignedStart;
   const numTicks = Math.floor(elapsedMs / tickInterval);
@@ -237,28 +251,34 @@ function computeCurrentPrice(
   let momentum = 0;
   let trendStrength = 0;
   const openPrice = price;
-  const movementCapPercent = getEffectiveMaxMovementPercent(maxCandleMovement, timeframe);
-  const maxAllowedPrice = openPrice * (1 + movementCapPercent / 100);
-  const minAllowedPrice = openPrice * (1 - movementCapPercent / 100);
+  const effectiveMax = Math.max(0.03, globalMaxMovement * tfMultiplier);
+  const maxAllowedPrice = openPrice * (1 + effectiveMax / 100);
+  const minAllowedPrice = openPrice * (1 - effectiveMax / 100);
+
+  let modeBias = 0;
+  switch (config.mode) {
+    case 'TREND_UP': modeBias = 0.15; break;
+    case 'TREND_DOWN': modeBias = -0.15; break;
+    default: modeBias = 0;
+  }
 
   for (let t = 0; t <= numTicks; t++) {
     const tickTime = currentAlignedStart + t * tickInterval;
     const tickRng = createTickRandom(symbol, tickTime, tickInterval);
-
     const u1 = Math.max(0.0001, tickRng());
     const u2 = tickRng();
     const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-
     if (tickRng() < 0.15) {
       momentum = (tickRng() - 0.5) * 2;
       trendStrength = 0.3 + tickRng() * 0.4;
     }
-
     const momentumComponent = momentum * trendStrength * 0.5;
     const randomComponent = gaussian * 0.8;
-    const combinedChange = (momentumComponent + randomComponent) * (tickVolatility / 100) * 0.5 * tfMultiplier;
+    const biasComponent = modeBias * (config.trend_strength_percent / 100);
+    const squeezeScale = config.mode === 'SQUEEZE' ? 0.3 : 1.0;
+    const combinedChange = ((momentumComponent + randomComponent + biasComponent) * (tickVol / 100) * 0.5 * tfMultiplier) * squeezeScale;
     const newPrice = price * (1 + combinedChange);
-    const maxChange = (tickVolatility / 100) * tfMultiplier * 1.5;
+    const maxChange = (tickVol / 100) * tfMultiplier * 1.5;
     const tickClampedPrice = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
     price = Math.max(minAllowedPrice, Math.min(maxAllowedPrice, tickClampedPrice));
   }
@@ -270,38 +290,26 @@ function computeCurrentPrice(
 let _supabase: ReturnType<typeof createClient> | null = null;
 function getSupabase() {
   if (!_supabase) {
-    _supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
+    _supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   }
   return _supabase;
 }
 
-async function fetchSettings(): Promise<{ volatility: string; marketSpeed: string; maxCandleMovement: number }> {
+async function fetchSettings(): Promise<{ marketSpeed: string; maxCandleMovement: number }> {
   const cached = getCachedSettings();
   if (cached) return cached;
-
-  let volatility = 'medium';
   let marketSpeed = 'normal';
   let maxCandleMovement = 0.15;
-
   try {
     const { data: settings } = await getSupabase()
-      .from('platform_settings')
-      .select('value')
-      .eq('key', 'otc_settings')
-      .single();
-
+      .from('platform_settings').select('value').eq('key', 'otc_settings').single();
     if (settings?.value) {
       const val = settings.value as Record<string, unknown>;
-      volatility = (val.volatility_level as string) || 'medium';
       marketSpeed = (val.market_speed as string) || 'normal';
       maxCandleMovement = Number(val.max_candle_movement ?? 0.15);
     }
   } catch { /* use defaults */ }
-
-  settingsCache = { volatility, marketSpeed, maxCandleMovement, fetchedAt: Date.now() };
+  settingsCache = { marketSpeed, maxCandleMovement, fetchedAt: Date.now() };
   return settingsCache;
 }
 
@@ -330,36 +338,25 @@ Deno.serve(async (req: Request) => {
       } catch { /* use query params */ }
     }
 
-    // Fast path for time sync - no DB call needed
     if (mode === 'time') {
-      return new Response(
-        JSON.stringify({ serverTime }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
-      );
+      return new Response(JSON.stringify({ serverTime }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      });
     }
 
     if (mode === 'price') {
       if (!symbol) {
-        return new Response(
-          JSON.stringify({ error: 'symbol is required' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'symbol is required' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
-
-      const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
+      const { marketSpeed, maxCandleMovement } = await fetchSettings();
+      const config = await getSymbolConfig(symbol);
       const bp = await getBasePrice(symbol);
-      const result = computeCurrentPrice(symbol, serverTime, timeframe, volatility, marketSpeed, maxCandleMovement, bp);
-
-      return new Response(
-        JSON.stringify({
-          serverTime,
-          symbol,
-          price: result.price,
-          candleStart: result.candleStart,
-          timeframe,
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
-      );
+      const result = computeCurrentPrice(symbol, serverTime, timeframe, config, marketSpeed, maxCandleMovement, bp);
+      return new Response(JSON.stringify({
+        serverTime, symbol, price: result.price, candleStart: result.candleStart, timeframe,
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
     }
 
     if (mode === 'batch') {
@@ -367,98 +364,72 @@ Deno.serve(async (req: Request) => {
         const symParam = url.searchParams.get('symbols');
         if (symParam) symbols = symParam.split(',').map(s => s.trim()).filter(Boolean);
       }
-
       if (!symbols.length || symbols.length > 20) {
-        return new Response(
-          JSON.stringify({ error: 'Provide 1-20 symbols' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'Provide 1-20 symbols' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
-
-      const { volatility, marketSpeed, maxCandleMovement } = await fetchSettings();
+      const { marketSpeed, maxCandleMovement } = await fetchSettings();
       const prices: Record<string, { price: number; candleStart: number }> = {};
       for (const sym of symbols) {
+        const config = await getSymbolConfig(sym);
         const bp = await getBasePrice(sym);
-        prices[sym] = computeCurrentPrice(sym, serverTime, timeframe, volatility, marketSpeed, maxCandleMovement, bp);
+        prices[sym] = computeCurrentPrice(sym, serverTime, timeframe, config, marketSpeed, maxCandleMovement, bp);
       }
-
-      return new Response(
-        JSON.stringify({ serverTime, timeframe, prices }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
-      );
+      return new Response(JSON.stringify({ serverTime, timeframe, prices }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      });
     }
 
     if (mode === 'candles') {
       if (!symbol) {
-        return new Response(
-          JSON.stringify({ error: 'symbol is required' }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'symbol is required' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
-
       const count = Math.min(Math.max(parseInt((parsedBody.count as string) || url.searchParams.get('count') || '200'), 1), 500);
       const beforeParam = (parsedBody.before as number) || parseInt(url.searchParams.get('before') || '0');
       const referenceTime = beforeParam > 0 ? beforeParam : serverTime;
-      const { volatility, maxCandleMovement } = await fetchSettings();
+      const { maxCandleMovement } = await fetchSettings();
+      const config = await getSymbolConfig(symbol);
       const bp = await getBasePrice(symbol);
-      const candles = generateHistoricalCandles(symbol, referenceTime, timeframe, volatility, maxCandleMovement, count, bp);
-
-      return new Response(
-        JSON.stringify({ serverTime, symbol, timeframe, candles, before: beforeParam || null }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
-      );
+      const candles = generateHistoricalCandles(symbol, referenceTime, timeframe, config, maxCandleMovement, count, bp);
+      return new Response(JSON.stringify({ serverTime, symbol, timeframe, candles, before: beforeParam || null }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      });
     }
 
     if (mode === 'health-check') {
-      // Record this check in the database
       const start = Date.now();
       let isOnline = true;
       let rtt = 0;
       try {
-        // Quick self-test: compute a price to verify engine works
-        computeCurrentPrice('OTC-EUR/USD', serverTime, 5, 'medium', 'normal', 0.15, 1.0850);
+        const defaultConfig = DEFAULT_SYMBOL_CONFIG;
+        computeCurrentPrice('OTC-EUR/USD', serverTime, 5, defaultConfig, 'normal', 0.15, 1.0850);
         rtt = Date.now() - start;
-      } catch {
-        isOnline = false;
-        rtt = Date.now() - start;
-      }
-
-      // Write to database via service role
+      } catch { isOnline = false; rtt = Date.now() - start; }
       try {
-        await getSupabase().from('otc_engine_uptime').insert({
-          is_online: isOnline,
-          response_time: rtt,
-          server_time: serverTime,
-        });
-      } catch (e) {
-        console.error('Failed to write uptime record:', e);
-      }
-
-      return new Response(
-        JSON.stringify({ serverTime, isOnline, responseTime: rtt }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
-      );
+        await getSupabase().from('otc_engine_uptime').insert({ is_online: isOnline, response_time: rtt, server_time: serverTime });
+      } catch (e) { console.error('Failed to write uptime record:', e); }
+      return new Response(JSON.stringify({ serverTime, isOnline, responseTime: rtt }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      });
     }
 
     if (mode === 'uptime-history') {
       const hours = Math.min(Math.max(parseInt((parsedBody.hours as string) || url.searchParams.get('hours') || '24'), 1), 168);
       const { data, error } = await getSupabase()
-        .from('otc_engine_uptime')
-        .select('is_online, response_time, checked_at')
+        .from('otc_engine_uptime').select('is_online, response_time, checked_at')
         .gte('checked_at', new Date(Date.now() - hours * 60 * 60 * 1000).toISOString())
         .order('checked_at', { ascending: true });
-
       if (error) {
-        return new Response(
-          JSON.stringify({ error: 'Failed to fetch uptime history' }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
+        return new Response(JSON.stringify({ error: 'Failed to fetch uptime history' }), {
+          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
-
-      return new Response(
-        JSON.stringify({ serverTime, hours, records: data || [] }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } }
-      );
+      return new Response(JSON.stringify({ serverTime, hours, records: data || [] }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      });
     }
 
     return new Response(
@@ -468,9 +439,8 @@ Deno.serve(async (req: Request) => {
 
   } catch (error) {
     console.error('OTC price engine error:', error);
-    return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
 });
