@@ -15,6 +15,7 @@ interface ServerCandleConfig {
   currentPrice: number;
   timeframe: TimeframeValue;
   enabled?: boolean;
+  marketType?: 'crypto' | 'forex' | 'otc';
 }
 
 interface ServerCandleReturn {
@@ -65,14 +66,15 @@ function parseServerCandle(row: { t: number; o: string; h: string; l: string; c:
   };
 }
 
-function getMarketType(symbol: string): 'REAL' | 'OTC' {
+function getMarketType(symbol: string, marketType?: string): 'REAL' | 'OTC' {
+  if (marketType === 'otc' || marketType === 'forex') return 'OTC';
   if (isOTCSymbol(symbol) || isForexSymbol(symbol)) return 'OTC';
   return 'REAL';
 }
 
-function getDataSource(symbol: string): 'binance' | 'forex' | 'otc' | 'simulated' {
-  if (isOTCSymbol(symbol)) return 'otc';
-  if (isForexSymbol(symbol)) return 'forex';
+function getDataSource(symbol: string, marketType?: string): 'binance' | 'forex' | 'otc' | 'simulated' {
+  if (marketType === 'otc' || isOTCSymbol(symbol)) return 'otc';
+  if (marketType === 'forex' || isForexSymbol(symbol)) return 'forex';
   return 'binance';
 }
 
@@ -89,6 +91,7 @@ export function useServerCandles({
   currentPrice,
   timeframe,
   enabled = true,
+  marketType: marketTypeHint,
 }: ServerCandleConfig): ServerCandleReturn {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [currentCandle, setCurrentCandle] = useState<Candle | null>(null);
@@ -111,8 +114,8 @@ export function useServerCandles({
   const backfilledRef = useRef(false);
   const lastPriceRef = useRef<number>(0);
 
-  const marketType = useMemo(() => getMarketType(symbol), [symbol]);
-  const dataSource = useMemo(() => getDataSource(symbol), [symbol]);
+  const marketType = useMemo(() => getMarketType(symbol, marketTypeHint), [symbol, marketTypeHint]);
+  const dataSource = useMemo(() => getDataSource(symbol, marketTypeHint), [symbol, marketTypeHint]);
   const tfStr = useMemo(() => `${timeframe}s`, [timeframe]);
 
   useEffect(() => { candlesRef.current = candles; }, [candles]);
