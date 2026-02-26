@@ -478,27 +478,35 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   // No manual simulation needed - hook handles polling and tick simulation
 
   // Keep selected market in sync; fallback if previous market was removed
-  useEffect(() => {
-    if (markets.length === 0) {
-      if (selectedMarket) setSelectedMarket(null);
-      return;
-    }
+  const selectedMarketIdRef = useRef<string | null>(null);
+  selectedMarketIdRef.current = selectedMarket?.id ?? null;
 
-    if (!selectedMarket) {
+  useEffect(() => {
+    if (markets.length === 0) return;
+
+    const currentId = selectedMarketIdRef.current;
+
+    if (!currentId) {
       const btc = markets.find(m => m.symbol === 'BTC/USDT');
       setSelectedMarket(btc || markets[0]);
       return;
     }
 
-    const updated = markets.find(m => m.id === selectedMarket.id);
+    const updated = markets.find(m => m.id === currentId);
     if (updated) {
-      setSelectedMarket(updated);
+      // Only update if price actually changed to avoid unnecessary renders
+      setSelectedMarket(prev => {
+        if (!prev) return updated;
+        if (prev.current_price === updated.current_price && prev.change_24h === updated.change_24h) return prev;
+        return updated;
+      });
       return;
     }
 
+    // Market was removed, fallback
     const btc = markets.find(m => m.symbol === 'BTC/USDT');
     setSelectedMarket(btc || markets[0]);
-  }, [markets, selectedMarket]);
+  }, [markets]);
 
   const placeTrade = async (amount: number, direction: 'call' | 'put') => {
     if (!selectedMarket || !user || !wallet) return;
