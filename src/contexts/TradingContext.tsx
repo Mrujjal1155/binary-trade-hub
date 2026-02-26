@@ -477,15 +477,28 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   // Note: Forex prices now come from useForexRates hook (real API data)
   // No manual simulation needed - hook handles polling and tick simulation
 
-  // Update selected market price
+  // Keep selected market in sync; fallback if previous market was removed
   useEffect(() => {
-    if (selectedMarket) {
-      const updated = markets.find(m => m.id === selectedMarket.id);
-      if (updated) {
-        setSelectedMarket(updated);
-      }
+    if (markets.length === 0) {
+      if (selectedMarket) setSelectedMarket(null);
+      return;
     }
-  }, [markets]);
+
+    if (!selectedMarket) {
+      const btc = markets.find(m => m.symbol === 'BTC/USDT');
+      setSelectedMarket(btc || markets[0]);
+      return;
+    }
+
+    const updated = markets.find(m => m.id === selectedMarket.id);
+    if (updated) {
+      setSelectedMarket(updated);
+      return;
+    }
+
+    const btc = markets.find(m => m.symbol === 'BTC/USDT');
+    setSelectedMarket(btc || markets[0]);
+  }, [markets, selectedMarket]);
 
   const placeTrade = async (amount: number, direction: 'call' | 'put') => {
     if (!selectedMarket || !user || !wallet) return;
