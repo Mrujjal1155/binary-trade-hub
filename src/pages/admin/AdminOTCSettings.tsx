@@ -197,6 +197,31 @@ const AdminOTCSettings: React.FC = () => {
                         ±{((localSettings?.max_candle_movement ?? 0.15) * 100).toFixed(2)}%
                       </span>
                     </div>
+                    
+                    {/* Presets */}
+                    <div className="grid grid-cols-3 gap-2">
+                      {([
+                        { label: 'Conservative', value: 0.08, icon: '🛡️', desc: 'Smooth, low movement', color: 'bg-success/10 border-success/30 text-success' },
+                        { label: 'Normal', value: 0.15, icon: '⚖️', desc: 'Balanced trading', color: 'bg-primary/10 border-primary/30 text-primary' },
+                        { label: 'Aggressive', value: 0.35, icon: '🔥', desc: 'High volatility swings', color: 'bg-destructive/10 border-destructive/30 text-destructive' },
+                      ] as const).map((preset) => {
+                        const isSelected = Math.abs((localSettings?.max_candle_movement ?? 0.15) - preset.value) < 0.005;
+                        return (
+                          <button
+                            key={preset.label}
+                            onClick={() => setLocalSettings(prev => prev ? { ...prev, max_candle_movement: preset.value } : null)}
+                            className={`p-3 rounded-xl border-2 transition-all text-center ${
+                              isSelected ? `${preset.color} border-current` : 'bg-secondary/30 border-border hover:border-primary/50'
+                            }`}
+                          >
+                            <div className="text-xl mb-1">{preset.icon}</div>
+                            <div className={`font-bold text-sm ${isSelected ? '' : 'text-foreground'}`}>{preset.label}</div>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">±{(preset.value * 100).toFixed(0)}% · {preset.desc}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     <Slider
                       value={[(localSettings?.max_candle_movement ?? 0.15) * 100]}
                       onValueChange={([value]) => 
@@ -208,7 +233,7 @@ const AdminOTCSettings: React.FC = () => {
                       className="w-full"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Maximum price change allowed per candle. Range: 0.05% - 1.00%
+                      Quick presets above, or fine-tune with the slider. Range: 0.05% - 1.00%
                     </p>
                   </div>
                 </>
