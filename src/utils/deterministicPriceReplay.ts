@@ -18,7 +18,7 @@ const VOLATILITY_SETTINGS: Record<string, { min: number; max: number }> = {
 };
 
 const TIMEFRAME_VOLATILITY: Record<number, number> = {
-  5: 0.6, 10: 0.65, 15: 0.75, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6, 3600: 2.0,
+  5: 0.6, 15: 0.75, 30: 0.9, 60: 1.0, 300: 1.3, 900: 1.6,
 };
 
 export const FALLBACK_PRICES: Record<string, number> = {
@@ -26,7 +26,6 @@ export const FALLBACK_PRICES: Record<string, number> = {
   'OTC-BTC/USD': 67000, 'OTC-ETH/USD': 3500, 'OTC-GOLD': 2050,
   'EUR/USD': 1.0850, 'GBP/USD': 1.2650, 'USD/JPY': 149.50,
   'AUD/USD': 0.6550, 'BTC/USDT': 67000, 'ETH/USDT': 3500,
-  'BTACUSDT': 0.04500,
 };
 
 export function getAlignedCandleStart(timestampMs: number, timeframeSec: number): number {

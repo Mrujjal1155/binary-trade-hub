@@ -17,7 +17,7 @@ const CRYPTO_ICONS: Record<string, string> = {
   ADA: 'ada', DOGE: 'doge', DOT: 'dot', MATIC: 'matic', LTC: 'ltc',
   LINK: 'link', AVAX: 'avax', ATOM: 'atom', UNI: 'uni', SHIB: 'shib',
   TRX: 'trx', NEAR: 'near', FTM: 'ftm', ALGO: 'algo', APE: 'ape',
-  USDT: 'usdt', USDC: 'usdc', BTAC: 'generic',
+  USDT: 'usdt', USDC: 'usdc',
 };
 
 // Forex currency to country flag code mapping
@@ -54,7 +54,7 @@ const TV_COMMODITY_ICONS: Record<string, string> = {
 
 // Background colors per symbol
 const BG_COLORS: Record<string, string> = {
-  BTC: 'bg-amber-500/15', ETH: 'bg-purple-500/15', BNB: 'bg-yellow-500/15', BTAC: 'bg-cyan-500/15',
+  BTC: 'bg-amber-500/15', ETH: 'bg-purple-500/15', BNB: 'bg-yellow-500/15',
   SOL: 'bg-gradient-to-br from-purple-500/15 to-cyan-500/15',
   XRP: 'bg-slate-400/15', ADA: 'bg-blue-500/15', DOGE: 'bg-yellow-400/15',
   DOT: 'bg-pink-500/15', MATIC: 'bg-purple-600/15', LTC: 'bg-gray-400/15',
@@ -83,7 +83,7 @@ const BG_COLORS: Record<string, string> = {
 const FALLBACK_COLORS: Record<string, string> = {
   BTC: 'text-amber-500', ETH: 'text-purple-500', BNB: 'text-yellow-500',
   SOL: 'text-purple-400', XRP: 'text-slate-400', ADA: 'text-blue-500',
-  DOGE: 'text-yellow-400', DOT: 'text-pink-500', BTAC: 'text-cyan-400',
+  DOGE: 'text-yellow-400', DOT: 'text-pink-500',
   EUR: 'text-blue-500', GBP: 'text-indigo-400', USD: 'text-emerald-500',
   JPY: 'text-red-400', AUD: 'text-yellow-500',
   GOLD: 'text-amber-400', SILVER: 'text-gray-400', OIL: 'text-stone-500',
@@ -93,13 +93,6 @@ const FALLBACK_COLORS: Record<string, string> = {
 
 function getBaseSymbol(symbol: string): string {
   const cleaned = symbol.replace('OTC-', '').replace('-OTC', '');
-  // Handle concatenated pairs like BTACUSDT → BTAC
-  if (!cleaned.includes('/') && cleaned.endsWith('USDT')) {
-    return cleaned.replace('USDT', '').toUpperCase();
-  }
-  if (!cleaned.includes('/') && cleaned.endsWith('USD')) {
-    return cleaned.replace('USD', '').toUpperCase();
-  }
   return cleaned.split('/')[0].toUpperCase();
 }
 

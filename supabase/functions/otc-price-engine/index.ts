@@ -72,7 +72,6 @@ const FALLBACK_PRICES: Record<string, number> = {
   'OTC-BTC/USD': 67000, 'OTC-ETH/USD': 3500, 'OTC-GOLD': 2050,
   'EUR/USD': 1.0850, 'GBP/USD': 1.2650, 'USD/JPY': 149.50,
   'AUD/USD': 0.6550, 'BTC/USDT': 67000, 'ETH/USDT': 3500,
-  'BTACUSDT': 0.04500,
 };
 
 const SPEED_CONFIGS: Record<string, { tickInterval: number; volatility: number }> = {

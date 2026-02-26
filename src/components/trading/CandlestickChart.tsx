@@ -136,8 +136,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     symbol,
     currentPrice,
     timeframe: selectedTimeframe,
-    enabled: isMarketActive,
-    marketType: selectedMarket?.type as 'crypto' | 'forex' | 'otc' | undefined,
+    enabled: isMarketActive
   });
 
   // Update current time every second for trade countdown

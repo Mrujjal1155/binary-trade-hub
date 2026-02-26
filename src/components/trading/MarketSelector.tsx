@@ -37,16 +37,11 @@ const MarketSelector: React.FC<MarketSelectorProps> = ({ onSelect }) => {
 
   // Determine OTC base type from symbol (OTC-BTC/USD → crypto, OTC-EUR/USD → forex)
   const getEffectiveType = useCallback((market: Market): 'forex' | 'crypto' | 'commodities' | 'stocks' => {
-    const rawSymbol = market.symbol.replace('OTC-', '').replace('-OTC', '');
-    const symbol = rawSymbol.split('/')[0].toUpperCase();
-    // Also check if the symbol (without pair separator) starts with a known crypto prefix
-    const upperSymbol = rawSymbol.replace('/', '').replace('_', '').toUpperCase();
-    const cryptoSymbols = ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','DOT','MATIC','LTC','LINK','AVAX','ATOM','UNI','SHIB','TRX','NEAR','FTM','ALGO','APE','BTAC'];
+    const symbol = market.symbol.replace('OTC-', '').replace('-OTC', '').split('/')[0].toUpperCase();
+    const cryptoSymbols = ['BTC','ETH','BNB','SOL','XRP','ADA','DOGE','DOT','MATIC','LTC','LINK','AVAX','ATOM','UNI','SHIB','TRX','NEAR','FTM','ALGO','APE'];
     const commoditySymbols = ['GOLD','SILVER','XAU','XAG','OIL','BRENT','CRUDE','PLATINUM','PALLADIUM','COPPER','NATURAL','GAS','WHEAT','CORN','SOYBEAN','COFFEE','SUGAR','COTTON','COCOA','LUMBER','IRON'];
     const stockSymbols = ['MICROSOFT','MSFT','APPLE','AAPL','GOOGLE','GOOGL','AMAZON','AMZN','TESLA','TSLA','META','NVIDIA','NVDA','NETFLIX','NFLX','AMD','INTEL','INTC','DISNEY','DIS','SPOTIFY','SPOT','UBER','SNAP','TWITTER','PYPL','SQ','COIN','PLTR','CRM','BA'];
     if (cryptoSymbols.includes(symbol)) return 'crypto';
-    // For symbols like BTACUSDT, check if it starts with a known crypto
-    if (cryptoSymbols.some(cs => upperSymbol.startsWith(cs))) return 'crypto';
     if (commoditySymbols.includes(symbol)) return 'commodities';
     if (stockSymbols.includes(symbol)) return 'stocks';
     // Default: if market.type is forex/crypto use that, otherwise forex
