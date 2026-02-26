@@ -215,7 +215,7 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, isFavorite,
           <div className="flex items-center gap-3">
             <div className="text-right">
               <p className="font-mono font-medium text-foreground">
-                {market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
+                {market.current_price < 1 ? market.current_price.toFixed(5) : market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
               </p>
               <div className={`flex items-center justify-end gap-1 text-xs ${
                 market.change_24h >= 0 ? 'text-success' : 'text-destructive'
@@ -267,7 +267,7 @@ const MarketItem: React.FC<MarketItemProps> = ({ market, isSelected, isFavorite,
       </div>
       <div className="text-right">
         <p className="font-mono text-sm text-foreground">
-          {market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
+          {market.current_price < 1 ? market.current_price.toFixed(5) : market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
         </p>
         <div className={`flex items-center gap-1 text-xs ${
           market.change_24h >= 0 ? 'text-success' : 'text-destructive'
