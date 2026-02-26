@@ -7,6 +7,7 @@ import { useForexRates } from '@/hooks/useForexRates';
 import { useOTCMarketPrices } from '@/hooks/useOTCMarketPrices';
 import { useOTCSettings } from '@/hooks/useOTCSettings';
 import { otcPriceStore } from '@/stores/otcPriceStore';
+import { getServerTime } from '@/hooks/useServerTimeSync';
 
 // Trade placement is handled server-side via Edge Function for accurate pricing
 // OTC prices are now synced via otcPriceStore for exact entry price matching
@@ -45,7 +46,7 @@ export interface Trade {
 export function getTradeCountdownMs(trade: Trade): number {
   const createdAtMs = new Date(trade.created_at).getTime();
   const expiresAtMs = createdAtMs + trade.expiry_time * 1000;
-  return Math.max(0, expiresAtMs - Date.now());
+  return Math.max(0, expiresAtMs - getServerTime());
 }
 
 /** Format countdown ms to human-readable string */
@@ -632,7 +633,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     getOpenTrades,
     getClosedTrades,
     refreshTrades,
-  }), [markets, selectedMarket, trades, isDemo, selectedExpiry, isLoading]);
+  }), [markets, selectedMarket, trades, isDemo, selectedExpiry, isLoading, wallet, user]);
 
   return (
     <TradingContext.Provider value={contextValue}>
