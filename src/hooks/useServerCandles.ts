@@ -230,18 +230,14 @@ export function useServerCandles({
   // ===== LIVE TICK POLLING =====
   const tickFailCountRef = useRef(0);
   const tickInFlightRef = useRef(false);
-  const tickMountedRef = useRef(false);
   
   useEffect(() => {
     if (!enabled || !symbol || !isBackfilled) return;
-    
-    // Prevent React StrictMode double-mount from creating duplicate intervals
-    if (tickMountedRef.current) return;
-    tickMountedRef.current = true;
+
+    let stopped = false;
 
     const pollTick = async () => {
-      // Prevent overlapping requests
-      if (tickInFlightRef.current) return;
+      if (tickInFlightRef.current || stopped) return;
       tickInFlightRef.current = true;
       
       try {
@@ -252,16 +248,15 @@ export function useServerCandles({
           marketType,
         });
 
-        tickFailCountRef.current = 0; // Reset on success
+        if (stopped) return;
+        tickFailCountRef.current = 0;
 
         if (data.t) {
           const tickCandle = parseServerCandle(data);
           setServerTime(data.serverTime || Date.now());
 
-          // Update price store
           otcPriceStore.setPrice(symbol, tickCandle.close);
 
-          // Price direction
           const prevPrice = lastPriceRef.current;
           if (prevPrice > 0) {
             const dir = tickCandle.close > prevPrice ? 'up' :
@@ -271,10 +266,8 @@ export function useServerCandles({
           lastPriceRef.current = tickCandle.close;
           setLastTickTime(Date.now());
 
-          // Check candle transition
           setCurrentCandle(prev => {
             if (prev && tickCandle.time > prev.time) {
-              // New candle started, push previous to history
               setCandles(prevCandles => {
                 const updated = [...prevCandles, prev];
                 return updated.slice(-999);
@@ -286,11 +279,11 @@ export function useServerCandles({
           setIsConnected(true);
         }
       } catch (err) {
+        if (stopped) return;
         tickFailCountRef.current++;
         console.error(`[ServerCandles] Tick error (attempt ${tickFailCountRef.current}):`, err);
         setIsConnected(false);
         
-        // After 5 consecutive failures, try re-backfilling
         if (tickFailCountRef.current >= 5) {
           console.warn('[ServerCandles] Too many tick failures, triggering re-backfill');
           tickFailCountRef.current = 0;
@@ -301,12 +294,11 @@ export function useServerCandles({
       }
     };
 
-    // Poll every 2 seconds
     pollTick();
     tickIntervalRef.current = window.setInterval(pollTick, 2000);
 
     return () => {
-      tickMountedRef.current = false;
+      stopped = true;
       if (tickIntervalRef.current) {
         clearInterval(tickIntervalRef.current);
         tickIntervalRef.current = null;

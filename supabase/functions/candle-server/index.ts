@@ -403,64 +403,71 @@ Deno.serve(async (req: Request) => {
     // Fetches historical candles and stores in DB
     if (mode === 'backfill') {
       const isOTC = marketType === 'OTC';
-      
-      // Delete old candles first to prevent stale data with wrong base price
-      try {
-        const sb = getSupabase();
-        await sb.from('candles')
-          .delete()
-          .eq('symbol', symbol)
-          .eq('timeframe', tfStr);
-      } catch (e) {
-        console.error(`Failed to clear old candles for ${symbol}/${tfStr}:`, e);
-      }
-      
+      const sb = getSupabase();
+
+      // Check how many candles already exist for this symbol/timeframe
+      const { count: existingCount } = await sb.from('candles')
+        .select('id', { count: 'exact', head: true })
+        .eq('symbol', symbol)
+        .eq('timeframe', tfStr);
+
+      // Only backfill if we have fewer than 50 candles (avoids race between users)
+      const needsBackfill = (existingCount ?? 0) < 50;
+
       if (isOTC) {
-        const { volatility } = await fetchSettings();
+        const { volatility, marketSpeed } = await fetchSettings();
         const basePrice = await getBasePrice(symbol);
-        const candles = generateOTCHistoricalCandles(symbol, serverTime, timeframeSec, volatility, limit, basePrice);
-        await upsertCandles(candles, symbol, tfStr, 'OTC', 'synthetic');
-        
-        // Also compute current candle
-        const { volatility: vol2, marketSpeed } = await fetchSettings();
-        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, vol2, marketSpeed, basePrice);
+
+        if (needsBackfill) {
+          const candles = generateOTCHistoricalCandles(symbol, serverTime, timeframeSec, volatility, limit, basePrice);
+          await upsertCandles(candles, symbol, tfStr, 'OTC', 'synthetic');
+        }
+
+        // Always compute & upsert current candle so it's fresh
+        const current = computeOTCCurrentCandle(symbol, serverTime, timeframeSec, volatility, marketSpeed, basePrice);
         await upsertCandles([current], symbol, tfStr, 'OTC', 'synthetic');
-        
+
         return new Response(JSON.stringify({
           serverTime, symbol, timeframe: timeframeSec, marketType: 'OTC',
-          count: candles.length + 1, status: 'backfilled',
+          count: existingCount ?? 0, status: needsBackfill ? 'backfilled' : 'already-populated',
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       } else {
-      // REAL market - Binance
+        // REAL market - Binance
         const binSym = toBinanceSymbol(symbol);
         if (!binSym || !binanceInterval) {
-          // Fallback: treat as OTC/synthetic if not a known Binance symbol
-          const { volatility } = await fetchSettings();
+          const { volatility, marketSpeed } = await fetchSettings();
           const basePrice = await getBasePrice(symbol!);
-          const candles = generateOTCHistoricalCandles(symbol!, serverTime, timeframeSec, volatility, limit, basePrice);
-          await upsertCandles(candles, symbol!, tfStr, 'REAL', 'synthetic');
-          const { volatility: vol2, marketSpeed } = await fetchSettings();
-          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, vol2, marketSpeed, basePrice);
+          if (needsBackfill) {
+            const candles = generateOTCHistoricalCandles(symbol!, serverTime, timeframeSec, volatility, limit, basePrice);
+            await upsertCandles(candles, symbol!, tfStr, 'REAL', 'synthetic');
+          }
+          const current = computeOTCCurrentCandle(symbol!, serverTime, timeframeSec, volatility, marketSpeed, basePrice);
           await upsertCandles([current], symbol!, tfStr, 'REAL', 'synthetic');
           return new Response(JSON.stringify({
             serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
-            count: candles.length + 1, status: 'backfilled-synthetic',
+            count: existingCount ?? 0, status: needsBackfill ? 'backfilled-synthetic' : 'already-populated',
           }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
         }
-        
-        try {
-          const klines = await fetchBinanceKlines(binSym, binanceInterval, limit);
-          await upsertCandles(klines, symbol, tfStr, 'REAL', 'binance');
-          
+
+        if (needsBackfill) {
+          try {
+            const klines = await fetchBinanceKlines(binSym, binanceInterval, limit);
+            await upsertCandles(klines, symbol, tfStr, 'REAL', 'binance');
+            return new Response(JSON.stringify({
+              serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
+              count: klines.length, status: 'backfilled',
+            }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+          } catch (err) {
+            console.error(`Binance backfill error for ${symbol}:`, err);
+            return new Response(JSON.stringify({ error: 'Binance API error', detail: String(err) }), {
+              status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
+        } else {
           return new Response(JSON.stringify({
             serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
-            count: klines.length, status: 'backfilled',
+            count: existingCount ?? 0, status: 'already-populated',
           }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-        } catch (err) {
-          console.error(`Binance backfill error for ${symbol}:`, err);
-          return new Response(JSON.stringify({ error: 'Binance API error', detail: String(err) }), {
-            status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
         }
       }
     }
