@@ -194,9 +194,11 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
               </div>
               <div className="text-right">
                 <p className="font-mono font-bold text-lg text-foreground">
-                  {selectedMarket.current_price >= 1000 
-                    ? `$${selectedMarket.current_price.toFixed(2)}` 
-                    : selectedMarket.current_price.toFixed(5)}
+                  {selectedMarket.current_price < 1 
+                    ? selectedMarket.current_price.toFixed(5) 
+                    : selectedMarket.current_price >= 1000 
+                      ? `$${selectedMarket.current_price.toFixed(2)}`
+                      : selectedMarket.current_price.toFixed(4)}
                 </p>
                 <div className="flex items-center justify-end gap-1 text-success">
                   <Zap className="w-3 h-3" />

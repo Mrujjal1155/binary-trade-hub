@@ -234,7 +234,7 @@ const DesktopTradingPanel: React.FC = () => {
                 <CurrencyIcon symbol={market.symbol} size="xs" />
                 <span className="text-xs font-semibold text-foreground flex-1 text-left">{market.symbol}</span>
                 <span className="font-mono text-[10px] text-muted-foreground">
-                  {market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
+                  {market.current_price < 1 ? market.current_price.toFixed(5) : market.current_price >= 1000 ? market.current_price.toFixed(2) : market.current_price.toFixed(4)}
                 </span>
                 <span className={`text-[10px] font-bold ${market.change_24h >= 0 ? 'text-success' : 'text-destructive'}`}>
                   {market.change_24h >= 0 ? '+' : ''}{market.change_24h.toFixed(2)}%
