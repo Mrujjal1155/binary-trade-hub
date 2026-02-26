@@ -154,84 +154,162 @@ function getAlignedCandleStart(timestampMs: number, timeframeSec: number): numbe
 }
 
 // ============ Natural Candle Generation with Per-Symbol Config ============
+
+// Gaussian via Box-Muller
+function gaussian(rng: () => number): number {
+  const u1 = Math.max(0.0001, rng());
+  const u2 = rng();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+// Momentum state kept per-symbol via seed to create trend continuation
+function getCandleMomentum(symbol: string, candleTimeMs: number, lookback: number = 5): number {
+  // Use previous candle seeds to derive momentum direction
+  let momentum = 0;
+  const tfMs = 60000; // approximate for momentum calc
+  for (let i = 1; i <= lookback; i++) {
+    const prevRng = createCandleRandom(symbol, candleTimeMs - i * tfMs);
+    prevRng(); prevRng(); // skip ahead
+    momentum += (prevRng() - 0.5) * (1 / i); // recent candles matter more
+  }
+  return Math.tanh(momentum * 2); // normalize to [-1, 1]
+}
+
 function generateCandleOHLC(
   open: number,
   tf: number,
   config: SymbolConfig,
   rng: () => number,
-  globalMaxMovement: number
+  globalMaxMovement: number,
+  candleTimeMs: number = 0,
+  symbol: string = ''
 ): { open: number; high: number; low: number; close: number } {
   const tfMultiplier = TIMEFRAME_VOLATILITY[tf] || 1.0;
   const baseVol = config.base_volatility_percent * tfMultiplier;
   
-  // Random component (gaussian-like via Box-Muller)
-  const u1 = Math.max(0.0001, rng());
-  const u2 = rng();
-  const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-  const randomMove = gaussian * baseVol * 0.6;
+  // === 1. Determine candle "character" (varied body sizes) ===
+  const candleType = rng(); // 0-1 determines candle personality
+  let bodyScale: number;
+  if (candleType < 0.08) {
+    bodyScale = 0.05 + rng() * 0.1; // ~8% doji candles (very small body)
+  } else if (candleType < 0.20) {
+    bodyScale = 0.1 + rng() * 0.3;  // ~12% small body
+  } else if (candleType < 0.75) {
+    bodyScale = 0.4 + rng() * 0.6;  // ~55% normal body
+  } else if (candleType < 0.92) {
+    bodyScale = 0.8 + rng() * 0.7;  // ~17% large body
+  } else {
+    bodyScale = 1.3 + rng() * 0.8;  // ~8% very large body (marubozu-like)
+  }
   
-  // Trend component based on mode
+  // === 2. Directional move with gaussian + momentum ===
+  const g = gaussian(rng);
+  const randomMove = g * baseVol * 0.5 * bodyScale;
+  
+  // Momentum: tendency to continue direction from recent candles
+  let momentumBias = 0;
+  if (candleTimeMs > 0 && symbol) {
+    const momentum = getCandleMomentum(symbol, candleTimeMs);
+    momentumBias = momentum * baseVol * 0.25 * (0.5 + rng() * 0.5);
+  }
+  
+  // === 3. Trend component based on mode ===
   let trendMove = 0;
   const trendStr = config.trend_strength_percent * tfMultiplier;
   switch (config.mode) {
     case 'TREND_UP':
-      trendMove = trendStr * (0.5 + rng() * 0.5);
+      trendMove = trendStr * (0.3 + rng() * 0.7);
       break;
     case 'TREND_DOWN':
-      trendMove = -trendStr * (0.5 + rng() * 0.5);
+      trendMove = -trendStr * (0.3 + rng() * 0.7);
       break;
     case 'VOLATILE':
-      trendMove = (rng() - 0.5) * trendStr * 2;
+      trendMove = gaussian(rng) * trendStr * 1.5;
+      bodyScale *= (1.2 + rng() * 0.5); // volatile = bigger bodies
       break;
     case 'SQUEEZE':
-      // Low volatility, narrow range
-      trendMove = (rng() - 0.5) * trendStr * 0.3;
+      trendMove = (rng() - 0.5) * trendStr * 0.2;
+      bodyScale *= 0.4; // squeeze = smaller bodies
       break;
     case 'RANGE':
     default:
-      trendMove = (rng() - 0.5) * trendStr * 0.8;
+      trendMove = (rng() - 0.5) * trendStr * 0.6;
       break;
   }
   
-  // Bias component (small directional push)
+  // === 4. Bias component ===
   let biasMove = 0;
   if (config.bias_percent > 0 && rng() < (config.bias_percent / 100)) {
-    biasMove = (rng() > 0.5 ? 1 : -1) * baseVol * 0.3;
+    biasMove = (rng() > 0.5 ? 1 : -1) * baseVol * 0.4;
   }
   
-  // Calculate close with movement cap
-  const totalMove = randomMove + trendMove + biasMove;
+  // === 5. Calculate close with movement cap ===
+  const totalMove = randomMove + momentumBias + trendMove + biasMove;
   const effectiveMax = Math.max(0.03, globalMaxMovement * tfMultiplier);
   const clampedMove = Math.max(-effectiveMax, Math.min(effectiveMax, totalMove));
   const close = open * (1 + clampedMove / 100);
   
-  // Wick generation
-  const range = Math.abs(close - open);
-  const wickBase = open * 0.0002 * tfMultiplier;
-  const wickMultiplier = config.mode === 'SQUEEZE' ? 0.2 : (0.3 + rng() * 0.5);
-  const upperBias = rng();
-  const upperWick = range * wickMultiplier * upperBias + wickBase;
-  const lowerWick = range * wickMultiplier * (1 - upperBias) + wickBase;
+  // === 6. Realistic wick generation ===
+  const bodyRange = Math.abs(close - open);
+  const minWick = open * 0.00008 * tfMultiplier; // minimum visible wick
+  
+  // Determine wick style
+  const wickStyle = rng();
+  let upperWickRatio: number;
+  let lowerWickRatio: number;
+  
+  if (wickStyle < 0.10) {
+    // Hammer/inverted hammer - one long wick
+    upperWickRatio = rng() < 0.5 ? (1.5 + rng() * 2.5) : (0.1 + rng() * 0.3);
+    lowerWickRatio = rng() < 0.5 ? (0.1 + rng() * 0.3) : (1.5 + rng() * 2.5);
+  } else if (wickStyle < 0.25) {
+    // Long wicks both sides (spinning top)
+    upperWickRatio = 0.8 + rng() * 1.5;
+    lowerWickRatio = 0.8 + rng() * 1.5;
+  } else if (wickStyle < 0.40) {
+    // Almost no wicks (marubozu-like)
+    upperWickRatio = rng() * 0.15;
+    lowerWickRatio = rng() * 0.15;
+  } else {
+    // Normal wicks with asymmetry
+    upperWickRatio = 0.2 + rng() * 0.8;
+    lowerWickRatio = 0.2 + rng() * 0.8;
+  }
+  
+  // For doji candles, wicks should be more prominent
+  if (bodyRange < open * 0.0001) {
+    const dojiWick = baseVol * open / 100 * (0.3 + rng() * 0.5);
+    upperWickRatio = dojiWick / Math.max(bodyRange, open * 0.00001);
+    lowerWickRatio = dojiWick / Math.max(bodyRange, open * 0.00001);
+  }
+  
+  const upperWick = Math.max(minWick, bodyRange * upperWickRatio);
+  const lowerWick = Math.max(minWick, bodyRange * lowerWickRatio);
   
   let high = Math.max(open, close) + upperWick;
   let low = Math.min(open, close) - lowerWick;
   
-  // Spike logic
+  // === 7. Spike logic (sharp wick extensions) ===
   if (rng() * 100 < config.spike_probability_percent) {
     const spikeAmount = open * (config.spike_strength_percent / 100) * tfMultiplier;
-    if (rng() > 0.5) {
-      high += spikeAmount;
+    const spikeDir = rng();
+    if (spikeDir > 0.5) {
+      high += spikeAmount * (0.5 + rng() * 0.5);
     } else {
-      low -= spikeAmount;
+      low -= spikeAmount * (0.5 + rng() * 0.5);
     }
   }
   
-  // Cap wicks
-  const wickCapFactor = 1.5;
+  // === 8. Cap wicks to max movement ===
+  const wickCapFactor = 1.8;
   const maxHigh = open * (1 + (effectiveMax * wickCapFactor) / 100);
   const minLow = open * (1 - (effectiveMax * wickCapFactor) / 100);
   high = Math.min(maxHigh, high);
   low = Math.max(minLow, low);
+  
+  // Ensure valid OHLC
+  high = Math.max(high, Math.max(open, close));
+  low = Math.min(low, Math.min(open, close));
   
   return { open, high, low, close };
 }
@@ -252,7 +330,7 @@ function replayToOpen(
   for (let i = replayCount; i >= 1; i--) {
     const candleTime = targetCandleStart - (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement);
+    const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement, candleTime, symbol);
     price = ohlc.close;
   }
   return price;
@@ -276,7 +354,7 @@ function generateOTCHistoricalCandles(
   for (let i = 0; i < count; i++) {
     const candleTime = oldestCandleStart + (i * tfMs);
     const candleRng = createCandleRandom(symbol, candleTime);
-    const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement);
+    const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement, candleTime, symbol);
     candles.push({
       t: candleTime,
       o: ohlc.open.toFixed(8), h: ohlc.high.toFixed(8),
@@ -300,52 +378,66 @@ function computeOTCCurrentCandle(
   const currentAlignedStart = getAlignedCandleStart(serverTimeMs, timeframe);
   let price = replayToOpen(symbol, currentAlignedStart, timeframe, config, globalMaxMovement, 200, basePrice);
   const candleRng = createCandleRandom(symbol, currentAlignedStart);
-  const ohlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement);
-  price = ohlc.open;
+  const targetOhlc = generateCandleOHLC(price, timeframe, config, candleRng, globalMaxMovement, currentAlignedStart, symbol);
+  const openPrice = targetOhlc.open;
+  price = openPrice;
 
   const speedConfig = SPEED_CONFIGS[marketSpeed] || SPEED_CONFIGS.normal;
   const tickInterval = speedConfig.tickInterval;
   const tickVol = (config.base_volatility_percent || speedConfig.volatility) / 5;
   const tfMultiplier = TIMEFRAME_VOLATILITY[timeframe] || 1.0;
   const elapsedMs = serverTimeMs - currentAlignedStart;
+  const totalCandleMs = timeframe * 1000;
+  const progress = Math.min(1, elapsedMs / totalCandleMs); // 0 to 1
   const numTicks = Math.floor(elapsedMs / tickInterval);
 
   let momentum = 0;
   let trendStrength = 0;
   let high = price;
   let low = price;
-  const openPrice = price;
   const effectiveMax = Math.max(0.03, globalMaxMovement * tfMultiplier);
   const maxAllowedPrice = openPrice * (1 + effectiveMax / 100);
   const minAllowedPrice = openPrice * (1 - effectiveMax / 100);
 
+  // Gravitate toward target close as candle progresses
+  const targetClose = targetOhlc.close;
+
   // Mode-based tick bias
   let modeBias = 0;
   switch (config.mode) {
-    case 'TREND_UP': modeBias = 0.15; break;
-    case 'TREND_DOWN': modeBias = -0.15; break;
-    case 'VOLATILE': modeBias = 0; break;
-    case 'SQUEEZE': modeBias = 0; break;
+    case 'TREND_UP': modeBias = 0.12; break;
+    case 'TREND_DOWN': modeBias = -0.12; break;
     default: modeBias = 0;
   }
 
   for (let t = 0; t <= numTicks; t++) {
     const tickTime = currentAlignedStart + t * tickInterval;
+    const tickProgress = Math.min(1, (t * tickInterval) / totalCandleMs);
     const tickRng = createTickRandom(symbol, tickTime, tickInterval);
-    const u1 = Math.max(0.0001, tickRng());
-    const u2 = tickRng();
-    const gaussian = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-    if (tickRng() < 0.15) {
+    
+    const g = gaussian(tickRng);
+    
+    // Momentum shifts happen less frequently but are more impactful
+    if (tickRng() < 0.08) {
       momentum = (tickRng() - 0.5) * 2;
-      trendStrength = 0.3 + tickRng() * 0.4;
+      trendStrength = 0.4 + tickRng() * 0.5;
     }
-    const momentumComponent = momentum * trendStrength * 0.5;
-    const randomComponent = gaussian * 0.8;
+    // Gradual momentum decay
+    momentum *= 0.995;
+    
+    const momentumComponent = momentum * trendStrength * 0.4;
+    const randomComponent = g * 0.7;
     const biasComponent = modeBias * (config.trend_strength_percent / 100);
+    
+    // Pull toward target close (stronger as candle nears end)
+    const pullStrength = tickProgress * tickProgress * 0.15; // quadratic ramp
+    const pullDirection = (targetClose - price) / Math.max(Math.abs(targetClose - openPrice), openPrice * 0.0001);
+    const pullComponent = pullDirection * pullStrength;
+    
     const squeezeScale = config.mode === 'SQUEEZE' ? 0.3 : 1.0;
-    const combinedChange = ((momentumComponent + randomComponent + biasComponent) * (tickVol / 100) * 0.5 * tfMultiplier) * squeezeScale;
+    const combinedChange = ((momentumComponent + randomComponent + biasComponent + pullComponent) * (tickVol / 100) * 0.5 * tfMultiplier) * squeezeScale;
     const newPrice = price * (1 + combinedChange);
-    const maxChange = (tickVol / 100) * tfMultiplier * 1.5;
+    const maxChange = (tickVol / 100) * tfMultiplier * 1.8;
     const tickClampedPrice = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
     price = Math.max(minAllowedPrice, Math.min(maxAllowedPrice, tickClampedPrice));
     high = Math.max(high, price);
