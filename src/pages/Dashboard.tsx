@@ -33,12 +33,15 @@ const Dashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, profile, wallet, isLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [accountLevelsOpen, setAccountLevelsOpen] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(() => {
+    return !sessionStorage.getItem('welcome_dismissed');
+  });
   const [welcomeFading, setWelcomeFading] = useState(false);
   const { currentLevel } = useCurrentAccountLevel();
 
   const dismissWelcome = () => {
     setWelcomeFading(true);
+    sessionStorage.setItem('welcome_dismissed', '1');
     setTimeout(() => setShowWelcome(false), 400);
   };
 
