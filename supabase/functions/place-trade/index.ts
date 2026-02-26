@@ -119,93 +119,33 @@ serve(async (req) => {
       );
     }
 
-    // Get wallet and check balance
-    const { data: wallet, error: walletFetchError } = await supabase
-      .from('wallets')
-      .select('demo_balance, real_balance')
-      .eq('user_id', user.id)
-      .single();
+    // Atomically deduct balance using SELECT FOR UPDATE (race-condition safe)
+    const { data: newBalance, error: deductError } = await supabase
+      .rpc('deduct_trade_balance', {
+        p_user_id: user.id,
+        p_amount: amount,
+        p_is_demo: is_demo,
+      });
 
-    if (walletFetchError || !wallet) {
-      logger.error('Wallet not found', walletFetchError);
-      logger.logResponse(404);
-      return new Response(
-        JSON.stringify({ error: 'Wallet not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const balance = is_demo ? Number(wallet.demo_balance) : Number(wallet.real_balance);
-    logger.info('Balance check', { balance, amount, is_demo });
-    
-    if (amount > balance) {
-      logger.warn('Insufficient balance', { balance, amount, is_demo });
-      logger.logResponse(400);
-      return new Response(
-        JSON.stringify({ error: 'Insufficient balance' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Fetch live entry price
-    // Priority: 1. Frontend current_price (what user sees on chart) 2. Binance REST (crypto fallback) 3. DB fallback
-    let entryPrice: number;
-    let priceSource: string;
-    
-    // ALWAYS prefer the frontend price first - this is the exact price the user sees on the chart
-    if (current_price && current_price > 0) {
-      entryPrice = current_price;
-      priceSource = 'frontend_realtime';
-    } else if (market_type === 'crypto') {
-      // Fallback to Binance REST API for crypto if no frontend price
-      const livePrice = await fetchBinancePrice(market_symbol, logger);
-      if (livePrice) {
-        entryPrice = livePrice;
-        priceSource = 'binance_fallback';
-      } else {
-        const { data: market } = await supabase
-          .from('markets')
-          .select('current_price')
-          .eq('id', market_id)
-          .single();
-        entryPrice = market ? Number(market.current_price) : 0;
-        priceSource = 'database_fallback';
+    if (deductError) {
+      const errMsg = deductError.message || '';
+      if (errMsg.includes('Insufficient balance')) {
+        logger.warn('Insufficient balance (atomic check)', { amount, is_demo });
+        logger.logResponse(400);
+        return new Response(
+          JSON.stringify({ error: 'Insufficient balance' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
-    } else {
-      const { data: market } = await supabase
-        .from('markets')
-        .select('current_price')
-        .eq('id', market_id)
-        .single();
-      entryPrice = market ? Number(market.current_price) : 0;
-      priceSource = 'database_fallback';
-    }
-
-    logger.info('Entry price determined', { entryPrice, priceSource, market_type, market_symbol });
-
-    if (!entryPrice) {
-      logger.error('Could not determine entry price', null, { market_id, market_symbol });
-      logger.logResponse(500);
-      return new Response(
-        JSON.stringify({ error: 'Could not determine entry price' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Deduct balance first
-    const balanceColumn = is_demo ? 'demo_balance' : 'real_balance';
-    const newBalance = balance - amount;
-    
-    const { error: walletError } = await supabase
-      .from('wallets')
-      .update({ 
-        [balanceColumn]: newBalance,
-        updated_at: new Date().toISOString()
-      })
-      .eq('user_id', user.id);
-
-    if (walletError) {
-      logger.error('Failed to deduct balance', walletError);
+      if (errMsg.includes('Wallet not found')) {
+        logger.error('Wallet not found (atomic check)');
+        logger.logResponse(404);
+        return new Response(
+          JSON.stringify({ error: 'Wallet not found' }),
+          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      logger.error('Failed to deduct balance atomically', deductError);
       logger.logResponse(500);
       return new Response(
         JSON.stringify({ error: 'Failed to deduct balance' }),
@@ -213,7 +153,7 @@ serve(async (req) => {
       );
     }
 
-    logger.info('Balance deducted', { previousBalance: balance, newBalance, amount });
+    logger.info('Balance deducted atomically', { newBalance: newBalance, amount });
 
     // Create trade record
     const { data: trade, error: tradeError } = await supabase
@@ -233,16 +173,15 @@ serve(async (req) => {
       .single();
 
     if (tradeError) {
-      // Rollback balance
+      // Rollback balance atomically
       logger.warn('Trade creation failed, rolling back balance', { tradeError: tradeError.message });
       
-      await supabase
-        .from('wallets')
-        .update({ 
-          [balanceColumn]: balance,
-          updated_at: new Date().toISOString()
-        })
-        .eq('user_id', user.id);
+      const balanceColumn = is_demo ? 'demo_balance' : 'real_balance';
+      await supabase.rpc('increment_wallet_balance', {
+        p_user_id: user.id,
+        p_column: balanceColumn,
+        p_amount: amount,
+      });
       
       logger.error('Failed to create trade', tradeError);
       logger.logResponse(500);
