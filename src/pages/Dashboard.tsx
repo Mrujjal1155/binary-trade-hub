@@ -6,7 +6,6 @@ import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
 import PerformanceChart from '@/components/dashboard/PerformanceChart';
 import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
-import ReferralBalanceWidget from '@/components/dashboard/ReferralBalanceWidget';
 import OpenTradesPreview from '@/components/dashboard/OpenTradesPreview';
 import KYCPopup from '@/components/dashboard/KYCPopup';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,7 +25,12 @@ import {
   Trophy,
   Star,
   Hand,
-  CheckCircle2
+  CheckCircle2,
+  Wallet,
+  Share2,
+  ArrowLeftRight,
+  HeadphonesIcon,
+  MoreHorizontal
 } from 'lucide-react';
 
 const WELCOME_KEY = 'dashboard_welcome_shown';
@@ -168,49 +172,8 @@ const Dashboard: React.FC = () => {
             </div>
           </Link>
 
-          {/* Secondary CTA - Mobile: Copy Trade */}
-          <Link to="/copy-trading" className="lg:hidden block">
-            <div className="relative overflow-hidden rounded-2xl p-3.5 border border-amber-500/20 bg-amber-500/8 transition-all active:scale-[0.98]">
-              <div className="relative flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center">
-                    <Copy className="w-4 h-4 text-amber-400" />
-                  </div>
-                  <div>
-                    <p className="text-foreground font-semibold text-sm">Copy Trade</p>
-                    <p className="text-muted-foreground text-[10px]">Follow experts, grow profits</p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-              </div>
-            </div>
-          </Link>
-
-          {/* Quick Actions */}
-          <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-3.5 lg:p-5">
-            <h3 className="text-[11px] lg:text-xs font-semibold mb-3 text-muted-foreground uppercase tracking-wider">Quick Actions</h3>
-            <div className="grid grid-cols-4 gap-2 lg:gap-3">
-              {[
-                { to: '/trading', icon: TrendingUp, label: 'Trade', iconColor: 'text-blue-400', iconBg: 'bg-blue-500/12' },
-                { to: '/wallet', icon: DollarSign, label: 'Deposit', iconColor: 'text-emerald-400', iconBg: 'bg-emerald-500/12' },
-                { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-amber-400', iconBg: 'bg-amber-500/12' },
-                { to: '/trades', icon: History, label: 'History', iconColor: 'text-violet-400', iconBg: 'bg-violet-500/12' },
-              ].map((action) => (
-                <Link 
-                  key={action.label}
-                  to={action.to} 
-                  className="p-3 lg:p-4 rounded-xl border border-border/20 active:scale-[0.95] transition-all duration-150 text-center group no-underline hover:bg-muted/20"
-                >
-                  <div className="flex flex-col items-center gap-1.5">
-                    <div className={`w-10 h-10 lg:w-11 lg:h-11 rounded-xl ${action.iconBg} flex items-center justify-center`}>
-                      <action.icon className={`w-5 h-5 ${action.iconColor}`} />
-                    </div>
-                    <p className="font-medium text-[11px] lg:text-xs text-foreground">{action.label}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
+          {/* Binance-style Quick Actions Grid */}
+          <QuickActionsGrid />
 
           {/* Open Trades Preview */}
           <OpenTradesPreview />
@@ -222,14 +185,8 @@ const Dashboard: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
             {/* Performance Chart */}
             <PerformanceChart />
-            
-            {/* Right column */}
-            <div className="space-y-4 lg:space-y-5">
-              {/* Referral */}
-              <ReferralBalanceWidget />
-              {/* Leaderboard */}
-              <DashboardLeaderboardWidget />
-            </div>
+            {/* Leaderboard */}
+            <DashboardLeaderboardWidget />
           </div>
 
           {/* Trade History */}
@@ -249,6 +206,56 @@ function getGreeting(): string {
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+const allActions = [
+  { to: '/wallet', icon: Wallet, label: 'Wallet', iconColor: 'text-blue-400' },
+  { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-amber-400' },
+  { to: '/trades', icon: History, label: 'Trade History', iconColor: 'text-violet-400' },
+  { to: '/transactions', icon: ArrowLeftRight, label: 'Transaction', iconColor: 'text-cyan-400' },
+  { to: '/wallet', icon: DollarSign, label: 'Deposit', iconColor: 'text-emerald-400' },
+  { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-orange-400' },
+  { to: '/copy-trading', icon: Copy, label: 'Copy Trade', iconColor: 'text-amber-400' },
+  { to: '/support', icon: HeadphonesIcon, label: 'Support', iconColor: 'text-pink-400' },
+];
+
+const QuickActionsGrid: React.FC = () => {
+  const [showAll, setShowAll] = useState(false);
+  const visibleCount = 7; // 8th slot = More button
+  const needsMore = allActions.length > visibleCount;
+  const displayActions = showAll ? allActions : allActions.slice(0, visibleCount);
+
+  return (
+    <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-3.5 lg:p-5">
+      <div className="grid grid-cols-4 gap-y-4 gap-x-2 lg:gap-3">
+        {displayActions.map((action) => (
+          <Link
+            key={action.label}
+            to={action.to}
+            className="flex flex-col items-center gap-1.5 active:scale-[0.93] transition-all duration-150 no-underline"
+          >
+            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl bg-muted/40 flex items-center justify-center">
+              <action.icon className={`w-5 h-5 lg:w-[22px] lg:h-[22px] ${action.iconColor}`} />
+            </div>
+            <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight">{action.label}</p>
+          </Link>
+        ))}
+
+        {/* More button */}
+        {needsMore && !showAll && (
+          <button
+            onClick={() => setShowAll(true)}
+            className="flex flex-col items-center gap-1.5 active:scale-[0.93] transition-all duration-150"
+          >
+            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl bg-muted/40 flex items-center justify-center">
+              <MoreHorizontal className="w-5 h-5 lg:w-[22px] lg:h-[22px] text-muted-foreground" />
+            </div>
+            <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight">More</p>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
 
 const rankConfig = [
   { bg: 'bg-yellow-500/20', text: 'text-yellow-400', border: 'border-yellow-500/30', label: '1' },
