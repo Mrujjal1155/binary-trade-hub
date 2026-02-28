@@ -178,7 +178,7 @@ const Dashboard: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-foreground font-semibold text-sm">Copy Trade</p>
-                    <p className="text-muted-foreground text-[10px]">Auto-copy top traders & earn</p>
+                    <p className="text-muted-foreground text-[10px]">Follow experts, grow profits</p>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
