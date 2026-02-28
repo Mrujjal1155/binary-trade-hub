@@ -8,6 +8,9 @@ import PerformanceChart from '@/components/dashboard/PerformanceChart';
 import TopAssetsWidget from '@/components/dashboard/TopAssetsWidget';
 import OpenTradesPreview from '@/components/dashboard/OpenTradesPreview';
 import KYCPopup from '@/components/dashboard/KYCPopup';
+import MarketTicker from '@/components/dashboard/MarketTicker';
+import AccountSummaryBar from '@/components/dashboard/AccountSummaryBar';
+import ReferralBalanceWidget from '@/components/dashboard/ReferralBalanceWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeaderboard } from '@/hooks/useLeaderboard';
 import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
@@ -91,6 +94,11 @@ const Dashboard: React.FC = () => {
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-5 max-w-[1400px] mx-auto">
           
+          {/* Market Ticker */}
+          <div className="animate-fade-in">
+            <MarketTicker />
+          </div>
+
           {/* Welcome Banner */}
           {showWelcome && (
             <div className={`lg:hidden transition-all duration-400 ease-out ${welcomeFading ? 'opacity-0 -translate-y-2 scale-95 max-h-0' : 'opacity-100 translate-y-0 scale-100 max-h-24 animate-in slide-in-from-top-2 fade-in duration-500'}`}>
@@ -114,7 +122,7 @@ const Dashboard: React.FC = () => {
           )}
 
           {/* Header Section */}
-          <div className="flex items-start justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="flex items-start justify-between gap-3 lg:flex-row lg:items-center animate-fade-in" style={{ animationDelay: '50ms' }}>
             <div className="flex-1">
               <h1 className="text-xl lg:text-2xl font-extrabold text-foreground tracking-tight">
                 {greeting}, <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">{displayName}</span> <Hand className="w-5 h-5 lg:w-6 lg:h-6 inline text-amber-400" />
@@ -174,8 +182,13 @@ const Dashboard: React.FC = () => {
             </div>
           </div>
 
+          {/* Account Summary Bar - Desktop */}
+          <AccountSummaryBar />
+
           {/* Stats Cards */}
-          <StatsCards />
+          <div className="animate-fade-in" style={{ animationDelay: '100ms' }}>
+            <StatsCards />
+          </div>
 
           {/* Primary CTA - Mobile: Start Trading */}
           <Link to="/trading" className="lg:hidden block">
@@ -195,23 +208,31 @@ const Dashboard: React.FC = () => {
             </div>
           </Link>
 
-          {/* Binance-style Quick Actions Grid */}
-          <QuickActionsGrid />
-
+          {/* Quick Actions Grid */}
+          <div className="animate-fade-in" style={{ animationDelay: '150ms' }}>
+            <QuickActionsGrid />
+          </div>
 
           {/* Top Assets */}
-          <TopAssetsWidget />
+          <div className="animate-fade-in" style={{ animationDelay: '200ms' }}>
+            <TopAssetsWidget />
+          </div>
 
           {/* Two Column Layout for Desktop */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
-            {/* Performance Chart */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 animate-fade-in" style={{ animationDelay: '250ms' }}>
             <PerformanceChart />
-            {/* Leaderboard */}
             <DashboardLeaderboardWidget />
           </div>
 
+          {/* Referral Widget */}
+          <div className="animate-fade-in" style={{ animationDelay: '300ms' }}>
+            <ReferralBalanceWidget />
+          </div>
+
           {/* Trade History */}
-          <TradeHistory />
+          <div className="animate-fade-in" style={{ animationDelay: '350ms' }}>
+            <TradeHistory />
+          </div>
 
         </main>
       </div>
@@ -244,7 +265,7 @@ const allActions = [
 
 const QuickActionsGrid: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
-  const visibleCount = 8; // show 8 items + More button reveals rest
+  const visibleCount = 8;
   const needsMore = allActions.length > visibleCount;
   const displayActions = showAll ? allActions : allActions.slice(0, visibleCount);
 
@@ -255,9 +276,9 @@ const QuickActionsGrid: React.FC = () => {
           <Link
             key={action.label}
             to={action.to}
-            className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150 no-underline"
+            className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150 no-underline group"
           >
-            <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
+            <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center transition-all duration-200 group-hover:shadow-md group-hover:border-border/40 group-hover:scale-105">
               <action.icon className={`w-[22px] h-[22px] lg:w-6 lg:h-6 ${action.iconColor}`} strokeWidth={1.8} />
             </div>
             <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight max-w-[64px]">{action.label}</p>

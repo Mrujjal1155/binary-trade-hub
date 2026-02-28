@@ -559,6 +559,15 @@ html, body {
   100% { transform: translateX(200%); }
 }
 
+@keyframes scroll-left {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-scroll-left {
+  animation: scroll-left 30s linear infinite;
+}
+
 /* Trade Result Animation */
 @keyframes scaleIn {
   0% {
