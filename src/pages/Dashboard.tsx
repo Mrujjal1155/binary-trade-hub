@@ -175,8 +175,6 @@ const Dashboard: React.FC = () => {
           {/* Binance-style Quick Actions Grid */}
           <QuickActionsGrid />
 
-          {/* Open Trades Preview */}
-          <OpenTradesPreview />
 
           {/* Top Assets */}
           <TopAssetsWidget />
