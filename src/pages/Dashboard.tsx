@@ -113,8 +113,8 @@ const Dashboard: React.FC = () => {
           )}
 
           {/* Header Section */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
+          <div className="flex items-start justify-between gap-3 lg:flex-row lg:items-center">
+            <div className="flex-1">
               <h1 className="text-xl lg:text-2xl font-extrabold text-foreground tracking-tight">
                 {greeting}, <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">{displayName}</span> <Hand className="w-5 h-5 lg:w-6 lg:h-6 inline text-amber-400" />
               </h1>
@@ -137,6 +137,19 @@ const Dashboard: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {/* Copy Trade Highlight Button - Mobile */}
+            <Link to="/copy-trading" className="lg:hidden shrink-0 mt-1">
+              <div className="relative overflow-hidden rounded-xl px-3 py-2 border border-amber-500/40 bg-gradient-to-br from-amber-500/15 to-orange-500/15 active:scale-95 transition-all">
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-400/10 to-transparent animate-shimmer" />
+                <div className="relative flex items-center gap-1.5">
+                  <Copy className="w-4 h-4 text-amber-400" />
+                  <span className="text-[11px] font-bold text-amber-300">Copy Trade</span>
+                </div>
+              </div>
+            </Link>
+
+            {/* Desktop buttons */}
             <div className="hidden lg:flex items-center gap-3">
               <Link to="/copy-trading">
                 <Button variant="outline" className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 rounded-xl">
