@@ -14,11 +14,7 @@ import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
 import AccountLevelsDialog from '@/components/dashboard/AccountLevelsDialog';
 import { Button } from '@/components/ui/button';
 import { 
-  TrendingUp, 
   ArrowRight, 
-  DollarSign, 
-  ArrowDownToLine, 
-  History, 
   Zap,
   ChevronRight,
   Copy,
@@ -26,15 +22,8 @@ import {
   Star,
   Hand,
   CheckCircle2,
-  Wallet,
-  Share2,
-  ArrowLeftRight,
-  HeadphonesIcon,
-  MoreHorizontal,
-  Swords,
-  Signal,
-  BarChart3,
-  UsersRound
+  UsersRound,
+  MoreHorizontal
 } from 'lucide-react';
 
 const WELCOME_KEY = 'dashboard_welcome_shown';
@@ -229,17 +218,17 @@ function getGreeting(): string {
 }
 
 const allActions = [
-  { to: '/wallet', icon: Wallet, label: 'Wallet', iconColor: 'text-blue-400' },
-  { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-amber-400' },
-  { to: '/trades', icon: History, label: 'Trade History', iconColor: 'text-violet-400' },
-  { to: '/transactions', icon: ArrowLeftRight, label: 'Transaction', iconColor: 'text-cyan-400' },
-  { to: '/wallet', icon: DollarSign, label: 'Deposit', iconColor: 'text-emerald-400' },
-  { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-orange-400' },
-  { to: '/copy-trading', icon: Copy, label: 'Copy Trade', iconColor: 'text-amber-400' },
-  { to: '/support', icon: HeadphonesIcon, label: 'Support', iconColor: 'text-pink-400' },
-  { to: '/tournaments', icon: Swords, label: 'Tournaments', iconColor: 'text-yellow-400' },
-  { to: '/signals', icon: Signal, label: 'Signals', iconColor: 'text-emerald-400' },
-  { to: '/analytics', icon: BarChart3, label: 'Analytics', iconColor: 'text-indigo-400' },
+  { to: '/wallet', emoji: '👛', label: 'Wallet' },
+  { to: '/referral', emoji: '🎁', label: 'Referral' },
+  { to: '/trades', emoji: '📜', label: 'Trade History' },
+  { to: '/transactions', emoji: '🔄', label: 'Transaction' },
+  { to: '/wallet', emoji: '💰', label: 'Deposit' },
+  { to: '/wallet', emoji: '📤', label: 'Withdraw' },
+  { to: '/copy-trading', emoji: '👥', label: 'Copy Trade' },
+  { to: '/support', emoji: '🎧', label: 'Support' },
+  { to: '/tournaments', emoji: '⚔️', label: 'Tournaments' },
+  { to: '/signals', emoji: '📡', label: 'Signals' },
+  { to: '/analytics', emoji: '📊', label: 'Analytics' },
 ];
 
 const QuickActionsGrid: React.FC = () => {
@@ -258,7 +247,7 @@ const QuickActionsGrid: React.FC = () => {
             className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150 no-underline"
           >
             <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
-              <action.icon className={`w-[22px] h-[22px] lg:w-6 lg:h-6 ${action.iconColor}`} strokeWidth={1.8} />
+              <span className="text-[22px] lg:text-[26px]">{action.emoji}</span>
             </div>
             <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight max-w-[64px]">{action.label}</p>
           </Link>
