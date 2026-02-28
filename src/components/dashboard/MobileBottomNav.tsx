@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Home, TrendingUp, Wallet, User, MoreHorizontal, MessageCircle } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Home, TrendingUp, Wallet, User, MoreHorizontal, MessageCircle, LogOut } from 'lucide-react';
 import MoreMenuDrawer from '@/components/trading/MoreMenuDrawer';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -14,9 +14,15 @@ const allNavItems = [
 
 const MobileBottomNav: React.FC = () => {
   const location = useLocation();
-  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const { profile, logout } = useAuth();
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const isBlocked = profile?.is_blocked;
+
+  const handleLogout = useCallback(async () => {
+    await logout();
+    navigate('/');
+  }, [logout, navigate]);
 
   const navItems = useMemo(() => {
     if (isBlocked) {
@@ -70,6 +76,20 @@ const MobileBottomNav: React.FC = () => {
                 <MoreHorizontal className="w-5 h-5" />
               </div>
               <span className="text-[10px] font-medium">More</span>
+            </button>
+          )}
+
+          {/* Logout button for blocked users */}
+          {isBlocked && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px] text-destructive active:scale-95 transition-all"
+            >
+              <div className="p-1 rounded-lg">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <span className="text-[10px] font-medium">Logout</span>
             </button>
           )}
         </div>
