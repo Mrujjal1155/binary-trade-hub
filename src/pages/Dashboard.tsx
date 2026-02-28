@@ -229,29 +229,28 @@ const QuickActionsGrid: React.FC = () => {
   const displayActions = showAll ? allActions : allActions.slice(0, visibleCount);
 
   return (
-    <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-3.5 lg:p-5">
-      <div className="grid grid-cols-4 gap-y-4 gap-x-2 lg:gap-3">
+    <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm px-2 py-4 lg:p-5">
+      <div className="grid grid-cols-4 gap-y-5 lg:gap-y-4 lg:gap-x-3">
         {displayActions.map((action) => (
           <Link
             key={action.label}
             to={action.to}
-            className="flex flex-col items-center gap-1.5 active:scale-[0.93] transition-all duration-150 no-underline"
+            className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150 no-underline"
           >
-            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl bg-muted/40 flex items-center justify-center">
-              <action.icon className={`w-5 h-5 lg:w-[22px] lg:h-[22px] ${action.iconColor}`} />
+            <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
+              <action.icon className={`w-[22px] h-[22px] lg:w-6 lg:h-6 ${action.iconColor}`} strokeWidth={1.8} />
             </div>
-            <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight">{action.label}</p>
+            <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight max-w-[64px]">{action.label}</p>
           </Link>
         ))}
 
-        {/* More button */}
         {needsMore && !showAll && (
           <button
             onClick={() => setShowAll(true)}
-            className="flex flex-col items-center gap-1.5 active:scale-[0.93] transition-all duration-150"
+            className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150"
           >
-            <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-2xl bg-muted/40 flex items-center justify-center">
-              <MoreHorizontal className="w-5 h-5 lg:w-[22px] lg:h-[22px] text-muted-foreground" />
+            <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
+              <MoreHorizontal className="w-[22px] h-[22px] lg:w-6 lg:h-6 text-muted-foreground" strokeWidth={1.8} />
             </div>
             <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight">More</p>
           </button>
