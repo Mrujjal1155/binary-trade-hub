@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Home, MessageCircleQuestion, User, MoreHorizontal, Users, Wallet } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Home, MessageCircleQuestion, User, MoreHorizontal, Users, Wallet, LogOut } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -8,7 +8,7 @@ interface NavItemConfig {
   icon: React.ReactNode;
   label: string;
   path?: string;
-  action?: 'more';
+  action?: 'more' | 'logout';
   isHighlighted?: boolean;
 }
 
@@ -23,13 +23,20 @@ const navItemsConfig: Omit<NavItemConfig, 'icon'>[] = [
 const blockedNavConfig: Omit<NavItemConfig, 'icon'>[] = [
   { label: 'Wallet', path: '/wallet' },
   { label: 'Help', path: '/support' },
+  { label: 'Logout', action: 'logout' as any },
 ];
 
 const TradingBottomNav: React.FC = () => {
   const location = useLocation();
-  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const { profile, logout } = useAuth();
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const isBlocked = profile?.is_blocked;
+
+  const handleLogout = useCallback(async () => {
+    await logout();
+    navigate('/');
+  }, [logout, navigate]);
 
   const openMoreMenu = useCallback(() => {
     setShowMoreMenu(true);
@@ -44,6 +51,7 @@ const TradingBottomNav: React.FC = () => {
     Profile: <User key="user" className="w-5 h-5 lg:w-4 lg:h-4" />,
     More: <MoreHorizontal key="more" className="w-5 h-5 lg:w-4 lg:h-4" />,
     Wallet: <Wallet key="wallet" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    Logout: <LogOut key="logout" className="w-5 h-5 lg:w-4 lg:h-4" />,
   };
 
   return (
@@ -73,6 +81,21 @@ const TradingBottomNav: React.FC = () => {
                     <span className="text-[9px] lg:text-xs font-bold text-white">{item.label}</span>
                   </div>
                 </Link>
+              );
+            }
+
+            // Logout button
+            if (item.action === 'logout') {
+              return (
+                <button
+                  key={item.label}
+                  onClick={handleLogout}
+                  type="button"
+                  className="relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 text-destructive cursor-pointer"
+                >
+                  <div className="p-1.5 lg:p-0 rounded-lg">{icon}</div>
+                  <span className="text-[10px] lg:text-xs font-medium">{item.label}</span>
+                </button>
               );
             }
 
