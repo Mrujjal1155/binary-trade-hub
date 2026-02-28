@@ -1,7 +1,8 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, MessageCircleQuestion, User, MoreHorizontal, Users } from 'lucide-react';
+import { Home, MessageCircleQuestion, User, MoreHorizontal, Users, Wallet } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface NavItemConfig {
   icon: React.ReactNode;
@@ -19,29 +20,39 @@ const navItemsConfig: Omit<NavItemConfig, 'icon'>[] = [
   { label: 'More', action: 'more' },
 ];
 
+const blockedNavConfig: Omit<NavItemConfig, 'icon'>[] = [
+  { label: 'Wallet', path: '/wallet' },
+  { label: 'Help', path: '/support' },
+];
+
 const TradingBottomNav: React.FC = () => {
   const location = useLocation();
+  const { profile } = useAuth();
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const isBlocked = profile?.is_blocked;
 
   const openMoreMenu = useCallback(() => {
     setShowMoreMenu(true);
   }, []);
 
-  const icons = [
-    <Home key="home" className="w-5 h-5 lg:w-4 lg:h-4" />,
-    <Users key="users" className="w-5 h-5 lg:w-4 lg:h-4" />,
-    <MessageCircleQuestion key="help" className="w-5 h-5 lg:w-4 lg:h-4" />,
-    <User key="user" className="w-5 h-5 lg:w-4 lg:h-4" />,
-    <MoreHorizontal key="more" className="w-5 h-5 lg:w-4 lg:h-4" />,
-  ];
+  const activeConfig = isBlocked ? blockedNavConfig : navItemsConfig;
+
+  const icons: Record<string, React.ReactNode> = {
+    Home: <Home key="home" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    Copy: <Users key="users" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    Help: <MessageCircleQuestion key="help" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    Profile: <User key="user" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    More: <MoreHorizontal key="more" className="w-5 h-5 lg:w-4 lg:h-4" />,
+    Wallet: <Wallet key="wallet" className="w-5 h-5 lg:w-4 lg:h-4" />,
+  };
 
   return (
     <>
       <div className="bg-card border-t border-border/50 lg:border-t-0 lg:border-b lg:bg-transparent">
         <div className="flex items-center justify-around py-2 lg:py-1 lg:justify-center lg:gap-2">
-          {navItemsConfig.map((item, index) => {
+          {activeConfig.map((item) => {
             const isActive = item.path && location.pathname === item.path;
-            const icon = icons[index];
+            const icon = icons[item.label] || <Home className="w-5 h-5" />;
 
             // Highlighted item (Copy Trading)
             if (item.isHighlighted && item.path) {
@@ -80,7 +91,7 @@ const TradingBottomNav: React.FC = () => {
               );
             }
 
-            // Regular nav items - use Link for reliable navigation
+            // Regular nav items
             return (
               <Link
                 key={item.label}

@@ -28,19 +28,23 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
 
-  const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard', enabled: true },
-    { icon: TrendingUp, label: 'Trade', path: '/trading', enabled: true },
-    { icon: BarChart3, label: 'Markets', path: '/market', enabled: features?.market !== false },
-    { icon: Wallet, label: 'Wallet', path: '/wallet', enabled: true },
-    { icon: Trophy, label: 'Tournaments', path: '/tournaments', enabled: features?.tournaments_enabled !== false },
-    { icon: Users, label: 'Copy Trading', path: '/copy-trading', enabled: features?.copy_trading_enabled !== false },
-    { icon: Share2, label: 'Referral', path: '/referral', enabled: true },
-    { icon: History, label: 'Trade History', path: '/history', enabled: true },
-    { icon: ArrowLeftRight, label: 'Transactions', path: '/transactions', enabled: true },
-    { icon: User, label: 'Profile', path: '/profile', enabled: true },
-    { icon: Settings, label: 'Settings', path: '/settings', enabled: true },
-  ].filter(item => item.enabled);
+  const isBlocked = profile?.is_blocked;
+
+  const allMenuItems = [
+    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard', enabled: true, allowBlocked: false },
+    { icon: TrendingUp, label: 'Trade', path: '/trading', enabled: true, allowBlocked: false },
+    { icon: BarChart3, label: 'Markets', path: '/market', enabled: features?.market !== false, allowBlocked: false },
+    { icon: Wallet, label: 'Wallet', path: '/wallet', enabled: true, allowBlocked: true },
+    { icon: Trophy, label: 'Tournaments', path: '/tournaments', enabled: features?.tournaments_enabled !== false, allowBlocked: false },
+    { icon: Users, label: 'Copy Trading', path: '/copy-trading', enabled: features?.copy_trading_enabled !== false, allowBlocked: false },
+    { icon: Share2, label: 'Referral', path: '/referral', enabled: true, allowBlocked: false },
+    { icon: History, label: 'Trade History', path: '/history', enabled: true, allowBlocked: false },
+    { icon: ArrowLeftRight, label: 'Transactions', path: '/transactions', enabled: true, allowBlocked: false },
+    { icon: User, label: 'Profile', path: '/profile', enabled: true, allowBlocked: false },
+    { icon: Settings, label: 'Settings', path: '/settings', enabled: true, allowBlocked: false },
+  ];
+
+  const menuItems = allMenuItems.filter(item => item.enabled && (!isBlocked || item.allowBlocked));
 
   const sidebarNavContent = (
     <div className="flex flex-col h-[calc(100vh-64px)]">
