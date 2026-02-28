@@ -1,4 +1,3 @@
-// Dashboard v2 - refreshed build
 import React, { Suspense, lazy } from "react";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
