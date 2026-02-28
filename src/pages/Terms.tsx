@@ -53,27 +53,50 @@ const Terms: React.FC = () => {
             </div>
 
             <div>
-              <h2 className="text-xl font-semibold text-foreground mb-3">7. Prohibited Activities</h2>
-              <p>You agree not to: (a) use the Platform for any illegal purpose; (b) attempt to manipulate or interfere with the Platform's operations; (c) create multiple accounts; (d) use automated bots or scripts without authorization; (e) engage in money laundering or fraudulent activities.</p>
+              <h2 className="text-xl font-semibold text-foreground mb-3">7. Platform Rules</h2>
+              <ul className="list-disc list-inside space-y-2">
+                <li>All deposits and withdrawals must be made using a personal wallet or payment method that belongs to the KYC-verified account holder. Third-party payments are strictly prohibited.</li>
+                <li>Users must use the same payment gateway for withdrawals as the one used for deposits. Cross-gateway deposits and withdrawals are not permitted.</li>
+                <li>Using multiple payment gateways for depositing and withdrawing funds is considered a violation and may result in account suspension or permanent block.</li>
+                <li>Creating or operating multiple accounts by the same individual is strictly forbidden. If multiple accounts are found to be owned or operated by the same person, all associated accounts will be permanently blocked and funds may be forfeited.</li>
+                <li>Any attempt to exploit Platform promotions, bonuses, or referral programs through fraudulent means will result in immediate account termination.</li>
+                <li>Users must not share their account credentials with any third party. Any activity performed under your account is your sole responsibility.</li>
+                <li>Engaging in any form of market manipulation, including but not limited to using automated bots, scripts, or exploiting system vulnerabilities, is strictly prohibited.</li>
+                <li>Users found engaging in money laundering, terrorist financing, or any other illegal financial activity will have their accounts blocked immediately and reported to relevant authorities.</li>
+                <li>Providing false, misleading, or fraudulent information during registration, KYC verification, or any other process is grounds for permanent account termination.</li>
+                <li>The Platform reserves the right to request additional identity verification at any time. Failure to comply within the specified timeframe may result in account restrictions.</li>
+                <li>Chargebacks or payment disputes initiated without prior communication with our support team will be treated as fraudulent activity and may result in account blocking.</li>
+                <li>Users must comply with all applicable local, national, and international laws and regulations while using the Platform.</li>
+              </ul>
             </div>
 
             <div>
-              <h2 className="text-xl font-semibold text-foreground mb-3">8. Intellectual Property</h2>
+              <h2 className="text-xl font-semibold text-foreground mb-3">8. Prohibited Activities</h2>
+              <p>You agree not to: (a) use the Platform for any illegal purpose; (b) attempt to manipulate or interfere with the Platform's operations; (c) create multiple accounts; (d) use automated bots or scripts without authorization; (e) engage in money laundering or fraudulent activities; (f) use VPN or proxy services to circumvent geographic restrictions; (g) engage in collusion with other users to manipulate outcomes.</p>
+            </div>
+
+            <div>
+              <h2 className="text-xl font-semibold text-foreground mb-3">9. Intellectual Property</h2>
               <p>All content, trademarks, logos, and software on the Platform are the property of Bitoria Option or its licensors. You may not reproduce, distribute, or create derivative works without our prior written consent.</p>
             </div>
 
             <div>
-              <h2 className="text-xl font-semibold text-foreground mb-3">9. Limitation of Liability</h2>
+              <h2 className="text-xl font-semibold text-foreground mb-3">10. Limitation of Liability</h2>
               <p>To the maximum extent permitted by law, Bitoria Option shall not be liable for any indirect, incidental, special, or consequential damages arising from your use of the Platform, including but not limited to loss of profits, data, or business opportunities.</p>
             </div>
 
             <div>
-              <h2 className="text-xl font-semibold text-foreground mb-3">10. Modifications</h2>
+              <h2 className="text-xl font-semibold text-foreground mb-3">11. Account Suspension & Termination</h2>
+              <p>We reserve the right to suspend, restrict, or permanently terminate any account that violates these Terms or Platform Rules without prior notice. In the event of account termination due to rule violations, the Platform is not obligated to return any remaining balance. Users whose accounts are blocked may only request withdrawal of verified legitimate funds, subject to review.</p>
+            </div>
+
+            <div>
+              <h2 className="text-xl font-semibold text-foreground mb-3">12. Modifications</h2>
               <p>We reserve the right to modify these Terms at any time. Changes will be effective immediately upon posting on the Platform. Your continued use of the Platform after any changes constitutes acceptance of the modified Terms.</p>
             </div>
 
             <div>
-              <h2 className="text-xl font-semibold text-foreground mb-3">11. Contact</h2>
+              <h2 className="text-xl font-semibold text-foreground mb-3">13. Contact</h2>
               <p>If you have any questions about these Terms, please contact us at <a href="mailto:support@bitoria.net" className="text-primary hover:underline">support@bitoria.net</a>.</p>
             </div>
           </section>
