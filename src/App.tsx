@@ -11,6 +11,7 @@ import { DemoModeProvider } from "@/contexts/DemoModeContext";
 import { TradingProvider } from "@/contexts/TradingContext";
 import { ThemeProvider } from "next-themes";
 import { useBranding } from "@/hooks/useBranding";
+import BlockedAccountGuard from "@/components/BlockedAccountGuard";
 
 // Critical path - load eagerly
 import Index from "./pages/Index";
@@ -113,6 +114,7 @@ function App() {
               <BrandingWrapper>
                   <ImpersonationBanner />
                   <Suspense fallback={<PageLoader />}>
+                    <BlockedAccountGuard>
                     <Routes>
                       {/* Public Routes */}
                       <Route path="/" element={<Index />} />
@@ -188,6 +190,7 @@ function App() {
                       {/* Catch-all */}
                       <Route path="*" element={<NotFound />} />
                     </Routes>
+                    </BlockedAccountGuard>
                   </Suspense>
                 </BrandingWrapper>
               </BrowserRouter>
