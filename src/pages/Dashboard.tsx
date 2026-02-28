@@ -30,7 +30,10 @@ import {
   Share2,
   ArrowLeftRight,
   HeadphonesIcon,
-  MoreHorizontal
+  MoreHorizontal,
+  Swords,
+  Signal,
+  BarChart3
 } from 'lucide-react';
 
 const WELCOME_KEY = 'dashboard_welcome_shown';
@@ -214,6 +217,9 @@ const allActions = [
   { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-orange-400' },
   { to: '/copy-trading', icon: Copy, label: 'Copy Trade', iconColor: 'text-amber-400' },
   { to: '/support', icon: HeadphonesIcon, label: 'Support', iconColor: 'text-pink-400' },
+  { to: '/tournaments', icon: Swords, label: 'Tournaments', iconColor: 'text-yellow-400' },
+  { to: '/signals', icon: Signal, label: 'Signals', iconColor: 'text-emerald-400' },
+  { to: '/analytics', icon: BarChart3, label: 'Analytics', iconColor: 'text-indigo-400' },
 ];
 
 const QuickActionsGrid: React.FC = () => {
