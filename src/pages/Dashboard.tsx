@@ -144,7 +144,8 @@ const Dashboard: React.FC = () => {
               <div className="relative overflow-hidden rounded-xl px-3 py-2 border border-amber-500/40 bg-gradient-to-br from-amber-500/15 to-orange-500/10 active:scale-95 transition-all shadow-[0_0_12px_rgba(245,158,11,0.15)]">
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-400/8 to-transparent animate-shimmer" />
                 <div className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-bl-md rounded-tr-lg bg-emerald-500 z-20">
-                  <span className="text-[7px] font-extrabold text-white uppercase tracking-wide">Trend</span>
+                  <Zap className="w-2.5 h-2.5 text-white inline -mt-0.5" />
+                  <span className="text-[7px] font-extrabold text-white uppercase tracking-wide ml-0.5">Hot</span>
                 </div>
                 <div className="relative flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center">
