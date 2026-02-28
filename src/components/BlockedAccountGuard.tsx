@@ -14,7 +14,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Separator } from '@/components/ui/separator';
 
 // Routes blocked users ARE allowed to visit
-const ALLOWED_ROUTES = ['/wallet', '/support', '/support-tickets', '/login', '/signup', '/'];
+const ALLOWED_ROUTES = ['/wallet', '/support', '/support-tickets', '/terms'];
 
 const BlockedAccountGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { profile, isAuthenticated, isLoading } = useAuth();
@@ -25,8 +25,11 @@ const BlockedAccountGuard: React.FC<{ children: React.ReactNode }> = ({ children
   const isBlocked = profile.is_blocked;
   if (!isBlocked) return <>{children}</>;
 
-  // Check if current route is allowed
-  const isAllowedRoute = ALLOWED_ROUTES.some(r => location.pathname.startsWith(r));
+  // Check if current route is allowed (exact match for / or startsWith for others)
+  const isPublicRoute = ['/', '/login', '/signup', '/about', '/contact', '/blog', '/privacy'].some(
+    r => location.pathname === r || (r !== '/' && location.pathname.startsWith(r))
+  );
+  const isAllowedRoute = isPublicRoute || ALLOWED_ROUTES.some(r => location.pathname.startsWith(r));
 
   // If on a restricted route, redirect to wallet
   if (!isAllowedRoute) {
