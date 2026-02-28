@@ -1,18 +1,29 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, TrendingUp, Wallet, User, MoreHorizontal } from 'lucide-react';
+import { Home, TrendingUp, Wallet, User, MoreHorizontal, MessageCircle } from 'lucide-react';
 import MoreMenuDrawer from '@/components/trading/MoreMenuDrawer';
+import { useAuth } from '@/contexts/AuthContext';
 
-const navItems = [
-  { icon: Home, label: 'Home', path: '/dashboard' },
-  { icon: TrendingUp, label: 'Trade', path: '/trading' },
-  { icon: Wallet, label: 'Wallet', path: '/wallet' },
-  { icon: User, label: 'Profile', path: '/profile' },
+const allNavItems = [
+  { icon: Home, label: 'Home', path: '/dashboard', allowBlocked: false },
+  { icon: TrendingUp, label: 'Trade', path: '/trading', allowBlocked: false },
+  { icon: Wallet, label: 'Wallet', path: '/wallet', allowBlocked: true },
+  { icon: User, label: 'Profile', path: '/profile', allowBlocked: false },
+  { icon: MessageCircle, label: 'Support', path: '/support', allowBlocked: true },
 ] as const;
 
 const MobileBottomNav: React.FC = () => {
   const location = useLocation();
+  const { profile } = useAuth();
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const isBlocked = profile?.is_blocked;
+
+  const navItems = useMemo(() => {
+    if (isBlocked) {
+      return allNavItems.filter(item => item.allowBlocked);
+    }
+    return allNavItems.filter(item => item.label !== 'Support');
+  }, [isBlocked]);
 
   const openMore = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -48,17 +59,19 @@ const MobileBottomNav: React.FC = () => {
             );
           })}
 
-          {/* More button */}
-          <button
-            type="button"
-            onClick={openMore}
-            className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px] text-muted-foreground active:scale-95 transition-all"
-          >
-            <div className="p-1 rounded-lg">
-              <MoreHorizontal className="w-5 h-5" />
-            </div>
-            <span className="text-[10px] font-medium">More</span>
-          </button>
+          {/* More button - hide for blocked users */}
+          {!isBlocked && (
+            <button
+              type="button"
+              onClick={openMore}
+              className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px] text-muted-foreground active:scale-95 transition-all"
+            >
+              <div className="p-1 rounded-lg">
+                <MoreHorizontal className="w-5 h-5" />
+              </div>
+              <span className="text-[10px] font-medium">More</span>
+            </button>
+          )}
         </div>
       </nav>
 
