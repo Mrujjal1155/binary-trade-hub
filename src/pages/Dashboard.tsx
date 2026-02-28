@@ -224,7 +224,7 @@ const allActions = [
 
 const QuickActionsGrid: React.FC = () => {
   const [showAll, setShowAll] = useState(false);
-  const visibleCount = 7; // 8th slot = More button
+  const visibleCount = 8; // show 8 items + More button reveals rest
   const needsMore = allActions.length > visibleCount;
   const displayActions = showAll ? allActions : allActions.slice(0, visibleCount);
 
