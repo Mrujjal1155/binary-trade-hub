@@ -8,8 +8,8 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { AlertTriangle, LogOut } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Separator } from '@/components/ui/separator';
 
@@ -47,6 +47,14 @@ const BlockedAccountGuard: React.FC<{ children: React.ReactNode }> = ({ children
 
 const BlockedDialog: React.FC = () => {
   const [open, setOpen] = React.useState(true);
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+    setOpen(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -75,6 +83,11 @@ const BlockedDialog: React.FC = () => {
             <Link to="/support" onClick={() => setOpen(false)}>
               Contact support
             </Link>
+          </Button>
+          <Separator />
+          <Button variant="destructive" className="w-full" onClick={handleLogout}>
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
           </Button>
         </div>
       </DialogContent>
