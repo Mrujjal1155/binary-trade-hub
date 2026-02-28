@@ -1,59 +1,56 @@
 
+# Chart Drawing Tools — Feature Summary
 
-## Dashboard Professional Improvement Plan
+## ✅ সম্পন্ন Features
 
-The current dashboard is functional but can be elevated to a more polished, Binance/IQ Option-level professional trading dashboard. Here are the proposed improvements:
+### 1. Drawing Tools ফ্লোটিং পপআপ (Mobile)
+- Drawer বাদ দিয়ে Timeframe/Chart Type পপআপের মতো **ফ্লোটিং পপআপ** implement করা হয়েছে
+- পজিশন: `absolute left-12 top-[56px]`, Drawing বাটনের পাশে
+- `activeSubmenu === 'drawing'` দিয়ে টগল, টুল সিলেক্ট করলে পপআপ বন্ধ হয়
+- Outside click এ বন্ধ হয় না (complex analysis এর জন্য)
 
-### 1. Add a "Market Overview" Ticker Bar
-- A horizontal scrolling ticker at the top showing live prices of top 3-4 assets with mini sparklines
-- Subtle gradient background, auto-scrolling on mobile
-- Gives the dashboard an immediate "live trading platform" feel
+### 2. Drawing Selection ও Hit Detection
+- **20px tolerance** দিয়ে hit-test — সহজে drawing select করা যায়
+- `ChartDrawingPrimitive.ts` এ `drawingHitTest(px, py, tolerance)` ফাংশন
+- Point-to-segment distance calculation (lines), bounding-box check (shapes)
+- Cursor mode (no active tool) এ click করলে নিকটতম drawing select হয়
 
-### 2. Refine Stats Cards with Animated Counters & Micro-interactions
-- Add a subtle number count-up animation when the dashboard loads
-- Add a thin progress bar under Win Rate card showing visual percentage
-- Improve the card hover state with a soft glow effect matching the icon color
-- Add a subtle gradient border on the Balance card to make it the hero stat
+### 3. Style Editor
+- Selected drawing এর জন্য `DrawingStyleEditor` পপআপ ওপেন হয়
+- Color, line width, line style (solid/dashed/dotted) পরিবর্তন করা যায়
+- Empty area তে click করলে deselect হয়
 
-### 3. Improve Section Headers with Consistent Styling
-- Unified section header component with icon, title, and optional "View All" link
-- Add a subtle left accent line to each section for visual hierarchy
+### 4. Drag-to-Move
+- Selected drawing কে drag করে reposition করা যায়
+- `useChartDrawings.ts` এ `moveDrawing(id, deltaPrice, deltaTimeMs)` ফাংশন
+- Drag চলাকালীন chart scroll/scale disable হয়, শেষে re-enable
+- Mouse ও touch উভয় event support করে
 
-### 4. Add an "Account Summary" Banner (Desktop)
-- A compact horizontal bar below the greeting showing: Balance | Today's P&L | Win Rate | Open Trades in a single row
-- Provides at-a-glance info without scrolling
+### 5. Magnet/Snap to OHLC
+- Drawing points candle এর Open/High/Low/Close values এ snap করে
+- `LWChartCore.tsx` এ `snapToOHLC` helper — nearest candle খুঁজে nearest OHLC value এ snap
+- ChartDrawingTools toolbar এ Magnet toggle button (🧲)
+- ON/OFF toggle — OFF থাকলে freeform drawing
 
-### 5. Enhance the Performance Chart
-- Add a gradient glow effect behind the chart line
-- Show a "No data" state with a more engaging illustration-style empty state
-- Add period comparison text (e.g., "+12% vs last week")
+### 6. Resize via Handle Drag
+- Selected drawing এর control points (corners) drag করে resize করা যায়
+- `ChartDrawingPrimitive.ts` এ `resizeHandleHitTest(px, py, tolerance)` — selected drawing এর points check করে
+- `useChartDrawings.ts` এ `resizeDrawingPoint(id, pointIndex, price, timeMs)` ফাংশন
+- Resize handle hit priority > move hit > deselect — সঠিক interaction hierarchy
+- Magnet snap resize এও কাজ করে
 
-### 6. Add Referral Widget Back into the Layout
-- The `ReferralBalanceWidget` exists but isn't used in Dashboard.tsx
-- Place it in the two-column layout alongside the leaderboard or below it
+## আর্কিটেকচার
 
-### 7. Polish Quick Actions Grid
-- Add subtle hover glow effects on desktop
-- Group actions with a thin separator between "Trading" and "Account" actions
+```
+CandlestickChart.tsx          — State management, wiring
+├── LWChartCore.tsx            — Chart rendering, pointer events, snap logic, drag/resize
+│   └── ChartDrawingPrimitive.ts — Canvas drawing, hit-test, resize handle hit-test, style
+├── ChartDrawingTools.tsx      — Toolbar UI (tools, colors, magnet, lock)
+├── DrawingStyleEditor.tsx     — Selected drawing style popup
+└── useChartDrawings.ts        — Drawing CRUD, move, resize, style update hooks
+```
 
-### 8. Overall Visual Polish
-- Add consistent `rounded-2xl` and glassmorphism across all cards
-- Ensure all empty states have engaging visuals
-- Add smooth `animate-in` transitions when sections load
-
----
-
-### Implementation Steps
-
-1. **Create a Market Ticker component** - Horizontal scrolling bar with live asset prices at the top of the dashboard
-2. **Enhance StatsCards** - Add animated counters, gradient border on balance card, progress bar on win rate, hover glow effects
-3. **Add Account Summary bar** - Desktop-only compact stats row below the greeting
-4. **Add ReferralBalanceWidget to Dashboard layout** - Place in the grid below the Performance Chart
-5. **Polish overall transitions and consistency** - Smooth fade-in animations, consistent section headers with accent lines
-
-### Files to Modify
-- `src/pages/Dashboard.tsx` - Layout restructure, add ticker, add referral widget, add summary bar
-- `src/components/dashboard/StatsCards.tsx` - Animated counters, gradient borders, progress bar, hover glow
-- `src/components/dashboard/PerformanceChart.tsx` - Enhanced empty state, comparison text
-- New: `src/components/dashboard/MarketTicker.tsx` - Scrolling price ticker component
-
+## ভবিষ্যৎ উন্নতি (Backlog)
+- Drawing duplication
+- Drawing layer ordering (bring to front/send to back)
+- Undo/Redo stack (multi-step)
