@@ -209,7 +209,7 @@ const Dashboard: React.FC = () => {
                       <Flame className="w-4 h-4 text-amber-300 animate-pulse" />
                       Copy Trade
                     </p>
-                    <p className="text-white/60 text-[11px]">AI-powered trading</p>
+                    <p className="text-white/60 text-[11px]">Auto-copy top traders & earn</p>
                   </div>
                 </div>
                 <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
