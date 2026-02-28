@@ -179,7 +179,7 @@ const NotificationPanel: React.FC = () => {
                       <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary rounded-full" />
                     )}
                     
-                    <div className="p-3.5 pl-4">
+                    <div className="p-3.5 pl-4 overflow-hidden">
                       {/* Image banner */}
                       {notification.image_url && (
                         <div className="mb-3 rounded-lg overflow-hidden border border-border/30">
@@ -194,7 +194,7 @@ const NotificationPanel: React.FC = () => {
                       
                       {/* Header row */}
                       <div className="flex items-start justify-between gap-2 mb-1.5">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
                           <div className={`flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center ${
                             isRead ? 'bg-muted/50' : 'bg-primary/15'
                           }`}>
@@ -204,14 +204,15 @@ const NotificationPanel: React.FC = () => {
                             {notification.title}
                           </h4>
                         </div>
-                        <span className="text-[10px] text-muted-foreground/60 flex-shrink-0 mt-0.5">
+                        <span className="text-[10px] text-muted-foreground/60 flex-shrink-0 mt-0.5 whitespace-nowrap">
                           {timeAgo}
                         </span>
                       </div>
                       
-                      {/* Content */}
+                      {/* Content - with proper word wrapping */}
                       <div 
-                        className={`text-xs leading-relaxed ml-9 notification-content ${isRead ? 'text-muted-foreground/60' : 'text-muted-foreground'}`}
+                        className={`text-xs leading-relaxed ml-9 notification-content break-words overflow-wrap-anywhere ${isRead ? 'text-muted-foreground/60' : 'text-muted-foreground'}`}
+                        style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
                         dangerouslySetInnerHTML={{ __html: sanitizeHtml(notification.content) }}
                       />
                       
