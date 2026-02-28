@@ -125,8 +125,8 @@ const NotificationPanel: React.FC = () => {
           )}
         </button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background border-l border-border/50">
-        <SheetHeader className="px-4 py-3 border-b border-border/50 flex flex-row items-center justify-between bg-card/50">
+      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background border-l border-border/50 flex flex-col h-full">
+        <SheetHeader className="px-4 py-3 border-b border-border/50 flex flex-row items-center justify-between bg-card/50 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-primary" />
             <SheetTitle className="text-base font-semibold">Notifications</SheetTitle>
@@ -149,7 +149,7 @@ const NotificationPanel: React.FC = () => {
           )}
         </SheetHeader>
         
-        <ScrollArea className="h-[calc(100vh-60px)]">
+        <ScrollArea className="flex-1 min-h-0">
           {notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 px-4">
               <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
