@@ -24,7 +24,7 @@ import {
   Copy,
   Trophy,
   Star,
-  Hand,
+  
   CheckCircle2,
   Wallet,
   Share2,
@@ -117,7 +117,7 @@ const Dashboard: React.FC = () => {
           <div className="flex items-start justify-between gap-3 lg:flex-row lg:items-center">
             <div className="flex-1">
               <h1 className="text-xl lg:text-2xl font-extrabold text-foreground tracking-tight">
-                {greeting}, <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">{displayName}</span> <Hand className="w-5 h-5 lg:w-6 lg:h-6 inline text-amber-400" />
+                {greeting}, <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">{displayName}</span> <span className="inline-block text-xl lg:text-2xl">👋</span>
               </h1>
               <div className="flex items-center gap-2 flex-wrap mt-1">
                 <p className="text-xs lg:text-sm text-muted-foreground">Here's your trading overview</p>
