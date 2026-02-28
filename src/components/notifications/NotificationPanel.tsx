@@ -200,7 +200,7 @@ const NotificationPanel: React.FC = () => {
                           }`}>
                             <Megaphone className={`w-3.5 h-3.5 ${isRead ? 'text-muted-foreground' : 'text-primary'}`} />
                           </div>
-                          <h4 className={`font-semibold text-sm truncate ${isRead ? 'text-muted-foreground' : 'text-foreground'}`}>
+                          <h4 className={`font-semibold text-sm break-words ${isRead ? 'text-muted-foreground' : 'text-foreground'}`} style={{ overflowWrap: 'anywhere' }}>
                             {notification.title}
                           </h4>
                         </div>
