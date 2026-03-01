@@ -310,6 +310,33 @@ serve(async (req) => {
 
     logger.info('Refund settings', { refund_enabled: refundEnabled, refund_percentage: refundPercentage });
 
+    // Get account level settings for bonus calculation
+    const { data: levelSettings } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'account_levels')
+      .maybeSingle();
+
+    const accountLevels = (levelSettings?.value as any)?.levels || [];
+    logger.info('Account levels loaded', { count: accountLevels.length });
+
+    // Helper: get bonus percentage for a user based on their real balance
+    const getUserBonusPercentage = async (userId: string): Promise<number> => {
+      const { data: walletData } = await supabase
+        .from('wallets')
+        .select('real_balance')
+        .eq('user_id', userId)
+        .single();
+      
+      if (!walletData || accountLevels.length === 0) return 0;
+      
+      const realBalance = Number(walletData.real_balance) || 0;
+      // Sort descending by min_balance to find highest qualifying level
+      const sorted = [...accountLevels].sort((a: any, b: any) => b.min_balance - a.min_balance);
+      const currentLevel = sorted.find((l: any) => realBalance >= l.min_balance);
+      return currentLevel?.bonus_percentage || 0;
+    };
+
     let processedCount = 0;
     let wonCount = 0;
     let lostCount = 0;
@@ -319,8 +346,24 @@ serve(async (req) => {
     for (const trade of actualExpiredTrades) {
       const exitPrice = livePrices[trade.market_symbol] || Number(trade.entry_price);
       const entryPrice = Number(trade.entry_price);
-      const profitPercentage = Number(trade.markets.profit_percentage);
+      const baseProfitPercentage = Number(trade.markets.profit_percentage);
       const amount = Number(trade.amount);
+      
+      // Apply account level bonus for REAL trades only
+      let bonusPercentage = 0;
+      if (!trade.is_demo) {
+        bonusPercentage = await getUserBonusPercentage(trade.user_id);
+      }
+      const profitPercentage = baseProfitPercentage + bonusPercentage;
+      
+      if (bonusPercentage > 0) {
+        logger.info('Account level bonus applied', {
+          trade_id: trade.id,
+          base_profit: baseProfitPercentage,
+          bonus: bonusPercentage,
+          total_profit_pct: profitPercentage,
+        });
+      }
       
       let status: 'won' | 'lost' | 'refund';
       let profit: number;
