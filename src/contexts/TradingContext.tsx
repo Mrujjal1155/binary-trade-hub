@@ -527,7 +527,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       throw new Error(`Rate limit active. Please wait ${waitSeconds}s.`);
     }
 
-    const minTradeGapMs = 2200;
+    const minTradeGapMs = 800;
     const elapsed = now - lastPlaceTradeAtRef.current;
     if (lastPlaceTradeAtRef.current > 0 && elapsed < minTradeGapMs) {
       const waitSeconds = Math.max(1, Math.ceil((minTradeGapMs - elapsed) / 1000));
