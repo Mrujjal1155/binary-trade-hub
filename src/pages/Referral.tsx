@@ -263,15 +263,12 @@ const Referral: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Deposit Commission */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">Deposit Commission</span>
-                    <Badge variant={depositSettings?.is_enabled ? "default" : "secondary"}>
-                      {depositSettings?.is_enabled ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </div>
-                  {depositSettings?.is_enabled && (
+                {depositSettings?.is_enabled && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">Deposit Commission</span>
+                      <Badge variant="default">Active</Badge>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {depositSettings.levels.map((level) => (
                         <Badge key={level.level} variant="outline" className="text-xs">
@@ -279,18 +276,15 @@ const Referral: React.FC = () => {
                         </Badge>
                       ))}
                     </div>
-                  )}
-                </div>
-
-                {/* Trade Commission */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">Trade Commission (on profit)</span>
-                    <Badge variant={tradeSettings?.is_enabled ? "default" : "secondary"}>
-                      {tradeSettings?.is_enabled ? 'Active' : 'Inactive'}
-                    </Badge>
                   </div>
-                  {tradeSettings?.is_enabled && (
+                )}
+
+                {tradeSettings?.is_enabled && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">Trade Commission (on profit)</span>
+                      <Badge variant="default">Active</Badge>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {tradeSettings.levels.map((level) => (
                         <Badge key={level.level} variant="outline" className="text-xs">
@@ -298,18 +292,15 @@ const Referral: React.FC = () => {
                         </Badge>
                       ))}
                     </div>
-                  )}
-                </div>
-
-                {/* Copy Trade Commission */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">Copy Trade Commission (on profit)</span>
-                    <Badge variant={copyTradeSettings?.is_enabled ? "default" : "secondary"}>
-                      {copyTradeSettings?.is_enabled ? 'Active' : 'Inactive'}
-                    </Badge>
                   </div>
-                  {copyTradeSettings?.is_enabled && (
+                )}
+
+                {copyTradeSettings?.is_enabled && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">Copy Trade Commission (on profit)</span>
+                      <Badge variant="default">Active</Badge>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {copyTradeSettings.levels.map((level) => (
                         <Badge key={level.level} variant="outline" className="text-xs">
@@ -317,8 +308,12 @@ const Referral: React.FC = () => {
                         </Badge>
                       ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
+
+                {!depositSettings?.is_enabled && !tradeSettings?.is_enabled && !copyTradeSettings?.is_enabled && (
+                  <p className="text-sm text-muted-foreground text-center py-2">No active commissions</p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -599,14 +594,12 @@ const Referral: React.FC = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">Deposit Commission</span>
-                    <Badge variant={depositSettings?.is_enabled ? "default" : "secondary"}>
-                      {depositSettings?.is_enabled ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </div>
-                  {depositSettings?.is_enabled && (
+                {depositSettings?.is_enabled && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">Deposit Commission</span>
+                      <Badge variant="default">Active</Badge>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {depositSettings.levels.map((level) => (
                         <Badge key={level.level} variant="outline" className="text-xs">
@@ -614,17 +607,15 @@ const Referral: React.FC = () => {
                         </Badge>
                       ))}
                     </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">Trade Commission (on profit)</span>
-                    <Badge variant={tradeSettings?.is_enabled ? "default" : "secondary"}>
-                      {tradeSettings?.is_enabled ? 'Active' : 'Inactive'}
-                    </Badge>
                   </div>
-                  {tradeSettings?.is_enabled && (
+                )}
+
+                {tradeSettings?.is_enabled && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">Trade Commission (on profit)</span>
+                      <Badge variant="default">Active</Badge>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {tradeSettings.levels.map((level) => (
                         <Badge key={level.level} variant="outline" className="text-xs">
@@ -632,17 +623,15 @@ const Referral: React.FC = () => {
                         </Badge>
                       ))}
                     </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">Copy Trade Commission (on profit)</span>
-                    <Badge variant={copyTradeSettings?.is_enabled ? "default" : "secondary"}>
-                      {copyTradeSettings?.is_enabled ? 'Active' : 'Inactive'}
-                    </Badge>
                   </div>
-                  {copyTradeSettings?.is_enabled && (
+                )}
+
+                {copyTradeSettings?.is_enabled && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">Copy Trade Commission (on profit)</span>
+                      <Badge variant="default">Active</Badge>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {copyTradeSettings.levels.map((level) => (
                         <Badge key={level.level} variant="outline" className="text-xs">
@@ -650,8 +639,12 @@ const Referral: React.FC = () => {
                         </Badge>
                       ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
+
+                {!depositSettings?.is_enabled && !tradeSettings?.is_enabled && !copyTradeSettings?.is_enabled && (
+                  <p className="text-sm text-muted-foreground text-center py-2">No active commissions</p>
+                )}
               </CardContent>
             </Card>
           </div>
