@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Megaphone, ExternalLink, CheckCheck } from 'lucide-react';
+import { Bell, Megaphone, ExternalLink, CheckCheck, X } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -125,7 +125,7 @@ const NotificationPanel: React.FC = () => {
           )}
         </button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background border-l border-border/50 flex flex-col h-full">
+      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background border-l border-border/50 flex flex-col h-full [&>button:last-of-type]:hidden">
         <SheetHeader className="px-4 py-3 border-b border-border/50 flex flex-row items-center justify-between bg-card/50 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-primary" />
@@ -136,17 +136,27 @@ const NotificationPanel: React.FC = () => {
               </span>
             )}
           </div>
-          {unreadCount > 0 && (
+          <div className="flex items-center gap-1">
+            {unreadCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => markAllAsReadMutation.mutate()}
+                className="text-primary hover:text-primary/80 text-xs font-medium h-7 gap-1"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                Mark all read
+              </Button>
+            )}
             <Button
               variant="ghost"
-              size="sm"
-              onClick={() => markAllAsReadMutation.mutate()}
-              className="text-primary hover:text-primary/80 text-xs font-medium h-7 gap-1"
+              size="icon"
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              onClick={() => setOpen(false)}
             >
-              <CheckCheck className="w-3.5 h-3.5" />
-              Mark all read
+              <X className="w-4 h-4" />
             </Button>
-          )}
+          </div>
         </SheetHeader>
         
         <ScrollArea className="flex-1 min-h-0 [&_[data-radix-scroll-area-viewport]]:!overflow-y-auto [&_[data-radix-scroll-area-scrollbar]]:opacity-100">
