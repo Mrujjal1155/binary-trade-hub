@@ -11,22 +11,25 @@ const TradingTopBar: React.FC = () => {
   const navigate = useNavigate();
   return <div className="bg-card/80 backdrop-blur-xl border-b border-border/30">
       {/* Main Top Bar */}
-      <div className="flex items-center justify-between px-2 sm:px-3 py-1.5">
-        {/* Left: Deposit Button */}
-        <button onClick={() => navigate('/wallet')} className="group relative overflow-hidden rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-xs transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-95 shrink-0 px-3 py-[6px] sm:px-4 sm:py-1.5">
-          <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-          <div className="relative flex items-center gap-1.5">
-            <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="text-[11px] sm:text-xs tracking-wide">Wallet</span>
+      <div className="flex items-center justify-between px-2 sm:px-3 py-1.5 gap-1.5">
+        {/* Left: Wallet Button */}
+        <button onClick={() => navigate('/wallet')} className="group relative overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-95 shrink-0 px-2.5 py-1 sm:px-4 sm:py-1.5">
+          <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-white/10 opacity-60" />
+          <div className="relative flex flex-col items-center gap-0">
+            <div className="flex items-center gap-1">
+              <Wallet className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              <span className="text-[10px] sm:text-xs font-bold tracking-wide">ওয়ালেট</span>
+            </div>
+            <span className="text-[7px] sm:text-[9px] font-medium opacity-80 leading-tight">ডিপোজিট ও উইথড্র</span>
           </div>
         </button>
 
         {/* Center: Balance Switcher */}
-        <div className="flex-1 flex items-center justify-center mx-1.5 min-w-0">
+        <div className="flex-1 flex items-center justify-center mx-0.5 min-w-0">
           <BalanceSwitcher />
         </div>
 
-        {/* Right: Platform Link */}
+        {/* Right: Platform Link + Copy Trade */}
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Web Trading Platform - Desktop only */}
           <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/30 text-muted-foreground text-[11px] font-medium">
@@ -35,9 +38,15 @@ const TradingTopBar: React.FC = () => {
           </div>
 
           {/* Copy Trade button for mobile */}
-          <button onClick={() => navigate('/copy-trading')} className="sm:hidden flex items-center gap-1 px-2.5 py-[6px] rounded-lg bg-primary/10 border border-primary/20 text-primary transition-colors hover:bg-primary/20 active:scale-95">
-            <UsersRound className="w-3.5 h-3.5" />
-            <span className="text-[10px] font-semibold">Copy</span>
+          <button onClick={() => navigate('/copy-trading')} className="sm:hidden group relative overflow-hidden rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white transition-all duration-200 hover:shadow-lg hover:shadow-violet-500/25 active:scale-95 px-2.5 py-1">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-white/10 opacity-60" />
+            <div className="relative flex flex-col items-center gap-0">
+              <div className="flex items-center gap-1">
+                <UsersRound className="w-3 h-3" />
+                <span className="text-[10px] font-bold tracking-wide">কপি ট্রেড</span>
+              </div>
+              <span className="text-[7px] font-medium opacity-80 leading-tight">এক্সপার্টদের সাথে</span>
+            </div>
           </button>
         </div>
       </div>
