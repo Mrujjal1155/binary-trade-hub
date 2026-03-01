@@ -13,6 +13,7 @@ import { useLeaderboard } from '@/hooks/useLeaderboard';
 import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
 import AccountLevelsDialog from '@/components/dashboard/AccountLevelsDialog';
 import { Button } from '@/components/ui/button';
+import NotificationPanel from '@/components/notifications/NotificationPanel';
 import { 
   TrendingUp, 
   ArrowRight, 
@@ -137,6 +138,11 @@ const Dashboard: React.FC = () => {
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Notification Bell - Mobile */}
+            <div className="lg:hidden shrink-0 mt-1">
+              <NotificationPanel />
             </div>
 
             {/* Copy Trade Highlight Button - Mobile */}
