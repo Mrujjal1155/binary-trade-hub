@@ -448,7 +448,7 @@ const Transactions: React.FC = () => {
 
       {/* Transaction Details Dialog */}
       <Dialog open={!!selectedTx} onOpenChange={(open) => !open && setSelectedTx(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
               {selectedTx && getIcon(selectedTx.type)}
