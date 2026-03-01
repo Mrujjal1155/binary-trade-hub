@@ -94,19 +94,19 @@ const Dashboard: React.FC = () => {
           
           {/* Welcome Banner */}
           {showWelcome && (
-            <div className={`lg:hidden transition-all duration-400 ease-out ${welcomeFading ? 'opacity-0 -translate-y-2 scale-95 max-h-0' : 'opacity-100 translate-y-0 scale-100 max-h-24 animate-in slide-in-from-top-2 fade-in duration-500'}`}>
-              <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
-                <div className="relative flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 flex items-center justify-center">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+            <div className={`lg:hidden transition-all duration-400 ease-out ${welcomeFading ? 'opacity-0 -translate-y-2 scale-95 max-h-0' : 'opacity-100 translate-y-0 scale-100 max-h-20 animate-in slide-in-from-top-2 fade-in duration-500'}`}>
+              <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-emerald-500/5 px-3.5 py-2.5">
+                <div className="relative flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-foreground">Welcome back, {displayName}!</p>
-                      <p className="text-[11px] text-muted-foreground">You're logged in successfully</p>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-bold text-foreground truncate">Welcome back, {displayName}!</p>
+                      <p className="text-[10px] text-muted-foreground">You're logged in successfully</p>
                     </div>
                   </div>
-                  <button onClick={dismissWelcome} className="p-1.5 rounded-lg hover:bg-muted/50 text-muted-foreground">
+                  <button onClick={dismissWelcome} className="p-1.5 rounded-lg hover:bg-muted/50 text-muted-foreground shrink-0 min-w-[28px] min-h-[28px] flex items-center justify-center">
                     <span className="text-xs">✕</span>
                   </button>
                 </div>
@@ -114,69 +114,67 @@ const Dashboard: React.FC = () => {
             </div>
           )}
 
-          {/* Header Section */}
-          <div className="flex items-start justify-between gap-3 lg:flex-row lg:items-center">
-            <div className="flex-1">
-              <h1 className="text-xl lg:text-2xl font-extrabold text-foreground tracking-tight">
-                {greeting}, <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">{displayName}</span> <span className="inline-block text-xl lg:text-2xl">👋</span>
-              </h1>
-              <div className="flex items-center gap-2 flex-wrap mt-1">
-                <p className="text-xs lg:text-sm text-muted-foreground">Here's your trading overview</p>
-                {currentLevel && (
-                  <button
-                    onClick={() => setAccountLevelsOpen(true)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 text-[10px] font-bold"
-                    style={{ 
-                      borderColor: currentLevel.color + '40',
-                      background: currentLevel.color + '10',
-                      color: currentLevel.color,
-                    }}
-                  >
-                    <Star className="w-3 h-3" />
-                    {currentLevel.name}
-                    {currentLevel.bonus_percentage > 0 && ` +${currentLevel.bonus_percentage}%`}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Notification Bell - Mobile */}
-            <div className="lg:hidden shrink-0 mt-1">
-              <NotificationPanel />
-            </div>
-
-            {/* Copy Trade Highlight Button - Mobile */}
-            <Link to="/copy-trading" className="lg:hidden shrink-0 mt-0.5">
-              <div className="relative overflow-hidden rounded-xl pl-3 pr-14 py-2.5 border border-amber-500/40 bg-gradient-to-br from-amber-500/15 to-orange-500/10 active:scale-95 transition-all shadow-[0_0_12px_rgba(245,158,11,0.15)]">
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-400/8 to-transparent animate-shimmer" />
-                <div className="absolute top-0 right-0 flex items-center gap-0.5 px-1.5 py-[3px] rounded-bl-lg bg-emerald-500 z-20">
-                  <Zap className="w-2.5 h-2.5 text-white" />
-                  <span className="text-[7px] font-extrabold text-white uppercase tracking-wide">Hot</span>
+          {/* Header Section - Mobile: stacked layout */}
+          <div className="space-y-3 lg:space-y-0">
+            {/* Row 1: Greeting + Bell */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-lg lg:text-2xl font-extrabold text-foreground tracking-tight leading-tight">
+                  {greeting}, <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">{displayName}</span> <span className="inline-block text-lg lg:text-2xl">👋</span>
+                </h1>
+                <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                  <p className="text-[11px] lg:text-sm text-muted-foreground">Here's your trading overview</p>
+                  {currentLevel && (
+                    <button
+                      onClick={() => setAccountLevelsOpen(true)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 text-[10px] font-bold"
+                      style={{ 
+                        borderColor: currentLevel.color + '40',
+                        background: currentLevel.color + '10',
+                        color: currentLevel.color,
+                      }}
+                    >
+                      <Star className="w-3 h-3" />
+                      {currentLevel.name}
+                      {currentLevel.bonus_percentage > 0 && ` +${currentLevel.bonus_percentage}%`}
+                    </button>
+                  )}
                 </div>
-                <div className="relative flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center">
-                    <UsersRound className="w-4 h-4 text-amber-400" />
+              </div>
+
+              {/* Bell + Copy Trade - Mobile */}
+              <div className="lg:hidden flex items-center gap-2 shrink-0">
+                <NotificationPanel />
+                <Link to="/copy-trading">
+                  <div className="relative overflow-hidden rounded-xl px-3 py-2 border border-amber-500/40 bg-gradient-to-br from-amber-500/15 to-orange-500/10 active:scale-95 transition-all shadow-[0_0_10px_rgba(245,158,11,0.12)]">
+                    <div className="absolute top-0 right-0 flex items-center gap-0.5 px-1 py-[2px] rounded-bl-md bg-emerald-500 z-20">
+                      <Zap className="w-2 h-2 text-white" />
+                      <span className="text-[6px] font-extrabold text-white uppercase tracking-wide">Hot</span>
+                    </div>
+                    <div className="relative flex items-center gap-1.5">
+                      <UsersRound className="w-4 h-4 text-amber-400" />
+                      <span className="text-[10px] font-bold text-amber-300">Copy</span>
+                    </div>
                   </div>
-                  <span className="text-[11px] font-bold text-amber-300">Copy Trade</span>
-                </div>
+                </Link>
               </div>
-            </Link>
 
-            {/* Desktop buttons */}
-            <div className="hidden lg:flex items-center gap-3">
-              <Link to="/copy-trading">
-                <Button variant="outline" className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 rounded-xl">
-                  <Copy className="w-4 h-4 mr-2" />
-                  Copy Trade
-                </Button>
-              </Link>
-              <Link to="/trading">
-                <Button className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/15 rounded-xl transition-all">
-                  <Zap className="w-4 h-4 mr-2" />
-                  Start Trading
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
+              {/* Desktop buttons */}
+              <div className="hidden lg:flex items-center gap-3">
+                <Link to="/copy-trading">
+                  <Button variant="outline" className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 rounded-xl">
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy Trade
+                  </Button>
+                </Link>
+                <Link to="/trading">
+                  <Button className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/15 rounded-xl transition-all">
+                    <Zap className="w-4 h-4 mr-2" />
+                    Start Trading
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
 
