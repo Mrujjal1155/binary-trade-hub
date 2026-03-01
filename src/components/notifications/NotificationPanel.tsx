@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Megaphone, ExternalLink, CheckCheck, X } from 'lucide-react';
+import { Bell, Megaphone, ExternalLink, CheckCheck, X, RefreshCw, Loader2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -29,10 +29,58 @@ interface NotificationRead {
   notification_id: string;
 }
 
+const PULL_THRESHOLD = 60;
+
 const NotificationPanel: React.FC = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = React.useState(false);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [pullDistance, setPullDistance] = React.useState(0);
+  const [isPulling, setIsPulling] = React.useState(false);
+  const touchStartY = React.useRef(0);
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  const handleRefresh = React.useCallback(async () => {
+    setIsRefreshing(true);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+      queryClient.invalidateQueries({ queryKey: ['notification-reads'] }),
+    ]);
+    // Small delay for visual feedback
+    await new Promise(r => setTimeout(r, 500));
+    setIsRefreshing(false);
+  }, [queryClient]);
+
+  const handleTouchStart = React.useCallback((e: React.TouchEvent) => {
+    const viewport = scrollRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+    if (viewport && viewport.scrollTop === 0) {
+      touchStartY.current = e.touches[0].clientY;
+      setIsPulling(true);
+    }
+  }, []);
+
+  const handleTouchMove = React.useCallback((e: React.TouchEvent) => {
+    if (!isPulling || isRefreshing) return;
+    const viewport = scrollRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+    if (viewport && viewport.scrollTop > 0) {
+      setPullDistance(0);
+      setIsPulling(false);
+      return;
+    }
+    const diff = e.touches[0].clientY - touchStartY.current;
+    if (diff > 0) {
+      setPullDistance(Math.min(diff * 0.5, 100));
+    }
+  }, [isPulling, isRefreshing]);
+
+  const handleTouchEnd = React.useCallback(() => {
+    if (pullDistance >= PULL_THRESHOLD && !isRefreshing) {
+      handleRefresh();
+    }
+    setPullDistance(0);
+    setIsPulling(false);
+  }, [pullDistance, isRefreshing, handleRefresh]);
 
   // Fetch notifications
   const { data: notifications = [] } = useQuery({
@@ -159,7 +207,33 @@ const NotificationPanel: React.FC = () => {
           </div>
         </SheetHeader>
         
-        <ScrollArea className="flex-1 min-h-0 [&_[data-radix-scroll-area-viewport]]:!overflow-y-auto [&_[data-radix-scroll-area-scrollbar]]:opacity-100">
+        <ScrollArea 
+          ref={scrollRef}
+          className="flex-1 min-h-0 [&_[data-radix-scroll-area-viewport]]:!overflow-y-auto [&_[data-radix-scroll-area-scrollbar]]:opacity-100"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* Pull-to-refresh indicator */}
+          <div 
+            className="flex items-center justify-center overflow-hidden transition-all duration-200"
+            style={{ height: isRefreshing ? 48 : pullDistance > 0 ? pullDistance : 0 }}
+          >
+            {isRefreshing ? (
+              <Loader2 className="w-5 h-5 text-primary animate-spin" />
+            ) : pullDistance > 0 ? (
+              <div className="flex flex-col items-center gap-1">
+                <RefreshCw 
+                  className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${pullDistance >= PULL_THRESHOLD ? 'text-primary' : ''}`}
+                  style={{ transform: `rotate(${pullDistance * 3}deg)` }}
+                />
+                <span className="text-[10px] text-muted-foreground">
+                  {pullDistance >= PULL_THRESHOLD ? 'ছেড়ে দিন' : 'টানুন'}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
           {notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 px-4">
               <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
