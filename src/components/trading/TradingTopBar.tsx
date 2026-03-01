@@ -39,6 +39,7 @@ const TradingTopBar: React.FC = () => {
 
           {/* Copy Trade button for mobile */}
           <button onClick={() => navigate('/copy-trading')} className="sm:hidden group relative overflow-hidden rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white transition-all duration-200 hover:shadow-lg hover:shadow-violet-500/25 active:scale-95 px-2.5 py-1">
+            <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-white/10 opacity-60" />
             <div className="relative flex flex-col items-center gap-0">
               <div className="flex items-center gap-1">
