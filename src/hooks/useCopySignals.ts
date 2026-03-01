@@ -68,12 +68,16 @@ export const useCopySignals = () => {
 
   const fetchSignals = async () => {
     if (!user) return;
+    // Only fetch today's signals (auto-reset daily)
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
     const { data } = await supabase
       .from('copy_signals')
       .select('*')
       .eq('is_active', true)
-      .order('signal_time', { ascending: false })
-      .limit(20);
+      .gte('signal_time', todayStart.toISOString())
+      .order('signal_time', { ascending: true })
+      .limit(50);
     const rawSignals = (data as unknown as CopySignal[]) || [];
     
     // Fetch profile images from copy_trading_plans for each unique plan_id
