@@ -46,21 +46,22 @@ const CopySignals: React.FC = () => {
     const end = start + expireMinutes * 60000;
     
     if (now < start) {
-      // Not started yet
+      // Before signal time — countdown to start
       const diff = start - now;
-      const mins = Math.floor(diff / 60000);
+      const hours = Math.floor(diff / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
       const secs = Math.floor((diff % 60000) / 1000);
-      return { isActive: false, isPending: true, label: `Starts in ${mins}m ${secs}s`, timeLeft: '' };
+      const countdown = hours > 0 ? `${hours}h ${mins}m ${secs}s` : `${mins}m ${secs}s`;
+      return { status: 'pending' as const, countdown, showButton: true };
     }
     
-    if (now >= end) {
-      return { isActive: false, isPending: false, label: 'Closed', timeLeft: '' };
+    if (now >= start && now < end) {
+      // Signal time reached — running
+      return { status: 'running' as const, countdown: '', showButton: false };
     }
     
-    const diff = end - now;
-    const mins = Math.floor(diff / 60000);
-    const secs = Math.floor((diff % 60000) / 1000);
-    return { isActive: true, isPending: false, label: 'Active', timeLeft: `${mins}m ${secs}s` };
+    // After expire — completed
+    return { status: 'completed' as const, countdown: '', showButton: false };
   };
 
   return (
@@ -118,9 +119,9 @@ const CopySignals: React.FC = () => {
                 </Card>
               )}
               {signals.map(signal => {
-                const status = getSignalStatus(signal.signal_time, signal.expire_minutes);
+                const st = getSignalStatus(signal.signal_time, signal.expire_minutes);
                 return (
-                <Card key={signal.id} className={`border-border/50 ${!status.isActive && !status.isPending ? 'opacity-60' : ''}`}>
+                <Card key={signal.id} className={`border-border/50 ${st.status === 'completed' ? 'opacity-50' : ''}`}>
                   <CardContent className="p-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -134,19 +135,22 @@ const CopySignals: React.FC = () => {
                         <span className="font-semibold text-sm">{signal.trader_name}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        {status.isActive ? (
-                          <Badge className="bg-success/20 text-success border-0 text-[10px] gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                            Active
-                          </Badge>
-                        ) : status.isPending ? (
-                          <Badge className="bg-amber-500/20 text-amber-500 border-0 text-[10px] gap-1">
+                        {st.status === 'pending' && (
+                          <Badge className="bg-primary/20 text-primary border-0 text-[10px] gap-1">
                             <Clock className="w-3 h-3" />
-                            Pending
+                            {st.countdown}
                           </Badge>
-                        ) : (
-                          <Badge className="bg-muted text-muted-foreground border-0 text-[10px]">
-                            Closed
+                        )}
+                        {st.status === 'running' && (
+                          <Badge className="bg-amber-500/20 text-amber-500 border-0 text-[10px] gap-1 animate-pulse">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            Running
+                          </Badge>
+                        )}
+                        {st.status === 'completed' && (
+                          <Badge className="bg-success/20 text-success border-0 text-[10px] gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Completed
                           </Badge>
                         )}
                       </div>
@@ -157,9 +161,9 @@ const CopySignals: React.FC = () => {
                         <p className="font-semibold">{format(new Date(signal.signal_time), 'HH:mm')}</p>
                       </div>
                       <div className="text-center p-1.5 bg-muted/30 rounded">
-                        <p className="text-muted-foreground">{status.isActive ? 'Remaining' : 'Window'}</p>
-                        <p className={`font-semibold ${status.isActive ? 'text-success' : ''}`}>
-                          {status.isActive ? status.timeLeft : `${signal.expire_minutes}m`}
+                        <p className="text-muted-foreground">{st.status === 'running' ? 'Status' : 'Window'}</p>
+                        <p className={`font-semibold ${st.status === 'running' ? 'text-amber-500' : ''}`}>
+                          {st.status === 'running' ? 'Time Up' : `${signal.expire_minutes}m`}
                         </p>
                       </div>
                       <div className="text-center p-1.5 bg-muted/30 rounded">
@@ -170,13 +174,14 @@ const CopySignals: React.FC = () => {
                     {signal.description && (
                       <p className="text-xs text-muted-foreground">{signal.description}</p>
                     )}
-                    <Button 
-                      className="w-full h-9 text-xs"
-                      onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
-                      disabled={!status.isActive && !status.isPending}
-                    >
-                      {status.isActive ? 'Go to Copy Trading' : status.isPending ? 'Upcoming' : 'Signal Closed'}
-                    </Button>
+                    {st.showButton && (
+                      <Button 
+                        className="w-full h-9 text-xs"
+                        onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
+                      >
+                        Go to Copy Trading
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
                 );
@@ -236,9 +241,9 @@ const CopySignals: React.FC = () => {
               </Card>
               <div className="space-y-3">
                 {signals.map(signal => {
-                  const status = getSignalStatus(signal.signal_time, signal.expire_minutes);
+                  const st = getSignalStatus(signal.signal_time, signal.expire_minutes);
                   return (
-                  <Card key={signal.id} className={!status.isActive && !status.isPending ? 'opacity-60' : ''}>
+                  <Card key={signal.id} className={st.status === 'completed' ? 'opacity-50' : ''}>
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
@@ -251,44 +256,47 @@ const CopySignals: React.FC = () => {
                           </div>
                           <span className="font-semibold">{signal.trader_name}</span>
                         </div>
-                        {status.isActive ? (
-                          <Badge className="bg-success/20 text-success border-0 gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                            Active — {status.timeLeft} left
-                          </Badge>
-                        ) : status.isPending ? (
-                          <Badge className="bg-amber-500/20 text-amber-500 border-0 gap-1">
+                        {st.status === 'pending' && (
+                          <Badge className="bg-primary/20 text-primary border-0 gap-1.5">
                             <Clock className="w-3.5 h-3.5" />
-                            {status.label}
+                            Starts in {st.countdown}
                           </Badge>
-                        ) : (
-                          <Badge className="bg-muted text-muted-foreground border-0">Closed</Badge>
+                        )}
+                        {st.status === 'running' && (
+                          <Badge className="bg-amber-500/20 text-amber-500 border-0 gap-1.5 animate-pulse">
+                            <span className="w-2 h-2 rounded-full bg-amber-500" />
+                            Running
+                          </Badge>
+                        )}
+                        {st.status === 'completed' && (
+                          <Badge className="bg-success/20 text-success border-0 gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Completed
+                          </Badge>
                         )}
                       </div>
-                      <div className="grid grid-cols-4 gap-3 text-sm">
+                      <div className={`grid ${st.showButton ? 'grid-cols-4' : 'grid-cols-3'} gap-3 text-sm`}>
                         <div>
                           <p className="text-muted-foreground text-xs">Signal Time</p>
                           <p className="font-semibold">{format(new Date(signal.signal_time), 'HH:mm, MMM dd')}</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">{status.isActive ? 'Remaining' : 'Trade Within'}</p>
-                          <p className={`font-semibold ${status.isActive ? 'text-success' : ''}`}>
-                            {status.isActive ? status.timeLeft : `${signal.expire_minutes} minutes`}
+                          <p className="text-muted-foreground text-xs">{st.status === 'running' ? 'Status' : 'Trade Window'}</p>
+                          <p className={`font-semibold ${st.status === 'running' ? 'text-amber-500' : ''}`}>
+                            {st.status === 'running' ? 'Time Up' : `${signal.expire_minutes} minutes`}
                           </p>
                         </div>
                         <div>
                           <p className="text-muted-foreground text-xs">Expected Profit</p>
                           <p className="font-semibold text-success">{signal.expected_profit_min}% - {signal.expected_profit_max}%</p>
                         </div>
-                        <div>
-                          <Button 
-                            size="sm" 
-                            onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
-                            disabled={!status.isActive && !status.isPending}
-                          >
-                            {status.isActive ? 'Copy Now' : status.isPending ? 'Upcoming' : 'Closed'}
-                          </Button>
-                        </div>
+                        {st.showButton && (
+                          <div>
+                            <Button size="sm" onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}>
+                              Copy Now
+                            </Button>
+                          </div>
+                        )}
                       </div>
                       {signal.description && <p className="text-sm text-muted-foreground mt-2">{signal.description}</p>}
                     </CardContent>
