@@ -237,20 +237,20 @@ function getGreeting(): string {
 }
 
 const allActions = [
-  { to: '/wallet', icon: Wallet, label: 'Wallet', iconColor: 'text-blue-400' },
-  { to: '/wallet?tab=deposit', icon: DollarSign, label: 'Deposit', iconColor: 'text-emerald-400' },
-  { to: '/wallet?tab=withdraw', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-orange-400' },
-  { to: '/transactions?type=deposit', icon: Clock, label: 'Deposit History', iconColor: 'text-emerald-300' },
-  { to: '/transactions?type=withdrawal', icon: ArrowUpFromLine, label: 'Withdraw History', iconColor: 'text-orange-300' },
-  { to: '/trades', icon: History, label: 'Trade History', iconColor: 'text-violet-400' },
-  { to: '/transactions', icon: ArrowLeftRight, label: 'Transaction', iconColor: 'text-cyan-400' },
-  { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-amber-400' },
-  { to: '/settings', icon: Settings, label: 'Settings', iconColor: 'text-gray-400' },
-  { to: '/copy-trading', icon: Copy, label: 'Copy Trade', iconColor: 'text-amber-400' },
-  { to: '/support', icon: HeadphonesIcon, label: 'Support', iconColor: 'text-pink-400' },
-  { to: '/tournaments', icon: Swords, label: 'Tournaments', iconColor: 'text-yellow-400' },
-  { to: '/signals', icon: Signal, label: 'Signals', iconColor: 'text-emerald-400' },
-  { to: '/analytics', icon: BarChart3, label: 'Analytics', iconColor: 'text-indigo-400' },
+  { to: '/wallet', icon: Wallet, label: 'Wallet', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/wallet?tab=deposit', icon: DollarSign, label: 'Deposit', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/wallet?tab=withdraw', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/transactions?type=deposit', icon: Clock, label: 'Deposit History', iconColor: 'text-foreground/80', accentColor: '' },
+  { to: '/transactions?type=withdrawal', icon: ArrowUpFromLine, label: 'Withdraw History', iconColor: 'text-foreground/80', accentColor: '' },
+  { to: '/trades', icon: History, label: 'Trade History', iconColor: 'text-foreground/80', accentColor: '' },
+  { to: '/transactions', icon: ArrowLeftRight, label: 'Transaction', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/settings', icon: Settings, label: 'Settings', iconColor: 'text-foreground/80', accentColor: '' },
+  { to: '/copy-trading', icon: Copy, label: 'Copy Trade', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/support', icon: HeadphonesIcon, label: 'Support', iconColor: 'text-foreground/80', accentColor: '' },
+  { to: '/tournaments', icon: Swords, label: 'Tournaments', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/signals', icon: Signal, label: 'Signals', iconColor: 'text-foreground/80', accentColor: 'text-amber-400' },
+  { to: '/analytics', icon: BarChart3, label: 'Analytics', iconColor: 'text-foreground/80', accentColor: '' },
 ];
 
 const QuickActionsGrid: React.FC = () => {
@@ -321,8 +321,11 @@ const QuickActionsGrid: React.FC = () => {
             to={action.to}
             className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150 no-underline"
           >
-            <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
+            <div className="relative w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
               <action.icon className={`w-[22px] h-[22px] lg:w-6 lg:h-6 ${action.iconColor}`} strokeWidth={1.8} />
+              {action.accentColor && (
+                <span className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400`} />
+              )}
             </div>
             <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight max-w-[64px]">{action.label}</p>
           </Link>
