@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Users, Zap } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 
 interface UnifiedTransaction {
   id: string;
-  type: 'deposit' | 'withdrawal' | 'tournament_join' | 'tournament_prize' | 'copy_trade';
+  type: 'deposit' | 'withdrawal' | 'tournament_join' | 'tournament_prize' | 'copy_trade' | 'signal_subscription';
   amount: number;
   status: string;
   created_at: string;
@@ -132,6 +132,34 @@ const Transactions: React.FC = () => {
     enabled: !!user,
   });
 
+  const { data: signalSubTxs, isLoading: signalSubLoading } = useQuery({
+    queryKey: ['signal-sub-transactions', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('copy_signal_subscriptions')
+        .select('id, plan_id, starts_at, expires_at, created_at, copy_signal_plans(name, price, duration_days)')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      
+      return (data || []).map(sub => {
+        const plan = sub.copy_signal_plans as any;
+        return {
+          id: `ss-${sub.id}`,
+          type: 'signal_subscription' as const,
+          amount: plan?.price || 0,
+          status: 'approved',
+          created_at: sub.created_at,
+          label: plan?.name || 'Signal Plan',
+          admin_note: `${plan?.duration_days || 0} days access`,
+        } as UnifiedTransaction;
+      });
+    },
+    enabled: !!user,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -161,12 +189,14 @@ const Transactions: React.FC = () => {
     ...(transactions || []),
     ...(tournamentTxs || []),
     ...(copyTradeTxs || []),
+    ...(signalSubTxs || []),
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const deposits = transactions?.filter(t => t.type === 'deposit') || [];
   const withdrawals = transactions?.filter(t => t.type === 'withdrawal') || [];
   const tournamentItems = tournamentTxs || [];
   const copyTradeItems = copyTradeTxs || [];
+  const signalSubItems = signalSubTxs || [];
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -180,6 +210,8 @@ const Transactions: React.FC = () => {
         return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-accent/20"><Trophy className="w-5 h-5 text-accent-foreground" /></div>;
       case 'copy_trade':
         return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20"><Users className="w-5 h-5 text-blue-500" /></div>;
+      case 'signal_subscription':
+        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-amber-500/20"><Zap className="w-5 h-5 text-amber-500" /></div>;
       default:
         return null;
     }
@@ -192,6 +224,7 @@ const Transactions: React.FC = () => {
       case 'tournament_join': return `Joined: ${tx.label || 'Tournament'}`;
       case 'tournament_prize': return `Prize: ${tx.label || 'Tournament'}`;
       case 'copy_trade': return `Copy: ${tx.label || 'Trader'}`;
+      case 'signal_subscription': return `Signal: ${tx.label || 'Subscription'}`;
     }
   };
 
@@ -205,7 +238,8 @@ const Transactions: React.FC = () => {
       case 'tournament_join':
         return 'text-primary';
       case 'copy_trade':
-        return 'text-blue-500';
+      case 'signal_subscription':
+        return 'text-amber-500';
       default:
         return 'text-foreground';
     }
@@ -220,6 +254,7 @@ const Transactions: React.FC = () => {
         return '-';
       case 'tournament_join':
       case 'copy_trade':
+      case 'signal_subscription':
         return '-';
       default:
         return '';
@@ -310,7 +345,7 @@ const Transactions: React.FC = () => {
     </div>
   );
 
-  const loading = transactionsLoading || tournamentLoading || copyTradeLoading;
+  const loading = transactionsLoading || tournamentLoading || copyTradeLoading || signalSubLoading;
 
   const PageContent = () => (
     <Tabs defaultValue={defaultTab} key={defaultTab}>
@@ -319,6 +354,7 @@ const Transactions: React.FC = () => {
         <TabsTrigger value="deposits" className="flex-1">Deposits</TabsTrigger>
         <TabsTrigger value="withdrawals" className="flex-1">Withdrawals</TabsTrigger>
         <TabsTrigger value="copytrade" className="flex-1">Copy Trade</TabsTrigger>
+        <TabsTrigger value="signals" className="flex-1">Signals</TabsTrigger>
         <TabsTrigger value="tournament" className="flex-1">Tournament</TabsTrigger>
       </TabsList>
 
@@ -342,6 +378,10 @@ const Transactions: React.FC = () => {
 
       <TabsContent value="copytrade">
         <TransactionList items={copyTradeItems} />
+      </TabsContent>
+
+      <TabsContent value="signals">
+        <TransactionList items={signalSubItems} />
       </TabsContent>
 
       <TabsContent value="tournament">
