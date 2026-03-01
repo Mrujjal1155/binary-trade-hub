@@ -82,17 +82,11 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
     );
 
     try {
-      // Execute in background
-      placeTrade(tradeAmount, direction).catch((error: any) => {
-        toast.error(error.message || 'Failed to place trade');
-      });
-      
-      setTimeout(() => {
-        setIsPlacingTrade(null);
-      }, 300);
+      await placeTrade(tradeAmount, direction);
     } catch (error: any) {
-      setIsPlacingTrade(null);
       toast.error(error.message || 'Failed to place trade');
+    } finally {
+      setIsPlacingTrade(null);
     }
   };
 

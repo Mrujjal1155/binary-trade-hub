@@ -61,18 +61,11 @@ const TradingActionButtons: React.FC<TradingActionButtonsProps> = ({ amount }) =
     );
 
     try {
-      // Execute trade in background - don't await for UI
-      placeTrade(tradeAmount, direction).catch((error: any) => {
-        toast.error(error.message || 'Failed to place trade');
-      });
-      
-      // Reset loading state after minimal delay for UI feedback
-      setTimeout(() => {
-        setIsPlacingTrade(null);
-      }, 300);
+      await placeTrade(tradeAmount, direction);
     } catch (error: any) {
-      setIsPlacingTrade(null);
       toast.error(error.message || 'Failed to place trade');
+    } finally {
+      setIsPlacingTrade(null);
     }
   };
 

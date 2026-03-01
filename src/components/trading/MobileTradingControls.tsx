@@ -96,13 +96,13 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
       expiry: expiryText,
     });
 
-    placeTrade(tradeAmount, direction).catch((error: any) => {
+    try {
+      await placeTrade(tradeAmount, direction);
+    } catch (error: any) {
       toast.error(error.message || 'Failed to place trade');
-    });
-    
-    setTimeout(() => {
+    } finally {
       setIsPlacingTrade(null);
-    }, 300);
+    }
   }, [isPlacingTrade, insufficientRealBalance, amount, balance, playTradeOpenSound, selectedExpiry.label, marketSymbol, placeTrade, navigate]);
 
   return (
