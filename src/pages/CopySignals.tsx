@@ -175,14 +175,13 @@ const CopySignals: React.FC = () => {
                     {signal.description && (
                       <p className="text-xs text-muted-foreground">{signal.description}</p>
                     )}
-                    {st.showButton && (
-                      <Button 
-                        className="w-full h-9 text-xs"
-                        onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
-                      >
-                        Go to Copy Trading
-                      </Button>
-                    )}
+                    <Button 
+                      className="w-full h-9 text-xs"
+                      disabled={!st.showButton}
+                      onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
+                    >
+                      {st.showButton ? 'Go to Copy Trading' : st.status === 'running' ? 'Time Up' : 'Completed'}
+                    </Button>
                   </CardContent>
                 </Card>
                 );
@@ -276,7 +275,7 @@ const CopySignals: React.FC = () => {
                           </Badge>
                         )}
                       </div>
-                      <div className={`grid ${st.showButton ? 'grid-cols-4' : 'grid-cols-3'} gap-3 text-sm`}>
+                      <div className={`grid grid-cols-4 gap-3 text-sm`}>
                         <div>
                           <p className="text-muted-foreground text-xs">Signal Time</p>
                           <p className="font-semibold">{format(new Date(signal.signal_time), 'HH:mm, MMM dd')}</p>
@@ -291,13 +290,15 @@ const CopySignals: React.FC = () => {
                           <p className="text-muted-foreground text-xs">Expected Profit</p>
                           <p className="font-semibold text-success">{signal.expected_profit_min}% - {signal.expected_profit_max}%</p>
                         </div>
-                        {st.showButton && (
-                          <div>
-                            <Button size="sm" onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}>
-                              Copy Now
-                            </Button>
-                          </div>
-                        )}
+                        <div className="flex items-end">
+                          <Button 
+                            size="sm" 
+                            disabled={!st.showButton}
+                            onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
+                          >
+                            {st.showButton ? 'Copy Now' : st.status === 'running' ? 'Running' : 'Done'}
+                          </Button>
+                        </div>
                       </div>
                       {signal.description && <p className="text-sm text-muted-foreground mt-2">{signal.description}</p>}
                     </CardContent>
