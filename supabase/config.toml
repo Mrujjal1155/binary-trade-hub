@@ -59,3 +59,9 @@ verify_jwt = false
 
 [functions.candle-server]
 verify_jwt = false
+
+[functions.fetch-market-news]
+verify_jwt = false
+
+[functions.fetch-news-article]
+verify_jwt = false
