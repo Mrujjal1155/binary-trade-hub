@@ -106,7 +106,8 @@ const AdminCopySignals: React.FC = () => {
                 </Button>
               </div>
 
-              <Card>
+              {/* Desktop Table */}
+              <Card className="hidden md:block">
                 <CardContent className="p-0">
                   <Table>
                     <TableHeader>
@@ -147,6 +148,49 @@ const AdminCopySignals: React.FC = () => {
                   </Table>
                 </CardContent>
               </Card>
+
+              {/* Mobile Cards */}
+              <div className="md:hidden space-y-3">
+                {signals.length === 0 && (
+                  <Card>
+                    <CardContent className="p-6 text-center text-muted-foreground text-sm">No signals yet</CardContent>
+                  </Card>
+                )}
+                {signals.map(signal => (
+                  <Card key={signal.id} className="border-border/50">
+                    <CardContent className="p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-sm">{signal.trader_name}</span>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={signal.expected_result === 'win' ? 'default' : 'destructive'} className={signal.expected_result === 'win' ? 'bg-success/20 text-success border-0 text-[10px]' : 'text-[10px]'}>
+                            {signal.expected_result}
+                          </Badge>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteSignal(signal.id)}>
+                            <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div className="text-center p-1.5 bg-muted/30 rounded">
+                          <p className="text-muted-foreground">Time</p>
+                          <p className="font-semibold">{format(new Date(signal.signal_time), 'MMM dd, HH:mm')}</p>
+                        </div>
+                        <div className="text-center p-1.5 bg-muted/30 rounded">
+                          <p className="text-muted-foreground">Expire</p>
+                          <p className="font-semibold">{signal.expire_minutes}m</p>
+                        </div>
+                        <div className="text-center p-1.5 bg-muted/30 rounded">
+                          <p className="text-muted-foreground">Profit</p>
+                          <p className="font-semibold text-success">{signal.expected_profit_min}%-{signal.expected_profit_max}%</p>
+                        </div>
+                      </div>
+                      {signal.description && (
+                        <p className="text-xs text-muted-foreground">{signal.description}</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </TabsContent>
 
             {/* Plans Tab */}
