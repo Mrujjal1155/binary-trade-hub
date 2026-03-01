@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ArrowLeft, Globe, Zap } from 'lucide-react';
+import { ArrowLeft, Globe, Zap, Wallet } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Button } from '@/components/ui/button';
@@ -260,36 +261,40 @@ const CopyTrading: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <main className="px-3 py-4 space-y-4">
-          {/* Account Type Switch + Signal Button */}
-          <div className="flex items-center justify-center gap-2">
-            <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
-              <button
-                onClick={() => setIsDemo(false)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                  !isDemo
-                    ? 'bg-success text-success-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Real: ${(wallet?.real_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </button>
-              <button
-                onClick={() => setIsDemo(true)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                  isDemo
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Demo: ${(wallet?.demo_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </button>
+          {/* Header: Balance Switch + Signals */}
+          <div className="flex items-center justify-between gap-2">
+            {/* Balance Display with Switch */}
+            <div className="flex items-center gap-3 bg-card/80 backdrop-blur-sm rounded-xl px-3 py-2 border border-border/40 flex-1">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <Wallet className="w-4 h-4 text-muted-foreground shrink-0" />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+                    {isDemo ? 'Demo Account' : 'Real Account'}
+                  </span>
+                  <span className="text-sm font-bold text-foreground truncate">
+                    ${(isDemo ? (wallet?.demo_balance ?? 0) : (wallet?.real_balance ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+              {/* Switch */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className={`text-[10px] font-semibold ${!isDemo ? 'text-success' : 'text-muted-foreground/50'}`}>Real</span>
+                <Switch
+                  checked={isDemo}
+                  onCheckedChange={(checked) => setIsDemo(checked)}
+                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-success scale-90"
+                />
+                <span className={`text-[10px] font-semibold ${isDemo ? 'text-primary' : 'text-muted-foreground/50'}`}>Demo</span>
+              </div>
             </div>
+
+            {/* Signals Button */}
             <button
               onClick={() => navigate('/copy-signals')}
-              className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-sm hover:shadow-md transition-all active:scale-95"
+              className="relative flex items-center gap-1.5 px-3 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
             >
-              <div className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <Zap className="w-3 h-3" />
+              <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
+              <Zap className="w-3.5 h-3.5" />
               Signals
             </button>
           </div>
