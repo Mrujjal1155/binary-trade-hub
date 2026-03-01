@@ -43,8 +43,8 @@ const StatsCards: React.FC = () => {
       value: `$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
       change: isDemo ? 'Practice mode' : 'Live trading',
       changeType: 'neutral' as const,
-      iconBg: 'bg-blue-500/15',
-      iconColor: 'text-blue-400',
+      iconBg: 'bg-muted/40',
+      iconColor: 'text-foreground/70',
     },
     {
       icon: TrendingUp,
@@ -52,8 +52,8 @@ const StatsCards: React.FC = () => {
       value: `${totalProfit >= 0 ? '+' : ''}$${Math.abs(totalProfit).toFixed(2)}`,
       change: `${wonTrades.length} winning trades`,
       changeType: totalProfit >= 0 ? 'positive' as const : 'negative' as const,
-      iconBg: totalProfit >= 0 ? 'bg-emerald-500/15' : 'bg-red-500/15',
-      iconColor: totalProfit >= 0 ? 'text-emerald-400' : 'text-red-400',
+      iconBg: 'bg-muted/40',
+      iconColor: 'text-foreground/70',
     },
     {
       icon: BarChart3,
@@ -61,8 +61,8 @@ const StatsCards: React.FC = () => {
       value: `${winRate.toFixed(1)}%`,
       change: `${closedTrades.length} total trades`,
       changeType: winRate >= 50 ? 'positive' as const : 'neutral' as const,
-      iconBg: 'bg-amber-500/15',
-      iconColor: 'text-amber-400',
+      iconBg: 'bg-muted/40',
+      iconColor: 'text-foreground/70',
     },
     {
       icon: Clock,
@@ -70,8 +70,8 @@ const StatsCards: React.FC = () => {
       value: openTradesCount.toString(),
       change: 'Active positions',
       changeType: 'neutral' as const,
-      iconBg: 'bg-violet-500/15',
-      iconColor: 'text-violet-400',
+      iconBg: 'bg-muted/40',
+      iconColor: 'text-foreground/70',
     },
   ];
 
