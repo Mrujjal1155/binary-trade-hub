@@ -86,7 +86,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
           {isSubPage ? (
             <h1 className="text-lg font-bold text-foreground">{subPageTitle}</h1>
           ) : (
-            <>
+            <Link to="/" className="flex items-center gap-2.5 no-underline">
               {branding.logoUrl ? (
                 <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 rounded-xl object-contain shadow-sm" />
               ) : (
@@ -95,7 +95,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
                 </div>
               )}
               <span className="font-bold text-foreground text-base tracking-tight">{branding.siteName?.split(' ')[0] || 'Bitoria'}</span>
-            </>
+            </Link>
           )}
         </div>
 
