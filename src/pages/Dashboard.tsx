@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import PageSEO from '@/components/PageSEO';
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -255,25 +255,66 @@ const allActions = [
 
 const QuickActionsGrid: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(0);
-  const itemsPerPage = 8; // 2 rows × 4 columns
+  const containerRef = useRef<HTMLDivElement>(null);
+  const touchStartX = useRef(0);
+  const touchStartY = useRef(0);
+  const isSwiping = useRef(false);
+
+  const itemsPerPage = 8;
   const totalPages = Math.ceil(allActions.length / itemsPerPage);
   const needsPagination = allActions.length > itemsPerPage;
 
-  // Get items for current page; last slot on page 0 is "More" button
   const getPageItems = (page: number) => {
     if (page === 0 && needsPagination) {
-      return allActions.slice(0, itemsPerPage - 1); // 7 items + More
+      return allActions.slice(0, itemsPerPage - 1);
     }
     const start = page === 0 ? 0 : itemsPerPage - 1 + (page - 1) * itemsPerPage;
     const end = start + itemsPerPage;
     return allActions.slice(start, end);
   };
 
+  const goToPage = useCallback((page: number) => {
+    setCurrentPage(Math.max(0, Math.min(page, totalPages - 1)));
+  }, [totalPages]);
+
+  // Swipe handling
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+    isSwiping.current = false;
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    const dx = e.touches[0].clientX - touchStartX.current;
+    const dy = e.touches[0].clientY - touchStartY.current;
+    // Only count as swipe if horizontal movement > vertical
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+      isSwiping.current = true;
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (!isSwiping.current) return;
+    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const threshold = 50;
+    if (dx < -threshold) {
+      goToPage(currentPage + 1);
+    } else if (dx > threshold) {
+      goToPage(currentPage - 1);
+    }
+  }, [currentPage, goToPage]);
+
   const pageItems = getPageItems(currentPage);
 
   return (
-    <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm px-2 py-4 lg:p-5">
-      <div className="grid grid-cols-4 gap-y-5 lg:gap-y-4 lg:gap-x-3">
+    <div
+      ref={containerRef}
+      className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm px-2 py-4 lg:p-5 touch-pan-y"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
+      <div className="grid grid-cols-4 gap-y-5 lg:gap-y-4 lg:gap-x-3 transition-opacity duration-200">
         {pageItems.map((action) => (
           <Link
             key={action.label}
@@ -287,7 +328,6 @@ const QuickActionsGrid: React.FC = () => {
           </Link>
         ))}
 
-        {/* More button on page 0 */}
         {currentPage === 0 && needsPagination && (
           <button
             onClick={() => setCurrentPage(1)}
@@ -300,7 +340,6 @@ const QuickActionsGrid: React.FC = () => {
           </button>
         )}
 
-        {/* Back button on page > 0 */}
         {currentPage > 0 && (
           <button
             onClick={() => setCurrentPage(0)}
@@ -314,7 +353,6 @@ const QuickActionsGrid: React.FC = () => {
         )}
       </div>
 
-      {/* Pagination dots */}
       {needsPagination && (
         <div className="flex items-center justify-center gap-1.5 mt-4">
           {Array.from({ length: totalPages }).map((_, i) => (
