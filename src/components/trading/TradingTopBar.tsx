@@ -16,8 +16,8 @@ const TradingTopBar: React.FC = () => {
         <button onClick={() => navigate('/wallet')} className="group relative overflow-hidden rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-xs transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-95 shrink-0 px-3 py-[6px] sm:px-4 sm:py-1.5">
           <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
           <div className="relative flex items-center gap-1.5">
-            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2.5} />
-            <span className="text-[11px] sm:text-xs tracking-wide">Deposit</span>
+            <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="text-[11px] sm:text-xs tracking-wide">Wallet</span>
           </div>
         </button>
 
@@ -35,8 +35,9 @@ const TradingTopBar: React.FC = () => {
           </div>
 
           {/* Copy Trade button for mobile */}
-          <button onClick={() => navigate('/copy-trading')} className="sm:hidden p-2 rounded-lg bg-primary/10 border border-primary/20 text-primary transition-colors hover:bg-primary/20 active:scale-95">
-            <UsersRound className="w-4 h-4" />
+          <button onClick={() => navigate('/copy-trading')} className="sm:hidden flex items-center gap-1 px-2.5 py-[6px] rounded-lg bg-primary/10 border border-primary/20 text-primary transition-colors hover:bg-primary/20 active:scale-95">
+            <UsersRound className="w-3.5 h-3.5" />
+            <span className="text-[10px] font-semibold">Copy</span>
           </button>
         </div>
       </div>
