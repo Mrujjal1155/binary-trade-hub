@@ -18,9 +18,9 @@ const TradingTopBar: React.FC = () => {
           <div className="relative flex flex-col items-center gap-0">
             <div className="flex items-center gap-1">
               <Wallet className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              <span className="text-[10px] sm:text-xs font-bold tracking-wide">ওয়ালেট</span>
+              <span className="text-[10px] sm:text-xs font-bold tracking-wide">Wallet</span>
             </div>
-            <span className="text-[7px] sm:text-[9px] font-medium opacity-80 leading-tight">ডিপোজিট ও উইথড্র</span>
+            <span className="text-[7px] sm:text-[9px] font-medium opacity-80 leading-tight">Deposit & Withdraw</span>
           </div>
         </button>
 
@@ -43,9 +43,9 @@ const TradingTopBar: React.FC = () => {
             <div className="relative flex flex-col items-center gap-0">
               <div className="flex items-center gap-1">
                 <UsersRound className="w-3 h-3" />
-                <span className="text-[10px] font-bold tracking-wide">কপি ট্রেড</span>
+                <span className="text-[10px] font-bold tracking-wide">Copy Trade</span>
               </div>
-              <span className="text-[7px] font-medium opacity-80 leading-tight">এক্সপার্টদের সাথে</span>
+              <span className="text-[7px] font-medium opacity-80 leading-tight">Trade with Experts</span>
             </div>
           </button>
         </div>
