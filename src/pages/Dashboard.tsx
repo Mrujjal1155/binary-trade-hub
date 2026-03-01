@@ -31,6 +31,7 @@ import {
   Share2,
   ArrowLeftRight,
   HeadphonesIcon,
+  Settings,
   MoreHorizontal,
   Swords,
   Signal,
@@ -234,11 +235,12 @@ function getGreeting(): string {
 
 const allActions = [
   { to: '/wallet', icon: Wallet, label: 'Wallet', iconColor: 'text-blue-400' },
-  { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-amber-400' },
+  { to: '/wallet?tab=deposit', icon: DollarSign, label: 'Deposit', iconColor: 'text-emerald-400' },
+  { to: '/wallet?tab=withdraw', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-orange-400' },
   { to: '/trades', icon: History, label: 'Trade History', iconColor: 'text-violet-400' },
   { to: '/transactions', icon: ArrowLeftRight, label: 'Transaction', iconColor: 'text-cyan-400' },
-  { to: '/wallet', icon: DollarSign, label: 'Deposit', iconColor: 'text-emerald-400' },
-  { to: '/wallet', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-orange-400' },
+  { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-amber-400' },
+  { to: '/settings', icon: Settings, label: 'Settings', iconColor: 'text-gray-400' },
   { to: '/copy-trading', icon: Copy, label: 'Copy Trade', iconColor: 'text-amber-400' },
   { to: '/support', icon: HeadphonesIcon, label: 'Support', iconColor: 'text-pink-400' },
   { to: '/tournaments', icon: Swords, label: 'Tournaments', iconColor: 'text-yellow-400' },
