@@ -1,4 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -7,14 +8,31 @@ Deno.serve(async (req) => {
 
   try {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
-    }
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
 
     const { category } = await req.json().catch(() => ({ category: 'all' }));
+    const cacheKey = `news_${category}_${new Date().toISOString().split('T')[0]}`;
 
+    // Check cache first
+    const { data: cached } = await supabase
+      .from('cached_news')
+      .select('articles, expires_at')
+      .eq('cache_key', cacheKey)
+      .single();
+
+    if (cached && new Date(cached.expires_at) > new Date()) {
+      return new Response(
+        JSON.stringify({ success: true, articles: cached.articles, cached: true }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Generate fresh news via AI
     const today = new Date().toISOString().split('T')[0];
-
     const prompt = `You are a financial news reporter. Generate exactly 6 REAL, current, and factual market news headlines and summaries for today (${today}). 
 
 Rules:
@@ -61,14 +79,21 @@ Return ONLY a valid JSON array with this exact structure, no markdown or extra t
 
     const aiData = await response.json();
     let content = aiData.choices?.[0]?.message?.content || '[]';
-    
-    // Clean up markdown code blocks if present
     content = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-    
     const articles = JSON.parse(content);
 
+    // Save to cache (upsert)
+    await supabase
+      .from('cached_news')
+      .upsert({
+        cache_key: cacheKey,
+        articles,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(), // 1 hour
+      }, { onConflict: 'cache_key' });
+
     return new Response(
-      JSON.stringify({ success: true, articles }),
+      JSON.stringify({ success: true, articles, cached: false }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
