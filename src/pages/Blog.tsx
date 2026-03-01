@@ -187,7 +187,7 @@ const Blog: React.FC = () => {
           <div className="max-w-6xl mx-auto mb-16">
             <div className="flex items-center gap-2 mb-6">
               <Flame className="w-5 h-5 text-destructive" />
-              <h2 className="text-2xl font-bold text-foreground">আজকের ক্রিপ্টো ও ফরেক্স নিউজ</h2>
+              <h2 className="text-2xl font-bold text-foreground">Today's Crypto & Forex News</h2>
               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive animate-pulse">LIVE</span>
             </div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -231,7 +231,7 @@ const Blog: React.FC = () => {
 
           {/* Articles Section */}
           <div className="max-w-6xl mx-auto">
-            <h2 className="text-2xl font-bold text-foreground mb-6">📚 ট্রেডিং গাইড ও আর্টিকেল</h2>
+            <h2 className="text-2xl font-bold text-foreground mb-6">Trading Guides & Articles</h2>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
               {articles.map((article) => (
                 <Link

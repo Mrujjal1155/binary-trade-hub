@@ -423,6 +423,206 @@ const articlesData: Record<string, { title: string; description: string; date: s
       </div>
     ),
   },
+  'bitcoin-surges-past-95k-march-2026': {
+    title: 'Bitcoin Surges Past $95,000 as Institutional Demand Hits Record High',
+    description: 'Bitcoin has broken through the $95,000 resistance level today, driven by massive institutional inflows and growing ETF adoption.',
+    date: 'March 1, 2026',
+    category: 'Crypto News',
+    content: (
+      <div className="space-y-6">
+        <p>Bitcoin has broken through the $95,000 resistance level in a dramatic move today, fueled by record-breaking institutional inflows into spot Bitcoin ETFs. The world's largest cryptocurrency surged over 5% in just 24 hours, reaching an intraday high of $95,450 before consolidating around $95,200.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">What's Driving the Rally?</h2>
+        <p>Several key factors are converging to push Bitcoin higher:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>ETF Inflows:</strong> Spot Bitcoin ETFs in the US recorded $1.8 billion in net inflows this week alone, the highest since their launch</li>
+          <li><strong>Institutional Adoption:</strong> Major corporations and sovereign wealth funds are increasing their BTC allocations</li>
+          <li><strong>Post-Halving Supply Squeeze:</strong> The 2024 halving has reduced new BTC supply, creating scarcity dynamics</li>
+          <li><strong>Macro Tailwinds:</strong> Expectations of Fed rate cuts are boosting risk-on sentiment across markets</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Technical Analysis</h2>
+        <p>Bitcoin has convincingly broken above the $93,000–$94,000 resistance zone that had capped prices for weeks. The RSI on the daily chart is at 72, indicating strong momentum but approaching overbought territory. Key levels to watch:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Resistance:</strong> $96,500 (psychological), $100,000 (major milestone)</li>
+          <li><strong>Support:</strong> $93,000 (previous resistance), $90,000 (20-day EMA)</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Can Bitcoin Hit $100K?</h2>
+        <p>Market analysts are increasingly bullish on Bitcoin reaching the $100,000 milestone. With strong ETF demand, reduced supply post-halving, and favorable macro conditions, many predict BTC could test six figures within the coming weeks. However, traders should remain cautious of potential pullbacks near major round numbers.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">How to Trade This Move</h2>
+        <p>On Bitoria Option, you can trade Bitcoin binary options to profit from both upward and downward price movements. Use our real-time charts with technical indicators to time your entries. Practice on the demo account first if you're new to crypto trading.</p>
+      </div>
+    ),
+  },
+  'ethereum-dencun-upgrade-impact-2026': {
+    title: 'Ethereum Layer-2 Fees Drop 90% After Latest Network Upgrade',
+    description: 'Ethereum\'s latest protocol upgrade has slashed Layer-2 transaction fees dramatically, boosting DeFi activity and driving ETH price above $4,200.',
+    date: 'March 1, 2026',
+    category: 'Crypto News',
+    content: (
+      <div className="space-y-6">
+        <p>Ethereum's latest network upgrade has delivered on its promise of dramatically reducing Layer-2 transaction costs. Fees on major L2 networks like Arbitrum, Optimism, and Base have dropped by approximately 90%, sparking a surge in DeFi activity and pushing ETH's price above $4,200.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">The Impact on Layer-2 Networks</h2>
+        <p>The upgrade introduced enhanced blob transactions that significantly reduce the cost of posting data to Ethereum's mainnet. This translates directly to cheaper transactions for end users:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Arbitrum:</strong> Average swap cost dropped from $0.50 to under $0.05</li>
+          <li><strong>Optimism:</strong> Transaction fees reduced by 88%</li>
+          <li><strong>Base:</strong> Simple transfers now cost less than $0.01</li>
+          <li><strong>zkSync:</strong> Fees decreased by 92% on average</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">DeFi Activity Surges</h2>
+        <p>The fee reduction has triggered a wave of new DeFi activity. Total Value Locked (TVL) across Ethereum L2s increased by $4.2 billion in just 48 hours. DEX volumes on Arbitrum and Base hit record highs, and new users are onboarding at rates not seen since the 2021 bull market.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">ETH Price Reaction</h2>
+        <p>ETH rallied 8% following the successful upgrade, breaking above $4,200. The increased network usage means more ETH is being burned through EIP-1559, making ETH deflationary at current activity levels. Analysts see potential for ETH to test $4,500 if DeFi momentum continues.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Trading Opportunity</h2>
+        <p>This upgrade represents a fundamental improvement to Ethereum's ecosystem. Trade ETH on Bitoria Option with real-time price feeds and capitalize on the volatility. Use RSI and MACD indicators on our professional charts to identify optimal entry points.</p>
+      </div>
+    ),
+  },
+  'fed-holds-rates-forex-impact': {
+    title: 'Fed Holds Interest Rates Steady — USD Weakens Against Major Pairs',
+    description: 'The Federal Reserve kept rates unchanged at 4.25%, signaling potential cuts in Q2. EUR/USD jumped to 1.0920.',
+    date: 'March 1, 2026',
+    category: 'Forex News',
+    content: (
+      <div className="space-y-6">
+        <p>The Federal Reserve concluded its March 2026 meeting by keeping the federal funds rate unchanged at 4.25%, in line with market expectations. However, the accompanying statement and Chair Powell's press conference struck a notably dovish tone, triggering broad USD weakness across major currency pairs.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Key Takeaways from the Fed Meeting</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Rate Decision:</strong> Unanimous vote to hold at 4.25%</li>
+          <li><strong>Dot Plot:</strong> Median projection now shows 2 rate cuts in 2026, up from 1 in December</li>
+          <li><strong>Inflation:</strong> Core PCE forecast revised down to 2.4% from 2.6%</li>
+          <li><strong>Employment:</strong> Labor market described as "balanced" rather than "tight"</li>
+          <li><strong>Forward Guidance:</strong> "Prepared to adjust policy as appropriate" — interpreted as dovish</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Forex Market Reaction</h2>
+        <p>The dovish surprise sent the US Dollar Index (DXY) down 0.8% to 103.20. Major pairs moved sharply:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>EUR/USD:</strong> Jumped to 1.0920, highest level since January</li>
+          <li><strong>GBP/USD:</strong> Rallied past 1.2850, approaching key resistance at 1.2900</li>
+          <li><strong>USD/JPY:</strong> Dropped to 148.50 as yen strengthened on rate differential narrowing</li>
+          <li><strong>AUD/USD:</strong> Climbed to 0.6680 on improved risk sentiment</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">What's Next for Forex Traders?</h2>
+        <p>Markets are now pricing in a 72% probability of a June rate cut. If incoming economic data supports this view, we could see continued USD weakness. Key data to watch includes Non-Farm Payrolls, CPI reports, and PMI readings.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Trade Forex on Bitoria Option</h2>
+        <p>Take advantage of the increased volatility in Forex markets. Trade EUR/USD, GBP/USD, USD/JPY, and more on Bitoria Option with real-time charts and up to 90% profit on successful trades.</p>
+      </div>
+    ),
+  },
+  'solana-hits-new-ath-defi-boom': {
+    title: 'Solana Hits New All-Time High as DeFi TVL Crosses $25 Billion',
+    description: 'Solana\'s price surged to $320 as its DeFi ecosystem exploded with new protocols. SOL outperformed most major altcoins this week.',
+    date: 'February 28, 2026',
+    category: 'Crypto News',
+    content: (
+      <div className="space-y-6">
+        <p>Solana (SOL) has reached a new all-time high of $320, driven by explosive growth in its DeFi ecosystem. The high-performance blockchain's Total Value Locked (TVL) has crossed the $25 billion mark for the first time, cementing its position as the leading alternative to Ethereum.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">What's Driving Solana's Rally?</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>DeFi Explosion:</strong> New lending, DEX, and yield protocols are launching on Solana weekly</li>
+          <li><strong>NFT Market Revival:</strong> Solana NFT volumes have tripled in the past month</li>
+          <li><strong>Institutional Interest:</strong> Solana ETF applications have been filed by multiple asset managers</li>
+          <li><strong>Network Performance:</strong> Consistent 400ms block times with 99.9% uptime in 2026</li>
+          <li><strong>Developer Growth:</strong> Solana has the fastest-growing developer community in crypto</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Technical Outlook</h2>
+        <p>SOL has been in a strong uptrend since breaking above $250 in February. The current rally shows strong volume support, suggesting this isn't just speculative froth. Key levels:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Immediate Resistance:</strong> $330 (psychological), $350 (Fibonacci extension)</li>
+          <li><strong>Support:</strong> $290 (previous breakout level), $270 (20-day EMA)</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">SOL vs ETH in 2026</h2>
+        <p>The SOL/ETH ratio has been climbing steadily, suggesting Solana is gaining market share. While Ethereum remains the largest smart contract platform, Solana's speed and low costs are attracting users and developers at an impressive rate.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Trading SOL on Bitoria Option</h2>
+        <p>Trade Solana binary options on Bitoria Option and profit from SOL's volatility. Use our advanced charting tools to identify entry points and manage risk effectively.</p>
+      </div>
+    ),
+  },
+  'eur-usd-technical-breakout-analysis': {
+    title: 'EUR/USD Breaks Key Resistance — Technical Analysis Points to 1.1000',
+    description: 'EUR/USD has broken above the 200-day moving average. Technical indicators suggest a bullish continuation toward 1.1000.',
+    date: 'February 28, 2026',
+    category: 'Forex News',
+    content: (
+      <div className="space-y-6">
+        <p>EUR/USD has broken above its 200-day moving average for the first time in several months, signaling a potential shift in the medium-term trend. The pair is currently trading at 1.0920, with technical analysis pointing to a potential extension toward the key 1.1000 psychological level.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Technical Breakdown</h2>
+        <p>Several technical indicators are aligning in favor of further EUR/USD upside:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>200-Day MA Breakout:</strong> The pair has closed above the 200-day MA (1.0880) for three consecutive days</li>
+          <li><strong>MACD:</strong> Bullish crossover on the daily chart with histogram expanding</li>
+          <li><strong>RSI:</strong> At 62, showing bullish momentum without being overbought</li>
+          <li><strong>Bollinger Bands:</strong> Price trading in the upper half, bands expanding — indicating trending conditions</li>
+          <li><strong>Volume:</strong> Above-average volume confirming the breakout</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Key Levels to Watch</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Resistance 1:</strong> 1.0950 (recent swing high)</li>
+          <li><strong>Resistance 2:</strong> 1.1000 (major psychological level)</li>
+          <li><strong>Resistance 3:</strong> 1.1050 (January 2025 high)</li>
+          <li><strong>Support 1:</strong> 1.0880 (200-day MA, now support)</li>
+          <li><strong>Support 2:</strong> 1.0820 (50-day MA)</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Fundamental Backdrop</h2>
+        <p>The technical breakout is supported by fundamentals. The ECB has maintained a hawkish stance while the Fed is signaling potential rate cuts. This divergence in monetary policy favors EUR strength against USD. Additionally, improving Eurozone PMI data suggests the economic outlook is brightening.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Trading Strategy</h2>
+        <p>Consider Call trades on EUR/USD on pullbacks toward the 1.0880–1.0900 support zone. Use 15-minute to 1-hour expiry times to capture intraday swings. Always apply proper risk management and test your strategy on the Bitoria Option demo account first.</p>
+      </div>
+    ),
+  },
+  'ripple-xrp-sec-settlement-rally': {
+    title: 'XRP Rallies 35% After Ripple-SEC Settlement Announcement',
+    description: 'Ripple and the SEC have reached a final settlement, ending years of legal uncertainty. XRP surged to $3.80.',
+    date: 'February 27, 2026',
+    category: 'Crypto News',
+    content: (
+      <div className="space-y-6">
+        <p>In a landmark development for the cryptocurrency industry, Ripple Labs and the U.S. Securities and Exchange Commission (SEC) have reached a final settlement, ending over four years of legal battles. XRP surged 35% to $3.80 on the news, with 24-hour trading volume hitting $12 billion.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Settlement Details</h2>
+        <ul className="list-disc pl-6 space-y-1">
+          <li><strong>Fine Reduced:</strong> Ripple agreed to pay $50 million, down from the SEC's original demand of $2 billion</li>
+          <li><strong>XRP Classification:</strong> The settlement confirms that XRP sales on secondary markets do not constitute securities transactions</li>
+          <li><strong>Institutional Sales:</strong> Ripple will register future institutional XRP sales with the SEC</li>
+          <li><strong>No Admission:</strong> Ripple neither admitted nor denied the SEC's allegations</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">Market Impact</h2>
+        <p>The settlement has had a profound impact on XRP and the broader crypto market:</p>
+        <ul className="list-disc pl-6 space-y-1">
+          <li>XRP market cap jumped by $15 billion in a single day</li>
+          <li>Major exchanges that previously delisted XRP are relisting the token</li>
+          <li>Ripple's ODL (On-Demand Liquidity) partners have increased cross-border transaction volumes</li>
+          <li>Other altcoins facing regulatory scrutiny rallied on hopes of similar resolutions</li>
+        </ul>
+
+        <h2 className="text-2xl font-bold text-foreground">What's Next for XRP?</h2>
+        <p>With regulatory clarity achieved, XRP is positioned for significant growth. Ripple is expanding its cross-border payment solutions, institutional adoption is accelerating, and an XRP ETF application is now being reviewed. Technical analysts see potential for XRP to test $5.00 in the coming months.</p>
+
+        <h2 className="text-2xl font-bold text-foreground">Trade XRP on Bitoria Option</h2>
+        <p>Capitalize on XRP's momentum by trading binary options on Bitoria Option. Use our real-time charts and technical indicators to identify the best entry points for both Call and Put trades.</p>
+      </div>
+    ),
+  },
   'ethereum-trading-guide': {
     title: 'Ethereum Trading Guide: How to Trade ETH Profitably in 2026',
     description: 'A comprehensive guide to Ethereum trading covering ETH price drivers, trading strategies, and how to profit from Ethereum\'s volatility.',
