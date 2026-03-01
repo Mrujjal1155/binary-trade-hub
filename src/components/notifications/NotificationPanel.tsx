@@ -41,13 +41,36 @@ const NotificationPanel: React.FC = () => {
   const touchStartY = React.useRef(0);
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
+  // Realtime subscription for new notifications
+  React.useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel('notifications-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, queryClient]);
+
   const handleRefresh = React.useCallback(async () => {
     setIsRefreshing(true);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['notifications'] }),
       queryClient.invalidateQueries({ queryKey: ['notification-reads'] }),
     ]);
-    // Small delay for visual feedback
     await new Promise(r => setTimeout(r, 500));
     setIsRefreshing(false);
   }, [queryClient]);
