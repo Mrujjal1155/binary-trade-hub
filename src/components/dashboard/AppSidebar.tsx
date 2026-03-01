@@ -63,6 +63,13 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
               <p className="font-semibold text-sm text-foreground truncate">{displayName}</p>
               <p className="text-xs text-muted-foreground truncate">{user.email}</p>
             </div>
+            <button
+              onClick={() => logout()}
+              className="p-1.5 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-400 transition-colors shrink-0"
+              title="Logout"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
           <div className="space-y-1.5">
             <button onClick={() => setIsDemo(true)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${isDemo ? 'bg-blue-500/15 border border-blue-500/30 shadow-sm shadow-blue-500/10' : 'bg-muted/30 hover:bg-muted/50 border border-transparent'}`}>
