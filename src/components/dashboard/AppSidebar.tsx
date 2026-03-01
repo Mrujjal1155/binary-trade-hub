@@ -106,7 +106,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
                 isActive ? 'bg-primary/15 text-primary shadow-sm' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
               }`}
             >
-              <item.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-transform duration-200 ${isActive ? '' : 'group-hover:scale-110'}`} />
+              <item.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-transform duration-200 ${isActive ? 'text-primary' : 'text-foreground/60 group-hover:scale-110'}`} />
               <span className={`text-sm ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
               {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
             </Link>
@@ -210,7 +210,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
                     isActive ? 'bg-primary/15 text-primary shadow-sm' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                   } ${collapsed ? 'justify-center' : ''}`}
                 >
-                  <item.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-transform duration-200 ${isActive ? '' : 'group-hover:scale-110'}`} />
+                  <item.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-transform duration-200 ${isActive ? 'text-primary' : 'text-foreground/60 group-hover:scale-110'}`} />
                   {!collapsed && <span className={`text-sm ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>}
                   {isActive && !collapsed && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
                 </Link>
