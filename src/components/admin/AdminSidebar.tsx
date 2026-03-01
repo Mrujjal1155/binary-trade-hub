@@ -87,6 +87,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: Trophy, label: 'Tournaments', path: '/admin/tournaments', badge: 0 },
     { icon: Bell, label: 'Notifications', path: '/admin/notifications', badge: 0 },
     { icon: Users, label: 'Copy Trading', path: '/admin/copy-trading', badge: 0 },
+    { icon: Zap, label: 'Copy Signals', path: '/admin/copy-signals', badge: 0 },
     { icon: MessageSquareQuote, label: 'Testimonials', path: '/admin/testimonials', badge: 0 },
     { icon: MessageCircle, label: 'Support', path: '/admin/support', badge: pendingTickets || 0 },
     { icon: ToggleLeft, label: 'Features', path: '/admin/features', badge: 0 },

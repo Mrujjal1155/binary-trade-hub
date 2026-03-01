@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ArrowLeft, Globe } from 'lucide-react';
+import { ArrowLeft, Globe, Zap } from 'lucide-react';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Button } from '@/components/ui/button';
@@ -247,8 +247,8 @@ const CopyTrading: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <main className="px-3 py-4 space-y-4">
-          {/* Account Type Switch */}
-          <div className="flex items-center justify-center">
+          {/* Account Type Switch + Signal Button */}
+          <div className="flex items-center justify-center gap-2">
             <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
               <button
                 onClick={() => setIsDemo(false)}
@@ -271,6 +271,14 @@ const CopyTrading: React.FC = () => {
                 Demo: ${(wallet?.demo_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
             </div>
+            <button
+              onClick={() => navigate('/copy-signals')}
+              className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-sm hover:shadow-md transition-all active:scale-95"
+            >
+              <div className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <Zap className="w-3 h-3" />
+              Signals
+            </button>
           </div>
 
           <Tabs defaultValue="traders" className="w-full">

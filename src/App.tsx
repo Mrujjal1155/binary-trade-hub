@@ -70,10 +70,12 @@ const AdminKYC = lazy(() => import("./pages/admin/AdminKYC"));
 const AdminNotifications = lazy(() => import("./pages/admin/AdminNotifications"));
 const AdminReferral = lazy(() => import("./pages/admin/AdminReferral"));
 const AdminCopyTrading = lazy(() => import("./pages/admin/AdminCopyTrading"));
+const AdminCopySignals = lazy(() => import("./pages/admin/AdminCopySignals"));
 const AdminOTCSettings = lazy(() => import("./pages/admin/AdminOTCSettings"));
 const AdminTestimonials = lazy(() => import("./pages/admin/AdminTestimonials"));
 const AdminTournaments = lazy(() => import("./pages/admin/AdminTournaments"));
 const AdminEmailSettings = lazy(() => import("./pages/admin/AdminEmailSettings"));
+const CopySignals = lazy(() => import("./pages/CopySignals"));
 
 
 const queryClient = new QueryClient({
@@ -153,6 +155,7 @@ function App() {
                       <Route path="/referral" element={<Referral />} />
                       <Route path="/help" element={<Settings />} />
                       <Route path="/copy-trading" element={<CopyTrading />} />
+                      <Route path="/copy-signals" element={<CopySignals />} />
                       <Route path="/tournaments" element={<Tournaments />} />
                       <Route path="/tournament/:id" element={<TournamentDetail />} />
                       <Route path="/tournament/:id/trade" element={<TournamentTrading />} />
@@ -179,6 +182,7 @@ function App() {
                       <Route path="/admin/leaderboard" element={<AdminLeaderboard />} />
                       <Route path="/admin/referral" element={<AdminReferral />} />
                       <Route path="/admin/copy-trading" element={<AdminCopyTrading />} />
+                      <Route path="/admin/copy-signals" element={<AdminCopySignals />} />
                       <Route path="/admin/tournaments" element={<AdminTournaments />} />
                       <Route path="/admin/otc" element={<AdminOTCSettings />} />
                       <Route path="/admin/testimonials" element={<AdminTestimonials />} />
