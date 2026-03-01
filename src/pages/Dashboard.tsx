@@ -20,6 +20,7 @@ import {
   DollarSign, 
   ArrowDownToLine, 
   ArrowUpFromLine,
+  ArrowLeft,
   History, 
   Zap,
   ChevronRight,
@@ -253,15 +254,27 @@ const allActions = [
 ];
 
 const QuickActionsGrid: React.FC = () => {
-  const [showAll, setShowAll] = useState(false);
-  const visibleCount = 8; // show 8 items + More button reveals rest
-  const needsMore = allActions.length > visibleCount;
-  const displayActions = showAll ? allActions : allActions.slice(0, visibleCount);
+  const [currentPage, setCurrentPage] = useState(0);
+  const itemsPerPage = 8; // 2 rows × 4 columns
+  const totalPages = Math.ceil(allActions.length / itemsPerPage);
+  const needsPagination = allActions.length > itemsPerPage;
+
+  // Get items for current page; last slot on page 0 is "More" button
+  const getPageItems = (page: number) => {
+    if (page === 0 && needsPagination) {
+      return allActions.slice(0, itemsPerPage - 1); // 7 items + More
+    }
+    const start = page === 0 ? 0 : itemsPerPage - 1 + (page - 1) * itemsPerPage;
+    const end = start + itemsPerPage;
+    return allActions.slice(start, end);
+  };
+
+  const pageItems = getPageItems(currentPage);
 
   return (
     <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm px-2 py-4 lg:p-5">
       <div className="grid grid-cols-4 gap-y-5 lg:gap-y-4 lg:gap-x-3">
-        {displayActions.map((action) => (
+        {pageItems.map((action) => (
           <Link
             key={action.label}
             to={action.to}
@@ -274,18 +287,49 @@ const QuickActionsGrid: React.FC = () => {
           </Link>
         ))}
 
-        {needsMore && !showAll && (
+        {/* More button on page 0 */}
+        {currentPage === 0 && needsPagination && (
           <button
-            onClick={() => setShowAll(true)}
+            onClick={() => setCurrentPage(1)}
             className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150"
           >
             <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
-              <MoreHorizontal className="w-[22px] h-[22px] lg:w-6 lg:h-6 text-muted-foreground" strokeWidth={1.8} />
+              <MoreHorizontal className="w-[22px] h-[22px] lg:w-6 lg:h-6 text-amber-400" strokeWidth={1.8} />
             </div>
             <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight">More</p>
           </button>
         )}
+
+        {/* Back button on page > 0 */}
+        {currentPage > 0 && (
+          <button
+            onClick={() => setCurrentPage(0)}
+            className="flex flex-col items-center gap-2 active:scale-[0.93] transition-all duration-150"
+          >
+            <div className="w-[46px] h-[46px] lg:w-14 lg:h-14 rounded-2xl bg-muted/30 border border-border/20 flex items-center justify-center">
+              <ArrowLeft className="w-[22px] h-[22px] lg:w-6 lg:h-6 text-primary" strokeWidth={1.8} />
+            </div>
+            <p className="font-medium text-[10px] lg:text-xs text-muted-foreground text-center leading-tight">Back</p>
+          </button>
+        )}
       </div>
+
+      {/* Pagination dots */}
+      {needsPagination && (
+        <div className="flex items-center justify-center gap-1.5 mt-4">
+          {Array.from({ length: totalPages }).map((_, i) => (
+            <button
+              key={i}
+              onClick={() => setCurrentPage(i)}
+              className={`rounded-full transition-all duration-200 ${
+                i === currentPage
+                  ? 'w-5 h-1.5 bg-primary'
+                  : 'w-1.5 h-1.5 bg-muted-foreground/30'
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };
