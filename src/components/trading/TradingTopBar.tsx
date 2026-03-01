@@ -2,7 +2,7 @@ import React from 'react';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
-import { Wallet, Globe, Plus } from 'lucide-react';
+import { Wallet, Globe, Plus, UsersRound } from 'lucide-react';
 
 const TradingTopBar: React.FC = () => {
   const {
@@ -34,9 +34,9 @@ const TradingTopBar: React.FC = () => {
             <span>Web Trading Platform</span>
           </div>
 
-          {/* Wallet icon for mobile */}
-          <button onClick={() => navigate('/wallet')} className="sm:hidden p-2 rounded-lg bg-card/60 border border-border/30 text-foreground transition-colors hover:bg-muted/50 active:scale-95">
-            <Wallet className="w-4 h-4" />
+          {/* Copy Trade button for mobile */}
+          <button onClick={() => navigate('/copy-trading')} className="sm:hidden p-2 rounded-lg bg-primary/10 border border-primary/20 text-primary transition-colors hover:bg-primary/20 active:scale-95">
+            <UsersRound className="w-4 h-4" />
           </button>
         </div>
       </div>
