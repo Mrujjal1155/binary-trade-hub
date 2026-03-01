@@ -45,7 +45,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
   };
 
   return (
-    <header className="lg:hidden fixed top-0 left-0 right-0 z-[9999] bg-card/90 backdrop-blur-xl border-b border-border/30">
+    <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-card/90 backdrop-blur-xl border-b border-border/30">
       <div className="flex items-center justify-between px-4 py-3">
         {isSubPage ? (
           <button onClick={handleBack} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50 active:scale-95 transition-transform min-w-[44px] min-h-[44px] flex items-center justify-center">
