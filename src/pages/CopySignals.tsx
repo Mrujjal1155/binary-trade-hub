@@ -41,27 +41,28 @@ const CopySignals: React.FC = () => {
   };
 
   const getSignalStatus = (signalTime: string, expireMinutes: number) => {
-    const now = new Date().getTime();
+    const now = Date.now();
     const start = new Date(signalTime).getTime();
     const end = start + expireMinutes * 60000;
     
     if (now < start) {
-      // Before signal time — countdown to start
       const diff = start - now;
       const hours = Math.floor(diff / 3600000);
       const mins = Math.floor((diff % 3600000) / 60000);
       const secs = Math.floor((diff % 60000) / 1000);
       const countdown = hours > 0 ? `${hours}h ${mins}m ${secs}s` : `${mins}m ${secs}s`;
-      return { status: 'pending' as const, countdown, showButton: true };
+      return { status: 'pending' as const, countdown, remainingCountdown: '', showButton: true };
     }
     
     if (now >= start && now < end) {
-      // Signal time reached — running
-      return { status: 'running' as const, countdown: '', showButton: false };
+      const remaining = end - now;
+      const mins = Math.floor(remaining / 60000);
+      const secs = Math.floor((remaining % 60000) / 1000);
+      const remainingCountdown = `${mins}m ${secs}s`;
+      return { status: 'running' as const, countdown: '', remainingCountdown, showButton: false };
     }
     
-    // After expire — completed
-    return { status: 'completed' as const, countdown: '', showButton: false };
+    return { status: 'completed' as const, countdown: '', remainingCountdown: '', showButton: false };
   };
 
   return (
@@ -144,7 +145,7 @@ const CopySignals: React.FC = () => {
                         {st.status === 'running' && (
                           <Badge className="bg-amber-500/20 text-amber-500 border-0 text-[10px] gap-1 animate-pulse">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            Running
+                            Running {st.remainingCountdown}
                           </Badge>
                         )}
                         {st.status === 'completed' && (
@@ -265,7 +266,7 @@ const CopySignals: React.FC = () => {
                         {st.status === 'running' && (
                           <Badge className="bg-amber-500/20 text-amber-500 border-0 gap-1.5 animate-pulse">
                             <span className="w-2 h-2 rounded-full bg-amber-500" />
-                            Running
+                            Running {st.remainingCountdown}
                           </Badge>
                         )}
                         {st.status === 'completed' && (
