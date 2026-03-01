@@ -175,6 +175,127 @@ export type Database = {
           },
         ]
       }
+      copy_signal_plans: {
+        Row: {
+          created_at: string
+          duration_days: number
+          id: string
+          is_active: boolean
+          name: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          duration_days?: number
+          id?: string
+          is_active?: boolean
+          name: string
+          price?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          duration_days?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      copy_signal_subscriptions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          is_active: boolean
+          plan_id: string
+          starts_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          is_active?: boolean
+          plan_id: string
+          starts_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          is_active?: boolean
+          plan_id?: string
+          starts_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "copy_signal_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "copy_signal_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      copy_signals: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          expected_profit_max: number
+          expected_profit_min: number
+          expected_result: string
+          expire_minutes: number
+          id: string
+          is_active: boolean
+          plan_id: string
+          signal_time: string
+          trader_name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          expected_profit_max?: number
+          expected_profit_min?: number
+          expected_result?: string
+          expire_minutes?: number
+          id?: string
+          is_active?: boolean
+          plan_id: string
+          signal_time?: string
+          trader_name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          expected_profit_max?: number
+          expected_profit_min?: number
+          expected_result?: string
+          expire_minutes?: number
+          id?: string
+          is_active?: boolean
+          plan_id?: string
+          signal_time?: string
+          trader_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "copy_signals_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "copy_trading_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       copy_trading_plans: {
         Row: {
           allow_loss: boolean | null
@@ -1544,6 +1665,10 @@ export type Database = {
       rebuy_tournament: {
         Args: { p_tournament_id: string; p_user_id: string }
         Returns: undefined
+      }
+      subscribe_copy_signals: {
+        Args: { p_plan_id: string; p_user_id: string }
+        Returns: string
       }
       transfer_referral_to_wallet: {
         Args: { p_amount: number; p_user_id: string }
