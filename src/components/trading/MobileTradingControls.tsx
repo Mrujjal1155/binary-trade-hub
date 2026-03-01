@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
+import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
 import TimeTimerSelector from './TimeTimerSelector';
 import AmountSelector from './AmountSelector';
 
@@ -19,6 +20,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
 }) => {
   const { selectedMarket, isDemo, selectedExpiry, placeTrade } = useTrading();
   const { wallet } = useAuth();
+  const { currentLevel } = useCurrentAccountLevel();
   const navigate = useNavigate();
   const { playTradeOpenSound } = useTradeSounds();
   const [isPlacingTrade, setIsPlacingTrade] = useState<'call' | 'put' | null>(null);
@@ -39,7 +41,9 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
   const marketSymbol = selectedMarket?.symbol;
-  const profitPercentage = selectedMarket?.profit_percentage || 85;
+  const baseProfitPercentage = selectedMarket?.profit_percentage || 85;
+  const bonusPercentage = (!isDemo && currentLevel?.bonus_percentage) ? currentLevel.bonus_percentage : 0;
+  const profitPercentage = baseProfitPercentage + bonusPercentage;
   const hasMarket = !!selectedMarket;
   const profitAmount = useMemo(() => parseFloat(amount) * profitPercentage / 100, [amount, profitPercentage]);
   const totalPayout = useMemo(() => parseFloat(amount) + profitAmount, [amount, profitAmount]);
@@ -166,7 +170,9 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
               />
             </div>
             <div className="w-[72px] flex items-center justify-center h-10">
-              <span className="font-mono font-bold text-sm text-success">+{profitPercentage}%</span>
+              <span className="font-mono font-bold text-sm text-success">
+                {bonusPercentage > 0 ? `${baseProfitPercentage}+${bonusPercentage}%` : `+${profitPercentage}%`}
+              </span>
             </div>
           </div>
         </div>
