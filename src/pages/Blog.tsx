@@ -3,7 +3,64 @@ import { Link } from 'react-router-dom';
 import PageSEO from '@/components/PageSEO';
 import Navbar from '@/components/landing/Navbar';
 import Footer from '@/components/landing/Footer';
-import { Clock, ArrowRight } from 'lucide-react';
+import { Clock, ArrowRight, Flame } from 'lucide-react';
+
+const newsArticles = [
+  {
+    slug: 'bitcoin-surges-past-95k-march-2026',
+    title: 'Bitcoin Surges Past $95,000 as Institutional Demand Hits Record High',
+    excerpt: 'Bitcoin has broken through the $95,000 resistance level today, driven by massive institutional inflows and growing ETF adoption. Analysts predict BTC could test $100K within weeks.',
+    category: 'Crypto News',
+    readTime: '4 min read',
+    date: 'March 1, 2026',
+    isNews: true,
+  },
+  {
+    slug: 'ethereum-dencun-upgrade-impact-2026',
+    title: 'Ethereum Layer-2 Fees Drop 90% After Latest Network Upgrade',
+    excerpt: 'Ethereum\'s latest protocol upgrade has slashed Layer-2 transaction fees dramatically, boosting DeFi activity and driving ETH price above $4,200 today.',
+    category: 'Crypto News',
+    readTime: '3 min read',
+    date: 'March 1, 2026',
+    isNews: true,
+  },
+  {
+    slug: 'fed-holds-rates-forex-impact',
+    title: 'Fed Holds Interest Rates Steady — USD Weakens Against Major Pairs',
+    excerpt: 'The Federal Reserve kept rates unchanged at 4.25%, signaling potential cuts in Q2. EUR/USD jumped to 1.0920 while GBP/USD rallied past 1.2850 on the dovish tone.',
+    category: 'Forex News',
+    readTime: '5 min read',
+    date: 'March 1, 2026',
+    isNews: true,
+  },
+  {
+    slug: 'solana-hits-new-ath-defi-boom',
+    title: 'Solana Hits New All-Time High as DeFi TVL Crosses $25 Billion',
+    excerpt: 'Solana\'s price surged to $320 today as its DeFi ecosystem exploded with new protocols. SOL has outperformed most major altcoins this week with a 28% gain.',
+    category: 'Crypto News',
+    readTime: '4 min read',
+    date: 'February 28, 2026',
+    isNews: true,
+  },
+  {
+    slug: 'eur-usd-technical-breakout-analysis',
+    title: 'EUR/USD Breaks Key Resistance — Technical Analysis Points to 1.1000',
+    excerpt: 'EUR/USD has broken above the 200-day moving average for the first time in months. Technical indicators suggest a bullish continuation toward the 1.1000 psychological level.',
+    category: 'Forex News',
+    readTime: '4 min read',
+    date: 'February 28, 2026',
+    isNews: true,
+  },
+  {
+    slug: 'ripple-xrp-sec-settlement-rally',
+    title: 'XRP Rallies 35% After Ripple-SEC Settlement Announcement',
+    excerpt: 'Ripple and the SEC have reached a final settlement, ending years of legal uncertainty. XRP surged to $3.80, with trading volume hitting $12 billion in 24 hours.',
+    category: 'Crypto News',
+    readTime: '3 min read',
+    date: 'February 27, 2026',
+    isNews: true,
+  },
+];
 
 const articles = [
   {
@@ -126,37 +183,87 @@ const Blog: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            {articles.map((article) => (
-              <Link
-                key={article.slug}
-                to={`/blog/${article.slug}`}
-                className="group rounded-xl bg-card border border-border overflow-hidden hover:border-primary/50 transition-colors"
-              >
-                <div className="p-6">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary">
-                      {article.category}
-                    </span>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="w-3 h-3" /> {article.readTime}
-                    </span>
+          {/* Latest News Section */}
+          <div className="max-w-6xl mx-auto mb-16">
+            <div className="flex items-center gap-2 mb-6">
+              <Flame className="w-5 h-5 text-destructive" />
+              <h2 className="text-2xl font-bold text-foreground">আজকের ক্রিপ্টো ও ফরেক্স নিউজ</h2>
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive animate-pulse">LIVE</span>
+            </div>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {newsArticles.map((article) => (
+                <Link
+                  key={article.slug}
+                  to={`/blog/${article.slug}`}
+                  className="group rounded-xl bg-card border border-destructive/20 overflow-hidden hover:border-destructive/50 transition-colors relative"
+                >
+                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-destructive via-primary to-destructive" />
+                  <div className="p-5">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
+                        article.category === 'Crypto News' 
+                          ? 'bg-chart-1/10 text-chart-1' 
+                          : 'bg-chart-2/10 text-chart-2'
+                      }`}>
+                        {article.category}
+                      </span>
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Clock className="w-3 h-3" /> {article.readTime}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-semibold text-foreground mb-2 group-hover:text-primary transition-colors line-clamp-2">
+                      {article.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                      {article.excerpt}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">{article.date}</span>
+                      <span className="text-primary text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
+                        Read <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
                   </div>
-                  <h2 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
-                    {article.title}
-                  </h2>
-                  <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
-                    {article.excerpt}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">{article.date}</span>
-                    <span className="text-primary text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
-                      Read More <ArrowRight className="w-4 h-4" />
-                    </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Articles Section */}
+          <div className="max-w-6xl mx-auto">
+            <h2 className="text-2xl font-bold text-foreground mb-6">📚 ট্রেডিং গাইড ও আর্টিকেল</h2>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {articles.map((article) => (
+                <Link
+                  key={article.slug}
+                  to={`/blog/${article.slug}`}
+                  className="group rounded-xl bg-card border border-border overflow-hidden hover:border-primary/50 transition-colors"
+                >
+                  <div className="p-6">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+                        {article.category}
+                      </span>
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Clock className="w-3 h-3" /> {article.readTime}
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
+                      {article.title}
+                    </h2>
+                    <p className="text-sm text-muted-foreground mb-4 line-clamp-3">
+                      {article.excerpt}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">{article.date}</span>
+                      <span className="text-primary text-sm flex items-center gap-1 group-hover:gap-2 transition-all">
+                        Read More <ArrowRight className="w-4 h-4" />
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
       </main>
