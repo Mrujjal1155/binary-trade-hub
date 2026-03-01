@@ -180,7 +180,11 @@ const CopySignals: React.FC = () => {
                       disabled={!st.showButton}
                       onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
                     >
-                      {st.showButton ? 'Go to Copy Trading' : st.status === 'running' ? 'Time Up' : 'Completed'}
+                      {st.showButton ? (
+                        'Go to Copy Trading'
+                      ) : (
+                        <><Lock className="w-3.5 h-3.5 mr-1.5" /> Wait for next signal</>
+                      )}
                     </Button>
                   </CardContent>
                 </Card>
@@ -296,7 +300,11 @@ const CopySignals: React.FC = () => {
                             disabled={!st.showButton}
                             onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
                           >
-                            {st.showButton ? 'Copy Now' : st.status === 'running' ? 'Running' : 'Done'}
+                            {st.showButton ? (
+                              'Copy Now'
+                            ) : (
+                              <><Lock className="w-3.5 h-3.5 mr-1.5" /> Wait for next signal</>
+                            )}
                           </Button>
                         </div>
                       </div>
