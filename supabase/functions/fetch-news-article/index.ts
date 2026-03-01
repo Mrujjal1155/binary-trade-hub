@@ -1,7 +1,9 @@
-import { corsHeaders } from "../_shared/cors.ts";
+import { getCorsHeaders } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req.headers.get('origin'));
+
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -23,7 +25,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Generate slug from title
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').substring(0, 80);
 
     // Check cache first
@@ -31,7 +32,7 @@ Deno.serve(async (req) => {
       .from('cached_news_articles')
       .select('article_data, expires_at')
       .eq('slug', slug)
-      .single();
+      .maybeSingle();
 
     if (cached && new Date(cached.expires_at) > new Date()) {
       return new Response(
@@ -40,7 +41,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Generate fresh article via AI
     const today = new Date().toISOString().split('T')[0];
     const prompt = `You are a professional financial journalist. Write a detailed, factual news article about this topic:
 
@@ -101,7 +101,7 @@ Return ONLY valid JSON with this structure, no markdown:
         category: category || 'Crypto News',
         article_data: article,
         created_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(), // 6 hours
+        expires_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
       }, { onConflict: 'slug' });
 
     return new Response(
