@@ -1,7 +1,9 @@
-import { corsHeaders } from "../_shared/cors.ts";
+import { getCorsHeaders } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req.headers.get('origin'));
+
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -22,7 +24,7 @@ Deno.serve(async (req) => {
       .from('cached_news')
       .select('articles, expires_at')
       .eq('cache_key', cacheKey)
-      .single();
+      .maybeSingle();
 
     if (cached && new Date(cached.expires_at) > new Date()) {
       return new Response(
@@ -89,7 +91,7 @@ Return ONLY a valid JSON array with this exact structure, no markdown or extra t
         cache_key: cacheKey,
         articles,
         created_at: new Date().toISOString(),
-        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(), // 1 hour
+        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
       }, { onConflict: 'cache_key' });
 
     return new Response(
