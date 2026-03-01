@@ -2,8 +2,8 @@ import React from 'react';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
-import NotificationPanel from '@/components/notifications/NotificationPanel';
-import { Gift, Wallet, Globe } from 'lucide-react';
+import { Wallet, Globe, Plus } from 'lucide-react';
+
 const TradingTopBar: React.FC = () => {
   const {
     data: featureToggles
@@ -12,12 +12,12 @@ const TradingTopBar: React.FC = () => {
   return <div className="bg-card/80 backdrop-blur-xl border-b border-border/30">
       {/* Main Top Bar */}
       <div className="flex items-center justify-between px-2 sm:px-3 py-1.5">
-        {/* Left: HOT 5% - Referral */}
-        <button onClick={() => navigate('/referral')} className="relative flex items-center transition-all duration-300 ease-out hover:scale-105 active:scale-95 shrink-0">
-          <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-violet-500/20 to-fuchsia-500/20 blur-sm" />
-          <div className="relative flex items-center gap-1 rounded-lg bg-gradient-to-r from-violet-500 to-fuchsia-500 shadow-md shadow-violet-500/25 px-[10px] py-[5px]">
-            <Gift className="w-3 h-3 text-white" />
-            <span className="text-[9px] font-bold text-white">5%</span>
+        {/* Left: Deposit Button */}
+        <button onClick={() => navigate('/wallet')} className="group relative overflow-hidden rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-xs transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-95 shrink-0 px-3 py-[6px] sm:px-4 sm:py-1.5">
+          <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+          <div className="relative flex items-center gap-1.5">
+            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2.5} />
+            <span className="text-[11px] sm:text-xs tracking-wide">Deposit</span>
           </div>
         </button>
 
@@ -26,7 +26,7 @@ const TradingTopBar: React.FC = () => {
           <BalanceSwitcher />
         </div>
 
-        {/* Right: Platform Link + Notification + Deposit */}
+        {/* Right: Platform Link */}
         <div className="flex items-center gap-1.5 shrink-0">
           {/* Web Trading Platform - Desktop only */}
           <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/30 text-muted-foreground text-[11px] font-medium">
@@ -34,14 +34,9 @@ const TradingTopBar: React.FC = () => {
             <span>Web Trading Platform</span>
           </div>
 
-          <NotificationPanel />
-
-          {/* Deposit Button - compact on mobile */}
-          <button onClick={() => navigate('/wallet')} className="group relative overflow-hidden sm:px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-xs transition-all duration-200 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-95 px-[10px]">
-            <div className="relative flex items-center gap-1">
-              <Wallet className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Deposit</span>
-            </div>
+          {/* Wallet icon for mobile */}
+          <button onClick={() => navigate('/wallet')} className="sm:hidden p-2 rounded-lg bg-card/60 border border-border/30 text-foreground transition-colors hover:bg-muted/50 active:scale-95">
+            <Wallet className="w-4 h-4" />
           </button>
         </div>
       </div>
