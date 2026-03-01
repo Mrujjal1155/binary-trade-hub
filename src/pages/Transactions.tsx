@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import PageSEO from '@/components/PageSEO';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -32,8 +32,12 @@ interface UnifiedTransaction {
 const Transactions: React.FC = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedTx, setSelectedTx] = useState<UnifiedTransaction | null>(null);
+
+  const typeParam = searchParams.get('type');
+  const defaultTab = typeParam === 'deposit' ? 'deposits' : typeParam === 'withdrawal' ? 'withdrawals' : 'all';
 
   const { data: transactions, isLoading: transactionsLoading } = useQuery({
     queryKey: ['user-transactions', user?.id],
@@ -309,7 +313,7 @@ const Transactions: React.FC = () => {
   const loading = transactionsLoading || tournamentLoading || copyTradeLoading;
 
   const PageContent = () => (
-    <Tabs defaultValue="all">
+    <Tabs defaultValue={defaultTab} key={defaultTab}>
       <TabsList className="w-full bg-secondary/50 mb-4 flex-wrap h-auto">
         <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
         <TabsTrigger value="deposits" className="flex-1">Deposits</TabsTrigger>

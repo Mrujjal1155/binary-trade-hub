@@ -19,6 +19,7 @@ import {
   ArrowRight, 
   DollarSign, 
   ArrowDownToLine, 
+  ArrowUpFromLine,
   History, 
   Zap,
   ChevronRight,
@@ -36,7 +37,8 @@ import {
   Swords,
   Signal,
   BarChart3,
-  UsersRound
+  UsersRound,
+  Clock
 } from 'lucide-react';
 
 const WELCOME_KEY = 'dashboard_welcome_shown';
@@ -237,6 +239,8 @@ const allActions = [
   { to: '/wallet', icon: Wallet, label: 'Wallet', iconColor: 'text-blue-400' },
   { to: '/wallet?tab=deposit', icon: DollarSign, label: 'Deposit', iconColor: 'text-emerald-400' },
   { to: '/wallet?tab=withdraw', icon: ArrowDownToLine, label: 'Withdraw', iconColor: 'text-orange-400' },
+  { to: '/transactions?type=deposit', icon: Clock, label: 'Deposit History', iconColor: 'text-emerald-300' },
+  { to: '/transactions?type=withdrawal', icon: ArrowUpFromLine, label: 'Withdraw History', iconColor: 'text-orange-300' },
   { to: '/trades', icon: History, label: 'Trade History', iconColor: 'text-violet-400' },
   { to: '/transactions', icon: ArrowLeftRight, label: 'Transaction', iconColor: 'text-cyan-400' },
   { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-amber-400' },
