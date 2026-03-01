@@ -51,7 +51,7 @@ const MobileBottomNav: React.FC = () => {
                 to={item.path}
                 onClick={(e) => e.stopPropagation()}
                 className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px] no-underline active:scale-95 transition-all relative ${
-                  isActive ? 'text-primary' : 'text-muted-foreground'
+                  isActive ? 'text-primary' : 'text-foreground/60'
                 }`}
               >
                 {isActive && (
@@ -70,7 +70,7 @@ const MobileBottomNav: React.FC = () => {
             <button
               type="button"
               onClick={openMore}
-              className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px] text-muted-foreground active:scale-95 transition-all"
+              className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px] text-foreground/60 active:scale-95 transition-all"
             >
               <div className="p-1 rounded-lg">
                 <MoreHorizontal className="w-5 h-5" />
