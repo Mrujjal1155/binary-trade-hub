@@ -406,7 +406,28 @@ const Transactions: React.FC = () => {
 
 
       <div className="lg:hidden pb-20 pt-16">
-        <div className="p-4">
+        <div className="p-4 space-y-4">
+          {/* Summary Cards */}
+          {!loading && (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-success/10 border border-success/20 p-3 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Deposits</p>
+                <p className="text-sm font-bold text-success mt-0.5">
+                  ${deposits.reduce((s, t) => s + (t.status === 'approved' ? t.amount : 0), 0).toFixed(0)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-warning/10 border border-warning/20 p-3 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Withdrawals</p>
+                <p className="text-sm font-bold text-warning mt-0.5">
+                  ${withdrawals.reduce((s, t) => s + (t.status === 'approved' ? t.amount : 0), 0).toFixed(0)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
+                <p className="text-sm font-bold text-primary mt-0.5">{allItems.length}</p>
+              </div>
+            </div>
+          )}
           <PageContent />
         </div>
       </div>
