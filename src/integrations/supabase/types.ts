@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      cached_news: {
+        Row: {
+          articles: Json
+          cache_key: string
+          created_at: string
+          expires_at: string
+          id: string
+        }
+        Insert: {
+          articles?: Json
+          cache_key: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+        }
+        Update: {
+          articles?: Json
+          cache_key?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      cached_news_articles: {
+        Row: {
+          article_data: Json
+          category: string
+          created_at: string
+          expires_at: string
+          id: string
+          slug: string
+          title: string
+        }
+        Insert: {
+          article_data?: Json
+          category: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          slug: string
+          title: string
+        }
+        Update: {
+          article_data?: Json
+          category?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
       candles: {
         Row: {
           c: string

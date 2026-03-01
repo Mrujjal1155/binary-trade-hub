@@ -1,4 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -7,9 +8,11 @@ Deno.serve(async (req) => {
 
   try {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
-    }
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
 
     const { title, category } = await req.json();
 
@@ -20,8 +23,25 @@ Deno.serve(async (req) => {
       );
     }
 
-    const today = new Date().toISOString().split('T')[0];
+    // Generate slug from title
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').substring(0, 80);
 
+    // Check cache first
+    const { data: cached } = await supabase
+      .from('cached_news_articles')
+      .select('article_data, expires_at')
+      .eq('slug', slug)
+      .single();
+
+    if (cached && new Date(cached.expires_at) > new Date()) {
+      return new Response(
+        JSON.stringify({ success: true, article: cached.article_data, cached: true }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Generate fresh article via AI
+    const today = new Date().toISOString().split('T')[0];
     const prompt = `You are a professional financial journalist. Write a detailed, factual news article about this topic:
 
 Title: "${title}"
@@ -70,11 +90,22 @@ Return ONLY valid JSON with this structure, no markdown:
     const aiData = await response.json();
     let content = aiData.choices?.[0]?.message?.content || '{}';
     content = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-    
     const article = JSON.parse(content);
 
+    // Save to cache (upsert)
+    await supabase
+      .from('cached_news_articles')
+      .upsert({
+        slug,
+        title,
+        category: category || 'Crypto News',
+        article_data: article,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(), // 6 hours
+      }, { onConflict: 'slug' });
+
     return new Response(
-      JSON.stringify({ success: true, article }),
+      JSON.stringify({ success: true, article, cached: false }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
