@@ -252,7 +252,7 @@ const NotificationPanel: React.FC = () => {
                   style={{ transform: `rotate(${pullDistance * 3}deg)` }}
                 />
                 <span className="text-[10px] text-muted-foreground">
-                  {pullDistance >= PULL_THRESHOLD ? 'ছেড়ে দিন' : 'টানুন'}
+                  {pullDistance >= PULL_THRESHOLD ? 'Release' : 'Pull'}
                 </span>
               </div>
             ) : null}

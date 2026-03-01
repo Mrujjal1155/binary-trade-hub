@@ -47,10 +47,10 @@ const AdminDashboard: React.FC = () => {
     // New deposit detected
     if (pendingDepositCount > prevDepositCountRef.current) {
       playDepositSound();
-      toast.success('নতুন ডিপোজিট রিকোয়েস্ট এসেছে!', {
+      toast.success('New deposit request received!', {
         description: `${pendingDepositCount} pending deposits`,
         action: {
-          label: 'দেখুন',
+          label: 'View',
           onClick: () => window.location.href = '/admin/deposits'
         }
       });
@@ -69,10 +69,10 @@ const AdminDashboard: React.FC = () => {
     // New withdrawal detected
     if (pendingWithdrawalCount > prevWithdrawalCountRef.current) {
       playWithdrawalSound();
-      toast.warning('নতুন উইথড্রয়াল রিকোয়েস্ট এসেছে!', {
+      toast.warning('New withdrawal request received!', {
         description: `${pendingWithdrawalCount} pending withdrawals`,
         action: {
-          label: 'দেখুন',
+          label: 'View',
           onClick: () => window.location.href = '/admin/withdrawals'
         }
       });
