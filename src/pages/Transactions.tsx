@@ -27,6 +27,9 @@ interface UnifiedTransaction {
   processed_at?: string | null;
   profit?: number | null;
   is_demo?: boolean | null;
+  starts_at?: string | null;
+  expires_at?: string | null;
+  duration_days?: number | null;
 }
 
 const Transactions: React.FC = () => {
@@ -153,7 +156,9 @@ const Transactions: React.FC = () => {
           status: 'approved',
           created_at: sub.created_at,
           label: plan?.name || 'Signal Plan',
-          admin_note: `${plan?.duration_days || 0} days access`,
+          starts_at: sub.starts_at,
+          expires_at: sub.expires_at,
+          duration_days: plan?.duration_days || 0,
         } as UnifiedTransaction;
       });
     },
@@ -458,6 +463,24 @@ const Transactions: React.FC = () => {
                 )}
                 {selectedTx.type === 'copy_trade' && selectedTx.profit !== null && selectedTx.profit !== undefined && (
                   <DetailRow label="Profit" value={`${selectedTx.profit >= 0 ? '+' : ''}$${selectedTx.profit.toFixed(2)}`} />
+                )}
+                {selectedTx.type === 'signal_subscription' && selectedTx.label && (
+                  <DetailRow label="Plan" value={selectedTx.label} />
+                )}
+                {selectedTx.type === 'signal_subscription' && selectedTx.duration_days && (
+                  <DetailRow label="Duration" value={`${selectedTx.duration_days} days`} />
+                )}
+                {selectedTx.type === 'signal_subscription' && selectedTx.starts_at && (
+                  <DetailRow label="Starts At" value={new Date(selectedTx.starts_at).toLocaleString()} />
+                )}
+                {selectedTx.type === 'signal_subscription' && selectedTx.expires_at && (
+                  <DetailRow label="Expires At" value={new Date(selectedTx.expires_at).toLocaleString()} />
+                )}
+                {selectedTx.type === 'signal_subscription' && selectedTx.expires_at && (
+                  <DetailRow 
+                    label="Status" 
+                    value={new Date(selectedTx.expires_at) > new Date() ? '✅ Active' : '❌ Expired'} 
+                  />
                 )}
                 <DetailRow label="Method" value={getPaymentMethodLabel(selectedTx.payment_method)} />
                 <DetailRow label="Network" value={selectedTx.network} />
