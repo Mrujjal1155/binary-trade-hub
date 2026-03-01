@@ -354,14 +354,16 @@ const Transactions: React.FC = () => {
 
   const PageContent = () => (
     <Tabs defaultValue={defaultTab} key={defaultTab}>
-      <TabsList className="w-full bg-secondary/50 mb-4 flex-wrap h-auto">
-        <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
-        <TabsTrigger value="deposits" className="flex-1">Deposits</TabsTrigger>
-        <TabsTrigger value="withdrawals" className="flex-1">Withdrawals</TabsTrigger>
-        <TabsTrigger value="copytrade" className="flex-1">Copy Trade</TabsTrigger>
-        <TabsTrigger value="signals" className="flex-1">Signals</TabsTrigger>
-        <TabsTrigger value="tournament" className="flex-1">Tournament</TabsTrigger>
-      </TabsList>
+      <div className="overflow-x-auto -mx-1 px-1 pb-1 mb-3 scrollbar-none">
+        <TabsList className="bg-secondary/50 inline-flex w-max min-w-full gap-1 p-1">
+          <TabsTrigger value="all" className="text-xs px-3">All</TabsTrigger>
+          <TabsTrigger value="deposits" className="text-xs px-3">Deposits</TabsTrigger>
+          <TabsTrigger value="withdrawals" className="text-xs px-3">Withdrawals</TabsTrigger>
+          <TabsTrigger value="copytrade" className="text-xs px-3">Copy Trade</TabsTrigger>
+          <TabsTrigger value="signals" className="text-xs px-3">Signals</TabsTrigger>
+          <TabsTrigger value="tournament" className="text-xs px-3">Tournament</TabsTrigger>
+        </TabsList>
+      </div>
 
       <TabsContent value="all">
         {loading ? (
