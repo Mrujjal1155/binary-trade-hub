@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, TrendingUp, X, ArrowLeft } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
+import NotificationPanel from '@/components/notifications/NotificationPanel';
 import { useBranding } from '@/hooks/useBranding';
 
 interface MobileHeaderProps {
@@ -98,7 +99,12 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
           )}
         </div>
 
-        {!isSubPage && <BalanceSwitcher compact />}
+        {!isSubPage && (
+          <div className="flex items-center gap-1.5">
+            <NotificationPanel />
+            <BalanceSwitcher compact />
+          </div>
+        )}
       </div>
     </header>
   );
