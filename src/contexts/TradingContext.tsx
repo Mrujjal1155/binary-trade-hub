@@ -115,6 +115,9 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   
   // Refs
   const basePricesRef = useRef<Record<string, number>>({});
+  const placeTradeLockRef = useRef(false);
+  const placeTradeCooldownUntilRef = useRef(0);
+  const lastPlaceTradeAtRef = useRef(0);
 
   // Handle real-time price updates from WebSocket
   const handlePriceUpdate = useCallback((update: { symbol: string; price: number }) => {
@@ -514,11 +517,33 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   const placeTrade = async (amount: number, direction: 'call' | 'put') => {
     if (!selectedMarket || !user || !wallet) return;
 
+    const now = Date.now();
+    if (placeTradeLockRef.current) {
+      throw new Error('A trade request is already being processed.');
+    }
+
+    if (now < placeTradeCooldownUntilRef.current) {
+      const waitSeconds = Math.max(1, Math.ceil((placeTradeCooldownUntilRef.current - now) / 1000));
+      throw new Error(`Rate limit active. Please wait ${waitSeconds}s.`);
+    }
+
+    const minTradeGapMs = 2200;
+    const elapsed = now - lastPlaceTradeAtRef.current;
+    if (lastPlaceTradeAtRef.current > 0 && elapsed < minTradeGapMs) {
+      const waitSeconds = Math.max(1, Math.ceil((minTradeGapMs - elapsed) / 1000));
+      throw new Error(`Please wait ${waitSeconds}s before placing another trade.`);
+    }
+
+    placeTradeLockRef.current = true;
+
     // Check balance locally first
     const balance = isDemo ? wallet.demo_balance : wallet.real_balance;
     if (amount > balance) {
+      placeTradeLockRef.current = false;
       throw new Error('Insufficient balance');
     }
+
+    lastPlaceTradeAtRef.current = now;
 
     // CRITICAL: Get the EXACT current price the user sees on the chart
     let entryPrice = selectedMarket.current_price;
@@ -560,7 +585,6 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
 
       console.log(`[Trade] Entry price: $${entryPrice} (${selectedMarket.type}, ${selectedMarket.symbol})`);
 
-      // Fire edge function in background - don't block UI
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/place-trade`,
         {
@@ -582,12 +606,22 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
         }
       );
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         // Rollback optimistic update
         setTrades(prev => prev.filter(t => t.id !== optimisticTrade.id));
         updateBalance(amount, isDemo);
+
+        if (response.status === 429) {
+          const retryAfterSeconds = Number(result?.retry_after ?? response.headers.get('Retry-After') ?? 0);
+          if (retryAfterSeconds > 0) {
+            placeTradeCooldownUntilRef.current = Date.now() + retryAfterSeconds * 1000;
+            throw new Error(`Too many requests. Please wait ${retryAfterSeconds}s.`);
+          }
+          throw new Error('Too many requests. Please wait a moment and try again.');
+        }
+
         throw new Error(result.error || 'Failed to place trade');
       }
 
@@ -611,6 +645,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     } catch (error) {
       console.error('Error placing trade:', error);
       throw error;
+    } finally {
+      placeTradeLockRef.current = false;
     }
   };
 
