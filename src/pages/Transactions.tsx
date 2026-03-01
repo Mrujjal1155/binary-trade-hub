@@ -502,7 +502,7 @@ const Transactions: React.FC = () => {
                 {selectedTx.type === 'signal_subscription' && selectedTx.expires_at && (
                   <DetailRow 
                     label="Status" 
-                    value={new Date(selectedTx.expires_at) > new Date() ? '✅ Active' : '❌ Expired'} 
+                    value={new Date(selectedTx.expires_at) > new Date() ? 'Active' : 'Expired'} 
                   />
                 )}
                 <DetailRow label="Method" value={getPaymentMethodLabel(selectedTx.payment_method)} />

@@ -246,7 +246,7 @@ const MobileLeaderboardWidget: React.FC = () => {
 
   if (top3.length === 0) return null;
 
-  const rankEmojis = ['🥇', '🥈', '🥉'];
+  const rankColors = ['text-yellow-400', 'text-slate-400', 'text-amber-600'];
 
   return (
     <div className="mx-3 mb-3 p-3 rounded-xl bg-muted/30 border border-border/30">
@@ -258,7 +258,7 @@ const MobileLeaderboardWidget: React.FC = () => {
       <div className="space-y-2">
         {top3.map((entry, i) => (
           <div key={entry.id} className="flex items-center gap-2.5">
-            <span className="text-sm">{rankEmojis[i]}</span>
+            <span className={`text-xs font-bold ${rankColors[i]}`}>#{i + 1}</span>
             <div className="relative flex-shrink-0">
               {entry.avatar_url ? (
                 <img src={entry.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover" />
