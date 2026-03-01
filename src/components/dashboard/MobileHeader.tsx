@@ -101,7 +101,6 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
 
         {!isSubPage && (
           <div className="flex items-center gap-1.5">
-            <NotificationPanel />
             <BalanceSwitcher compact />
           </div>
         )}
