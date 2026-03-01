@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowLeft, Lock, Clock, TrendingUp, Zap, Crown, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Lock, Clock, Zap, Crown, CheckCircle2 } from 'lucide-react';
 import { useCopySignals } from '@/hooks/useCopySignals';
 import { format } from 'date-fns';
 
@@ -102,7 +102,13 @@ const CopySignals: React.FC = () => {
                   <CardContent className="p-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4 text-primary" />
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-xs font-bold overflow-hidden flex-shrink-0">
+                          {signal.profile_image_url ? (
+                            <img src={signal.profile_image_url} className="w-full h-full object-cover" alt={signal.trader_name} />
+                          ) : (
+                            signal.trader_name.charAt(0)
+                          )}
+                        </div>
                         <span className="font-semibold text-sm">{signal.trader_name}</span>
                       </div>
                       <Badge variant={signal.expected_result === 'win' ? 'default' : 'destructive'} className={signal.expected_result === 'win' ? 'bg-success/20 text-success border-0' : ''}>
@@ -128,7 +134,7 @@ const CopySignals: React.FC = () => {
                     )}
                     <Button 
                       className="w-full h-9 text-xs"
-                      onClick={() => navigate('/copy-trading')}
+                      onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}
                     >
                       Go to Copy Trading
                     </Button>
@@ -194,7 +200,13 @@ const CopySignals: React.FC = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
-                          <TrendingUp className="w-5 h-5 text-primary" />
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-sm font-bold overflow-hidden flex-shrink-0">
+                            {signal.profile_image_url ? (
+                              <img src={signal.profile_image_url} className="w-full h-full object-cover" alt={signal.trader_name} />
+                            ) : (
+                              signal.trader_name.charAt(0)
+                            )}
+                          </div>
                           <span className="font-semibold">{signal.trader_name}</span>
                         </div>
                         <Badge variant={signal.expected_result === 'win' ? 'default' : 'destructive'} className={signal.expected_result === 'win' ? 'bg-success/20 text-success border-0' : ''}>
@@ -215,7 +227,7 @@ const CopySignals: React.FC = () => {
                           <p className="font-semibold text-success">{signal.expected_profit_min}% - {signal.expected_profit_max}%</p>
                         </div>
                         <div>
-                          <Button size="sm" onClick={() => navigate('/copy-trading')}>Copy Now</Button>
+                          <Button size="sm" onClick={() => navigate(`/copy-trading?trader=${signal.plan_id}`)}>Copy Now</Button>
                         </div>
                       </div>
                       {signal.description && <p className="text-sm text-muted-foreground mt-2">{signal.description}</p>}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import PageSEO from '@/components/PageSEO';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ArrowLeft, Globe, Zap } from 'lucide-react';
 
@@ -112,6 +112,7 @@ const CopyTrading: React.FC = () => {
     fetchInvestments
   } = useCopyTrading();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<CopyTradingPlan | null>(null);
   const [investAmount, setInvestAmount] = useState('');
@@ -119,6 +120,18 @@ const CopyTrading: React.FC = () => {
   const [processing, setProcessing] = useState(false);
   const [selectedInvestment, setSelectedInvestment] = useState<CopyInvestment | null>(null);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  // Deep-link: auto-open trader dialog from ?trader=plan_id
+  useEffect(() => {
+    const traderId = searchParams.get('trader');
+    if (traderId && plans.length > 0) {
+      const plan = plans.find(p => p.id === traderId);
+      if (plan) {
+        handleCopy(plan);
+        // Clear the query param
+        setSearchParams({}, { replace: true });
+      }
+    }
+  }, [searchParams, plans]);
 
   // Poll for investment updates and process completed investments
   useEffect(() => {

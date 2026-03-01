@@ -32,6 +32,7 @@ export interface CopySignal {
   description: string | null;
   is_active: boolean;
   created_at: string;
+  profile_image_url?: string | null;
 }
 
 export const useCopySignals = () => {
@@ -73,7 +74,21 @@ export const useCopySignals = () => {
       .eq('is_active', true)
       .order('signal_time', { ascending: false })
       .limit(20);
-    setSignals((data as unknown as CopySignal[]) || []);
+    const rawSignals = (data as unknown as CopySignal[]) || [];
+    
+    // Fetch profile images from copy_trading_plans for each unique plan_id
+    const planIds = [...new Set(rawSignals.map(s => s.plan_id))];
+    if (planIds.length > 0) {
+      const { data: planData } = await supabase
+        .from('copy_trading_plans')
+        .select('id, profile_image_url')
+        .in('id', planIds);
+      const planMap = new Map((planData || []).map((p: any) => [p.id, p.profile_image_url]));
+      rawSignals.forEach(s => {
+        s.profile_image_url = planMap.get(s.plan_id) || null;
+      });
+    }
+    setSignals(rawSignals);
   };
 
   const subscribe = async (planId: string) => {
