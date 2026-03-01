@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
+import { useCurrentAccountLevel } from '@/hooks/useAccountLevel';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import MarketSelector from './MarketSelector';
 import TimeTimerSelector from './TimeTimerSelector';
@@ -82,6 +83,7 @@ const OpenTradeRow: React.FC<{ trade: Trade; onClick: () => void }> = ({ trade, 
 const DesktopTradingPanel: React.FC = () => {
   const { selectedMarket, setSelectedMarket, markets, isDemo, expiryOptions, selectedExpiry, setSelectedExpiry, placeTrade, getOpenTrades, getClosedTrades } = useTrading();
   const { wallet } = useAuth();
+  const { currentLevel } = useCurrentAccountLevel();
   const navigate = useNavigate();
   const { playTradeOpenSound } = useTradeSounds();
   const [amount, setAmount] = useState('1');
@@ -121,7 +123,9 @@ const DesktopTradingPanel: React.FC = () => {
   }, [tradeNotification]);
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
-  const profitPercentage = selectedMarket?.profit_percentage || 87;
+  const baseProfitPercentage = selectedMarket?.profit_percentage || 87;
+  const bonusPercentage = (!isDemo && currentLevel?.bonus_percentage) ? currentLevel.bonus_percentage : 0;
+  const profitPercentage = baseProfitPercentage + bonusPercentage;
   const profitAmount = selectedMarket ? (parseFloat(amount) * profitPercentage / 100) : 0;
   const totalPayout = parseFloat(amount) + profitAmount;
   
@@ -193,8 +197,14 @@ const DesktopTradingPanel: React.FC = () => {
                   </>
                 )}
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">{profitPercentage}%</span>
+              <div className="flex items-center gap-1.5">
+                {bonusPercentage > 0 ? (
+                  <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
+                    {baseProfitPercentage}+{bonusPercentage}%
+                  </span>
+                ) : (
+                  <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">{profitPercentage}%</span>
+                )}
                 <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
               </div>
             </button>
