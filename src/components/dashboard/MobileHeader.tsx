@@ -94,7 +94,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
                   <TrendingUp className="w-4 h-4 text-primary-foreground" />
                 </div>
               )}
-              <span className="font-bold text-foreground text-base tracking-tight">{branding.siteName}</span>
+              <span className="font-bold text-foreground text-base tracking-tight">{branding.siteName?.split(' ')[0] || 'Bitoria'}</span>
             </>
           )}
         </div>
