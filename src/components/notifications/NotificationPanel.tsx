@@ -196,7 +196,7 @@ const NotificationPanel: React.FC = () => {
           )}
         </button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background border-l border-border/50 flex flex-col h-full [&>button[class*='absolute']]:hidden">
+      <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-background border-l border-border/50 flex flex-col h-full">
         <div className="px-4 py-3 border-b border-border flex flex-row items-center justify-between bg-card/80 backdrop-blur-xl flex-shrink-0 min-h-[52px]">
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-primary" />

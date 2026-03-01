@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
+  X,
   ArrowUpRight,
   ArrowDownLeft,
   ToggleLeft,
@@ -32,6 +33,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -228,13 +230,18 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0 admin-sidebar border-admin-border/30">
               <SheetHeader className="p-4 border-b border-admin-border/30 bg-gradient-to-r from-transparent to-admin-primary/5">
-                <SheetTitle className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-admin-primary via-admin-accent to-admin-primary flex items-center justify-center shadow-lg admin-glow relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent" />
-                    <Shield className="w-5 h-5 text-white relative z-10" />
-                  </div>
-                  <span className="admin-gradient-text font-bold text-lg">Admin Panel</span>
-                </SheetTitle>
+                <div className="flex items-center justify-between">
+                  <SheetTitle className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-admin-primary via-admin-accent to-admin-primary flex items-center justify-center shadow-lg admin-glow relative overflow-hidden">
+                      <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent" />
+                      <Shield className="w-5 h-5 text-white relative z-10" />
+                    </div>
+                    <span className="admin-gradient-text font-bold text-lg">Admin Panel</span>
+                  </SheetTitle>
+                  <SheetClose className="p-2 rounded-lg hover:bg-admin-sidebar-accent text-admin-muted transition-colors">
+                    <X className="w-5 h-5" />
+                  </SheetClose>
+                </div>
               </SheetHeader>
               <SidebarContent isMobile />
             </SheetContent>
