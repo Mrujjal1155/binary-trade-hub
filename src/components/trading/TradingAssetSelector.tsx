@@ -46,7 +46,7 @@ const TradingAssetSelector: React.FC = () => {
   };
 
   return (
-    <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-col items-start gap-2">
+    <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-col items-end gap-2">
       {/* Favorite quick-access strip */}
       {favoriteMarkets.length > 0 && (
         <div className="flex gap-1.5 overflow-x-auto max-w-full pb-1 scrollbar-none">
