@@ -550,8 +550,12 @@ const WalletPage: React.FC = () => {
                             : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center shrink-0">
-                          <CreditCard className="w-5 h-5 text-primary" />
+                        <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center shrink-0 overflow-hidden">
+                          {paymentSettings?.icon_url ? (
+                            <img src={paymentSettings.icon_url} alt="NowPayBD" className="w-7 h-7 rounded object-contain" />
+                          ) : (
+                            <CreditCard className="w-5 h-5 text-primary" />
+                          )}
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">NowPayBD</p>
@@ -569,8 +573,12 @@ const WalletPage: React.FC = () => {
                             : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0">
-                          <Smartphone className="w-5 h-5 text-orange-400" />
+                        <div className="w-10 h-10 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0 overflow-hidden">
+                          {nagadSettings?.icon_url ? (
+                            <img src={nagadSettings.icon_url} alt="Nagad" className="w-7 h-7 rounded object-contain" />
+                          ) : (
+                            <Smartphone className="w-5 h-5 text-orange-400" />
+                          )}
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">Nagad</p>
@@ -588,8 +596,12 @@ const WalletPage: React.FC = () => {
                             : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
-                          <Coins className="w-5 h-5 text-emerald-400" />
+                        <div className="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0 overflow-hidden">
+                          {nowPaymentsSettings?.icon_url ? (
+                            <img src={nowPaymentsSettings.icon_url} alt="NOWPayments" className="w-7 h-7 rounded object-contain" />
+                          ) : (
+                            <Coins className="w-5 h-5 text-emerald-400" />
+                          )}
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">NOWPayments</p>
@@ -607,8 +619,12 @@ const WalletPage: React.FC = () => {
                             : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0">
-                          <Zap className="w-5 h-5 text-violet-400" />
+                        <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0 overflow-hidden">
+                          {muliWalletPaySettings?.icon_url ? (
+                            <img src={muliWalletPaySettings.icon_url} alt="MuliWalletPay" className="w-7 h-7 rounded object-contain" />
+                          ) : (
+                            <Zap className="w-5 h-5 text-violet-400" />
+                          )}
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">MuliWallet</p>
