@@ -37,6 +37,7 @@ interface PaymentSettings {
   min_deposit: number;
   max_deposit: number;
   default_method: string;
+  icon_url?: string;
 }
 
 interface NagadSettings {
@@ -47,6 +48,7 @@ interface NagadSettings {
   callback_url: string;
   redirect_url: string;
   nagad_public_key: string;
+  icon_url?: string;
 }
 
 interface NowPaymentsSettings {
@@ -54,6 +56,7 @@ interface NowPaymentsSettings {
   min_deposit: number;
   max_deposit: number;
   default_currency: string;
+  icon_url?: string;
 }
 
 interface MuliWalletPaySettings {
@@ -62,6 +65,7 @@ interface MuliWalletPaySettings {
   max_deposit: number;
   default_currency: string;
   default_network: string;
+  icon_url?: string;
 }
 
 const defaultPaymentSettings: PaymentSettings = {
@@ -69,6 +73,7 @@ const defaultPaymentSettings: PaymentSettings = {
   min_deposit: 10,
   max_deposit: 10000,
   default_method: 'nowpaybd',
+  icon_url: '',
 };
 
 const defaultNagadSettings: NagadSettings = {
@@ -79,6 +84,7 @@ const defaultNagadSettings: NagadSettings = {
   callback_url: '',
   redirect_url: '',
   nagad_public_key: '',
+  icon_url: '',
 };
 
 const defaultNowPaymentsSettings: NowPaymentsSettings = {
@@ -86,6 +92,7 @@ const defaultNowPaymentsSettings: NowPaymentsSettings = {
   min_deposit: 10,
   max_deposit: 10000,
   default_currency: 'btc',
+  icon_url: '',
 };
 
 const defaultMuliWalletPaySettings: MuliWalletPaySettings = {
@@ -94,6 +101,7 @@ const defaultMuliWalletPaySettings: MuliWalletPaySettings = {
   max_deposit: 10000,
   default_currency: 'USDT',
   default_network: 'tron',
+  icon_url: '',
 };
 
 const AdminPaymentSettings: React.FC = () => {
@@ -748,16 +756,20 @@ const AdminPaymentSettings: React.FC = () => {
                 {/* Mobile Card View */}
                 <div className="sm:hidden space-y-3">
                   {[
-                    { key: 'nowpaybd' as const, name: 'NowPayBD', desc: 'Mobile Payment Gateway', icon: <CreditCard className="w-4 h-4 text-primary" />, iconBg: 'bg-primary/10', enabled: paymentSettings.nowpaybd_enabled, limits: `$${paymentSettings.min_deposit} - $${paymentSettings.max_deposit}`, onToggle: () => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: !paymentSettings.nowpaybd_enabled }) },
-                    { key: 'nagad' as const, name: 'Nagad', desc: 'Mobile Wallet (BDT)', icon: <Smartphone className="w-4 h-4 text-orange-500" />, iconBg: 'bg-orange-500/10', enabled: nagadSettings.enabled, limits: `৳${nagadSettings.min_deposit} - ৳${nagadSettings.max_deposit}`, onToggle: () => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled }) },
-                    { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
-                    { key: 'muliwalletpay' as const, name: 'MuliWalletPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', enabled: muliWalletPaySettings.enabled, limits: `$${muliWalletPaySettings.min_deposit} - $${muliWalletPaySettings.max_deposit}`, onToggle: () => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: !muliWalletPaySettings.enabled }) },
+                    { key: 'nowpaybd' as const, name: 'NowPayBD', desc: 'Mobile Payment Gateway', icon: <CreditCard className="w-4 h-4 text-primary" />, iconBg: 'bg-primary/10', iconUrl: paymentSettings.icon_url, enabled: paymentSettings.nowpaybd_enabled, limits: `$${paymentSettings.min_deposit} - $${paymentSettings.max_deposit}`, onToggle: () => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: !paymentSettings.nowpaybd_enabled }) },
+                    { key: 'nagad' as const, name: 'Nagad', desc: 'Mobile Wallet (BDT)', icon: <Smartphone className="w-4 h-4 text-orange-500" />, iconBg: 'bg-orange-500/10', iconUrl: nagadSettings.icon_url, enabled: nagadSettings.enabled, limits: `৳${nagadSettings.min_deposit} - ৳${nagadSettings.max_deposit}`, onToggle: () => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled }) },
+                    { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', iconUrl: nowPaymentsSettings.icon_url, enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
+                    { key: 'muliwalletpay' as const, name: 'MuliWalletPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', iconUrl: muliWalletPaySettings.icon_url, enabled: muliWalletPaySettings.enabled, limits: `$${muliWalletPaySettings.min_deposit} - $${muliWalletPaySettings.max_deposit}`, onToggle: () => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: !muliWalletPaySettings.enabled }) },
                   ].map((gw) => (
                     <div key={gw.key} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-lg ${gw.iconBg} flex items-center justify-center`}>
-                            {gw.icon}
+                          <div className={`w-10 h-10 rounded-lg ${gw.iconBg} flex items-center justify-center overflow-hidden`}>
+                            {gw.iconUrl ? (
+                              <img src={gw.iconUrl} alt={gw.name} className="w-7 h-7 rounded object-contain" />
+                            ) : (
+                              gw.icon
+                            )}
                           </div>
                           <div>
                             <p className="text-sm font-semibold text-foreground">{gw.name}</p>
@@ -804,8 +816,12 @@ const AdminPaymentSettings: React.FC = () => {
                   {/* NowPayBD Row */}
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <CreditCard className="w-4 h-4 text-primary" />
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {paymentSettings.icon_url ? (
+                          <img src={paymentSettings.icon_url} alt="NowPayBD" className="w-7 h-7 rounded object-contain" />
+                        ) : (
+                          <CreditCard className="w-4 h-4 text-primary" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">NowPayBD</p>
@@ -841,8 +857,12 @@ const AdminPaymentSettings: React.FC = () => {
                   {/* Nagad Row */}
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center flex-shrink-0">
-                        <Smartphone className="w-4 h-4 text-orange-500" />
+                      <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {nagadSettings.icon_url ? (
+                          <img src={nagadSettings.icon_url} alt="Nagad" className="w-7 h-7 rounded object-contain" />
+                        ) : (
+                          <Smartphone className="w-4 h-4 text-orange-500" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">Nagad</p>
@@ -878,8 +898,12 @@ const AdminPaymentSettings: React.FC = () => {
                   {/* NOWPayments Row */}
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
-                        <Bitcoin className="w-4 h-4 text-amber-500" />
+                      <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {nowPaymentsSettings.icon_url ? (
+                          <img src={nowPaymentsSettings.icon_url} alt="NOWPayments" className="w-7 h-7 rounded object-contain" />
+                        ) : (
+                          <Bitcoin className="w-4 h-4 text-amber-500" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">NOWPayments</p>
@@ -915,8 +939,12 @@ const AdminPaymentSettings: React.FC = () => {
                   {/* MuliWalletPay Row */}
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0">
-                        <Zap className="w-4 h-4 text-violet-500" />
+                      <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {muliWalletPaySettings.icon_url ? (
+                          <img src={muliWalletPaySettings.icon_url} alt="MuliWalletPay" className="w-7 h-7 rounded object-contain" />
+                        ) : (
+                          <Zap className="w-4 h-4 text-violet-500" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">MuliWalletPay</p>
@@ -980,6 +1008,21 @@ const AdminPaymentSettings: React.FC = () => {
                           <Input type="number" value={paymentSettings.max_deposit} onChange={(e) => setPaymentSettings({ ...paymentSettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
                         </div>
                       </div>
+                      <div className="space-y-2">
+                        <Label>Gateway Icon URL</Label>
+                        <div className="flex gap-2 items-center">
+                          {paymentSettings.icon_url && (
+                            <img src={paymentSettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
+                          )}
+                          <Input 
+                            value={paymentSettings.icon_url || ''} 
+                            onChange={(e) => setPaymentSettings({ ...paymentSettings, icon_url: e.target.value })} 
+                            placeholder="https://example.com/icon.png" 
+                            className="bg-secondary/50 border-border/50 flex-1" 
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon (PNG, SVG recommended)</p>
+                      </div>
                       <div className="p-3 rounded-lg bg-success/10 border border-success/20">
                         <p className="text-xs text-success font-medium">✓ API keys configured</p>
                       </div>
@@ -1028,6 +1071,21 @@ const AdminPaymentSettings: React.FC = () => {
                         <Label>Nagad Public Key</Label>
                         <Textarea value={nagadSettings.nagad_public_key} onChange={(e) => setNagadSettings({ ...nagadSettings, nagad_public_key: e.target.value })} className="bg-secondary/50 border-border/50 font-mono text-xs" rows={3} placeholder="Optional" />
                       </div>
+                      <div className="space-y-2">
+                        <Label>Gateway Icon URL</Label>
+                        <div className="flex gap-2 items-center">
+                          {nagadSettings.icon_url && (
+                            <img src={nagadSettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
+                          )}
+                          <Input 
+                            value={nagadSettings.icon_url || ''} 
+                            onChange={(e) => setNagadSettings({ ...nagadSettings, icon_url: e.target.value })} 
+                            placeholder="https://example.com/icon.png" 
+                            className="bg-secondary/50 border-border/50 flex-1" 
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
+                      </div>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
                       </div>
@@ -1066,6 +1124,21 @@ const AdminPaymentSettings: React.FC = () => {
                             <SelectItem value="sol">Solana (SOL)</SelectItem>
                           </SelectContent>
                         </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Gateway Icon URL</Label>
+                        <div className="flex gap-2 items-center">
+                          {nowPaymentsSettings.icon_url && (
+                            <img src={nowPaymentsSettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
+                          )}
+                          <Input 
+                            value={nowPaymentsSettings.icon_url || ''} 
+                            onChange={(e) => setNowPaymentsSettings({ ...nowPaymentsSettings, icon_url: e.target.value })} 
+                            placeholder="https://example.com/icon.png" 
+                            className="bg-secondary/50 border-border/50 flex-1" 
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
                       </div>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
@@ -1116,6 +1189,21 @@ const AdminPaymentSettings: React.FC = () => {
                             </SelectContent>
                           </Select>
                         </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Gateway Icon URL</Label>
+                        <div className="flex gap-2 items-center">
+                          {muliWalletPaySettings.icon_url && (
+                            <img src={muliWalletPaySettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
+                          )}
+                          <Input 
+                            value={muliWalletPaySettings.icon_url || ''} 
+                            onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, icon_url: e.target.value })} 
+                            placeholder="https://example.com/icon.png" 
+                            className="bg-secondary/50 border-border/50 flex-1" 
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
                       </div>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>

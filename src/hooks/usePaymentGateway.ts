@@ -6,6 +6,7 @@ export interface PaymentGatewaySettings {
   min_deposit: number;
   max_deposit: number;
   default_method: string;
+  icon_url?: string;
 }
 
 export interface NagadGatewaySettings {
@@ -16,6 +17,7 @@ export interface NagadGatewaySettings {
   callback_url: string;
   redirect_url: string;
   nagad_public_key: string;
+  icon_url?: string;
 }
 
 export interface NowPaymentsGatewaySettings {
@@ -23,6 +25,7 @@ export interface NowPaymentsGatewaySettings {
   min_deposit: number;
   max_deposit: number;
   default_currency: string;
+  icon_url?: string;
 }
 
 export interface MuliWalletPayGatewaySettings {
@@ -31,6 +34,7 @@ export interface MuliWalletPayGatewaySettings {
   max_deposit: number;
   default_currency: string;
   default_network: string;
+  icon_url?: string;
 }
 
 export function usePaymentGatewaySettings() {
