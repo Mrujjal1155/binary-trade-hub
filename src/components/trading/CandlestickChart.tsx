@@ -631,7 +631,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
         <div className="absolute bottom-[30px] sm:bottom-[34px] left-[10px] z-20 pointer-events-none">
           <div className="bg-card px-2 py-1.5 rounded flex items-center gap-1.5">
             <img src="/logo.png" alt="" className="w-5 h-5 sm:w-7 sm:h-7 object-contain" />
-            <span className="text-[10px] sm:text-sm font-bold text-muted-foreground/80 tracking-wide">BinaryTrade</span>
+            <span className="text-[10px] sm:text-sm font-bold text-muted-foreground/80 tracking-wide">Bitoria Option</span>
           </div>
         </div>
 
