@@ -50,8 +50,11 @@ const fromBinanceSymbol = (binance: string): string | null => {
   return mapping[binance] || null;
 };
 
-// Polling interval: 10s when active, stops when tab hidden
+// Polling interval: 10s when active
 const POLL_INTERVAL_MS = 10000;
+
+// Cache of last known good prices (survives batch failures)
+const lastKnownPrices = new Map<string, { price: number; timestamp: number }>();
 
 export const useWebSocketPrices = ({
   symbols,
@@ -91,7 +94,12 @@ export const useWebSocketPrices = ({
 
       if (error) {
         failCountRef.current++;
-        if (failCountRef.current >= maxFailures) {
+        console.warn(`[PricePolling] Batch fetch failed (attempt ${failCountRef.current}/${maxFailures})`);
+        
+        // FALLBACK: Serve last known cached prices on failure
+        if (failCountRef.current < maxFailures) {
+          serveCachedPrices(symbols);
+        } else {
           console.log('[PricePolling] Binance API unavailable, stopping polling. Using OTC/simulated fallback.');
           disconnect();
         }
@@ -109,6 +117,7 @@ export const useWebSocketPrices = ({
           return;
         }
         failCountRef.current++;
+        serveCachedPrices(symbols);
         return;
       }
 
@@ -117,6 +126,7 @@ export const useWebSocketPrices = ({
 
       if (priceArray.length === 0 || !priceArray[0]?.price) {
         failCountRef.current++;
+        serveCachedPrices(symbols);
         return;
       }
 
@@ -127,6 +137,9 @@ export const useWebSocketPrices = ({
         const ourSymbol = fromBinanceSymbol(item.symbol);
         const price = parseFloat(item.price);
         if (ourSymbol && !isNaN(price)) {
+          // Update cache
+          lastKnownPrices.set(ourSymbol, { price, timestamp: Date.now() });
+          
           onPriceUpdateRef.current({
             symbol: ourSymbol,
             price,
@@ -138,12 +151,31 @@ export const useWebSocketPrices = ({
       isConnectedRef.current = true;
     } catch (err) {
       failCountRef.current++;
+      console.warn(`[PricePolling] Fetch error (attempt ${failCountRef.current}/${maxFailures})`);
+      
+      // Serve cached on error
+      serveCachedPrices(symbols);
+      
       if (failCountRef.current >= maxFailures) {
         console.log('[PricePolling] Binance API unavailable, stopping polling.');
         disconnect();
       }
     }
   }, [symbolsKey, enabled]);
+
+  // Serve last known cached prices when batch fails
+  const serveCachedPrices = useCallback((syms: string[]) => {
+    for (const symbol of syms) {
+      const cached = lastKnownPrices.get(symbol);
+      if (cached) {
+        onPriceUpdateRef.current({
+          symbol,
+          price: cached.price,
+          timestamp: cached.timestamp,
+        });
+      }
+    }
+  }, []);
 
   const disconnect = useCallback(() => {
     if (intervalRef.current) {
@@ -163,7 +195,7 @@ export const useWebSocketPrices = ({
     return () => clearTimeout(timer);
   }, [fetchPrices, disconnect, enabled, symbolsKey]);
 
-  // Visibility change: pause/resume polling
+  // Visibility change: pause/resume polling with IMMEDIATE resync
   useEffect(() => {
     const handleVisibility = () => {
       isVisibleRef.current = !document.hidden;
@@ -171,8 +203,11 @@ export const useWebSocketPrices = ({
         // Pause polling when tab is hidden
         disconnect();
       } else {
-        // Resume polling when tab becomes visible
+        // Tab became visible again - IMMEDIATE resync
         if (enabled && symbols.length > 0 && failCountRef.current < maxFailures) {
+          // First, serve cached prices instantly so UI isn't stale
+          serveCachedPrices(symbols);
+          // Then reconnect which triggers immediate fresh fetch + resumes interval
           connect();
         }
       }
@@ -180,7 +215,7 @@ export const useWebSocketPrices = ({
 
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [connect, disconnect, enabled, symbolsKey]);
+  }, [connect, disconnect, enabled, symbolsKey, serveCachedPrices]);
 
   useEffect(() => {
     connect();
