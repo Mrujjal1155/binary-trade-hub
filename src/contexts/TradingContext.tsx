@@ -520,19 +520,18 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
 
     const now = Date.now();
     if (placeTradeLockRef.current) {
-      throw new Error('A trade request is already being processed.');
+      throw new Error('আপনার আগের ট্রেডটি প্রসেস হচ্ছে। কয়েক সেকেন্ড অপেক্ষা করুন।');
     }
 
     if (now < placeTradeCooldownUntilRef.current) {
       const waitSeconds = Math.max(1, Math.ceil((placeTradeCooldownUntilRef.current - now) / 1000));
-      throw new Error(`Rate limit active. Please wait ${waitSeconds}s.`);
+      throw new Error(`অনুগ্রহ করে ${waitSeconds} সেকেন্ড অপেক্ষা করুন।`);
     }
 
     const minTradeGapMs = 500;
     const elapsed = now - lastPlaceTradeAtRef.current;
     if (lastPlaceTradeAtRef.current > 0 && elapsed < minTradeGapMs) {
-      const waitSeconds = Math.max(1, Math.ceil((minTradeGapMs - elapsed) / 1000));
-      throw new Error(`Please wait ${waitSeconds}s before placing another trade.`);
+      throw new Error('খুব দ্রুত! একটু অপেক্ষা করে আবার চেষ্টা করুন।');
     }
 
     placeTradeLockRef.current = true;
