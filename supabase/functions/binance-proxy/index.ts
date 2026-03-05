@@ -25,13 +25,11 @@ async function fetchWithRetry(url: string, retryAttempt = 1): Promise<{ data: st
 
     const data = await response.text();
 
-    // Client errors (4xx) — don't retry
     if (response.status >= 400 && response.status < 500) {
       console.warn(`Binance API client error ${response.status}: ${data}`);
       return { data, status: response.status };
     }
 
-    // Server errors (5xx) — retry
     if (!response.ok) {
       throw new Error(`Binance API returned ${response.status}`);
     }
@@ -97,6 +95,37 @@ serve(async (req) => {
       });
     }
 
+    // BATCH MODE: If 'symbols' param is provided (comma-separated), fetch all in parallel
+    if (endpoint === 'ticker/price' && params.symbols) {
+      const symbolList = params.symbols.split(',').map(s => s.trim()).filter(Boolean);
+      
+      if (symbolList.length === 0) {
+        return new Response(JSON.stringify({ error: 'Empty symbols list' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Use Binance batch ticker endpoint
+      const binanceUrl = `https://api.binance.com/api/v3/ticker/price?symbols=${encodeURIComponent(JSON.stringify(symbolList))}`;
+      console.info(`Proxying batch to: ${binanceUrl}`);
+
+      const { data, status } = await fetchWithRetry(binanceUrl);
+
+      if (status >= 400 && status < 500) {
+        return new Response(
+          JSON.stringify({ error: `Binance API error: ${status}`, status, geo_restricted: status === 451, details: data }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(data, {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // SINGLE MODE: Original behavior
     const binanceUrl = new URL(`https://api.binance.com/api/v3/${endpoint}`);
     for (const [key, value] of Object.entries(params)) {
       binanceUrl.searchParams.set(key, value);
@@ -107,8 +136,6 @@ serve(async (req) => {
     const { data, status } = await fetchWithRetry(binanceUrl.toString());
 
     if (status >= 400 && status < 500) {
-      // Binance client error (e.g. 451 geo-restriction) — return 200 with error payload
-      // so the client SDK doesn't throw and can handle gracefully
       return new Response(
         JSON.stringify({ error: `Binance API error: ${status}`, status, geo_restricted: status === 451, details: data }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

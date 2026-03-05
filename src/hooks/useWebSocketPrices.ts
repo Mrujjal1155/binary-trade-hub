@@ -32,6 +32,27 @@ const toBinanceSymbol = (symbol: string): string | null => {
   return mapping[symbol] || null;
 };
 
+const fromBinanceSymbol = (binance: string): string | null => {
+  const mapping: Record<string, string> = {
+    'BTCUSDT': 'BTC/USDT',
+    'ETHUSDT': 'ETH/USDT',
+    'BNBUSDT': 'BNB/USDT',
+    'SOLUSDT': 'SOL/USDT',
+    'XRPUSDT': 'XRP/USDT',
+    'ADAUSDT': 'ADA/USDT',
+    'DOGEUSDT': 'DOGE/USDT',
+    'DOTUSDT': 'DOT/USDT',
+    'MATICUSDT': 'MATIC/USDT',
+    'LTCUSDT': 'LTC/USDT',
+    'AVAXUSDT': 'AVAX/USDT',
+    'LINKUSDT': 'LINK/USDT',
+  };
+  return mapping[binance] || null;
+};
+
+// Polling interval: 10s when active, stops when tab hidden
+const POLL_INTERVAL_MS = 10000;
+
 export const useWebSocketPrices = ({
   symbols,
   onPriceUpdate,
@@ -42,6 +63,7 @@ export const useWebSocketPrices = ({
   const isConnectedRef = useRef(false);
   const failCountRef = useRef(0);
   const maxFailures = 3;
+  const isVisibleRef = useRef(!document.hidden);
 
   useEffect(() => {
     onPriceUpdateRef.current = onPriceUpdate;
@@ -51,19 +73,20 @@ export const useWebSocketPrices = ({
 
   const fetchPrices = useCallback(async () => {
     if (!enabled || symbols.length === 0) return;
-    if (failCountRef.current >= maxFailures) return; // Stop after persistent failures
+    if (failCountRef.current >= maxFailures) return;
+    // Skip if tab is hidden
+    if (document.hidden) return;
 
-    const symbolPairs = symbols
-      .map(s => ({ our: s, binance: toBinanceSymbol(s) }))
-      .filter((p): p is { our: string; binance: string } => p.binance !== null);
+    const binanceSymbols = symbols
+      .map(s => toBinanceSymbol(s))
+      .filter((b): b is string => b !== null);
 
-    if (symbolPairs.length === 0) return;
+    if (binanceSymbols.length === 0) return;
 
     try {
-      // Test with first symbol only to check availability
-      const testPair = symbolPairs[0];
+      // Single batched call for ALL symbols
       const { data, error } = await supabase.functions.invoke('binance-proxy', {
-        body: { endpoint: 'ticker/price', symbol: testPair.binance },
+        body: { endpoint: 'ticker/price', symbols: binanceSymbols.join(',') },
       });
 
       if (error) {
@@ -76,8 +99,8 @@ export const useWebSocketPrices = ({
       }
 
       const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-      
-      // Check for geo-restriction or error from proxy
+
+      // Check for geo-restriction or error
       if (parsed?.error || parsed?.geo_restricted) {
         if (parsed?.geo_restricted) {
           console.log('[PricePolling] Binance geo-restricted, permanently stopping polling.');
@@ -89,8 +112,10 @@ export const useWebSocketPrices = ({
         return;
       }
 
-      // Check if response has valid data
-      if (!parsed?.price) {
+      // Batch response is an array: [{symbol: "BTCUSDT", price: "..."}, ...]
+      const priceArray = Array.isArray(parsed) ? parsed : [parsed];
+
+      if (priceArray.length === 0 || !priceArray[0]?.price) {
         failCountRef.current++;
         return;
       }
@@ -98,34 +123,15 @@ export const useWebSocketPrices = ({
       // Reset fail count on success
       failCountRef.current = 0;
 
-      // First symbol succeeded, fetch rest
-      onPriceUpdateRef.current({
-        symbol: testPair.our,
-        price: parseFloat(parsed.price),
-        timestamp: Date.now(),
-      });
-
-      // Fetch remaining symbols
-      if (symbolPairs.length > 1) {
-        const remaining = symbolPairs.slice(1);
-        const results = await Promise.allSettled(
-          remaining.map(async (pair) => {
-            const { data: d } = await supabase.functions.invoke('binance-proxy', {
-              body: { endpoint: 'ticker/price', symbol: pair.binance },
-            });
-            const p = typeof d === 'string' ? JSON.parse(d) : d;
-            return { ourSymbol: pair.our, price: parseFloat(p.price) };
-          })
-        );
-
-        for (const result of results) {
-          if (result.status === 'fulfilled' && !isNaN(result.value.price)) {
-            onPriceUpdateRef.current({
-              symbol: result.value.ourSymbol,
-              price: result.value.price,
-              timestamp: Date.now(),
-            });
-          }
+      for (const item of priceArray) {
+        const ourSymbol = fromBinanceSymbol(item.symbol);
+        const price = parseFloat(item.price);
+        if (ourSymbol && !isNaN(price)) {
+          onPriceUpdateRef.current({
+            symbol: ourSymbol,
+            price,
+            timestamp: Date.now(),
+          });
         }
       }
 
@@ -152,12 +158,29 @@ export const useWebSocketPrices = ({
     if (!enabled || symbols.length === 0) return;
     failCountRef.current = 0;
 
-    // Defer initial fetch to avoid React queue errors during render
     const timer = setTimeout(fetchPrices, 0);
-    intervalRef.current = setInterval(fetchPrices, 5000);
-    // Store timer for cleanup
+    intervalRef.current = setInterval(fetchPrices, POLL_INTERVAL_MS);
     return () => clearTimeout(timer);
   }, [fetchPrices, disconnect, enabled, symbolsKey]);
+
+  // Visibility change: pause/resume polling
+  useEffect(() => {
+    const handleVisibility = () => {
+      isVisibleRef.current = !document.hidden;
+      if (document.hidden) {
+        // Pause polling when tab is hidden
+        disconnect();
+      } else {
+        // Resume polling when tab becomes visible
+        if (enabled && symbols.length > 0 && failCountRef.current < maxFailures) {
+          connect();
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [connect, disconnect, enabled, symbolsKey]);
 
   useEffect(() => {
     connect();
