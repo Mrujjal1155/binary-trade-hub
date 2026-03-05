@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMyParticipation, Tournament } from '@/hooks/useTournaments';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,64 @@ import {
   CheckCircle, Timer, Loader2, ChevronRight
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
+
+const useCountdown = (targetDate: string) => {
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const diff = new Date(targetDate).getTime() - Date.now();
+    return Math.max(0, Math.floor(diff / 1000));
+  });
+
+  useEffect(() => {
+    if (timeLeft <= 0) return;
+    const timer = setInterval(() => {
+      const diff = new Date(targetDate).getTime() - Date.now();
+      const secs = Math.max(0, Math.floor(diff / 1000));
+      setTimeLeft(secs);
+      if (secs <= 0) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [targetDate]);
+
+  const days = Math.floor(timeLeft / 86400);
+  const hours = Math.floor((timeLeft % 86400) / 3600);
+  const minutes = Math.floor((timeLeft % 3600) / 60);
+  const seconds = timeLeft % 60;
+
+  return { days, hours, minutes, seconds, isExpired: timeLeft <= 0 };
+};
+
+const CountdownDisplay: React.FC<{ targetDate: string; label: string }> = ({ targetDate, label }) => {
+  const { days, hours, minutes, seconds, isExpired } = useCountdown(targetDate);
+  if (isExpired) return null;
+
+  const units = [
+    { value: days, label: 'd' },
+    { value: hours, label: 'h' },
+    { value: minutes, label: 'm' },
+    { value: seconds, label: 's' },
+  ].filter((u, i) => days > 0 ? true : i > 0);
+
+  return (
+    <div className="mb-2.5 sm:mb-3 p-1.5 sm:p-2 rounded-lg bg-primary/5 border border-primary/10">
+      <p className="text-[10px] sm:text-[11px] text-muted-foreground mb-1 text-center">{label}</p>
+      <div className="flex items-center justify-center gap-1 sm:gap-1.5">
+        {units.map((u, i) => (
+          <React.Fragment key={u.label}>
+            <div className="flex flex-col items-center">
+              <span className="text-sm sm:text-base lg:text-lg font-bold font-mono text-foreground leading-none">
+                {String(u.value).padStart(2, '0')}
+              </span>
+              <span className="text-[9px] sm:text-[10px] text-muted-foreground">{u.label}</span>
+            </div>
+            {i < units.length - 1 && (
+              <span className="text-xs sm:text-sm text-muted-foreground font-bold -mt-2">:</span>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 interface TournamentCardProps {
   tournament: Tournament;
@@ -89,6 +147,14 @@ const TournamentCard: React.FC<TournamentCardProps> = ({ tournament, onJoin, onV
           <span className="font-semibold">${tournament.initial_balance.toLocaleString()}</span>
         </div>
       </div>
+      
+      {/* Countdown Timer for active/upcoming */}
+      {(tournament.status === 'active' || tournament.status === 'upcoming') && (
+        <CountdownDisplay 
+          targetDate={tournament.status === 'active' ? tournament.end_time : tournament.start_time}
+          label={tournament.status === 'active' ? 'Ends in' : 'Starts in'}
+        />
+      )}
       
       {/* Description */}
       {tournament.description && (
