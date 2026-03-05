@@ -251,13 +251,13 @@ const AdminPaymentSettings: React.FC = () => {
       if (existing) {
         const { error } = await supabase
           .from('platform_settings')
-          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .update({ value: jsonValue, is_public: true, updated_at: new Date().toISOString() })
           .eq('key', 'payment_gateway');
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('platform_settings')
-          .insert([{ key: 'payment_gateway', value: jsonValue }]);
+          .insert([{ key: 'payment_gateway', value: jsonValue, is_public: true }]);
         if (error) throw error;
       }
     },
@@ -285,13 +285,13 @@ const AdminPaymentSettings: React.FC = () => {
       if (existing) {
         const { error } = await supabase
           .from('platform_settings')
-          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .update({ value: jsonValue, is_public: true, updated_at: new Date().toISOString() })
           .eq('key', 'nagad_gateway');
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('platform_settings')
-          .insert([{ key: 'nagad_gateway', value: jsonValue }]);
+          .insert([{ key: 'nagad_gateway', value: jsonValue, is_public: true }]);
         if (error) throw error;
       }
     },
@@ -319,13 +319,13 @@ const AdminPaymentSettings: React.FC = () => {
       if (existing) {
         const { error } = await supabase
           .from('platform_settings')
-          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .update({ value: jsonValue, is_public: true, updated_at: new Date().toISOString() })
           .eq('key', 'nowpayments_gateway');
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('platform_settings')
-          .insert([{ key: 'nowpayments_gateway', value: jsonValue }]);
+          .insert([{ key: 'nowpayments_gateway', value: jsonValue, is_public: true }]);
         if (error) throw error;
       }
     },
@@ -353,13 +353,13 @@ const AdminPaymentSettings: React.FC = () => {
       if (existing) {
         const { error } = await supabase
           .from('platform_settings')
-          .update({ value: jsonValue, updated_at: new Date().toISOString() })
+          .update({ value: jsonValue, is_public: true, updated_at: new Date().toISOString() })
           .eq('key', 'muliwalletpay_gateway');
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('platform_settings')
-          .insert([{ key: 'muliwalletpay_gateway', value: jsonValue }]);
+          .insert([{ key: 'muliwalletpay_gateway', value: jsonValue, is_public: true }]);
         if (error) throw error;
       }
     },
