@@ -11,6 +11,7 @@ interface UseWebSocketPricesOptions {
   symbols: string[];
   onPriceUpdate: (update: PriceUpdate) => void;
   enabled?: boolean;
+  pollIntervalMs?: number;
 }
 
 // Map our symbols to Binance format
@@ -50,8 +51,8 @@ const fromBinanceSymbol = (binance: string): string | null => {
   return mapping[binance] || null;
 };
 
-// Polling interval: 10s when active
-const POLL_INTERVAL_MS = 10000;
+// Default polling interval: 10s; trading screen passes 5s
+const DEFAULT_POLL_INTERVAL_MS = 10000;
 
 // Cache of last known good prices (survives batch failures)
 const lastKnownPrices = new Map<string, { price: number; timestamp: number }>();
@@ -60,6 +61,7 @@ export const useWebSocketPrices = ({
   symbols,
   onPriceUpdate,
   enabled = true,
+  pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
 }: UseWebSocketPricesOptions) => {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const onPriceUpdateRef = useRef(onPriceUpdate);
@@ -192,7 +194,7 @@ export const useWebSocketPrices = ({
 
     // Defer initial fetch to avoid React "Should have a queue" error
     const timer = setTimeout(fetchPrices, 100);
-    intervalRef.current = setInterval(fetchPrices, POLL_INTERVAL_MS);
+    intervalRef.current = setInterval(fetchPrices, pollIntervalMs);
     return () => clearTimeout(timer);
   }, [fetchPrices, disconnect, enabled, symbolsKey]);
 
