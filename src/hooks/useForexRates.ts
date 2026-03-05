@@ -201,7 +201,7 @@ export const useForexRates = ({
     }
 
     // Defer initial fetch to avoid state updates during render cycle
-    const initialTimeout = setTimeout(fetchRates, 50);
+    const initialTimeout = setTimeout(fetchRates, 500);
 
     // Set up polling for API updates (every 30 seconds)
     intervalRef.current = setInterval(fetchRates, pollInterval);

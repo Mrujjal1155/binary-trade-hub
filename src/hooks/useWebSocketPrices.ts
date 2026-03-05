@@ -190,7 +190,8 @@ export const useWebSocketPrices = ({
     if (!enabled || symbols.length === 0) return;
     failCountRef.current = 0;
 
-    const timer = setTimeout(fetchPrices, 0);
+    // Defer initial fetch to avoid React "Should have a queue" error
+    const timer = setTimeout(fetchPrices, 100);
     intervalRef.current = setInterval(fetchPrices, POLL_INTERVAL_MS);
     return () => clearTimeout(timer);
   }, [fetchPrices, disconnect, enabled, symbolsKey]);
@@ -203,12 +204,14 @@ export const useWebSocketPrices = ({
         // Pause polling when tab is hidden
         disconnect();
       } else {
-        // Tab became visible again - IMMEDIATE resync
+        // Tab became visible again - deferred resync to avoid React queue errors
         if (enabled && symbols.length > 0 && failCountRef.current < maxFailures) {
-          // First, serve cached prices instantly so UI isn't stale
-          serveCachedPrices(symbols);
-          // Then reconnect which triggers immediate fresh fetch + resumes interval
-          connect();
+          setTimeout(() => {
+            // First, serve cached prices so UI isn't stale
+            serveCachedPrices(symbols);
+            // Then reconnect which triggers fresh fetch + resumes interval
+            connect();
+          }, 100);
         }
       }
     };
