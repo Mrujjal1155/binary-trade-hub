@@ -180,11 +180,9 @@ Deno.serve(async (req) => {
       token: currency || gatewaySettings.default_currency || 'USDT',
       network: network || gatewaySettings.default_network || 'tron',
       order_id: transaction.id,
-      description: `Deposit for user ${userEmail}`,
       customer_email: userEmail,
+      customer_name: userEmail.split('@')[0],
       callback_url: callbackUrl,
-      success_url: `${origin}/crypto-status?transactionId=${transaction.id}`,
-      cancel_url: `${origin}/payment/cancel?transactionId=${transaction.id}`,
       metadata: {
         user_id: userId,
         transaction_id: transaction.id,
