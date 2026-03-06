@@ -227,11 +227,19 @@ Deno.serve(async (req) => {
       payment_id: paymentData.payment_id 
     });
 
+    // Ensure payment_url is absolute
+    let paymentUrl = paymentData.payment_url || '';
+    if (paymentUrl && !paymentUrl.startsWith('http')) {
+      // Derive base origin from MULIWALLETPAY_BASE_URL
+      const baseOrigin = new URL(MULIWALLETPAY_BASE_URL).origin;
+      paymentUrl = `${baseOrigin}${paymentUrl.startsWith('/') ? '' : '/'}${paymentUrl}`;
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         payment_id: paymentData.payment_id,
-        payment_url: paymentData.payment_url,
+        payment_url: paymentUrl,
         payment_address: paymentData.payment_address,
         qr_code_url: paymentData.qr_code_url,
         amount: paymentData.amount,
