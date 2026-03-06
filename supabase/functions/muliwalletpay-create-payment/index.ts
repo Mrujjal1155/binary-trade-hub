@@ -156,9 +156,9 @@ Deno.serve(async (req) => {
     const origin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     
-    // Get MuliWalletPay API credentials
-    const apiKey = Deno.env.get('MULIWALLETPAY_API_KEY')
-    const secretKey = Deno.env.get('MULIWALLETPAY_SECRET_KEY')
+    // Get MuliWalletPay API credentials - prefer settings from admin panel, fallback to env vars
+    const apiKey = (gatewaySettings as any)?.api_key || Deno.env.get('MULIWALLETPAY_API_KEY')
+    const secretKey = (gatewaySettings as any)?.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY')
 
     if (!apiKey || !secretKey) {
       logger.error('MuliWalletPay API credentials not configured');

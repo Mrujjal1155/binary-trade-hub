@@ -66,6 +66,8 @@ interface MuliWalletPaySettings {
   default_currency: string;
   default_network: string;
   icon_url?: string;
+  api_key?: string;
+  secret_key?: string;
 }
 
 const defaultPaymentSettings: PaymentSettings = {
@@ -102,6 +104,8 @@ const defaultMuliWalletPaySettings: MuliWalletPaySettings = {
   default_currency: 'USDT',
   default_network: 'tron',
   icon_url: '',
+  api_key: '',
+  secret_key: '',
 };
 
 const AdminPaymentSettings: React.FC = () => {
@@ -1236,9 +1240,30 @@ const AdminPaymentSettings: React.FC = () => {
                         </div>
                         <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
                       </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> Publishable Key (API Key)</Label>
+                        <Input 
+                          value={muliWalletPaySettings.api_key || ''} 
+                          onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, api_key: e.target.value })} 
+                          placeholder="pk_live_..." 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                        <p className="text-[10px] text-muted-foreground">Your BlinkPay publishable/API key (starts with pk_)</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> Secret Key</Label>
+                        <Input 
+                          type="password"
+                          value={muliWalletPaySettings.secret_key || ''} 
+                          onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, secret_key: e.target.value })} 
+                          placeholder="sk_live_..." 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                        <p className="text-[10px] text-muted-foreground">Your BlinkPay secret key (starts with sk_)</p>
+                      </div>
                       <div className="p-3 rounded-lg bg-success/10 border border-success/20">
                         <p className="text-xs text-success font-medium">✓ Powered by BlinkPay API (blinkpay.cc)</p>
-                        <p className="text-[10px] text-success/70 mt-0.5">API keys: MULIWALLETPAY_API_KEY (pk_) & MULIWALLETPAY_SECRET_KEY (sk_)</p>
+                        <p className="text-[10px] text-success/70 mt-0.5">Keys are securely stored and used for payment processing</p>
                       </div>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
