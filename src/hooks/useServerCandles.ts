@@ -168,11 +168,11 @@ export function useServerCandles({
   const tfStr = useMemo(() => `${timeframe}s`, [timeframe]);
   const pollIntervalMs = useMemo(() => {
     if (marketType === 'OTC') {
-      if (timeframe <= 60) return 1200;   // slightly slower polling
-      if (timeframe <= 300) return 1500;
-      return 2000;
+      if (timeframe <= 60) return 3000;   // cost-optimized OTC polling
+      if (timeframe <= 300) return 5000;
+      return 8000;
     }
-    return 2000;
+    return 5000;
   }, [marketType, timeframe]);
 
   // Micro-tick interval (how often we animate between server polls)

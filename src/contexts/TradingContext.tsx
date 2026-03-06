@@ -187,7 +187,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     symbols: cryptoSymbols,
     onPriceUpdate: handlePriceUpdate,
     enabled: cryptoSymbols.length > 0,
-    pollIntervalMs: 5000, // Trading screen: faster 5s updates
+    pollIntervalMs: 15000, // Trading screen: 15s updates (cost-optimized)
   });
 
   // Connect to Forex rates API for real-time forex prices
@@ -254,7 +254,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (closeExpiredFailCountRef.current >= 8) return;
     if (closeExpiredLockRef.current) return;
     const now = Date.now();
-    const minGap = force ? 1500 : 5000;
+    const minGap = force ? 3000 : 15000;
     if (now - lastCloseCallRef.current < minGap) return;
     
     closeExpiredLockRef.current = true;
@@ -416,7 +416,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 2; attempt++) {
           await closeExpiredTrades(true);
           const latestTrades = await fetchTrades();
           const stillOpen = latestTrades.some(t => 
@@ -427,7 +427,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             refreshWallet().catch(() => {});
             return;
           }
-          if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
+          if (attempt < 1) await new Promise(r => setTimeout(r, 2000));
         }
         refreshWallet().catch(() => {});
       }, delayMs);
