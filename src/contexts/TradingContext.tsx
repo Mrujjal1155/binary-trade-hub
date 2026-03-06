@@ -416,7 +416,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 2; attempt++) {
           await closeExpiredTrades(true);
           const latestTrades = await fetchTrades();
           const stillOpen = latestTrades.some(t => 
@@ -427,7 +427,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             refreshWallet().catch(() => {});
             return;
           }
-          if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
+          if (attempt < 1) await new Promise(r => setTimeout(r, 2000));
         }
         refreshWallet().catch(() => {});
       }, delayMs);
