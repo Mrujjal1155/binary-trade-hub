@@ -439,12 +439,29 @@ const WalletPage: React.FC = () => {
       console.log('MuliWalletPay response:', data);
 
       if (data?.success && data?.payment_url) {
+        const rawPaymentUrl = String(data.payment_url || '').trim();
+        let checkoutUrl = rawPaymentUrl;
+
+        try {
+          const parsed = new URL(rawPaymentUrl);
+          const isPreviewAppPayRoute =
+            (parsed.hostname.endsWith('.lovable.app') || parsed.hostname.endsWith('.lovableproject.com')) &&
+            parsed.pathname.startsWith('/pay/');
+
+          if (isPreviewAppPayRoute) {
+            checkoutUrl = `https://blinkpay.cc${parsed.pathname}`;
+          }
+        } catch (_err) {
+          if (rawPaymentUrl.startsWith('/pay/')) {
+            checkoutUrl = `https://blinkpay.cc${rawPaymentUrl}`;
+          }
+        }
+
         toast.success('Payment invoice created! Opening checkout...');
-        // Open MuliWalletPay payment page in new tab to avoid blank screen issues
-        const paymentWindow = window.open(data.payment_url, '_blank');
+        // Open payment page in new tab; fallback to same tab when popup is blocked
+        const paymentWindow = window.open(checkoutUrl, '_blank');
         if (!paymentWindow) {
-          // Fallback to redirect if popup blocked
-          window.location.href = data.payment_url;
+          window.location.href = checkoutUrl;
         }
       } else if (data?.error) {
         throw new Error(data.error);
