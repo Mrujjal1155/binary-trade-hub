@@ -1,0 +1,1 @@
+UPDATE platform_settings SET is_public = true WHERE key = 'muliwalletpay_gateway';
