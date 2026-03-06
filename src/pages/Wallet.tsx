@@ -400,7 +400,7 @@ const WalletPage: React.FC = () => {
       case 'nowpaybd': return 'NowPayBD';
       case 'nagad': return 'Nagad';
       case 'nowpayments': return 'NOWPayments';
-      case 'muliwalletpay': return 'MuliWalletPay';
+      case 'muliwalletpay': return 'BlinkPay';
       case 'crypto': return 'Crypto';
       default: return method;
     }
@@ -621,13 +621,13 @@ const WalletPage: React.FC = () => {
                       >
                         <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0 overflow-hidden">
                           {muliWalletPaySettings?.icon_url ? (
-                            <img src={muliWalletPaySettings.icon_url} alt="MuliWalletPay" className="w-7 h-7 rounded object-contain" />
+                            <img src={muliWalletPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
                           ) : (
                             <Zap className="w-5 h-5 text-violet-400" />
                           )}
                         </div>
                         <div className="flex-1 text-left min-w-0">
-                          <p className="text-sm font-semibold text-foreground truncate">MuliWallet</p>
+                          <p className="text-sm font-semibold text-foreground truncate">BlinkPay</p>
                           <p className="text-[11px] text-muted-foreground">Min. ${muliWalletPaySettings?.min_deposit || 10}.00</p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -757,14 +757,14 @@ const WalletPage: React.FC = () => {
                     <div className="p-4 rounded-xl bg-violet-500/5 border border-violet-500/15">
                       <div className="flex items-center gap-2 mb-2">
                         <Zap className="w-5 h-5 text-violet-500" />
-                        <span className="text-sm font-medium text-foreground">Pay with MuliWalletPay</span>
+                        <span className="text-sm font-medium text-foreground">Pay with BlinkPay</span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Pay securely with USDT, TRX, BNB, TON and other cryptocurrencies via MuliWalletPay. Supports TRON, BSC, TON and Sui networks.
+                        Pay securely with USDT, TRX, BNB, TON and other cryptocurrencies via BlinkPay. Supports TRON, BSC, TON and Sui networks.
                       </p>
                     </div>
                     <Button onClick={handleMuliWalletPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-violet-500 hover:bg-violet-600 shadow-lg shadow-violet-500/20" disabled={submitting}>
-                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with MuliWalletPay<ExternalLink className="w-4 h-4" /></>}
+                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with BlinkPay<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>
                 )}

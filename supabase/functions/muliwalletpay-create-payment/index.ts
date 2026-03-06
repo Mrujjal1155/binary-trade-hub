@@ -110,9 +110,9 @@ Deno.serve(async (req) => {
     } | null
     
     if (!gatewaySettings?.enabled) {
-      logger.warn('MuliWalletPay gateway disabled');
+      logger.warn('BlinkPay gateway disabled');
       return new Response(
-        JSON.stringify({ error: 'MuliWalletPay gateway is currently disabled' }),
+        JSON.stringify({ error: 'BlinkPay gateway is currently disabled' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }

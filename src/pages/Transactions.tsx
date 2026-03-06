@@ -274,7 +274,7 @@ const Transactions: React.FC = () => {
       case 'nowpaybd': return 'NowPayBD';
       case 'nagad': return 'Nagad';
       case 'nowpayments': return 'NOWPayments';
-      case 'muliwalletpay': return 'MuliWalletPay';
+      case 'muliwalletpay': return 'BlinkPay';
       case 'crypto': return 'Crypto';
       default: return method;
     }

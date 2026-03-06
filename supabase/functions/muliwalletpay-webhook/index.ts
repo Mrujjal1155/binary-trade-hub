@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
           status: 'approved',
           external_transaction_id: paymentId?.toString(),
           processed_at: new Date().toISOString(),
-          admin_note: `MuliWalletPay: ${tokenSymbol} on ${networkName}. TX: ${txHash || 'N/A'}`,
+          admin_note: `BlinkPay: ${tokenSymbol} on ${networkName}. TX: ${txHash || 'N/A'}`,
         })
         .eq('id', transactionId)
 
@@ -211,7 +211,7 @@ Deno.serve(async (req) => {
           status: 'rejected',
           external_transaction_id: paymentId?.toString(),
           processed_at: new Date().toISOString(),
-          admin_note: `MuliWalletPay: Payment ${eventType}`,
+          admin_note: `BlinkPay: Payment ${eventType}`,
         })
         .eq('id', transactionId)
 
@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
         .from('transactions')
         .update({
           external_transaction_id: paymentId?.toString(),
-          admin_note: `MuliWalletPay: ${eventType || 'pending'}`,
+          admin_note: `BlinkPay: ${eventType || 'pending'}`,
         })
         .eq('id', transactionId)
 
