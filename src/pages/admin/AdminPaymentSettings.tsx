@@ -1165,15 +1165,22 @@ const AdminPaymentSettings: React.FC = () => {
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
-                          <Label>Default Currency</Label>
+                          <Label>Default Token</Label>
                           <Select value={muliWalletPaySettings.default_currency} onValueChange={(v) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_currency: v })}>
                             <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="USDT">USDT</SelectItem>
-                              <SelectItem value="TRX">TRX</SelectItem>
-                              <SelectItem value="BNB">BNB</SelectItem>
-                              <SelectItem value="TON">TON</SelectItem>
-                              <SelectItem value="SUI">SUI</SelectItem>
+                              <SelectItem value="USDT">USDT (Tether)</SelectItem>
+                              <SelectItem value="USDC">USDC (USD Coin)</SelectItem>
+                              <SelectItem value="TRX">TRX (TRON)</SelectItem>
+                              <SelectItem value="BNB">BNB (Binance)</SelectItem>
+                              <SelectItem value="TON">TON (Toncoin)</SelectItem>
+                              <SelectItem value="SUI">SUI (Sui)</SelectItem>
+                              <SelectItem value="NOT">NOT (Notcoin)</SelectItem>
+                              <SelectItem value="JST">JST (JUST)</SelectItem>
+                              <SelectItem value="HTX">HTX</SelectItem>
+                              <SelectItem value="BUSD">BUSD (Binance USD)</SelectItem>
+                              <SelectItem value="TBK">TBK Token</SelectItem>
+                              <SelectItem value="WBT">WBT</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
@@ -1184,12 +1191,36 @@ const AdminPaymentSettings: React.FC = () => {
                             <SelectContent>
                               <SelectItem value="tron">TRON (TRC20)</SelectItem>
                               <SelectItem value="bsc">BSC (BEP20)</SelectItem>
-                              <SelectItem value="ton">TON</SelectItem>
-                              <SelectItem value="sui">Sui</SelectItem>
+                              <SelectItem value="ton">TON (Jetton)</SelectItem>
+                              <SelectItem value="sui">Sui (Move)</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                       </div>
+
+                      {/* Supported tokens info */}
+                      <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-2">
+                        <p className="text-xs font-bold text-primary uppercase tracking-wider">Supported Tokens by Network</p>
+                        <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
+                          <div>
+                            <p className="font-medium text-foreground text-xs">TRON (TRC20)</p>
+                            <p>TRX, USDT, USDC, JST, HTX, TBK, WBT</p>
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground text-xs">BSC (BEP20)</p>
+                            <p>BNB, USDT, USDC, BUSD</p>
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground text-xs">TON (Jetton)</p>
+                            <p>TON, USDT, USDC, NOT</p>
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground text-xs">Sui (Move)</p>
+                            <p>SUI</p>
+                          </div>
+                        </div>
+                      </div>
+
                       <div className="space-y-2">
                         <Label>Gateway Icon URL</Label>
                         <div className="flex gap-2 items-center">
@@ -1204,6 +1235,10 @@ const AdminPaymentSettings: React.FC = () => {
                           />
                         </div>
                         <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-success/10 border border-success/20">
+                        <p className="text-xs text-success font-medium">✓ Powered by BlinkPay API (blinkpay.cc)</p>
+                        <p className="text-[10px] text-success/70 mt-0.5">API keys: MULIWALLETPAY_API_KEY (pk_) & MULIWALLETPAY_SECRET_KEY (sk_)</p>
                       </div>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
