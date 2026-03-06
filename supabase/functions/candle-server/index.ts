@@ -61,7 +61,7 @@ let allConfigsCache: { configs: Map<string, SymbolConfig>; fetchedAt: number } |
 
 async function getSymbolConfig(symbol: string): Promise<SymbolConfig> {
   const cached = symbolConfigCache.get(symbol);
-  if (cached && (Date.now() - cached.fetchedAt) < 15000) {
+  if (cached && (Date.now() - cached.fetchedAt) < 60000) {
     return cached.config;
   }
   try {
@@ -90,7 +90,7 @@ async function getSymbolConfig(symbol: string): Promise<SymbolConfig> {
 }
 
 async function getAllSymbolConfigs(): Promise<Map<string, SymbolConfig>> {
-  if (allConfigsCache && (Date.now() - allConfigsCache.fetchedAt) < 15000) {
+  if (allConfigsCache && (Date.now() - allConfigsCache.fetchedAt) < 60000) {
     return allConfigsCache.configs;
   }
   const configs = new Map<string, SymbolConfig>();
@@ -132,7 +132,7 @@ const basePriceCache: Map<string, { price: number; fetchedAt: number }> = new Ma
 
 async function getBasePrice(symbol: string): Promise<number> {
   const cached = basePriceCache.get(symbol);
-  if (cached && (Date.now() - cached.fetchedAt) < 60000) return cached.price;
+  if (cached && (Date.now() - cached.fetchedAt) < 120000) return cached.price;
   if (FALLBACK_PRICES[symbol]) return FALLBACK_PRICES[symbol];
   try {
     const sb = getSupabase();
@@ -166,11 +166,11 @@ function gaussian(rng: () => number): number {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-// Momentum state kept per-symbol via seed to create trend continuation
-function getCandleMomentum(symbol: string, timeframeSec: number, candleTimeMs: number, lookback: number = 5): number {
+// OPTIMIZED: Reduced lookback from 5 to 2 to cut PRNG instantiations
+function getCandleMomentum(symbol: string, timeframeSec: number, candleTimeMs: number): number {
   let momentum = 0;
   const tfMs = timeframeSec * 1000;
-  for (let i = 1; i <= lookback; i++) {
+  for (let i = 1; i <= 2; i++) {
     const prevRng = createCandleRandom(symbol, timeframeSec, candleTimeMs - i * tfMs);
     prevRng(); prevRng();
     momentum += (prevRng() - 0.5) * (1 / i);
@@ -179,14 +179,14 @@ function getCandleMomentum(symbol: string, timeframeSec: number, candleTimeMs: n
 }
 
 function getMinBodyPercent(tf: number): number {
-  if (tf <= 10) return 0.02;   // 0.02%
+  if (tf <= 10) return 0.02;
   if (tf <= 30) return 0.015;
   if (tf <= 60) return 0.01;
   return 0.006;
 }
 
 function getMinRangePercent(tf: number): number {
-  if (tf <= 10) return 0.05;   // 0.05%
+  if (tf <= 10) return 0.05;
   if (tf <= 30) return 0.04;
   if (tf <= 60) return 0.03;
   return 0.02;
@@ -265,18 +265,14 @@ function generateCandleOHLC(
     else low -= spikeAmount;
   }
 
-  // Wick ratio clamp: wick <= totalRange * 0.6
+  // Wick ratio clamp
   const totalRange = Math.max(high - low, minRangeAbs);
   const wickLimit = totalRange * 0.6;
   const upperWick = high - Math.max(open, close);
   const lowerWick = Math.min(open, close) - low;
 
-  if (upperWick > wickLimit) {
-    high = Math.max(open, close) + wickLimit;
-  }
-  if (lowerWick > wickLimit) {
-    low = Math.min(open, close) - wickLimit;
-  }
+  if (upperWick > wickLimit) high = Math.max(open, close) + wickLimit;
+  if (lowerWick > wickLimit) low = Math.min(open, close) - wickLimit;
 
   const maxHigh = open * (1 + (effectiveMax * 1.8) / 100);
   const minLow = open * (1 - (effectiveMax * 1.8) / 100);
@@ -320,6 +316,8 @@ function generateClosedCandleFromPrevClose(
   };
 }
 
+// OPTIMIZED: Use stride-based sampling instead of tick-by-tick iteration
+// For large timeframes, sample every Nth tick to cap iterations at ~200
 function computeOTCCurrentCandleFromOpen(
   symbol: string,
   serverTimeMs: number,
@@ -340,7 +338,12 @@ function computeOTCCurrentCandleFromOpen(
   const tfMultiplier = TIMEFRAME_VOLATILITY[timeframeSec] || 1.0;
   const elapsedMs = Math.max(0, serverTimeMs - currentAlignedStart);
   const totalCandleMs = timeframeSec * 1000;
-  const numTicks = Math.floor(elapsedMs / tickInterval);
+  const totalTicks = Math.floor(elapsedMs / tickInterval);
+
+  // OPTIMIZATION: Cap max iterations at 200 by increasing stride
+  const MAX_TICKS = 200;
+  const stride = totalTicks > MAX_TICKS ? Math.ceil(totalTicks / MAX_TICKS) : 1;
+  const strideVolMultiplier = Math.sqrt(stride); // Scale volatility for larger steps
 
   let momentum = 0;
   let trendStrength = 0;
@@ -359,7 +362,7 @@ function computeOTCCurrentCandleFromOpen(
     default: modeBias = 0;
   }
 
-  for (let t = 0; t <= numTicks; t++) {
+  for (let t = 0; t <= totalTicks; t += stride) {
     const tickTime = currentAlignedStart + t * tickInterval;
     const tickProgress = Math.min(1, (t * tickInterval) / totalCandleMs);
     const tickRng = createTickRandom(symbol, timeframeSec, tickTime, tickInterval);
@@ -379,10 +382,10 @@ function computeOTCCurrentCandleFromOpen(
     const pullComponent = pullDirection * pullStrength;
 
     const squeezeScale = config.mode === 'SQUEEZE' ? 0.3 : 1.0;
-    const combinedChange = ((momentumComponent + randomComponent + biasComponent + pullComponent) * (tickVol / 100) * 0.5 * tfMultiplier) * squeezeScale;
+    const combinedChange = ((momentumComponent + randomComponent + biasComponent + pullComponent) * (tickVol / 100) * 0.5 * tfMultiplier * strideVolMultiplier) * squeezeScale;
 
     const newPrice = price * (1 + combinedChange);
-    const maxChange = (tickVol / 100) * tfMultiplier * 1.8;
+    const maxChange = (tickVol / 100) * tfMultiplier * 1.8 * strideVolMultiplier;
     const tickClampedPrice = Math.max(price * (1 - maxChange), Math.min(price * (1 + maxChange), newPrice));
     price = Math.max(minAllowedPrice, Math.min(maxAllowedPrice, tickClampedPrice));
 
@@ -455,6 +458,7 @@ function candleContinuityOk(candle: CandleRow, prevClose: number, timeframeSec: 
   return true;
 }
 
+// OPTIMIZED: Cap backfill chain to 50 candles max to prevent CPU spikes
 async function ensurePrevCloseChain(
   symbol: string,
   timeframeSec: number,
@@ -471,10 +475,21 @@ async function ensurePrevCloseChain(
   if (direct) return Number(direct.c);
 
   const nearest = await fetchLatestCandleBefore(symbol, timeframeStr, prevT);
-  let cursorT = nearest ? (Number(nearest.t) + tfMs) : (prevT - (tfMs * 120));
+  let cursorT = nearest ? (Number(nearest.t) + tfMs) : (prevT - (tfMs * 50));
   let rollingClose = nearest ? Number(nearest.c) : basePrice;
 
   if (cursorT > prevT) return rollingClose;
+
+  // Cap the chain length to prevent excessive CPU
+  const maxChainCandles = 50;
+  const chainStart = Math.max(cursorT, prevT - maxChainCandles * tfMs);
+  if (chainStart > cursorT) {
+    // Jump forward - regenerate from basePrice at chain start
+    const jumpRng = createCandleRandom(symbol, timeframeSec, chainStart);
+    const jumpOhlc = generateCandleOHLC(rollingClose, timeframeSec, config, jumpRng, globalMaxMovement, chainStart, symbol);
+    rollingClose = jumpOhlc.close;
+    cursorT = chainStart + tfMs;
+  }
 
   const existingInRange = await fetchCandlesInRange(symbol, timeframeStr, cursorT, prevT);
   const map = new Map<number, CandleRow>(existingInRange.map(c => [Number(c.t), c]));
@@ -488,12 +503,7 @@ async function ensurePrevCloseChain(
     }
 
     const generatedCandle = generateClosedCandleFromPrevClose(
-      symbol,
-      timeframeSec,
-      t,
-      rollingClose,
-      config,
-      globalMaxMovement,
+      symbol, timeframeSec, t, rollingClose, config, globalMaxMovement,
     );
 
     generated.push(generatedCandle);
@@ -643,7 +653,7 @@ function getSupabase() {
 }
 
 async function fetchSettings(): Promise<{ marketSpeed: string; maxCandleMovement: number }> {
-  if (settingsCache && (Date.now() - settingsCache.fetchedAt) < 30000) return settingsCache;
+  if (settingsCache && (Date.now() - settingsCache.fetchedAt) < 60000) return settingsCache;
   let marketSpeed = 'normal', maxCandleMovement = 0.15;
   try {
     const { data } = await getSupabase()
@@ -760,18 +770,13 @@ Deno.serve(async (req: Request) => {
         const klines = await fetchBinanceKlines(binSym, binanceInterval, limit);
         await upsertCandles(klines, symbol!, tfStr, 'REAL', 'binance');
         return new Response(JSON.stringify({
-          serverTime,
-          symbol,
-          timeframe: timeframeSec,
-          marketType: 'REAL',
-          status: 'backfilled',
-          count: klines.length,
+          serverTime, symbol, timeframe: timeframeSec, marketType: 'REAL',
+          status: 'backfilled', count: klines.length,
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       } catch (err) {
         console.error(`Binance backfill error for ${symbol}:`, err);
         return new Response(JSON.stringify({ error: 'Binance API error', detail: String(err) }), {
-          status: 502,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
     }
@@ -791,13 +796,8 @@ Deno.serve(async (req: Request) => {
         const current = windowCandles[windowCandles.length - 1];
 
         return new Response(JSON.stringify({
-          type: 'candle',
-          marketType: 'OTC',
-          symbol,
-          timeframe: tfStr,
-          serverTime,
-          ...current,
-          source: 'synthetic',
+          type: 'candle', marketType: 'OTC', symbol, timeframe: tfStr,
+          serverTime, ...current, source: 'synthetic',
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
       }
 
@@ -812,13 +812,8 @@ Deno.serve(async (req: Request) => {
         );
         const current = windowCandles[windowCandles.length - 1];
         return new Response(JSON.stringify({
-          type: 'candle',
-          marketType: 'REAL',
-          symbol,
-          timeframe: tfStr,
-          serverTime,
-          ...current,
-          source: 'synthetic',
+          type: 'candle', marketType: 'REAL', symbol, timeframe: tfStr,
+          serverTime, ...current, source: 'synthetic',
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
       }
 
@@ -828,25 +823,18 @@ Deno.serve(async (req: Request) => {
           await upsertCandles(klines, symbol!, tfStr, 'REAL', 'binance');
           const latest = klines[klines.length - 1];
           return new Response(JSON.stringify({
-            type: 'candle',
-            marketType: 'REAL',
-            symbol,
-            timeframe: tfStr,
-            serverTime,
-            ...latest,
-            source: 'binance',
+            type: 'candle', marketType: 'REAL', symbol, timeframe: tfStr,
+            serverTime, ...latest, source: 'binance',
           }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' } });
         }
 
         return new Response(JSON.stringify({ error: 'No data from Binance' }), {
-          status: 502,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       } catch (err) {
         console.error(`Binance tick error for ${symbol}:`, err);
         return new Response(JSON.stringify({ error: 'Binance API error' }), {
-          status: 502,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
     }
@@ -872,23 +860,19 @@ Deno.serve(async (req: Request) => {
 
         const candles = await readCandles(symbol!, tfStr, limit, beforeT > 0 ? beforeT : undefined);
         return new Response(JSON.stringify({
-          serverTime,
-          symbol,
-          timeframe: timeframeSec,
-          marketType,
-          candles,
-          count: candles.length,
+          serverTime, symbol, timeframe: timeframeSec, marketType,
+          candles, count: candles.length,
         }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       } catch (err) {
         console.error('History read error:', err);
         return new Response(JSON.stringify({ error: 'Failed to read candles' }), {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
     }
 
     // ============ MODE: cron-tick ============
+    // OPTIMIZED: Only process essential timeframes (60s, 300s) instead of all 7
     if (mode === 'cron-tick') {
       const sb = getSupabase();
       const { data: markets, error: marketsErr } = await sb
@@ -902,7 +886,9 @@ Deno.serve(async (req: Request) => {
 
       const { marketSpeed, maxCandleMovement } = await fetchSettings();
       const allConfigs = await getAllSymbolConfigs();
-      const timeframes = [5, 10, 30, 60, 300, 900, 3600];
+      // OPTIMIZED: Reduced from 7 timeframes to 2 essential ones
+      // Other timeframes are generated on-demand when clients request them
+      const timeframes = [60, 300];
       const results: { symbol: string; timeframes: number; status: string }[] = [];
 
       for (const market of markets) {
@@ -920,7 +906,6 @@ Deno.serve(async (req: Request) => {
                 market.symbol, tf, 2, serverTime,
                 config, marketSpeed, maxCandleMovement, mBasePrice, 'OTC',
               );
-              // Capture latest price from 1m (60s) timeframe for markets table sync
               if (tf === 60 && _c.length > 0) {
                 latestOTCPrice = Number(_c[_c.length - 1].c);
               }
@@ -941,7 +926,7 @@ Deno.serve(async (req: Request) => {
           }
         }
 
-        // Sync OTC latest price back to markets table so close-expired-trades gets fresh exit price
+        // Sync OTC latest price back to markets table
         if (mType === 'OTC' && latestOTCPrice && latestOTCPrice > 0) {
           try {
             await sb.from('markets')
