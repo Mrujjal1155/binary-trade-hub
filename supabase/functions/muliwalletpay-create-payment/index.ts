@@ -227,12 +227,31 @@ Deno.serve(async (req) => {
       payment_id: paymentData.payment_id 
     });
 
-    // Ensure payment_url is absolute
-    let paymentUrl = paymentData.payment_url || '';
-    if (paymentUrl && !paymentUrl.startsWith('http')) {
-      // Derive base origin from MULIWALLETPAY_BASE_URL
-      const baseOrigin = new URL(MULIWALLETPAY_BASE_URL).origin;
-      paymentUrl = `${baseOrigin}${paymentUrl.startsWith('/') ? '' : '/'}${paymentUrl}`;
+    // Normalize checkout URL to a valid hosted BlinkPay page
+    const rawPaymentUrl = typeof paymentData.payment_url === 'string' ? paymentData.payment_url.trim() : '';
+    const fallbackPaymentPath = paymentData.payment_id ? `/pay/${paymentData.payment_id}` : '';
+
+    let paymentUrl = rawPaymentUrl;
+
+    if (!paymentUrl && fallbackPaymentPath) {
+      paymentUrl = `https://blinkpay.cc${fallbackPaymentPath}`;
+    } else if (paymentUrl.startsWith('/')) {
+      paymentUrl = `https://blinkpay.cc${paymentUrl}`;
+    } else {
+      try {
+        const parsedUrl = new URL(paymentUrl);
+        const isPreviewAppPayRoute =
+          (parsedUrl.hostname.endsWith('.lovable.app') || parsedUrl.hostname.endsWith('.lovableproject.com')) &&
+          parsedUrl.pathname.startsWith('/pay/');
+
+        if (isPreviewAppPayRoute) {
+          paymentUrl = `https://blinkpay.cc${parsedUrl.pathname}`;
+        }
+      } catch (_err) {
+        if (fallbackPaymentPath) {
+          paymentUrl = `https://blinkpay.cc${fallbackPaymentPath}`;
+        }
+      }
     }
 
     return new Response(
