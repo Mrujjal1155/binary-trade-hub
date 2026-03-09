@@ -187,7 +187,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     symbols: cryptoSymbols,
     onPriceUpdate: handlePriceUpdate,
     enabled: cryptoSymbols.length > 0,
-    pollIntervalMs: 5000, // Trading screen: faster 5s updates
+    pollIntervalMs: 10000, // Trading screen: 10s (was 5s) - candle-server handles chart updates
   });
 
   // Connect to Forex rates API for real-time forex prices

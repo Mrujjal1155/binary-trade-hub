@@ -168,11 +168,11 @@ export function useServerCandles({
   const tfStr = useMemo(() => `${timeframe}s`, [timeframe]);
   const pollIntervalMs = useMemo(() => {
     if (marketType === 'OTC') {
-      if (timeframe <= 60) return 1200;   // slightly slower polling
-      if (timeframe <= 300) return 1500;
-      return 2000;
+      if (timeframe <= 60) return 3000;   // was 1.2s → 3s (micro-tick animation smooths)
+      if (timeframe <= 300) return 4000;  // was 1.5s → 4s
+      return 5000;                         // was 2s → 5s
     }
-    return 2000;
+    return 4000;                           // was 2s → 4s for Binance candles
   }, [marketType, timeframe]);
 
   // Micro-tick interval (how often we animate between server polls)
