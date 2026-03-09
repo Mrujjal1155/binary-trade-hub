@@ -509,7 +509,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       immediateSettleTimeoutRef.current = null;
     }
 
-    const openTrades = trades.filter(t => t.status === 'open' && !t.id.startsWith('pending-'));
+    // Only schedule server settlement for REAL open trades (demo handled client-side)
+    const openTrades = trades.filter(t => t.status === 'open' && !t.is_demo && !t.id.startsWith('pending-'));
     if (openTrades.length === 0 || !user) return;
 
     const now = Date.now();
