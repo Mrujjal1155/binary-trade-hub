@@ -410,23 +410,26 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (remainingMs < soonestMs) soonestMs = remainingMs;
     }
 
-    // Reduced buffer for faster settlement
-    const buffer = 500;
-    const delayMs = Math.max(500, soonestMs + buffer);
+    // Quick settlement with rate-limit safety
+    const buffer = 200;
+    const delayMs = Math.max(200, soonestMs + buffer);
     
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        // Single attempt only - polling will catch any misses
         await closeExpiredTrades(true);
-        await new Promise(r => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 400));
         const latestTrades = await fetchTrades();
         const stillOpen = latestTrades.some(t => 
           t.status === 'open' && !t.id.startsWith('pending-') &&
           (new Date(t.created_at).getTime() + t.expiry_time * 1000) < Date.now()
         );
-        if (!stillOpen) {
-          refreshWallet().catch(() => {});
+        if (stillOpen) {
+          // One retry after short delay
+          await new Promise(r => setTimeout(r, 2000));
+          await closeExpiredTrades(true);
+          await fetchTrades();
         }
+        refreshWallet().catch(() => {});
       }, delayMs);
     }
 
