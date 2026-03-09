@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useServerCandles, TimeframeValue, Candle } from '@/hooks/useServerCandles';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
+import { getServerTime } from '@/hooks/useServerTimeSync';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
 import { useChartDrawings } from '@/hooks/useChartDrawings';
 import { useChartSettings } from '@/hooks/useChartSettings';
@@ -170,7 +171,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     );
     completedTrades.forEach(trade => {
       const closedTime = new Date(trade.closed_at!).getTime();
-      const timeSinceClosed = Date.now() - closedTime;
+      const timeSinceClosed = getServerTime() - closedTime;
       if (timeSinceClosed < 5000 && !playedSoundsRef.current.has(trade.id)) {
         playedSoundsRef.current.add(trade.id);
         if (trade.status === 'won') playWinSound();
