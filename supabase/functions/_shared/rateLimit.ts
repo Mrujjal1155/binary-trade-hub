@@ -33,7 +33,7 @@ export const RATE_LIMIT_CONFIGS = {
   // Background jobs - relaxed limit
   background: {
     windowMs: 10 * 1000,     // 10 seconds
-    maxRequests: 5,           // 5 requests per 10 seconds
+    maxRequests: 10,          // 10 requests per 10 seconds (was 5)
     keyPrefix: 'rl:background',
   },
   // Auth operations - strict to prevent brute force
