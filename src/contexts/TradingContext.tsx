@@ -246,6 +246,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, []);
 
   // Close expired trades on the server - with failure tracking and dedup lock
+  // ONLY called for real trades now - demo trades are settled client-side
   const closeExpiredFailCountRef = useRef(0);
   const closeExpiredLockRef = useRef(false);
   const lastCloseCallRef = useRef(0);
@@ -256,6 +257,10 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     const now = Date.now();
     const minGap = force ? 1500 : 5000;
     if (now - lastCloseCallRef.current < minGap) return;
+    
+    // Skip if only demo open trades exist — no need for server call
+    const hasRealOpenTrades = trades.some(t => t.status === 'open' && !t.is_demo && !t.id.startsWith('pending-'));
+    if (!hasRealOpenTrades) return;
     
     closeExpiredLockRef.current = true;
     lastCloseCallRef.current = now;
@@ -292,6 +297,113 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       closeExpiredLockRef.current = false;
     }
   };
+
+  // ===================== CLIENT-SIDE DEMO SETTLEMENT =====================
+  const demoSettleTimeoutsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  const settleDemoTrade = useCallback(async (trade: Trade) => {
+    if (!user || !selectedMarket) return;
+    
+    // Get exit price from current market price or OTC store
+    let exitPrice = 0;
+    const chartPrice = otcPriceStore.getPrice(trade.market_symbol);
+    if (chartPrice && chartPrice > 0) {
+      exitPrice = chartPrice;
+    } else {
+      const market = markets.find(m => m.symbol === trade.market_symbol);
+      exitPrice = market?.current_price || trade.entry_price;
+    }
+
+    // Determine win/loss
+    const isCall = trade.direction === 'call';
+    const won = isCall ? exitPrice > trade.entry_price : exitPrice < trade.entry_price;
+    const isTie = exitPrice === trade.entry_price;
+    
+    const status: 'won' | 'lost' | 'refund' = isTie ? 'refund' : won ? 'won' : 'lost';
+    const profitPercentage = markets.find(m => m.symbol === trade.market_symbol)?.profit_percentage || 85;
+    
+    let profit = 0;
+    if (status === 'won') {
+      profit = trade.amount * (profitPercentage / 100);
+    } else if (status === 'lost') {
+      profit = -trade.amount;
+    } else {
+      profit = 0; // refund
+    }
+
+    const closedAt = new Date().toISOString();
+
+    // Update trade in local state immediately
+    setTrades(prev => prev.map(t => {
+      if (t.id !== trade.id) return t;
+      return { ...t, status, exit_price: exitPrice, profit, closed_at: closedAt };
+    }));
+
+    // Credit wallet: won = amount + profit, refund = amount back, lost = nothing
+    const creditAmount = status === 'won' ? trade.amount + profit : status === 'refund' ? trade.amount : 0;
+    if (creditAmount > 0) {
+      updateBalance(creditAmount, true);
+    }
+
+    // Persist to DB in background (non-blocking)
+    try {
+      await supabase
+        .from('trades')
+        .update({ 
+          status, 
+          exit_price: exitPrice, 
+          profit, 
+          closed_at: closedAt 
+        })
+        .eq('id', trade.id);
+      
+      // Also update wallet in DB
+      if (creditAmount > 0) {
+        await supabase.rpc('increment_wallet_balance', {
+          p_user_id: user.id,
+          p_column: 'demo_balance',
+          p_amount: creditAmount,
+        });
+      }
+    } catch (err) {
+      console.error('[Demo Settlement] DB update failed:', err);
+    }
+  }, [user, markets, updateBalance]);
+
+  // Schedule demo trade settlements
+  useEffect(() => {
+    const demoOpenTrades = trades.filter(t => 
+      t.status === 'open' && t.is_demo && !t.id.startsWith('pending-')
+    );
+
+    // Clear timeouts for trades no longer open
+    for (const [tradeId, timeout] of demoSettleTimeoutsRef.current.entries()) {
+      if (!demoOpenTrades.find(t => t.id === tradeId)) {
+        clearTimeout(timeout);
+        demoSettleTimeoutsRef.current.delete(tradeId);
+      }
+    }
+
+    // Schedule new settlements
+    for (const trade of demoOpenTrades) {
+      if (demoSettleTimeoutsRef.current.has(trade.id)) continue;
+      
+      const createdAtMs = new Date(trade.created_at).getTime();
+      const expiresAtMs = createdAtMs + trade.expiry_time * 1000;
+      const delayMs = Math.max(100, expiresAtMs - Date.now() + 200);
+      
+      const timeout = setTimeout(() => {
+        settleDemoTrade(trade);
+        demoSettleTimeoutsRef.current.delete(trade.id);
+      }, delayMs);
+      
+      demoSettleTimeoutsRef.current.set(trade.id, timeout);
+    }
+
+    return () => {
+      // Only cleanup on unmount
+    };
+  }, [trades, settleDemoTrade]);
 
   // Fetch user trades and return them - only update state when data changes
   const tradesHashRef = useRef('');
