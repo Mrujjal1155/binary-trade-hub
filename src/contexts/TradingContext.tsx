@@ -673,6 +673,69 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       entryPrice = chartPrice;
     }
 
+    // ===================== DEMO: CLIENT-SIDE TRADE =====================
+    if (isDemo) {
+      try {
+        // Deduct balance locally
+        updateBalance(-amount, true);
+
+        // Insert trade directly to DB (no Edge Function needed)
+        const { data: tradeData, error: tradeError } = await supabase
+          .from('trades')
+          .insert({
+            user_id: user.id,
+            market_id: selectedMarket.id,
+            market_symbol: selectedMarket.symbol,
+            amount,
+            direction,
+            entry_price: entryPrice,
+            expiry_time: selectedExpiry.value,
+            is_demo: true,
+            status: 'open',
+          })
+          .select()
+          .single();
+
+        if (tradeError) {
+          updateBalance(amount, true);
+          throw new Error(tradeError.message);
+        }
+
+        // Deduct from DB wallet atomically
+        await supabase.rpc('deduct_trade_balance', {
+          p_user_id: user.id,
+          p_is_demo: true,
+          p_amount: amount,
+        }).then(({ error }) => {
+          if (error) console.error('[Demo] Balance deduct RPC failed:', error);
+        });
+
+        const formattedTrade: Trade = {
+          id: tradeData.id,
+          user_id: tradeData.user_id,
+          market_id: tradeData.market_id,
+          market_symbol: tradeData.market_symbol,
+          amount: Number(tradeData.amount),
+          direction: tradeData.direction as 'call' | 'put',
+          entry_price: Number(tradeData.entry_price),
+          expiry_time: tradeData.expiry_time,
+          status: 'open',
+          is_demo: true,
+          created_at: tradeData.created_at,
+        };
+
+        setTrades(prev => [formattedTrade, ...prev]);
+        console.log(`[Demo Trade] Entry: $${entryPrice} (${selectedMarket.symbol})`);
+      } catch (error) {
+        console.error('Error placing demo trade:', error);
+        throw error;
+      } finally {
+        placeTradeLockRef.current = false;
+      }
+      return;
+    }
+
+    // ===================== REAL: SERVER-SIDE TRADE =====================
     // OPTIMISTIC UI: Show trade immediately before server responds
     const optimisticTrade: Trade = {
       id: `pending-${Date.now()}`,
@@ -684,13 +747,13 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       entry_price: entryPrice,
       expiry_time: selectedExpiry.value,
       status: 'open',
-      is_demo: isDemo,
+      is_demo: false,
       created_at: new Date().toISOString(),
     };
 
     // Add optimistic trade + deduct balance locally INSTANTLY
     setTrades(prev => [optimisticTrade, ...prev]);
-    updateBalance(-amount, isDemo);
+    updateBalance(-amount, false);
 
     try {
       // Get cached session token (this is fast - no network call)
@@ -700,7 +763,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (!token) {
         // Rollback optimistic update
         setTrades(prev => prev.filter(t => t.id !== optimisticTrade.id));
-        updateBalance(amount, isDemo);
+        updateBalance(amount, false);
         throw new Error('Not authenticated');
       }
 
@@ -721,7 +784,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
             amount,
             direction,
             expiry_time: selectedExpiry.value,
-            is_demo: isDemo,
+            is_demo: false,
             current_price: entryPrice,
           }),
         }
@@ -732,7 +795,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (!response.ok) {
         // Rollback optimistic update
         setTrades(prev => prev.filter(t => t.id !== optimisticTrade.id));
-        updateBalance(amount, isDemo);
+        updateBalance(amount, false);
 
         if (response.status === 429) {
           const retryAfterSeconds = Number(result?.retry_after ?? response.headers.get('Retry-After') ?? 0);
