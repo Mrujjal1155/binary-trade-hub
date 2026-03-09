@@ -67,12 +67,9 @@ const TradeResultToast = React.forwardRef<HTMLDivElement, TradeResultToastProps>
         }
       `}
       style={{
-        top: isMobile ? `${64 + offsetY}px` : `${16 + offsetY}px`,
-        left: isMobile ? '50%' : 'auto',
-        right: isMobile ? 'auto' : '16px',
-        transform: isMobile 
-          ? `translateX(-50%) translateY(${isVisible ? '0' : '-16px'})` 
-          : `translateY(${isVisible ? '0' : '-16px'})`,
+        top: `${64 + offsetY}px`,
+        left: '50%',
+        transform: `translateX(-50%) translateY(${isVisible ? '0' : '-16px'})`,
       }}
     >
       <div
