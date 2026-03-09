@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useServerCandles, TimeframeValue, Candle } from '@/hooks/useServerCandles';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import { useTradeSounds } from '@/hooks/useTradeSounds';
+import { getServerTime } from '@/hooks/useServerTimeSync';
 import { useChartIndicators } from '@/hooks/useChartIndicators';
 import { useChartDrawings } from '@/hooks/useChartDrawings';
 import { useChartSettings } from '@/hooks/useChartSettings';
