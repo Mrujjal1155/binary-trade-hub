@@ -44,7 +44,7 @@ const isRealTimeframeSupported = (seconds: number): boolean => {
   return [60, 300, 900, 3600].includes(seconds);
 };
 
-const POLL_INTERVAL_MS = 5000; // 5s base poll interval
+const POLL_INTERVAL_MS = 8000; // 8s base poll interval (was 5s)
 const MAX_CONSECUTIVE_FAILURES = 3;
 const geoRestrictedNotified = new Set<string>(); // track per-symbol to avoid duplicate toasts
 
