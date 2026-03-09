@@ -171,7 +171,7 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     );
     completedTrades.forEach(trade => {
       const closedTime = new Date(trade.closed_at!).getTime();
-      const timeSinceClosed = Date.now() - closedTime;
+      const timeSinceClosed = getServerTime() - closedTime;
       if (timeSinceClosed < 5000 && !playedSoundsRef.current.has(trade.id)) {
         playedSoundsRef.current.add(trade.id);
         if (trade.status === 'won') playWinSound();
