@@ -168,11 +168,11 @@ export function useServerCandles({
   const tfStr = useMemo(() => `${timeframe}s`, [timeframe]);
   const pollIntervalMs = useMemo(() => {
     if (marketType === 'OTC') {
-      if (timeframe <= 60) return 1200;   // slightly slower polling
-      if (timeframe <= 300) return 1500;
-      return 2000;
+      if (timeframe <= 60) return 3000;   // was 1.2s → 3s (micro-tick animation smooths)
+      if (timeframe <= 300) return 4000;  // was 1.5s → 4s
+      return 5000;                         // was 2s → 5s
     }
-    return 2000;
+    return 4000;                           // was 2s → 4s for Binance candles
   }, [marketType, timeframe]);
 
   // Micro-tick interval (how often we animate between server polls)
@@ -365,6 +365,9 @@ export function useServerCandles({
 
     const pollTick = async () => {
       if (tickInFlightRef.current || stopped) return;
+      // Skip polling when tab is hidden
+      if (document.hidden) return;
+      
       tickInFlightRef.current = true;
       
       try {
@@ -388,13 +391,10 @@ export function useServerCandles({
             
             // New candle started? 
             if (prevTarget && tickCandle.time > prevTarget.time) {
-              // Use the current animated price as the closing price of the previous candle
-              // This prevents visual gaps between candles
               const transitionPrice = animatedPriceRef.current > 0 
                 ? animatedPriceRef.current 
                 : prevTarget.close;
               
-              // Close previous candle and add to history
               setCandles(prevCandles => {
                 const closedPrev: Candle = {
                   ...prevTarget,
@@ -406,29 +406,21 @@ export function useServerCandles({
                 return updated.slice(-999);
               });
               
-              // Keep animated price continuous — DON'T jump to tickCandle.open
-              // The new candle visually starts from where the last one ended
-              // Animation will smoothly converge to the server's target close
-              // animatedPriceRef.current stays as transitionPrice (no reset)
               microTickSeedRef.current = Math.floor(tickCandle.time / 1000);
             }
 
-            // Update server target (animation loop will smoothly interpolate)
             serverTargetCandleRef.current = tickCandle;
             
-            // If no animation yet, initialize
             if (animatedPriceRef.current <= 0) {
               animatedPriceRef.current = tickCandle.close;
             }
 
-            // Set the candle with current animated price (not server price directly)
-            // Use animated price as open if this is a brand-new candle to prevent visual gap
             const currentAnim = animatedPriceRef.current > 0 ? animatedPriceRef.current : tickCandle.close;
             setCurrentCandle({
               ...tickCandle,
               open: (serverTargetCandleRef.current === null || tickCandle.time !== serverTargetCandleRef.current?.time) 
-                ? currentAnim  // new candle: visual open = last animated price
-                : tickCandle.open,  // same candle: keep server open
+                ? currentAnim
+                : tickCandle.open,
               close: currentAnim,
               high: Math.max(tickCandle.high, currentAnim),
               low: Math.min(tickCandle.low, currentAnim),
@@ -472,11 +464,21 @@ export function useServerCandles({
       }
     };
 
+    // Visibility-aware polling: pause when tab hidden, resume on visible
+    const handleVisibility = () => {
+      if (!document.hidden && !stopped) {
+        // Tab became visible - immediate tick then resume interval
+        pollTick();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     pollTick();
     tickIntervalRef.current = window.setInterval(pollTick, pollIntervalMs);
 
     return () => {
       stopped = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
       if (tickIntervalRef.current) {
         clearInterval(tickIntervalRef.current);
         tickIntervalRef.current = null;

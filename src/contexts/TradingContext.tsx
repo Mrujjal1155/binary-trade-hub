@@ -187,7 +187,7 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     symbols: cryptoSymbols,
     onPriceUpdate: handlePriceUpdate,
     enabled: cryptoSymbols.length > 0,
-    pollIntervalMs: 5000, // Trading screen: faster 5s updates
+    pollIntervalMs: 10000, // Trading screen: 10s (was 5s) - candle-server handles chart updates
   });
 
   // Connect to Forex rates API for real-time forex prices
@@ -441,8 +441,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     };
   }, [trades, user]);
 
-  // Polling fallback (less aggressive now that we have Realtime)
-  const pollIntervalRef = useRef(8000);
+  // Polling fallback - ONLY when there are open trades (Realtime is primary)
+  const pollIntervalRef = useRef(15000);
   
   useEffect(() => {
     if (!user) return;
@@ -451,18 +451,24 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     let mounted = true;
     
     const poll = async () => {
-      await closeExpiredTrades();
-      const latestTrades = await fetchTrades();
+      // Skip polling entirely if no open trades - massive cost saver
+      const currentlyHasOpen = hasOpenTradesRef.current;
       
-      const currentlyHasOpenTrades = latestTrades.some(t => t.status === 'open');
-      if (!currentlyHasOpenTrades) {
-        await refreshWallet();
+      if (currentlyHasOpen) {
+        await closeExpiredTrades();
+        const latestTrades = await fetchTrades();
+        
+        const stillHasOpen = latestTrades.some(t => t.status === 'open');
+        if (!stillHasOpen) {
+          await refreshWallet();
+        }
       }
       
       if (closeExpiredFailCountRef.current > 0) {
-        pollIntervalRef.current = Math.min(60000, 8000 + closeExpiredFailCountRef.current * 5000);
+        pollIntervalRef.current = Math.min(60000, 15000 + closeExpiredFailCountRef.current * 5000);
       } else {
-        pollIntervalRef.current = hasOpenTradesRef.current ? 6000 : 15000;
+        // 10s when open trades, 30s idle check (was 6s/15s)
+        pollIntervalRef.current = hasOpenTradesRef.current ? 10000 : 30000;
       }
       
       if (mounted) {
@@ -470,9 +476,12 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       }
     };
     
+    // Initial fetch to load trades
     const initialDelay = setTimeout(() => {
-      if (mounted) poll();
-    }, 1000);
+      if (mounted) {
+        fetchTrades().then(() => poll());
+      }
+    }, 2000);
     
     return () => {
       mounted = false;
