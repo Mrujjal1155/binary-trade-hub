@@ -411,25 +411,22 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
 
     // Reduced buffer for faster settlement
-    const buffer = 200;
-    const delayMs = Math.max(200, soonestMs + buffer);
+    const buffer = 500;
+    const delayMs = Math.max(500, soonestMs + buffer);
     
     if (delayMs < 60000) {
       immediateSettleTimeoutRef.current = setTimeout(async () => {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          await closeExpiredTrades(true);
-          const latestTrades = await fetchTrades();
-          const stillOpen = latestTrades.some(t => 
-            t.status === 'open' && !t.id.startsWith('pending-') &&
-            (new Date(t.created_at).getTime() + t.expiry_time * 1000) < Date.now()
-          );
-          if (!stillOpen) {
-            refreshWallet().catch(() => {});
-            return;
-          }
-          if (attempt < 2) await new Promise(r => setTimeout(r, 1500));
+        // Single attempt only - polling will catch any misses
+        await closeExpiredTrades(true);
+        await new Promise(r => setTimeout(r, 800));
+        const latestTrades = await fetchTrades();
+        const stillOpen = latestTrades.some(t => 
+          t.status === 'open' && !t.id.startsWith('pending-') &&
+          (new Date(t.created_at).getTime() + t.expiry_time * 1000) < Date.now()
+        );
+        if (!stillOpen) {
+          refreshWallet().catch(() => {});
         }
-        refreshWallet().catch(() => {});
       }, delayMs);
     }
 
@@ -467,8 +464,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (closeExpiredFailCountRef.current > 0) {
         pollIntervalRef.current = Math.min(60000, 15000 + closeExpiredFailCountRef.current * 5000);
       } else {
-        // 10s when open trades, 30s idle check (was 6s/15s)
-        pollIntervalRef.current = hasOpenTradesRef.current ? 10000 : 30000;
+        // 15s when open trades, 45s idle check - immediate settlement handles expiry precisely
+        pollIntervalRef.current = hasOpenTradesRef.current ? 15000 : 45000;
       }
       
       if (mounted) {
