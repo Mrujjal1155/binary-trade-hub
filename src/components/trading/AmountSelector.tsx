@@ -146,7 +146,8 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
     return inputValue;
   };
 
-  const SelectorContent = () => (
+  // JSX variable instead of inline component to prevent unmount/remount on re-render
+  const selectorContent = (
     <div className="flex flex-col h-full">
       {/* Header - Mode Switch (pill style) */}
       <div className="flex-shrink-0 px-4 pt-4 pb-3">
@@ -277,60 +278,60 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
     </div>
   );
 
-  const TriggerButton = () => (
-    <div className={`flex items-center gap-1.5 ${className}`}>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          if (inputMode === 'percent') {
-            const current = parseFloat(percentValue) || 0;
-            const newPct = Math.max(1, current - 5).toString();
-            setPercentValue(newPct);
-            const dollarAmount = Math.max(1, Math.floor(balance * parseFloat(newPct) / 100));
-            onAmountChange(dollarAmount.toString());
-          } else {
-            const current = parseFloat(amount) || 0;
-            onAmountChange(Math.max(1, current - 1).toString());
-          }
-        }}
-        disabled={disabled}
-        className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
-      >
-        <Minus className="w-3.5 h-3.5" />
-      </button>
-      <div className="flex-1 h-full min-h-[40px] px-2 rounded-lg bg-secondary/50 flex items-center justify-center cursor-pointer hover:bg-secondary/70 transition-colors touch-manipulation">
-        <span className="font-mono font-bold text-sm text-foreground">
-          {inputMode === 'percent' ? `${percentValue}%` : `$${parseFloat(amount).toFixed(0)}`}
-        </span>
-      </div>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          if (inputMode === 'percent') {
-            const current = parseFloat(percentValue) || 0;
-            const newPct = Math.min(100, current + 5).toString();
-            setPercentValue(newPct);
-            const dollarAmount = Math.max(1, Math.floor(balance * parseFloat(newPct) / 100));
-            onAmountChange(dollarAmount.toString());
-          } else {
-            const current = parseFloat(amount) || 0;
-            onAmountChange((current + 1).toString());
-          }
-        }}
-        disabled={disabled}
-        className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
-      >
-        <Plus className="w-3.5 h-3.5" />
-      </button>
-    </div>
-  );
+  const handleDecrementClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (inputMode === 'percent') {
+      const current = parseFloat(percentValue) || 0;
+      const newPct = Math.max(1, current - 5).toString();
+      setPercentValue(newPct);
+      const dollarAmount = Math.max(1, Math.floor(balance * parseFloat(newPct) / 100));
+      onAmountChange(dollarAmount.toString());
+    } else {
+      const current = parseFloat(amount) || 0;
+      onAmountChange(Math.max(1, current - 1).toString());
+    }
+  }, [inputMode, percentValue, balance, onAmountChange, amount]);
+
+  const handleIncrementClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (inputMode === 'percent') {
+      const current = parseFloat(percentValue) || 0;
+      const newPct = Math.min(100, current + 5).toString();
+      setPercentValue(newPct);
+      const dollarAmount = Math.max(1, Math.floor(balance * parseFloat(newPct) / 100));
+      onAmountChange(dollarAmount.toString());
+    } else {
+      const current = parseFloat(amount) || 0;
+      onAmountChange((current + 1).toString());
+    }
+  }, [inputMode, percentValue, balance, onAmountChange, amount]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild disabled={disabled}>
-        <div><TriggerButton /></div>
+        <div className={`flex items-center gap-1.5 ${className}`}>
+          <button
+            onClick={handleDecrementClick}
+            disabled={disabled}
+            className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <div className="flex-1 h-full min-h-[40px] px-2 rounded-lg bg-secondary/50 flex items-center justify-center cursor-pointer hover:bg-secondary/70 transition-colors touch-manipulation">
+            <span className="font-mono font-bold text-sm text-foreground">
+              {inputMode === 'percent' ? `${percentValue}%` : `$${parseFloat(amount).toFixed(0)}`}
+            </span>
+          </div>
+          <button
+            onClick={handleIncrementClick}
+            disabled={disabled}
+            className="w-9 h-full min-h-[40px] rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-90 disabled:opacity-50 touch-manipulation"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </DialogTrigger>
       <DialogContent
         className="sm:max-w-[400px] w-[92vw] p-0 overflow-hidden"
@@ -340,7 +341,7 @@ const AmountSelector: React.FC<AmountSelectorProps> = React.memo(({
       >
         <DialogTitle className="sr-only">Select Amount</DialogTitle>
         <div className="h-[520px] max-h-[78vh]">
-          <SelectorContent />
+          {selectorContent}
         </div>
       </DialogContent>
     </Dialog>

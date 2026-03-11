@@ -31,6 +31,12 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
     expiry: string;
   } | null>(null);
 
+  // Extract stable values from selectedMarket to avoid re-renders on price ticks
+  const marketSymbol = selectedMarket?.symbol;
+  const baseProfitPercentage = selectedMarket?.profit_percentage || 85;
+  const isMarketActive = selectedMarket?.is_active !== false;
+  const hasMarket = !!selectedMarket;
+
   // Auto-dismiss notification
   useEffect(() => {
     if (tradeNotification) {
@@ -40,15 +46,11 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
   }, [tradeNotification]);
 
   const balance = isDemo ? wallet?.demo_balance || 0 : wallet?.real_balance || 0;
-  const marketSymbol = selectedMarket?.symbol;
-  const baseProfitPercentage = selectedMarket?.profit_percentage || 85;
   const bonusPercentage = (!isDemo && currentLevel?.bonus_percentage) ? currentLevel.bonus_percentage : 0;
   const profitPercentage = baseProfitPercentage + bonusPercentage;
-  const hasMarket = !!selectedMarket;
   const profitAmount = useMemo(() => parseFloat(amount) * profitPercentage / 100, [amount, profitPercentage]);
   const totalPayout = useMemo(() => parseFloat(amount) + profitAmount, [amount, profitAmount]);
 
-  const isMarketActive = selectedMarket?.is_active !== false;
   const canTrade = (isDemo || balance > 0) && isMarketActive;
   const insufficientRealBalance = !isDemo && balance === 0;
 
