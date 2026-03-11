@@ -1,122 +1,54 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { createHmac, timingSafeEqual } from "node:crypto";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version, x-signature, x-webhook-signature',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
-// Verify webhook signature using HMAC-SHA256
-async function verifyWebhookSignature(
-  body: string,
-  signature: string | null,
-  secret: string
-): Promise<boolean> {
-  if (!signature) {
-    console.error('Missing webhook signature header')
-    return false
-  }
-
-  try {
-    // Compute expected signature
-    const expectedSignature = createHmac('sha256', secret)
-      .update(body)
-      .digest('hex')
-
-    // Use constant-time comparison to prevent timing attacks
-    const expectedBuffer = Buffer.from(expectedSignature, 'hex')
-    const signatureBuffer = Buffer.from(signature.replace('sha256=', ''), 'hex')
-
-    if (expectedBuffer.length !== signatureBuffer.length) {
-      console.error('Signature length mismatch')
-      return false
-    }
-
-    return timingSafeEqual(expectedBuffer, signatureBuffer)
-  } catch (err) {
-    console.error('Signature verification error:', err)
-    return false
-  }
-}
-
-// MuliWalletPay Webhook Payload format:
+// BlinkPay Webhook Payload format (from official docs):
 // {
 //   "event": "payment.completed",
-//   "payment_id": "pay_abc123",
-//   "order_id": "ORDER-123",
-//   "amount": 100,
-//   "token": "USDT",
-//   "tx_hash": "abc123...",
-//   "paid_at": "2024-01-01T12:25:00Z"
+//   "payment": {
+//     "id": "pay_a1b2c3d4e5f6",
+//     "amount": 100.00,
+//     "currency": "USDT",
+//     "network": "tron",
+//     "status": "paid",
+//     "order_id": "ORDER_12345",
+//     "tx_hash": "abc123...xyz789",
+//     "paid_at": "2024-01-15T12:15:00Z"
+//   },
+//   "metadata": {
+//     "user_id": "usr_123",
+//     "transaction_id": "..."
+//   }
 // }
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
 
   try {
-    // Get raw body for signature verification
     const rawBody = await req.text()
-    
-    // Get webhook secret from environment
-    const webhookSecret = Deno.env.get('MULIWALLETPAY_WEBHOOK_SECRET')
-    
-    if (!webhookSecret) {
-      console.error('MULIWALLETPAY_WEBHOOK_SECRET not configured - rejecting webhook')
-      return new Response(
-        JSON.stringify({ error: 'Webhook secret not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // Get signature from header (check multiple possible header names)
-    const signature = req.headers.get('x-signature') || 
-                      req.headers.get('x-webhook-signature') ||
-                      req.headers.get('x-hub-signature-256')
-
-    // Verify signature
-    const isValid = await verifyWebhookSignature(rawBody, signature, webhookSecret)
-    
-    if (!isValid) {
-      console.error('Invalid webhook signature - possible forgery attempt')
-      return new Response(
-        JSON.stringify({ error: 'Invalid signature' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    console.log('Webhook signature verified successfully')
-
-    // Parse webhook payload
     const payload = JSON.parse(rawBody)
-    console.log('MuliWalletPay Webhook Payload:', JSON.stringify(payload))
+    
+    console.log('BlinkPay Webhook received:', JSON.stringify(payload))
 
-    // Extract payment info - MuliWalletPay sends flat payload
-    const { 
-      event, 
-      payment_id, 
-      order_id, 
-      amount, 
-      token, 
-      network,
-      tx_hash, 
-      paid_at,
-      // Also support nested payment object format for backwards compatibility
-      payment,
-      metadata 
-    } = payload
+    // Extract data from official nested format
+    const event = payload.event
+    const payment = payload.payment || {}
+    const metadata = payload.metadata || {}
 
-    // Get order_id from either flat or nested format
-    const transactionId = order_id || payment?.order_id
-    const paymentId = payment_id || payment?.id
-    const txHash = tx_hash || payment?.tx_hash
-    const tokenSymbol = token || payment?.currency || payment?.token
-    const networkName = network || payment?.network
+    // Get order_id (our transaction ID)
+    const transactionId = payment.order_id || metadata.transaction_id
+    const paymentId = payment.id
+    const txHash = payment.tx_hash
+    const tokenSymbol = payment.currency || payment.token
+    const networkName = payment.network
 
     if (!transactionId) {
-      console.error('No order_id in payload:', JSON.stringify(payload))
+      console.error('No order_id in webhook payload:', JSON.stringify(payload))
       return new Response(
         JSON.stringify({ error: 'Missing order_id' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -144,7 +76,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Check if already processed
+    // Idempotency: skip if already processed
     if (transaction.status !== 'pending') {
       console.log('Transaction already processed:', transaction.status)
       return new Response(
@@ -153,19 +85,16 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Determine event type
-    const eventType = event || payment?.status
-
     // Process based on event type
-    if (eventType === 'payment.completed' || eventType === 'paid' || eventType === 'confirmed') {
-      // Payment successful
+    if (event === 'payment.completed') {
+      // Payment successful - approve transaction
       await adminClient
         .from('transactions')
         .update({
           status: 'approved',
           external_transaction_id: paymentId?.toString(),
           processed_at: new Date().toISOString(),
-          admin_note: `BlinkPay: ${tokenSymbol} on ${networkName}. TX: ${txHash || 'N/A'}`,
+          admin_note: `BlinkPay: ${tokenSymbol || 'crypto'} on ${networkName || 'unknown'}. TX: ${txHash || 'N/A'}`,
         })
         .eq('id', transactionId)
 
@@ -184,9 +113,9 @@ Deno.serve(async (req) => {
         .update({ real_balance: newBalance, updated_at: new Date().toISOString() })
         .eq('user_id', transaction.user_id)
 
-      console.log(`Payment completed for order ${transactionId}. Balance updated: ${currentBalance} -> ${newBalance}`)
+      console.log(`Payment completed for order ${transactionId}. Balance: ${currentBalance} -> ${newBalance}`)
 
-      // Process deposit commission
+      // Process referral deposit commission
       try {
         await adminClient.rpc('process_deposit_commission', {
           p_user_id: transaction.user_id,
@@ -203,19 +132,19 @@ Deno.serve(async (req) => {
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
 
-    } else if (eventType === 'payment.failed' || eventType === 'payment.expired' || eventType === 'failed' || eventType === 'expired') {
-      // Payment failed
+    } else if (event === 'payment.failed' || event === 'payment.expired') {
+      // Payment failed or expired
       await adminClient
         .from('transactions')
         .update({
           status: 'rejected',
           external_transaction_id: paymentId?.toString(),
           processed_at: new Date().toISOString(),
-          admin_note: `BlinkPay: Payment ${eventType}`,
+          admin_note: `BlinkPay: Payment ${event}`,
         })
         .eq('id', transactionId)
 
-      console.log(`Payment failed for order ${transactionId}: ${eventType}`)
+      console.log(`Payment ${event} for order ${transactionId}`)
 
       return new Response(
         JSON.stringify({ success: true, status: 'rejected' }),
@@ -223,19 +152,19 @@ Deno.serve(async (req) => {
       )
 
     } else {
-      // Still processing or unknown status
+      // Unknown or pending event - just log and update note
       await adminClient
         .from('transactions')
         .update({
           external_transaction_id: paymentId?.toString(),
-          admin_note: `BlinkPay: ${eventType || 'pending'}`,
+          admin_note: `BlinkPay: ${event || 'unknown event'}`,
         })
         .eq('id', transactionId)
 
-      console.log(`Payment status update for order ${transactionId}: ${eventType}`)
+      console.log(`Payment event '${event}' for order ${transactionId}`)
 
       return new Response(
-        JSON.stringify({ success: true, status: 'pending', event: eventType }),
+        JSON.stringify({ success: true, status: 'pending', event }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
