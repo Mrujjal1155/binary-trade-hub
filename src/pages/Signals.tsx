@@ -165,7 +165,7 @@ const Signals: React.FC = () => {
             </Badge>
           </div>
           <div className="max-w-4xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

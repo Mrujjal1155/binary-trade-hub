@@ -302,7 +302,7 @@ const Security: React.FC = () => {
             <p className="text-muted-foreground">Manage your account security settings</p>
           </div>
           <div className="max-w-2xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

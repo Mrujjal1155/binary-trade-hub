@@ -154,7 +154,7 @@ const Analytics: React.FC = () => {
             <p className="text-muted-foreground">Track your trading performance</p>
           </div>
           <div className="max-w-4xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

@@ -170,7 +170,7 @@ const Trades: React.FC = () => {
             <p className="text-muted-foreground">View all your trading activity</p>
           </div>
           <div className="max-w-4xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>
