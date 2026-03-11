@@ -301,7 +301,7 @@ const Transactions: React.FC = () => {
     );
   };
 
-  const TransactionList = ({ items }: { items: UnifiedTransaction[] }) => (
+  const renderTransactionList = (items: UnifiedTransaction[]) => (
     <div className="space-y-2">
       {items && items.length > 0 ? (
         items.map((tx) => (
@@ -354,7 +354,7 @@ const Transactions: React.FC = () => {
 
   const loading = transactionsLoading || tournamentLoading || copyTradeLoading || signalSubLoading;
 
-  const PageContent = () => (
+  const pageContent = (
     <Tabs defaultValue={defaultTab} key={defaultTab}>
       <div className="overflow-x-auto -mx-1 px-1 pb-1 mb-3 scrollbar-none">
         <TabsList className="bg-card/40 backdrop-blur-sm border border-border/15 inline-flex w-max min-w-full gap-1 p-1">
@@ -373,28 +373,28 @@ const Transactions: React.FC = () => {
             <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
           </div>
         ) : (
-          <TransactionList items={allItems} />
+          renderTransactionList(allItems)
         )}
       </TabsContent>
 
       <TabsContent value="deposits">
-        <TransactionList items={deposits} />
+        {renderTransactionList(deposits)}
       </TabsContent>
 
       <TabsContent value="withdrawals">
-        <TransactionList items={withdrawals} />
+        {renderTransactionList(withdrawals)}
       </TabsContent>
 
       <TabsContent value="copytrade">
-        <TransactionList items={copyTradeItems} />
+        {renderTransactionList(copyTradeItems)}
       </TabsContent>
 
       <TabsContent value="signals">
-        <TransactionList items={signalSubItems} />
+        {renderTransactionList(signalSubItems)}
       </TabsContent>
 
       <TabsContent value="tournament">
-        <TransactionList items={tournamentItems} />
+        {renderTransactionList(tournamentItems)}
       </TabsContent>
     </Tabs>
   );
