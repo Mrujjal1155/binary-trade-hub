@@ -46,13 +46,61 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
   const menuItems = allMenuItems.filter(item => item.enabled && (!isBlocked || item.allowBlocked));
 
+  const AccountSwitcher = () => (
+    <div className="space-y-1.5">
+      <button onClick={() => setIsDemo(true)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${isDemo ? 'bg-blue-500/10 border border-blue-500/20 shadow-sm shadow-blue-500/5' : 'bg-background/30 hover:bg-muted/30 border border-border/10'}`}>
+        <div className="flex items-center gap-2">
+          <Sparkles className={`w-4 h-4 ${isDemo ? 'text-blue-400' : 'text-muted-foreground/60'}`} />
+          <span className={`text-xs font-medium ${isDemo ? 'text-blue-400' : 'text-muted-foreground/60'}`}>Demo</span>
+        </div>
+        <span className={`font-bold font-mono text-sm ${isDemo ? 'text-blue-400' : 'text-muted-foreground/60'}`}>
+          ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+        </span>
+      </button>
+      <button onClick={() => setIsDemo(false)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${!isDemo ? 'bg-emerald-500/10 border border-emerald-500/20 shadow-sm shadow-emerald-500/5' : 'bg-background/30 hover:bg-muted/30 border border-border/10'}`}>
+        <div className="flex items-center gap-2">
+          <CircleDollarSign className={`w-4 h-4 ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground/60'}`} />
+          <span className={`text-xs font-medium ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground/60'}`}>Live</span>
+        </div>
+        <span className={`font-bold font-mono text-sm ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground/60'}`}>
+          ${(wallet?.real_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+        </span>
+      </button>
+    </div>
+  );
+
+  const NavItems = ({ showLabel = true }: { showLabel?: boolean }) => (
+    <>
+      {menuItems.map((item) => {
+        const isActive = location.pathname === item.path;
+        return (
+          <Link
+            key={item.path}
+            to={item.path}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 no-underline group relative ${
+              isActive 
+                ? 'bg-primary/10 text-primary border border-primary/15' 
+                : 'text-muted-foreground hover:bg-muted/20 hover:text-foreground border border-transparent'
+            } ${!showLabel ? 'justify-center' : ''}`}
+          >
+            {isActive && (
+              <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary" />
+            )}
+            <item.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-all duration-200 ${isActive ? 'text-primary' : 'text-foreground/50 group-hover:text-foreground/80'}`} />
+            {showLabel && <span className={`text-[13px] ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>}
+          </Link>
+        );
+      })}
+    </>
+  );
+
   const sidebarNavContent = (
     <div className="flex flex-col h-[calc(100vh-64px)]">
       {/* User Info with Account Switcher */}
       {user && (
-        <div className="p-4 border-b border-border/30">
+        <div className="p-4 border-b border-border/10">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center ring-2 ring-primary/20 overflow-hidden">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ring-1 ring-primary/15 overflow-hidden">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
               ) : (
@@ -61,64 +109,28 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm text-foreground truncate">{displayName}</p>
-              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+              <p className="text-[11px] text-muted-foreground/60 truncate">{user.email}</p>
             </div>
             <button
               onClick={() => logout()}
-              className="p-1.5 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-400 transition-colors shrink-0"
+              className="p-1.5 rounded-lg hover:bg-red-500/10 text-muted-foreground/50 hover:text-red-400 transition-colors shrink-0"
               title="Logout"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
-          <div className="space-y-1.5">
-            <button onClick={() => setIsDemo(true)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${isDemo ? 'bg-blue-500/15 border border-blue-500/30 shadow-sm shadow-blue-500/10' : 'bg-muted/30 hover:bg-muted/50 border border-transparent'}`}>
-              <div className="flex items-center gap-2">
-                <Sparkles className={`w-4 h-4 ${isDemo ? 'text-blue-400' : 'text-muted-foreground'}`} />
-                <span className={`text-xs font-medium ${isDemo ? 'text-blue-400' : 'text-muted-foreground'}`}>Demo</span>
-              </div>
-              <span className={`font-bold font-mono text-sm ${isDemo ? 'text-blue-400' : 'text-muted-foreground'}`}>
-                ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-              </span>
-            </button>
-            <button onClick={() => setIsDemo(false)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${!isDemo ? 'bg-emerald-500/15 border border-emerald-500/30 shadow-sm shadow-emerald-500/10' : 'bg-muted/30 hover:bg-muted/50 border border-transparent'}`}>
-              <div className="flex items-center gap-2">
-                <CircleDollarSign className={`w-4 h-4 ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground'}`} />
-                <span className={`text-xs font-medium ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground'}`}>Live</span>
-              </div>
-              <span className={`font-bold font-mono text-sm ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground'}`}>
-                ${(wallet?.real_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-              </span>
-            </button>
-          </div>
+          <AccountSwitcher />
         </div>
       )}
 
       {/* Navigation */}
-      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-        {menuItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 no-underline group ${
-                isActive ? 'bg-primary/15 text-primary shadow-sm' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-              }`}
-            >
-              <item.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-transform duration-200 ${isActive ? 'text-primary' : 'text-foreground/60 group-hover:scale-110'}`} />
-              <span className={`text-sm ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
-              {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 p-2.5 space-y-0.5 overflow-y-auto">
+        <NavItems />
       </nav>
 
-
-
       {/* Logout */}
-      <div className="p-3 border-t border-border/30">
-        <Button variant="ghost" onClick={() => logout()} className="w-full gap-3 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-xl justify-start">
+      <div className="p-3 border-t border-border/10">
+        <Button variant="ghost" onClick={() => logout()} className="w-full gap-3 text-muted-foreground/60 hover:text-red-400 hover:bg-red-500/8 rounded-xl justify-start">
           <LogOut className="w-[18px] h-[18px] flex-shrink-0" />
           <span className="text-sm">Logout</span>
         </Button>
@@ -129,16 +141,16 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className={`hidden lg:block fixed left-0 top-0 h-full bg-card/95 backdrop-blur-xl border-r border-border/30 transition-all duration-300 z-40 ${collapsed ? 'w-16' : 'w-64'}`}>
+      <aside className={`hidden lg:block fixed left-0 top-0 h-full bg-card/80 backdrop-blur-2xl border-r border-border/10 transition-all duration-300 z-40 ${collapsed ? 'w-16' : 'w-64'}`}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className={`h-16 flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-4 border-b border-border/30`}>
+          <div className={`h-16 flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-4 border-b border-border/10`}>
             {!collapsed && (
-              <Link to="/" className="flex items-center gap-2.5">
+              <Link to="/" className="flex items-center gap-2.5 no-underline">
                 {branding.logoUrl ? (
                   <img src={branding.logoUrl} alt={branding.siteName} className="w-9 h-9 rounded-xl object-contain" />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/15">
                     <TrendingUp className="w-5 h-5 text-primary-foreground" />
                   </div>
                 )}
@@ -154,16 +166,16 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
                 </div>
               )
             )}
-            <button onClick={onToggle} className="p-2 rounded-lg hover:bg-muted/50 text-muted-foreground transition-colors">
+            <button onClick={onToggle} className="p-2 rounded-lg hover:bg-muted/20 text-muted-foreground/50 transition-colors">
               {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
           </div>
 
           {/* Desktop User Info */}
           {!collapsed && user && (
-            <div className="p-4 border-b border-border/30">
+            <div className="p-4 border-b border-border/10">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center ring-2 ring-primary/20 overflow-hidden">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ring-1 ring-primary/15 overflow-hidden">
                   {profile?.avatar_url ? (
                     <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (
@@ -172,57 +184,21 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm text-foreground truncate">{displayName}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  <p className="text-[11px] text-muted-foreground/60 truncate">{user.email}</p>
                 </div>
               </div>
-              <div className="space-y-1.5">
-                <button onClick={() => setIsDemo(true)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${isDemo ? 'bg-blue-500/15 border border-blue-500/30' : 'bg-muted/30 hover:bg-muted/50 border border-transparent'}`}>
-                  <div className="flex items-center gap-2">
-                    <Sparkles className={`w-4 h-4 ${isDemo ? 'text-blue-400' : 'text-muted-foreground'}`} />
-                    <span className={`text-xs font-medium ${isDemo ? 'text-blue-400' : 'text-muted-foreground'}`}>Demo</span>
-                  </div>
-                  <span className={`font-bold font-mono text-sm ${isDemo ? 'text-blue-400' : 'text-muted-foreground'}`}>
-                    ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                  </span>
-                </button>
-                <button onClick={() => setIsDemo(false)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${!isDemo ? 'bg-emerald-500/15 border border-emerald-500/30' : 'bg-muted/30 hover:bg-muted/50 border border-transparent'}`}>
-                  <div className="flex items-center gap-2">
-                    <CircleDollarSign className={`w-4 h-4 ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground'}`} />
-                    <span className={`text-xs font-medium ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground'}`}>Live</span>
-                  </div>
-                  <span className={`font-bold font-mono text-sm ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground'}`}>
-                    ${(wallet?.real_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                  </span>
-                </button>
-              </div>
+              <AccountSwitcher />
             </div>
           )}
 
           {/* Desktop Navigation */}
-          <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-            {menuItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 no-underline group ${
-                    isActive ? 'bg-primary/15 text-primary shadow-sm' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-                  } ${collapsed ? 'justify-center' : ''}`}
-                >
-                  <item.icon className={`w-[18px] h-[18px] flex-shrink-0 transition-transform duration-200 ${isActive ? 'text-primary' : 'text-foreground/60 group-hover:scale-110'}`} />
-                  {!collapsed && <span className={`text-sm ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>}
-                  {isActive && !collapsed && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
-                </Link>
-              );
-            })}
+          <nav className="flex-1 p-2.5 space-y-0.5 overflow-y-auto">
+            <NavItems showLabel={!collapsed} />
           </nav>
 
           {/* Desktop Logout */}
-
-          {/* Desktop Logout */}
-          <div className="p-3 border-t border-border/30">
-            <Button variant="ghost" onClick={() => logout()} className={`w-full gap-3 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-xl ${collapsed ? 'justify-center px-3' : 'justify-start'}`}>
+          <div className="p-3 border-t border-border/10">
+            <Button variant="ghost" onClick={() => logout()} className={`w-full gap-3 text-muted-foreground/60 hover:text-red-400 hover:bg-red-500/8 rounded-xl ${collapsed ? 'justify-center px-3' : 'justify-start'}`}>
               <LogOut className="w-[18px] h-[18px] flex-shrink-0" />
               {!collapsed && <span className="text-sm">Logout</span>}
             </Button>
@@ -233,7 +209,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
       {/* Mobile Header */}
       <MobileHeader sidebarContent={sidebarNavContent} />
 
-      {/* Mobile Bottom Navigation - Isolated component */}
+      {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
     </>
   );
@@ -249,7 +225,7 @@ const MobileLeaderboardWidget: React.FC = () => {
   const rankColors = ['text-yellow-400', 'text-slate-400', 'text-amber-600'];
 
   return (
-    <div className="mx-3 mb-3 p-3 rounded-xl bg-muted/30 border border-border/30">
+    <div className="mx-3 mb-3 p-3 rounded-xl bg-background/30 border border-border/10">
       <Link to="/top" className="flex items-center gap-2 mb-3 no-underline group">
         <Trophy className="w-4 h-4 text-yellow-400" />
         <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">Top Traders</span>
@@ -261,9 +237,9 @@ const MobileLeaderboardWidget: React.FC = () => {
             <span className={`text-xs font-bold ${rankColors[i]}`}>#{i + 1}</span>
             <div className="relative flex-shrink-0">
               {entry.avatar_url ? (
-                <img src={entry.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover" />
+                <img src={entry.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover ring-1 ring-border/15" />
               ) : (
-                <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center ring-1 ring-primary/15">
                   <span className="text-[9px] font-bold text-primary">{entry.avatar_initials}</span>
                 </div>
               )}
@@ -273,7 +249,7 @@ const MobileLeaderboardWidget: React.FC = () => {
             </div>
             <div className="flex-1 min-w-0">
               <span className="text-xs text-foreground truncate block">{entry.username}</span>
-              <span className="text-[10px] text-muted-foreground">WR: {entry.win_rate.toFixed(0)}%</span>
+              <span className="text-[10px] text-muted-foreground/60">WR: {entry.win_rate.toFixed(0)}%</span>
             </div>
             <span className="text-[11px] font-mono font-semibold text-emerald-400">${entry.profit.toFixed(0)}</span>
           </div>
@@ -298,8 +274,8 @@ const DesktopLeaderboardWidget: React.FC<{ collapsed: boolean }> = ({ collapsed 
 
   if (collapsed) {
     return (
-      <Link to="/top" className="p-3 border-t border-border/30 flex justify-center no-underline group">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-500/20 to-amber-500/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+      <Link to="/top" className="p-3 border-t border-border/10 flex justify-center no-underline group">
+        <div className="w-9 h-9 rounded-xl bg-yellow-500/8 flex items-center justify-center group-hover:scale-110 transition-transform">
           <Trophy className="w-4 h-4 text-yellow-400" />
         </div>
       </Link>
@@ -307,7 +283,7 @@ const DesktopLeaderboardWidget: React.FC<{ collapsed: boolean }> = ({ collapsed 
   }
 
   return (
-    <div className="border-t border-border/30 p-3">
+    <div className="border-t border-border/10 p-3">
       <Link to="/top" className="flex items-center gap-2 mb-2.5 no-underline group">
         <Trophy className="w-4 h-4 text-yellow-400" />
         <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">Leaderboard</span>
@@ -321,9 +297,9 @@ const DesktopLeaderboardWidget: React.FC<{ collapsed: boolean }> = ({ collapsed 
             </div>
             <div className="relative flex-shrink-0">
               {entry.avatar_url ? (
-                <img src={entry.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" />
+                <img src={entry.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover ring-1 ring-border/15" />
               ) : (
-                <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center ring-1 ring-primary/15">
                   <span className="text-[8px] font-bold text-primary">{entry.avatar_initials}</span>
                 </div>
               )}
@@ -333,7 +309,7 @@ const DesktopLeaderboardWidget: React.FC<{ collapsed: boolean }> = ({ collapsed 
             </div>
             <div className="flex-1 min-w-0">
               <span className="text-xs text-muted-foreground truncate block">{entry.username}</span>
-              <span className="text-[9px] text-muted-foreground/70">WR: {entry.win_rate.toFixed(0)}%</span>
+              <span className="text-[9px] text-muted-foreground/50">WR: {entry.win_rate.toFixed(0)}%</span>
             </div>
             <span className="text-[10px] font-mono font-semibold text-emerald-400">${entry.profit.toFixed(0)}</span>
           </div>
