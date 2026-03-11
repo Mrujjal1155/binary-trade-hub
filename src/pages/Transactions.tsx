@@ -430,7 +430,7 @@ const Transactions: React.FC = () => {
               </div>
             </div>
           )}
-          <PageContent />
+          {pageContent}
         </div>
       </div>
 
