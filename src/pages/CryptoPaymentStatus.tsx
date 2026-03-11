@@ -38,7 +38,7 @@ interface MuliWalletPayPayment {
 }
 
 const CryptoPaymentStatus: React.FC = () => {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, refreshWallet } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [searchParams] = useSearchParams();
   const gateway = searchParams.get('gateway');
