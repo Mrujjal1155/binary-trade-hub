@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, DollarSign, Star, CheckCircle2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, DollarSign, Star, CheckCircle2, Trophy } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade, getTradeCountdownMs, formatTradeCountdown } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
