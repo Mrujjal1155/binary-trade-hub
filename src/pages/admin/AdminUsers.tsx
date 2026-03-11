@@ -49,9 +49,9 @@ const AdminUsers: React.FC = () => {
     }
   };
 
-  // Mobile Card Component
-  const UserCard = ({ user }: { user: AdminUser }) => (
-    <div className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
+  // Render function instead of inline component to prevent unmount/remount
+  const renderUserCard = (user: AdminUser) => (
+    <div key={user.id} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
