@@ -181,7 +181,7 @@ const AdminUsers: React.FC = () => {
               </div>
             ) : (
               filteredUsers.map((user) => (
-                <UserCard key={user.id} user={user} />
+                {renderUserCard(user)}
               ))
             )}
           </div>

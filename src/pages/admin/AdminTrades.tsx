@@ -231,7 +231,7 @@ const AdminTrades: React.FC = () => {
               </div>
             ) : (
               filteredTrades.slice(0, 50).map((trade) => (
-                <TradeCard key={trade.id} trade={trade} />
+                {renderTradeCard(trade)}
               ))
             )}
           </div>
