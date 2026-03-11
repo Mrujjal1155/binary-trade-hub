@@ -236,9 +236,7 @@ const AdminDeposits: React.FC = () => {
                 No deposits found
               </div>
             ) : (
-              filteredDeposits.map((deposit) => (
-                <DepositCard key={deposit.id} deposit={deposit} />
-              ))
+              filteredDeposits.map((deposit) => renderDepositCard(deposit))
             )}
           </div>
 
