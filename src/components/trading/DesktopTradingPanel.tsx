@@ -262,13 +262,13 @@ const DesktopTradingPanel: React.FC = () => {
       </div>
 
       {/* INVESTMENT Section */}
-      <div className="px-3 py-2.5 border-b border-border/20">
-        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Investment</span>
+      <div className="px-3 py-2.5 border-b border-border/10">
+        <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Investment</span>
         <div className="flex items-center gap-1.5 mt-1.5">
           <button
             onClick={() => adjustAmount(-1)}
             disabled={!canTrade}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all disabled:opacity-30"
+            className="w-7 h-7 rounded-lg bg-muted/20 border border-border/10 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-all disabled:opacity-30"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
