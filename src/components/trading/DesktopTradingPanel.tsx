@@ -404,7 +404,7 @@ const DesktopTradingPanel: React.FC = () => {
               {openTrades.length}
             </span>
           </div>
-          <div className="flex items-center gap-0.5 bg-muted/30 rounded-lg p-0.5">
+          <div className="flex items-center gap-0.5 bg-muted/15 rounded-lg p-0.5">
             <button
               onClick={() => setTradesTab('active')}
               className={`p-1 rounded-md transition-all ${

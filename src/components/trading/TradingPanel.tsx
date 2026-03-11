@@ -280,7 +280,7 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
         </div>
 
         {/* Payout Preview - Binolla Style */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-success/15 via-success/10 to-success/5 border border-success/30">
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-success/10 via-success/5 to-transparent border border-success/15">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Zap className="w-5 h-5 text-success" />
