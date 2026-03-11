@@ -443,11 +443,28 @@ const CryptoPaymentStatus: React.FC = () => {
 
                     {/* Status Message */}
                     {tx.status === 'pending' && (
-                      <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
-                        <p className="text-xs text-warning">
-                          <Hourglass className="w-3.5 h-3.5 inline mr-1" /> Your payment is being processed. Please wait for network confirmations.
-                          Do not close this page.
-                        </p>
+                      <div className="space-y-3">
+                        <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
+                          <p className="text-xs text-warning">
+                            <Hourglass className="w-3.5 h-3.5 inline mr-1" /> Your payment is being processed. Please wait for network confirmations.
+                          </p>
+                        </div>
+                        {tx.payment_method === 'muliwalletpay' && (
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="w-full"
+                            disabled={isVerifying}
+                            onClick={() => verifyPayment(tx.id)}
+                          >
+                            {isVerifying ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <ShieldCheck className="w-4 h-4 mr-2" />
+                            )}
+                            {isVerifying ? 'Verifying...' : 'Verify Payment Status'}
+                          </Button>
+                        )}
                       </div>
                     )}
                     {tx.status === 'approved' && (
