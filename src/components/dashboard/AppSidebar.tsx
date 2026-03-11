@@ -194,7 +194,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
           {/* Desktop Navigation */}
           <nav className="flex-1 p-2.5 space-y-0.5 overflow-y-auto">
-            <NavItems showLabel={!collapsed} />
+            {renderNavItems(!collapsed)}
           </nav>
 
           {/* Desktop Logout */}
