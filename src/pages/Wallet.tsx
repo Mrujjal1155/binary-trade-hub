@@ -1154,21 +1154,21 @@ const WalletPage: React.FC = () => {
           </div>
 
           {/* Transaction History */}
-          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-            <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Transaction History</h3>
+          <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
+            <h3 className="text-sm lg:text-base font-semibold mb-4 text-foreground">Transaction History</h3>
             
             {loadingTx ? (
               <div className="flex items-center justify-center py-8">
                 <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
               </div>
             ) : transactions.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
+              <div className="text-center py-8 text-muted-foreground/60">
                 <p className="text-sm">No transactions yet</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {transactions.map((tx) => (
-                  <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors cursor-pointer">
+                  <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 rounded-xl bg-background/30 border border-border/10 hover:bg-muted/15 transition-colors cursor-pointer">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                         tx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
