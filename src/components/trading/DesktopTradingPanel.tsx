@@ -223,7 +223,7 @@ const DesktopTradingPanel: React.FC = () => {
 
       {/* Favorite Assets Quick Access */}
       {favoriteMarkets.length > 0 && (
-        <div className="px-3 py-2 border-b border-border/20">
+        <div className="px-3 py-2 border-b border-border/10">
           <div className="flex items-center gap-1.5 mb-1.5">
             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
             <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Favorites</span>
