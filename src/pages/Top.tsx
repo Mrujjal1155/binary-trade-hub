@@ -149,7 +149,7 @@ const Top: React.FC = () => {
 
       <div className="lg:hidden pb-20 pt-16">
         <div className="px-4 py-2">
-          <PageContent />
+          {pageContent}
         </div>
       </div>
 
