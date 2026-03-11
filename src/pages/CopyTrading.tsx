@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ArrowLeft, Globe, Zap, Wallet } from 'lucide-react';
+import { ArrowLeft, Globe, Zap, Wallet, Trophy } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -288,6 +288,15 @@ const CopyTrading: React.FC = () => {
               </div>
             </div>
 
+            {/* Leaderboard Button */}
+            <button
+              onClick={() => navigate('/top')}
+              className="relative flex items-center gap-1.5 px-3 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              Top
+            </button>
+
             {/* Signals Button */}
             <button
               onClick={() => navigate('/copy-signals')}
@@ -513,6 +522,13 @@ const CopyTrading: React.FC = () => {
               <p className="text-muted-foreground">Follow expert traders and earn profits automatically</p>
             </div>
             <div className="flex items-center gap-3">
+              <button
+                onClick={() => navigate('/top')}
+                className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+              >
+                <Trophy className="w-4 h-4" />
+                Leaderboard
+              </button>
               <button
                 onClick={() => navigate('/copy-signals')}
                 className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
