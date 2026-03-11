@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,7 +19,8 @@ import {
   Loader2,
   Zap,
   AlertTriangle,
-  Hourglass
+  Hourglass,
+  ShieldCheck
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { format, formatDistanceToNow } from 'date-fns';
