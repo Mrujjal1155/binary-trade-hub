@@ -68,7 +68,7 @@ export const useWebSocketPrices = ({
   const isConnectedRef = useRef(false);
   const failCountRef = useRef(0);
   const maxFailures = 3;
-  const isVisibleRef = useRef(!document.hidden);
+  
 
   useEffect(() => {
     onPriceUpdateRef.current = onPriceUpdate;
@@ -190,11 +190,11 @@ export const useWebSocketPrices = ({
     if (!enabled || symbols.length === 0) return;
     failCountRef.current = 0;
 
-    // Defer initial fetch to avoid React "Should have a queue" error
-    const timer = setTimeout(fetchPrices, 100);
+    // Defer initial fetch to next tick to avoid React "Should have a queue" error
+    const timer = setTimeout(fetchPrices, 300);
     intervalRef.current = setInterval(fetchPrices, pollIntervalMs);
     return () => clearTimeout(timer);
-  }, [fetchPrices, disconnect, enabled, symbolsKey]);
+  }, [fetchPrices, disconnect, enabled, symbolsKey, pollIntervalMs]);
 
   // No visibility-aware pause - keep polling always for smooth experience
 
