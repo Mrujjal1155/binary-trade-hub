@@ -542,6 +542,7 @@ const CopyTrading: React.FC = () => {
               >
                 Demo: ${(wallet?.demo_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
+              </div>
             </div>
           </div>
 
