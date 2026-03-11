@@ -138,7 +138,7 @@ const Security: React.FC = () => {
     }
   };
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-6">
       {/* 2FA Section */}
       <div className="rounded-xl bg-card border border-border/50 p-4">
@@ -289,7 +289,7 @@ const Security: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <div className="p-4">
-          <PageContent />
+          {pageContent}
         </div>
         
       </div>
@@ -302,7 +302,7 @@ const Security: React.FC = () => {
             <p className="text-muted-foreground">Manage your account security settings</p>
           </div>
           <div className="max-w-2xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

@@ -57,7 +57,7 @@ const Top: React.FC = () => {
     return colors[name.charCodeAt(0) % colors.length];
   };
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-0">
       {/* Header */}
       <div className="text-center mb-4">
@@ -149,14 +149,14 @@ const Top: React.FC = () => {
 
       <div className="lg:hidden pb-20 pt-16">
         <div className="px-4 py-2">
-          <PageContent />
+          {pageContent}
         </div>
       </div>
 
       <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-6">
           <div className="max-w-2xl mx-auto">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

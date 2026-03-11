@@ -42,7 +42,7 @@ const Market: React.FC = () => {
     navigate('/trading');
   };
 
-  const MarketList = () => (
+  const marketListContent = (
     <div className="space-y-2">
       {filteredMarkets.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
@@ -116,7 +116,7 @@ const Market: React.FC = () => {
               <TabsTrigger value="otc" className="flex-1">OTC</TabsTrigger>
             </TabsList>
           </Tabs>
-          <MarketList />
+          {marketListContent}
         </div>
       </div>
 
@@ -150,7 +150,7 @@ const Market: React.FC = () => {
           </div>
 
           <div className="max-w-4xl">
-            <MarketList />
+            {marketListContent}
           </div>
         </main>
       </div>

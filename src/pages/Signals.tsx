@@ -46,7 +46,7 @@ const Signals: React.FC = () => {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-4">
       {/* Info Banner */}
       <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
@@ -146,7 +146,7 @@ const Signals: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <div className="p-4">
-          <PageContent />
+          {pageContent}
         </div>
         
       </div>
@@ -165,7 +165,7 @@ const Signals: React.FC = () => {
             </Badge>
           </div>
           <div className="max-w-4xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

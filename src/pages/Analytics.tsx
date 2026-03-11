@@ -47,7 +47,7 @@ const Analytics: React.FC = () => {
     { label: 'Today Trades', value: todayTrades.length, icon: Calendar, color: 'text-warning', bg: 'bg-warning/10' },
   ];
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-4">
       {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-3">
@@ -141,7 +141,7 @@ const Analytics: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <div className="p-4">
-          <PageContent />
+          {pageContent}
         </div>
         
       </div>
@@ -154,7 +154,7 @@ const Analytics: React.FC = () => {
             <p className="text-muted-foreground">Track your trading performance</p>
           </div>
           <div className="max-w-4xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

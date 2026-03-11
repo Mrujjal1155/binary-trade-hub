@@ -83,9 +83,8 @@ const AdminDeposits: React.FC = () => {
     }
   };
 
-  // Mobile Deposit Card Component
-  const DepositCard = ({ deposit }: { deposit: AdminTransaction }) => (
-    <div className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
+  const renderDepositCard = (deposit: AdminTransaction) => (
+    <div key={deposit.id} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center">
@@ -237,9 +236,7 @@ const AdminDeposits: React.FC = () => {
                 No deposits found
               </div>
             ) : (
-              filteredDeposits.map((deposit) => (
-                <DepositCard key={deposit.id} deposit={deposit} />
-              ))
+              filteredDeposits.map((deposit) => renderDepositCard(deposit))
             )}
           </div>
 

@@ -47,9 +47,8 @@ const AdminTrades: React.FC = () => {
     refundAmount: trades?.filter(t => t.status === 'refund').reduce((sum, t) => sum + t.amount, 0) || 0,
   };
 
-  // Mobile Trade Card Component
-  const TradeCard = ({ trade }: { trade: typeof filteredTrades[0] }) => (
-    <div className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
+  const renderTradeCard = (trade: typeof filteredTrades[0]) => (
+    <div key={trade.id} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
@@ -231,9 +230,7 @@ const AdminTrades: React.FC = () => {
                 No trades found
               </div>
             ) : (
-              filteredTrades.slice(0, 50).map((trade) => (
-                <TradeCard key={trade.id} trade={trade} />
-              ))
+              filteredTrades.slice(0, 50).map((trade) => renderTradeCard(trade))
             )}
           </div>
 
