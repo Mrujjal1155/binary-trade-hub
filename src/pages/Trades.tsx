@@ -158,7 +158,7 @@ const Trades: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-24 pt-16">
         <div className="px-4">
-          <PageContent />
+          {pageContent}
         </div>
       </div>
 
