@@ -217,7 +217,7 @@ const SupportTickets: React.FC = () => {
     }
   };
 
-  const CreateTicketForm = () => (
+  const createTicketFormContent = (
     <div className="space-y-4 mt-4">
       <div>
         <label className="text-sm font-medium text-foreground">Subject</label>
@@ -303,7 +303,7 @@ const SupportTickets: React.FC = () => {
     </div>
   );
 
-  const PageContent = () => (
+  const pageContent = (
     <div>
       {ticketsLoading ? (
         <div className="flex justify-center py-8">
