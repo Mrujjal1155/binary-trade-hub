@@ -9,7 +9,8 @@ import {
   logBlockedRequest
 } from "../_shared/rateLimit.ts";
 
-const MULIWALLETPAY_BASE_URL = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
+// BlinkPay API base URL (from official docs)
+const BLINKPAY_BASE_URL = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
 
 interface PaymentRequest {
   amount: number
@@ -24,12 +25,11 @@ Deno.serve(async (req) => {
   
   logger.logRequest(req.method, '/muliwalletpay-create-payment', extractHeaders(req));
 
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
 
-  // Apply persistent rate limiting for financial operations
+  // Rate limiting
   const { result: rateLimitResult, identifier } = await applyRateLimitPersistent(req, null, RATE_LIMIT_CONFIGS.financial);
   
   if (!rateLimitResult.allowed) {
@@ -56,8 +56,8 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     )
 
-    // Get the authenticated user using getClaims for ES256 compatibility
-    const token = authHeader!.replace('Bearer ', '');
+    // Get the authenticated user
+    const token = authHeader.replace('Bearer ', '');
     const { data: claimsData, error: userError } = await supabase.auth.getClaims(token)
     
     if (userError || !claimsData?.claims) {
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Get payment gateway settings using service role
+    // Get gateway settings using service role
     const adminClient = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -107,6 +107,8 @@ Deno.serve(async (req) => {
       max_deposit?: number
       default_currency?: string
       default_network?: string
+      api_key?: string
+      secret_key?: string
     } | null
     
     if (!gatewaySettings?.enabled) {
@@ -128,7 +130,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Create pending transaction in database
+    // Create pending transaction
     const { data: transaction, error: txError } = await adminClient
       .from('transactions')
       .insert({
@@ -152,29 +154,27 @@ Deno.serve(async (req) => {
 
     logger.info('Transaction created', { transaction_id: transaction.id });
 
-    // Get base URL for callbacks
-    const origin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    
-    // Get MuliWalletPay API credentials - prefer settings from admin panel, fallback to env vars
-    const apiKey = (gatewaySettings as any)?.api_key || Deno.env.get('MULIWALLETPAY_API_KEY')
-    const secretKey = (gatewaySettings as any)?.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY')
+    // Get API credentials - prefer admin panel settings, fallback to env vars
+    const apiKey = gatewaySettings.api_key || Deno.env.get('MULIWALLETPAY_API_KEY')
+    const secretKey = gatewaySettings.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY')
 
     if (!apiKey || !secretKey) {
-      logger.error('MuliWalletPay API credentials not configured');
+      logger.error('BlinkPay API credentials not configured');
       return new Response(
         JSON.stringify({ error: 'Payment gateway not configured. Please contact admin.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // Get webhook callback URL from environment variable or use edge function endpoint
+    // Build callback & return URLs
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const callbackUrl = Deno.env.get('MULIWALLETPAY_CALLBACK_URL') 
       || `${supabaseUrl}/functions/v1/muliwalletpay-webhook`
 
-    // Create payment with MuliWalletPay API
-    logger.info('Creating MuliWalletPay payment', { amount, currency, network, transaction_id: transaction.id });
-    
+    const requestOrigin = req.headers.get('origin') || 'https://binarytrade26.lovable.app'
+    const returnUrl = `${requestOrigin}/crypto-payment-status?gateway=muliwalletpay&transactionId=${transaction.id}`
+
+    // Create payment via BlinkPay API (official docs format)
     const paymentPayload = {
       amount: amount,
       token: currency || gatewaySettings.default_currency || 'USDT',
@@ -183,13 +183,21 @@ Deno.serve(async (req) => {
       customer_email: userEmail,
       customer_name: userEmail.split('@')[0],
       callback_url: callbackUrl,
+      return_url: returnUrl,
       metadata: {
         user_id: userId,
         transaction_id: transaction.id,
       },
     }
+
+    logger.info('Creating BlinkPay payment', { 
+      amount, 
+      token: paymentPayload.token, 
+      network: paymentPayload.network, 
+      transaction_id: transaction.id 
+    });
     
-    const paymentResponse = await fetch(`${MULIWALLETPAY_BASE_URL}/gateway-create-payment`, {
+    const paymentResponse = await fetch(`${BLINKPAY_BASE_URL}/gateway-create-payment`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -202,12 +210,12 @@ Deno.serve(async (req) => {
     const paymentData = await paymentResponse.json()
 
     if (!paymentResponse.ok || !paymentData.success) {
-      logger.error('MuliWalletPay API error', null, { response: paymentData });
+      logger.error('BlinkPay API error', null, { response: paymentData });
       
       // Mark transaction as failed
       await adminClient
         .from('transactions')
-        .update({ status: 'rejected', admin_note: 'Payment gateway error: ' + (paymentData.error || 'Unknown error') })
+        .update({ status: 'rejected', admin_note: 'BlinkPay API error: ' + (paymentData.error || 'Unknown error') })
         .eq('id', transaction.id)
 
       return new Response(
@@ -227,31 +235,25 @@ Deno.serve(async (req) => {
       payment_id: paymentData.payment_id 
     });
 
-    // Normalize checkout URL to a valid hosted BlinkPay page
-    const rawPaymentUrl = typeof paymentData.payment_url === 'string' ? paymentData.payment_url.trim() : '';
-    const fallbackPaymentPath = paymentData.payment_id ? `/pay/${paymentData.payment_id}` : '';
+    // Normalize payment URL - ensure it points to blinkpay.cc
+    let paymentUrl = ''
+    const rawUrl = typeof paymentData.payment_url === 'string' ? paymentData.payment_url.trim() : ''
 
-    let paymentUrl = rawPaymentUrl;
-
-    if (!paymentUrl && fallbackPaymentPath) {
-      paymentUrl = `https://blinkpay.cc${fallbackPaymentPath}`;
-    } else if (paymentUrl.startsWith('/')) {
-      paymentUrl = `https://blinkpay.cc${paymentUrl}`;
-    } else {
+    if (rawUrl) {
       try {
-        const parsedUrl = new URL(paymentUrl);
-        const isPreviewAppPayRoute =
-          (parsedUrl.hostname.endsWith('.lovable.app') || parsedUrl.hostname.endsWith('.lovableproject.com')) &&
-          parsedUrl.pathname.startsWith('/pay/');
-
-        if (isPreviewAppPayRoute) {
-          paymentUrl = `https://blinkpay.cc${parsedUrl.pathname}`;
+        const parsed = new URL(rawUrl)
+        // If the URL points to a lovable preview or relative path, rewrite to blinkpay.cc
+        if (parsed.hostname.endsWith('.lovable.app') || parsed.hostname.endsWith('.lovableproject.com')) {
+          paymentUrl = `https://blinkpay.cc${parsed.pathname}`
+        } else {
+          paymentUrl = rawUrl
         }
-      } catch (_err) {
-        if (fallbackPaymentPath) {
-          paymentUrl = `https://blinkpay.cc${fallbackPaymentPath}`;
-        }
+      } catch {
+        // Relative path
+        paymentUrl = rawUrl.startsWith('/') ? `https://blinkpay.cc${rawUrl}` : rawUrl
       }
+    } else if (paymentData.payment_id) {
+      paymentUrl = `https://blinkpay.cc/pay/${paymentData.payment_id}`
     }
 
     return new Response(
