@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Eye, Clock, TrendingUp, TrendingDown, X, RefreshCw, BarChart3, Wallet, Target } from 'lucide-react';
+import { Eye, Clock, TrendingUp, TrendingDown, X, RefreshCw, BarChart3, Wallet, Target, Trophy } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useTrading, Trade } from '@/contexts/TradingContext';
 import TradeDetailsDialog from './TradeDetailsDialog';
 import {
