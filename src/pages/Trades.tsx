@@ -51,7 +51,7 @@ const Trades: React.FC = () => {
     }
   };
 
-  const TradeList = ({ items }: { items: typeof trades }) => (
+  const renderTradeList = (items: typeof trades) => (
     <div className="space-y-2">
       {items.length > 0 ? (
         items.map((trade) => (
@@ -110,7 +110,7 @@ const Trades: React.FC = () => {
     </div>
   );
 
-  const PageContent = () => (
+  const pageContent = (
     <Tabs defaultValue="all">
       <div className="sticky top-0 z-10 bg-background pb-2 lg:relative">
         <TabsList className="w-full bg-secondary/50 mb-2">
@@ -123,23 +123,23 @@ const Trades: React.FC = () => {
       </div>
 
       <TabsContent value="all">
-        <TradeList items={trades} />
+        {renderTradeList(trades)}
       </TabsContent>
 
       <TabsContent value="open">
-        <TradeList items={openTrades} />
+        {renderTradeList(openTrades)}
       </TabsContent>
 
       <TabsContent value="won">
-        <TradeList items={wonTrades} />
+        {renderTradeList(wonTrades)}
       </TabsContent>
 
       <TabsContent value="lost">
-        <TradeList items={lostTrades} />
+        {renderTradeList(lostTrades)}
       </TabsContent>
 
       <TabsContent value="refund">
-        <TradeList items={refundTrades} />
+        {renderTradeList(refundTrades)}
       </TabsContent>
     </Tabs>
   );
