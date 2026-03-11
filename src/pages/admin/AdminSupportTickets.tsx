@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { MessageCircle, Clock, CheckCircle, AlertCircle, Send, User, Paperclip, X, FileText, Image as ImageIcon, Download, ShieldCheck } from 'lucide-react';
+import SignedAttachmentPreview, { isImageFile } from '@/components/SignedAttachmentPreview';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -117,11 +118,7 @@ const AdminSupportTickets: React.FC = () => {
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage
-        .from('ticket-attachments')
-        .getPublicUrl(fileName);
-
-      return { url: data.publicUrl, name: file.name };
+      return { url: fileName, name: file.name };
     } catch (error) {
       console.error('Upload error:', error);
       toast.error('Failed to upload file');
@@ -181,32 +178,6 @@ const AdminSupportTickets: React.FC = () => {
     onSettled: () => setIsUploading(false),
   });
 
-  const isImageFile = (fileName: string) => {
-    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
-    const ext = fileName.split('.').pop()?.toLowerCase() || '';
-    return imageExtensions.includes(ext);
-  };
-
-  const AttachmentPreview: React.FC<{ url: string; name: string }> = ({ url, name }) => (
-    <div className="mt-3 p-2 rounded-lg bg-background/50 border border-border/50">
-      {isImageFile(name) ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="block">
-          <img src={url} alt={name} className="max-w-full max-h-48 rounded-lg object-contain" />
-        </a>
-      ) : (
-        <a 
-          href={url} 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 text-primary hover:underline"
-        >
-          <FileText className="w-4 h-4" />
-          <span className="text-sm truncate">{name}</span>
-          <Download className="w-4 h-4 ml-auto" />
-        </a>
-      )}
-    </div>
-  );
 
   // Show loading state while auth is being checked
   if (authLoading) {
@@ -374,7 +345,7 @@ const AdminSupportTickets: React.FC = () => {
               </p>
               <p className="text-foreground">{selectedTicket?.message}</p>
               {selectedTicket?.attachment_url && selectedTicket?.attachment_name && (
-                <AttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
+                <SignedAttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
               )}
             </div>
 
@@ -393,7 +364,7 @@ const AdminSupportTickets: React.FC = () => {
                 </p>
                 <p className="text-foreground">{reply.message}</p>
                 {reply.attachment_url && reply.attachment_name && (
-                  <AttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
+                  <SignedAttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
                 )}
               </div>
             ))}

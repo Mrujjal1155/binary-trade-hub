@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, MessageCircle, Clock, CheckCircle, AlertCircle, Send, Paperclip, X, FileText, Image as ImageIcon, Download, ShieldCheck } from 'lucide-react';
+import SignedAttachmentPreview, { isImageFile } from '@/components/SignedAttachmentPreview';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,11 +72,7 @@ const SupportTickets: React.FC = () => {
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage
-        .from('ticket-attachments')
-        .getPublicUrl(fileName);
-
-      return { url: data.publicUrl, name: file.name };
+      return { url: fileName, name: file.name };
     } catch (error) {
       console.error('Upload error:', error);
       toast.error('Failed to upload file');
@@ -158,32 +155,6 @@ const SupportTickets: React.FC = () => {
     onSettled: () => setIsUploading(false),
   });
 
-  const isImageFile = (fileName: string) => {
-    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
-    const ext = fileName.split('.').pop()?.toLowerCase() || '';
-    return imageExtensions.includes(ext);
-  };
-
-  const AttachmentPreview: React.FC<{ url: string; name: string }> = ({ url, name }) => (
-    <div className="mt-3 p-2 rounded-lg bg-background/50 border border-border/50">
-      {isImageFile(name) ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="block">
-          <img src={url} alt={name} className="max-w-full max-h-48 rounded-lg object-contain" />
-        </a>
-      ) : (
-        <a 
-          href={url} 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 text-primary hover:underline"
-        >
-          <FileText className="w-4 h-4" />
-          <span className="text-sm truncate">{name}</span>
-          <Download className="w-4 h-4 ml-auto" />
-        </a>
-      )}
-    </div>
-  );
 
   if (isLoading) {
     return (
@@ -435,7 +406,7 @@ const SupportTickets: React.FC = () => {
               <p className="text-sm text-muted-foreground mb-1">You</p>
               <p className="text-foreground">{selectedTicket?.message}</p>
               {selectedTicket?.attachment_url && selectedTicket?.attachment_name && (
-                <AttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
+                <SignedAttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
               )}
             </div>
 
@@ -454,7 +425,7 @@ const SupportTickets: React.FC = () => {
                 </p>
                 <p className="text-foreground">{reply.message}</p>
                 {reply.attachment_url && reply.attachment_name && (
-                  <AttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
+                  <SignedAttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
                 )}
                 <p className="text-xs text-muted-foreground mt-2">
                   {format(new Date(reply.created_at), 'MMM d, h:mm a')}
