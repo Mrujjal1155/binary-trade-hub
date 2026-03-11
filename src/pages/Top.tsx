@@ -233,3 +233,56 @@ const Top: React.FC = () => {
     </div>
   );
 };
+
+// Unified list row for all ranks
+const LeaderboardRow = ({ entry, rank, getAvatarColor }: { entry: LeaderboardEntry; rank: number; getAvatarColor: (n: string) => string }) => {
+  const isTop3 = rank <= 3;
+  const rankBgColor = rank === 1 ? 'bg-yellow-500 text-black' : rank === 2 ? 'bg-gray-400 text-black' : rank === 3 ? 'bg-amber-700 text-white' : 'bg-muted text-muted-foreground';
+  const ringClass = isTop3
+    ? rank === 1 ? 'ring-2 ring-yellow-400' : rank === 2 ? 'ring-2 ring-gray-400' : 'ring-2 ring-amber-600'
+    : '';
+
+  return (
+    <div className="flex items-center justify-between py-3 px-2 border-b border-border/20 last:border-b-0 animate-fade-in" style={{ animationDelay: `${Math.min(rank, 25) * 40}ms` }}>
+      <div className="flex items-center gap-3">
+        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${rankBgColor}`}>
+          {rank}
+        </div>
+        <div className="relative">
+          <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(entry.username)} flex items-center justify-center shadow-md overflow-hidden ${ringClass}`}>
+            {entry.avatar_url ? (
+              <img src={entry.avatar_url} alt={entry.username} className="w-full h-full object-cover" />
+            ) : (
+              <span className="font-bold text-white text-sm">{entry.avatar_initials || entry.username.charAt(0)}</span>
+            )}
+          </div>
+          {isTop3 && (
+            <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold border border-background ${rankBgColor}`}>
+              {rank}
+            </div>
+          )}
+          {entry.country_code && (
+            <img
+              src={`https://flagcdn.com/w40/${entry.country_code.toLowerCase()}.png`}
+              alt={entry.country_code}
+              className={`absolute ${isTop3 ? '-bottom-1 -left-1' : '-bottom-0.5 -right-0.5'} w-4 h-4 rounded-full border border-background object-cover`}
+            />
+          )}
+        </div>
+        <span className="font-semibold text-foreground text-sm truncate max-w-[120px] lg:max-w-[200px]">
+          {entry.username}
+        </span>
+      </div>
+      <div className="text-right">
+        <span className={`font-mono font-bold text-sm ${entry.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+          {entry.profit >= 0 ? '+' : '-'}${Math.abs(entry.profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </span>
+        <p className="text-[10px] text-muted-foreground">
+          {entry.regular_trades ?? entry.trades_count} trades • {entry.copy_trades ?? 0} copy • {entry.win_rate}% win
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export default Top;
