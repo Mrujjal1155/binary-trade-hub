@@ -57,7 +57,7 @@ const Top: React.FC = () => {
     return colors[name.charCodeAt(0) % colors.length];
   };
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-0">
       {/* Header */}
       <div className="text-center mb-4">
