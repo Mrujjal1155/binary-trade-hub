@@ -390,7 +390,11 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       
       const createdAtMs = new Date(trade.created_at).getTime();
       const expiresAtMs = createdAtMs + trade.expiry_time * 1000;
-      const delayMs = Math.max(100, expiresAtMs - Date.now() + 200);
+      // Use getServerTime() to match server-issued created_at timestamps
+      const nowMs = getServerTime();
+      const delayMs = Math.max(500, expiresAtMs - nowMs + 200);
+      
+      console.log(`[Demo Settle] Trade ${trade.id.slice(0,8)} expiry=${trade.expiry_time}s delay=${Math.round(delayMs/1000)}s`);
       
       const timeout = setTimeout(() => {
         settleDemoTrade(trade);
