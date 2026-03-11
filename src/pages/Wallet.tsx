@@ -1204,8 +1204,8 @@ const WalletPage: React.FC = () => {
 
           {/* Transaction Details Dialog */}
           {selectedTx && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setSelectedTx(null)}>
-              <div className="w-full max-w-md rounded-2xl border border-border/50 bg-card p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4" onClick={() => setSelectedTx(null)}>
+              <div className="w-full max-w-md rounded-2xl border border-border/15 bg-card/95 backdrop-blur-xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">

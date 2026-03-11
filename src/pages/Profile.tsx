@@ -148,13 +148,13 @@ const Profile: React.FC = () => {
     const status = profile?.kyc_status || 'none';
     switch (status) {
       case 'verified':
-        return <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30">Verified</Badge>;
+        return <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20">Verified</Badge>;
       case 'pending':
-        return <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30">Pending</Badge>;
+        return <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20">Pending</Badge>;
       case 'rejected':
-        return <Badge className="bg-red-500/15 text-red-400 border-red-500/30">Rejected</Badge>;
+        return <Badge className="bg-red-500/10 text-red-400 border-red-500/20">Rejected</Badge>;
       default:
-        return <Badge className="bg-muted text-muted-foreground border-border">Not Submitted</Badge>;
+        return <Badge className="bg-muted/30 text-muted-foreground border-border/15">Not Submitted</Badge>;
     }
   };
 
@@ -167,19 +167,21 @@ const Profile: React.FC = () => {
       />
 
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[800px] mx-auto">
+        <main className="p-3 lg:p-6 space-y-3 lg:space-y-5 max-w-[800px] mx-auto">
           {/* Page Header */}
           <div>
-            <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2"><User className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Profile</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Manage your personal information</p>
+            <h1 className="text-lg lg:text-2xl font-bold text-foreground flex items-center gap-2">
+              <User className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Profile
+            </h1>
+            <p className="text-xs lg:text-sm text-muted-foreground/60 mt-0.5">Manage your personal information</p>
           </div>
 
           {/* Avatar Card */}
-          <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-6">
+          <div className="relative overflow-hidden rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-6">
             <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-primary/5 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative flex flex-col items-center">
               <div className="relative">
-                <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border-2 border-primary/20 overflow-hidden shadow-lg shadow-primary/10">
+                <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary/15 to-primary/5 flex items-center justify-center border border-primary/15 overflow-hidden shadow-lg shadow-primary/5">
                   {isUploadingAvatar ? (
                     <Loader2 className="w-8 h-8 text-primary animate-spin" />
                   ) : avatarUrl ? (
@@ -193,31 +195,31 @@ const Profile: React.FC = () => {
                 <button 
                   onClick={handleAvatarClick}
                   disabled={isUploadingAvatar}
-                  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/30 hover:bg-primary/90 transition-colors disabled:opacity-50"
+                  className="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors disabled:opacity-50"
                 >
                   <Camera className="w-4 h-4 text-primary-foreground" />
                 </button>
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
               </div>
               <h2 className="mt-4 text-xl font-bold text-foreground">{formData.full_name || 'User'}</h2>
-              <p className="text-sm text-muted-foreground">{formData.email}</p>
-              <p className="text-xs text-muted-foreground mt-1">Tap camera icon to change avatar</p>
+              <p className="text-sm text-muted-foreground/60">{formData.email}</p>
+              <p className="text-[10px] text-muted-foreground/40 mt-1">Tap camera icon to change avatar</p>
             </div>
           </div>
 
           {/* KYC Status */}
           <button 
             onClick={() => navigate('/kyc')}
-            className="w-full rounded-2xl bg-card/60 backdrop-blur-sm border border-border/50 p-4 text-left hover:bg-muted/30 transition-colors group"
+            className="w-full rounded-2xl bg-card/40 backdrop-blur-sm border border-border/15 p-4 text-left hover:bg-muted/15 transition-colors group"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center group-hover:scale-105 transition-transform">
                   <Shield className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-foreground text-sm">KYC Verification</h3>
-                  <p className="text-xs text-muted-foreground">Tap to submit or check status</p>
+                  <p className="text-[11px] text-muted-foreground/60">Tap to submit or check status</p>
                 </div>
               </div>
               {getKycBadge()}
@@ -225,50 +227,50 @@ const Profile: React.FC = () => {
           </button>
 
           {/* Profile Form */}
-          <div className="rounded-2xl bg-card/60 backdrop-blur-sm border border-border/50 p-4 lg:p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Personal Information</h3>
+          <div className="rounded-2xl bg-card/40 backdrop-blur-sm border border-border/15 p-4 lg:p-6 space-y-4">
+            <h3 className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider">Personal Information</h3>
             
             <div className="space-y-2">
-              <Label htmlFor="fullName" className="flex items-center gap-2 text-xs font-medium">
-                <User className="w-3.5 h-3.5 text-muted-foreground" />
+              <Label htmlFor="fullName" className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                <User className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Full Name
               </Label>
-              <Input id="fullName" value={formData.full_name} onChange={(e) => handleInputChange('full_name', e.target.value)} placeholder="Enter your full name" className="rounded-xl" />
+              <Input id="fullName" value={formData.full_name} onChange={(e) => handleInputChange('full_name', e.target.value)} placeholder="Enter your full name" className="rounded-xl bg-background/30 border-border/15 focus:border-primary/30" />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="nickname" className="flex items-center gap-2 text-xs font-medium">
-                <Hash className="w-3.5 h-3.5 text-muted-foreground" />
+              <Label htmlFor="nickname" className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                <Hash className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Nickname
               </Label>
-              <Input id="nickname" value={formData.nickname} onChange={(e) => handleInputChange('nickname', e.target.value)} placeholder="Enter your nickname (shown on leaderboard)" className="rounded-xl" />
-              <p className="text-xs text-muted-foreground">This name will be displayed on the leaderboard</p>
+              <Input id="nickname" value={formData.nickname} onChange={(e) => handleInputChange('nickname', e.target.value)} placeholder="Enter your nickname (shown on leaderboard)" className="rounded-xl bg-background/30 border-border/15 focus:border-primary/30" />
+              <p className="text-[10px] text-muted-foreground/50">This name will be displayed on the leaderboard</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email" className="flex items-center gap-2 text-xs font-medium">
-                <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+              <Label htmlFor="email" className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                <Mail className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Email
               </Label>
-              <Input id="email" value={formData.email} disabled className="bg-muted/30 rounded-xl" />
-              <p className="text-xs text-muted-foreground">Email cannot be changed</p>
+              <Input id="email" value={formData.email} disabled className="bg-muted/15 rounded-xl border-border/10" />
+              <p className="text-[10px] text-muted-foreground/50">Email cannot be changed</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone" className="flex items-center gap-2 text-xs font-medium">
-                <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+              <Label htmlFor="phone" className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                <Phone className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Phone Number
               </Label>
-              <Input id="phone" type="tel" value={formData.phone_number} onChange={(e) => handleInputChange('phone_number', e.target.value)} placeholder="Enter your phone number" className="rounded-xl" />
+              <Input id="phone" type="tel" value={formData.phone_number} onChange={(e) => handleInputChange('phone_number', e.target.value)} placeholder="Enter your phone number" className="rounded-xl bg-background/30 border-border/15 focus:border-primary/30" />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="country" className="flex items-center gap-2 text-xs font-medium">
-                <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+              <Label htmlFor="country" className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                <Globe className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Country
               </Label>
               <Select value={formData.country_code} onValueChange={(value) => handleInputChange('country_code', value)}>
-                <SelectTrigger className="rounded-xl">
+                <SelectTrigger className="rounded-xl bg-background/30 border-border/15">
                   <SelectValue placeholder="Select your country">
                     {formData.country_code && (
                       <div className="flex items-center gap-2">
@@ -292,29 +294,29 @@ const Profile: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="address" className="flex items-center gap-2 text-xs font-medium">
-                <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+              <Label htmlFor="address" className="flex items-center gap-2 text-xs font-medium text-foreground/80">
+                <MapPin className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Address
               </Label>
-              <Textarea id="address" value={formData.address} onChange={(e) => handleInputChange('address', e.target.value)} placeholder="Enter your full address" rows={3} className="rounded-xl" />
+              <Textarea id="address" value={formData.address} onChange={(e) => handleInputChange('address', e.target.value)} placeholder="Enter your full address" rows={3} className="rounded-xl bg-background/30 border-border/15 focus:border-primary/30" />
             </div>
 
-            <Button onClick={handleSave} disabled={isSaving} className="w-full rounded-xl h-11 shadow-lg shadow-primary/20 mt-2">
+            <Button onClick={handleSave} disabled={isSaving} className="w-full rounded-xl h-11 shadow-lg shadow-primary/10 mt-2">
               {isSaving ? <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Save Changes
             </Button>
           </div>
 
           {/* Account Info */}
-          <div className="rounded-2xl bg-muted/20 border border-border/50 p-4">
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Account Information</h4>
+          <div className="rounded-2xl bg-background/30 border border-border/10 p-4">
+            <h4 className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-3">Account Information</h4>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">User ID</span>
+                <span className="text-muted-foreground/60">User ID</span>
                 <span className="text-foreground font-mono text-xs">{user?.id?.slice(0, 8)}...</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Member Since</span>
+                <span className="text-muted-foreground/60">Member Since</span>
                 <span className="text-foreground">
                   {profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : '-'}
                 </span>
