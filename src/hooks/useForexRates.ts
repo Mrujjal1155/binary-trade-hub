@@ -200,17 +200,21 @@ export const useForexRates = ({
       return;
     }
 
-    // Defer initial fetch to avoid state updates during render cycle
-    const initialTimeout = setTimeout(fetchRates, 500);
+    // Defer initial fetch to avoid state updates during React render cycle
+    const initialTimeout = setTimeout(fetchRates, 800);
 
-    // Set up polling for API updates (every 30 seconds)
+    // Set up polling for API updates
     intervalRef.current = setInterval(fetchRates, pollInterval);
 
     // Set up faster tick simulation (every 1 second) for smoother price movement
-    tickIntervalRef.current = setInterval(simulateTicks, 1000);
+    // Also defer to avoid "Should have a queue" error
+    const tickTimeout = setTimeout(() => {
+      tickIntervalRef.current = setInterval(simulateTicks, 1000);
+    }, 1200);
 
     return () => {
       clearTimeout(initialTimeout);
+      clearTimeout(tickTimeout);
       cleanup();
     };
   }, [fetchRates, simulateTicks, pollInterval, enabled, symbolsKey]);
