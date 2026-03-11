@@ -101,7 +101,7 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled, settings }
         pricesRef.current.set(market.symbol, newPrice);
         onPriceUpdateRef.current({ symbol: market.symbol, price: newPrice });
       });
-    }, 200);
+    }, 100);
     
     return cleanup;
   }, [enabled, marketsKey, settings?.is_enabled, generateTick]);

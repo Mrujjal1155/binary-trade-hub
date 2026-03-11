@@ -43,8 +43,8 @@ export const useBranding = () => {
       const value = data.value as unknown as Partial<BrandingSettings>;
       return { ...defaultBranding, ...value };
     },
-    staleTime: 1000 * 60 * 10, // 10 minutes - branding rarely changes
-    gcTime: 1000 * 60 * 30, // Keep in cache for 30 minutes
+    staleTime: 1000 * 60 * 2, // 2 minutes
+    gcTime: 1000 * 60 * 10, // 10 minutes cache
     refetchOnMount: false,
     refetchOnWindowFocus: false,
   });

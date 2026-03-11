@@ -584,8 +584,8 @@ export const TradingProvider: React.FC<{ children: ReactNode }> = ({ children })
       if (closeExpiredFailCountRef.current > 0) {
         pollIntervalRef.current = Math.min(60000, 15000 + closeExpiredFailCountRef.current * 5000);
       } else {
-        // 15s when open trades, 45s idle check - immediate settlement handles expiry precisely
-        pollIntervalRef.current = hasOpenTradesRef.current ? 15000 : 45000;
+        // 5s when open trades, 15s idle - fast settlement
+        pollIntervalRef.current = hasOpenTradesRef.current ? 5000 : 15000;
       }
       
       if (mounted) {

@@ -51,8 +51,8 @@ const fromBinanceSymbol = (binance: string): string | null => {
   return mapping[binance] || null;
 };
 
-// Default polling interval: 10s; trading screen passes 5s
-const DEFAULT_POLL_INTERVAL_MS = 15000;
+// Default polling interval: 5s for smooth updates
+const DEFAULT_POLL_INTERVAL_MS = 5000;
 
 // Cache of last known good prices (survives batch failures)
 const lastKnownPrices = new Map<string, { price: number; timestamp: number }>();
