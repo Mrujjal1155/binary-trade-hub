@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2, Star, Settings as SettingsIcon } from 'lucide-react';
+import { User, Bell, Shield, Moon, Globe, HelpCircle, FileText, LogOut, MessageCircle, Volume2, Star, Settings as SettingsIcon, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -99,15 +99,20 @@ const Settings: React.FC = () => {
         <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[800px] mx-auto">
           {/* Page Header */}
           <div>
-            <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2"><SettingsIcon className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Settings</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Manage your preferences and account settings</p>
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <SettingsIcon className="w-4 h-4 text-primary" />
+              </div>
+              Settings
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1 ml-10">Manage your preferences and account settings</p>
           </div>
 
           {/* Profile Card */}
-          <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/5 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+          <div className="relative overflow-hidden rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-5">
+            <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-primary/8 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/20 overflow-hidden">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/15 overflow-hidden shadow-lg shadow-primary/5">
                 {profile?.avatar_url ? (
                   <img src={profile.avatar_url} alt={profile?.full_name || ''} className="w-full h-full object-cover" />
                 ) : (
@@ -116,16 +121,16 @@ const Settings: React.FC = () => {
                   </span>
                 )}
               </div>
-              <div>
-                <p className="font-semibold text-foreground">{profile?.full_name || 'User'}</p>
-                <p className="text-sm text-muted-foreground">{user?.email}</p>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-foreground truncate">{profile?.full_name || 'User'}</p>
+                <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
                 {currentLevel && (
                   <button
                     onClick={() => setAccountLevelsOpen(true)}
-                    className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 text-[10px] font-bold"
+                    className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full border transition-all active:scale-95 text-[10px] font-bold"
                     style={{ 
-                      borderColor: currentLevel.color + '60',
-                      background: currentLevel.color + '15',
+                      borderColor: currentLevel.color + '40',
+                      background: currentLevel.color + '12',
                       color: currentLevel.color 
                     }}
                   >
@@ -141,29 +146,31 @@ const Settings: React.FC = () => {
           {/* Settings Sections */}
           {settingsSections.map((section, index) => (
             <div key={index}>
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 mb-2">
+              <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider px-1 mb-2">
                 {section.title}
               </h3>
-              <div className="rounded-2xl bg-card/60 backdrop-blur-sm border border-border/50 overflow-hidden">
+              <div className="rounded-2xl bg-card/40 backdrop-blur-sm border border-border/15 overflow-hidden">
                 {section.items.map((item: any, itemIndex: number) => (
                   <button
                     key={itemIndex}
                     onClick={item.toggle ? undefined : item.action}
-                    className={`w-full flex items-center justify-between px-4 py-3.5 hover:bg-muted/30 transition-colors ${
-                      itemIndex < section.items.length - 1 ? 'border-b border-border/20' : ''
+                    className={`w-full flex items-center justify-between px-4 py-3.5 hover:bg-muted/20 transition-colors ${
+                      itemIndex < section.items.length - 1 ? 'border-b border-border/10' : ''
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-muted/30 flex items-center justify-center">
-                        <item.icon className="w-[18px] h-[18px] text-muted-foreground" />
+                      <div className="w-9 h-9 rounded-xl bg-muted/20 flex items-center justify-center border border-border/10">
+                        <item.icon className="w-[18px] h-[18px] text-foreground/60" />
                       </div>
                       <span className="text-sm font-medium text-foreground">{item.label}</span>
                     </div>
                     {item.toggle ? (
                       <Switch checked={item.value} onCheckedChange={item.onChange} />
                     ) : item.subtitle ? (
-                      <span className="text-xs text-muted-foreground bg-muted/30 px-2 py-1 rounded-lg">{item.subtitle}</span>
-                    ) : null}
+                      <span className="text-xs text-muted-foreground bg-muted/20 px-2.5 py-1 rounded-lg border border-border/10">{item.subtitle}</span>
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-muted-foreground/50" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -173,7 +180,7 @@ const Settings: React.FC = () => {
           {/* Logout Button */}
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 p-4 rounded-2xl bg-red-500/5 border border-red-500/15 text-red-400 font-medium hover:bg-red-500/10 transition-colors"
+            className="w-full flex items-center justify-center gap-2 p-4 rounded-2xl bg-destructive/5 border border-destructive/15 text-destructive font-medium hover:bg-destructive/10 transition-colors active:scale-[0.98]"
           >
             <LogOut className="w-5 h-5" />
             Logout
