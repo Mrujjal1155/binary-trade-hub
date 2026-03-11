@@ -512,7 +512,16 @@ const CopyTrading: React.FC = () => {
               <h1 className="text-2xl font-bold text-foreground">Copy Trading</h1>
               <p className="text-muted-foreground">Follow expert traders and earn profits automatically</p>
             </div>
-            <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => navigate('/copy-signals')}
+                className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+              >
+                <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
+                <Zap className="w-4 h-4" />
+                Signals
+              </button>
+              <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
               <button
                 onClick={() => setIsDemo(false)}
                 className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
