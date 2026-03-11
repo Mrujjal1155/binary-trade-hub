@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, DollarSign, Star, CheckCircle2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Plus, Wallet, Loader2, Clock, History, ChevronDown, ShoppingCart, DollarSign, Star, CheckCircle2, Trophy } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useTrading, Trade, getTradeCountdownMs, formatTradeCountdown } from '@/contexts/TradingContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -426,6 +426,13 @@ const DesktopTradingPanel: React.FC = () => {
               title="Trade history"
             >
               <History className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => navigate('/top')}
+              className="p-1 rounded-md transition-all text-amber-400/60 hover:text-amber-400 hover:bg-amber-400/10"
+              title="Leaderboard"
+            >
+              <Trophy className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
