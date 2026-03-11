@@ -79,8 +79,6 @@ export const useWebSocketPrices = ({
   const fetchPrices = useCallback(async () => {
     if (!enabled || symbols.length === 0) return;
     if (failCountRef.current >= maxFailures) return;
-    // Skip if tab is hidden
-    if (document.hidden) return;
 
     const binanceSymbols = symbols
       .map(s => toBinanceSymbol(s))
