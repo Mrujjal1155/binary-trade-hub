@@ -395,7 +395,7 @@ const DesktopTradingPanel: React.FC = () => {
       </div>
 
       {/* ==================== TRADES SECTION ==================== */}
-      <div className="flex-1 overflow-hidden flex flex-col min-h-0 border-t border-border/20">
+      <div className="flex-1 overflow-hidden flex flex-col min-h-0 border-t border-border/10">
         {/* Trades Header with Tabs */}
         <div className="px-3 py-2 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
