@@ -288,6 +288,15 @@ const CopyTrading: React.FC = () => {
               </div>
             </div>
 
+            {/* Leaderboard Button */}
+            <button
+              onClick={() => navigate('/top')}
+              className="relative flex items-center gap-1.5 px-3 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              Top
+            </button>
+
             {/* Signals Button */}
             <button
               onClick={() => navigate('/copy-signals')}
