@@ -116,7 +116,7 @@ const Market: React.FC = () => {
               <TabsTrigger value="otc" className="flex-1">OTC</TabsTrigger>
             </TabsList>
           </Tabs>
-          <MarketList />
+          {marketListContent}
         </div>
       </div>
 
