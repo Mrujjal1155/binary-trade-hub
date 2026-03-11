@@ -411,7 +411,7 @@ const SupportTickets: React.FC = () => {
               <p className="text-sm text-muted-foreground mb-1">You</p>
               <p className="text-foreground">{selectedTicket?.message}</p>
               {selectedTicket?.attachment_url && selectedTicket?.attachment_name && (
-                <AttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
+                <SignedAttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
               )}
             </div>
 
