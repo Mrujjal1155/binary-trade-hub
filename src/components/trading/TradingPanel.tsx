@@ -221,7 +221,7 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
                 type="number"
                 value={amount}
                 onChange={(e) => handleAmountChange(e.target.value)}
-                className="pl-10 text-center text-xl font-mono font-bold bg-secondary/60 border-border/40 h-12 rounded-xl"
+                className="pl-10 text-center text-xl font-mono font-bold bg-muted/15 border-border/10 h-12 rounded-xl"
                 min="1"
                 step="1"
                 disabled={!canTrade}
