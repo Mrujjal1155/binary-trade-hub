@@ -173,7 +173,7 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
 
         {/* Asset Info Card */}
         {selectedMarket && (
-          <div className="p-4 rounded-2xl bg-secondary/40 border border-border/40">
+          <div className="p-4 rounded-2xl bg-muted/15 border border-border/10">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm ${
