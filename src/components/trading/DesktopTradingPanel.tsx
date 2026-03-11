@@ -254,10 +254,10 @@ const DesktopTradingPanel: React.FC = () => {
       )}
 
       {/* TIME Section - Popup style like mobile */}
-      <div className="px-3 py-3 border-b border-border/20">
+      <div className="px-3 py-3 border-b border-border/10">
         <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Time</span>
         <div className="mt-2">
-          <TimeTimerSelector className="w-full justify-center py-2.5 rounded-xl bg-muted/20 border border-border/30" />
+          <TimeTimerSelector className="w-full justify-center py-2.5 rounded-xl bg-muted/15 border border-border/10" />
         </div>
       </div>
 
