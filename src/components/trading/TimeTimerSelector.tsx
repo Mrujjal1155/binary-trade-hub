@@ -146,8 +146,8 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
     return formatDuration(selectedDuration);
   };
 
-  // Selector content
-  const SelectorContent = () => (
+  // Selector content as JSX variable (not a component) to prevent unmount/remount on re-render
+  const selectorContent = (
     <div className="flex flex-col h-full">
       {/* Header Tabs */}
       <div className="flex-shrink-0 px-4 pt-4 pb-3">
@@ -251,30 +251,22 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
     </div>
   );
 
-  // Trigger Button
-  const TriggerButton = React.forwardRef<HTMLButtonElement, { onClick?: () => void }>((props, ref) => (
-    <button
-      ref={ref}
-      {...props}
-      className={cn(
-        "flex items-center justify-center gap-2 px-3 py-2 rounded-xl hover:bg-secondary/80 transition-all duration-150 touch-manipulation active:scale-[0.97]",
-        className
-      )}
-    >
-      {mode === 'timer' ? (
-        <Timer className="w-4 h-4 text-primary flex-shrink-0" />
-      ) : (
-        <Clock className="w-4 h-4 text-primary flex-shrink-0" />
-      )}
-      <span className="font-mono font-bold text-sm text-foreground">{getDisplayValue()}</span>
-    </button>
-  ));
-  TriggerButton.displayName = 'TriggerButton';
-
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <TriggerButton />
+        <button
+          className={cn(
+            "flex items-center justify-center gap-2 px-3 py-2 rounded-xl hover:bg-secondary/80 transition-all duration-150 touch-manipulation active:scale-[0.97]",
+            className
+          )}
+        >
+          {mode === 'timer' ? (
+            <Timer className="w-4 h-4 text-primary flex-shrink-0" />
+          ) : (
+            <Clock className="w-4 h-4 text-primary flex-shrink-0" />
+          )}
+          <span className="font-mono font-bold text-sm text-foreground">{getDisplayValue()}</span>
+        </button>
       </DialogTrigger>
       <DialogContent
         className="sm:max-w-[400px] w-[92vw] p-0 overflow-hidden"
@@ -284,7 +276,7 @@ const TimeTimerSelector: React.FC<TimeTimerSelectorProps> = React.memo(({ classN
       >
         <DialogTitle className="sr-only">Select Time</DialogTitle>
         <div className="h-[500px] max-h-[75vh]">
-          <SelectorContent />
+          {selectorContent}
         </div>
       </DialogContent>
     </Dialog>
