@@ -528,20 +528,20 @@ const WalletPage: React.FC = () => {
           </div>
 
           {/* Risk Warning */}
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/5 border border-destructive/15">
-            <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center flex-shrink-0">
+          <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/5 border border-destructive/10">
+            <div className="w-8 h-8 rounded-xl bg-destructive/8 flex items-center justify-center flex-shrink-0">
               <AlertTriangle className="w-4 h-4 text-destructive" />
             </div>
-            <p className="text-xs text-destructive/80 leading-relaxed">
+            <p className="text-[11px] text-destructive/70 leading-relaxed">
               <strong>Risk Warning:</strong> Trading involves substantial risk. Never deposit more than you can afford to lose.
             </p>
           </div>
 
           {/* Deposit/Withdraw Tabs */}
-          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden">
+          <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm overflow-hidden">
             <Tabs defaultValue="deposit" className="w-full">
-              <div className="p-4 pb-0 lg:p-6 lg:pb-0">
-                <TabsList className="grid w-full grid-cols-2 bg-muted/50 rounded-xl h-11">
+              <div className="p-3 pb-0 lg:p-6 lg:pb-0">
+                <TabsList className="grid w-full grid-cols-2 bg-background/40 border border-border/10 rounded-xl h-11">
                   <TabsTrigger value="deposit" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                     <ArrowDownLeft className="w-4 h-4" />
                     Deposit
