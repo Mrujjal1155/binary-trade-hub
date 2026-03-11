@@ -230,9 +230,7 @@ const AdminTrades: React.FC = () => {
                 No trades found
               </div>
             ) : (
-              filteredTrades.slice(0, 50).map((trade) => (
-                {renderTradeCard(trade)}
-              ))
+              filteredTrades.slice(0, 50).map((trade) => renderTradeCard(trade))
             )}
           </div>
 

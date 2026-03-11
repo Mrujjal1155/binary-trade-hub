@@ -180,9 +180,7 @@ const AdminUsers: React.FC = () => {
                 No users found
               </div>
             ) : (
-              filteredUsers.map((user) => (
-                {renderUserCard(user)}
-              ))
+              filteredUsers.map((user) => renderUserCard(user))
             )}
           </div>
 
