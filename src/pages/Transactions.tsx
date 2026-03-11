@@ -446,7 +446,7 @@ const Transactions: React.FC = () => {
             <p className="text-muted-foreground mt-1 ml-10">View your deposit, withdrawal, copy trade & tournament history</p>
           </div>
           <div className="max-w-4xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

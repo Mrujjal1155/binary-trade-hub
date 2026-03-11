@@ -408,7 +408,7 @@ const SupportTickets: React.FC = () => {
             </Dialog>
           </div>
           <div className="max-w-4xl">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>

@@ -156,7 +156,7 @@ const Top: React.FC = () => {
       <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-6">
           <div className="max-w-2xl mx-auto">
-            <PageContent />
+            {pageContent}
           </div>
         </main>
       </div>
