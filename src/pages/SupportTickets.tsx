@@ -380,7 +380,7 @@ const SupportTickets: React.FC = () => {
               </DialogContent>
             </Dialog>
           </div>
-          <PageContent />
+          {pageContent}
         </div>
       </div>
 
