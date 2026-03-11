@@ -68,7 +68,7 @@ export const useWebSocketPrices = ({
   const isConnectedRef = useRef(false);
   const failCountRef = useRef(0);
   const maxFailures = 3;
-  const isVisibleRef = useRef(!document.hidden);
+  
 
   useEffect(() => {
     onPriceUpdateRef.current = onPriceUpdate;
