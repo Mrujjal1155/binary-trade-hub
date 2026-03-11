@@ -261,8 +261,8 @@ const CopyTrading: React.FC = () => {
       {/* Mobile Layout */}
       <div className="lg:hidden pb-20 pt-16">
         <main className="px-3 py-4 space-y-4">
-          {/* Header: Balance Switch + Signals */}
-          <div className="flex items-center justify-between gap-2">
+          {/* Header: Balance Switch */}
+          <div className="flex items-center gap-2">
             {/* Balance Display with Switch */}
             <div className="flex items-center gap-3 bg-card/80 backdrop-blur-sm rounded-xl px-3 py-2 border border-border/40 flex-1">
               <div className="flex items-center gap-2 flex-1 min-w-0">
