@@ -287,7 +287,7 @@ const DesktopTradingPanel: React.FC = () => {
           <button
             onClick={() => adjustAmount(1)}
             disabled={!canTrade}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all disabled:opacity-30"
+            className="w-7 h-7 rounded-lg bg-muted/20 border border-border/10 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-all disabled:opacity-30"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
