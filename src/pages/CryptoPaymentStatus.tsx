@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -38,7 +38,7 @@ interface MuliWalletPayPayment {
 }
 
 const CryptoPaymentStatus: React.FC = () => {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, refreshWallet } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [searchParams] = useSearchParams();
   const gateway = searchParams.get('gateway');
@@ -102,6 +102,23 @@ const CryptoPaymentStatus: React.FC = () => {
     enabled: !!user?.id,
     refetchInterval: 15000, // Auto-refresh every 15 seconds
   });
+
+  const hasRefreshedApprovedBalance = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!cryptoTransactions?.length) return;
+
+    const targetTx = transactionId
+      ? cryptoTransactions.find((tx) => tx.id === transactionId)
+      : cryptoTransactions[0];
+
+    if (!targetTx || targetTx.status !== 'approved') return;
+
+    if (hasRefreshedApprovedBalance.current === targetTx.id) return;
+    hasRefreshedApprovedBalance.current = targetTx.id;
+
+    void refreshWallet();
+  }, [cryptoTransactions, transactionId, refreshWallet]);
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
