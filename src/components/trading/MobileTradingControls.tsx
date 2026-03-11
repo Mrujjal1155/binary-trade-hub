@@ -51,7 +51,6 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
   const profitAmount = useMemo(() => parseFloat(amount) * profitPercentage / 100, [amount, profitPercentage]);
   const totalPayout = useMemo(() => parseFloat(amount) + profitAmount, [amount, profitAmount]);
 
-  const isMarketActive = selectedMarket?.is_active !== false;
   const canTrade = (isDemo || balance > 0) && isMarketActive;
   const insufficientRealBalance = !isDemo && balance === 0;
 
