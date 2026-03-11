@@ -46,7 +46,7 @@ const Signals: React.FC = () => {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-4">
       {/* Info Banner */}
       <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
