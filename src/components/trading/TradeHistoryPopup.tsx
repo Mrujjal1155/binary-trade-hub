@@ -115,11 +115,20 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
           <DrawerHeader className="border-b border-border pb-2 sm:pb-3 px-3 sm:px-4">
             <div className="flex items-center justify-between">
               <DrawerTitle className="text-base sm:text-lg font-bold">Trade History</DrawerTitle>
-              <DrawerClose asChild>
-                <button className="p-1.5 sm:p-2 rounded-full hover:bg-secondary/50 transition-colors touch-manipulation">
-                  <X className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => { setDrawerOpen(false); navigate('/top'); }}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[11px] font-bold hover:bg-amber-500/20 transition-all"
+                >
+                  <Trophy className="w-3.5 h-3.5" />
+                  <span>Leaderboard</span>
                 </button>
-              </DrawerClose>
+                <DrawerClose asChild>
+                  <button className="p-1.5 sm:p-2 rounded-full hover:bg-secondary/50 transition-colors touch-manipulation">
+                    <X className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+                  </button>
+                </DrawerClose>
+              </div>
             </div>
           </DrawerHeader>
           
