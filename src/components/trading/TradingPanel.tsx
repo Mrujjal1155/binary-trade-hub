@@ -131,8 +131,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
         {/* Balance Card - Enhanced Gradient */}
         <div className={`p-4 rounded-2xl transition-all duration-300 ${
           isDemo 
-            ? 'bg-gradient-to-br from-primary/15 via-primary/10 to-primary/5 border border-primary/25' 
-            : 'bg-gradient-to-br from-success/15 via-success/10 to-success/5 border border-success/25'
+            ? 'bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/15' 
+            : 'bg-gradient-to-br from-success/10 via-success/5 to-transparent border border-success/15'
         }`}>
           <div className="flex items-center justify-between">
             <div>
