@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { ChevronDown, Star } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useTrading, Market } from '@/contexts/TradingContext';
 import {
   Sheet,
@@ -26,7 +26,6 @@ const TradingAssetSelector: React.FC = () => {
   const [showMarkets, setShowMarkets] = useState(false);
   const [favIds, setFavIds] = useState(getFavorites);
 
-  // Re-sync favorites when sheet closes (user may have toggled stars)
   useEffect(() => {
     if (!showMarkets) {
       setFavIds(getFavorites());
@@ -54,10 +53,10 @@ const TradingAssetSelector: React.FC = () => {
             <button
               key={market.id}
               onClick={() => handleQuickSelect(market)}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg backdrop-blur-sm border shadow-md transition-all active:scale-95 flex-shrink-0 ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl backdrop-blur-xl border shadow-lg transition-all active:scale-95 flex-shrink-0 ${
                 selectedMarket.id === market.id
-                  ? 'bg-primary/20 border-primary/50'
-                  : 'bg-card/80 border-border/50'
+                  ? 'bg-primary/15 border-primary/30'
+                  : 'bg-card/70 border-border/15'
               }`}
             >
               <CurrencyIcon symbol={market.symbol} size="xs" />
@@ -76,7 +75,7 @@ const TradingAssetSelector: React.FC = () => {
       {/* Asset Selector */}
       <Sheet open={showMarkets} onOpenChange={setShowMarkets}>
         <SheetTrigger asChild>
-          <button className="flex items-center gap-2 px-3 py-2 rounded-xl bg-card/90 backdrop-blur-sm border border-border/50 shadow-lg">
+          <button className="flex items-center gap-2 px-3 py-2 rounded-xl bg-card/70 backdrop-blur-xl border border-border/15 shadow-lg">
             <div className="flex items-center gap-2">
               <CurrencyIcon symbol={selectedMarket.symbol} size="sm" />
               <div className="flex flex-col items-start">
@@ -86,13 +85,13 @@ const TradingAssetSelector: React.FC = () => {
                 )}
               </div>
             </div>
-            <div className="px-2 py-0.5 rounded-full bg-success/20 text-success text-xs font-bold">
+            <div className="px-2 py-0.5 rounded-full bg-success/10 border border-success/15 text-success text-xs font-bold">
               {selectedMarket.profit_percentage}%
             </div>
             <ChevronDown className="w-4 h-4 text-muted-foreground" />
           </button>
         </SheetTrigger>
-        <SheetContent side="bottom" className="h-[80vh] rounded-t-3xl">
+        <SheetContent side="bottom" className="h-[80vh] rounded-t-3xl bg-card/95 backdrop-blur-xl border-border/15">
           <SheetHeader className="pb-4">
             <SheetTitle>Select Asset</SheetTitle>
           </SheetHeader>
