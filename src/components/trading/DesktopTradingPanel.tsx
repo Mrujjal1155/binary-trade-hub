@@ -207,7 +207,7 @@ const DesktopTradingPanel: React.FC = () => {
               </div>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72 p-3 bg-popover/95 backdrop-blur-xl border-border/30 max-h-[70vh] overflow-y-auto">
+          <DropdownMenuContent align="end" className="w-72 p-3 bg-popover/95 backdrop-blur-xl border-border/15 max-h-[70vh] overflow-y-auto">
             <MarketSelector onSelect={() => setMarketSelectorOpen(false)} />
           </DropdownMenuContent>
         </DropdownMenu>
