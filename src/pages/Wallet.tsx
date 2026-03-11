@@ -486,39 +486,39 @@ const WalletPage: React.FC = () => {
       />
       
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[1400px] mx-auto">
+        <main className="p-3 lg:p-6 space-y-3 lg:space-y-5 max-w-[1400px] mx-auto">
           {/* Page Header */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2"><Wallet className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Wallet</h1>
-              <p className="text-sm text-muted-foreground mt-0.5">Manage your deposits and withdrawals</p>
+              <h1 className="text-lg lg:text-2xl font-bold text-foreground flex items-center gap-2"><Wallet className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Wallet</h1>
+              <p className="text-xs lg:text-sm text-muted-foreground/60 mt-0.5">Manage your deposits and withdrawals</p>
             </div>
           </div>
 
           {/* Balance Cards */}
-          <div className="grid grid-cols-2 gap-3 lg:gap-4">
-            <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/10 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+          <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
+            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/8 to-transparent pointer-events-none" />
               <div className="relative">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/10 flex items-center justify-center">
                     <Wallet className="w-4 h-4 text-emerald-400" />
                   </div>
-                  <span className="text-xs text-muted-foreground font-medium">Real Balance</span>
+                  <span className="text-[11px] text-muted-foreground/60 font-medium">Real Balance</span>
                 </div>
                 <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
                   ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
                 </p>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+            <div className="relative overflow-hidden rounded-2xl border border-blue-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/8 to-transparent pointer-events-none" />
               <div className="relative">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/10 flex items-center justify-center">
                     <Wallet className="w-4 h-4 text-blue-400" />
                   </div>
-                  <span className="text-xs text-muted-foreground font-medium">Demo Balance</span>
+                  <span className="text-[11px] text-muted-foreground/60 font-medium">Demo Balance</span>
                 </div>
                 <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
                   ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
