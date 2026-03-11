@@ -523,6 +523,13 @@ const CopyTrading: React.FC = () => {
             </div>
             <div className="flex items-center gap-3">
               <button
+                onClick={() => navigate('/top')}
+                className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+              >
+                <Trophy className="w-4 h-4" />
+                Leaderboard
+              </button>
+              <button
                 onClick={() => navigate('/copy-signals')}
                 className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
               >
