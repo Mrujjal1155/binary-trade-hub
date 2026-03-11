@@ -138,7 +138,7 @@ const Security: React.FC = () => {
     }
   };
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-6">
       {/* 2FA Section */}
       <div className="rounded-xl bg-card border border-border/50 p-4">
