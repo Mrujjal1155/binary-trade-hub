@@ -350,7 +350,7 @@ const AdminSupportTickets: React.FC = () => {
               </p>
               <p className="text-foreground">{selectedTicket?.message}</p>
               {selectedTicket?.attachment_url && selectedTicket?.attachment_name && (
-                <AttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
+                <SignedAttachmentPreview url={selectedTicket.attachment_url} name={selectedTicket.attachment_name} />
               )}
             </div>
 
