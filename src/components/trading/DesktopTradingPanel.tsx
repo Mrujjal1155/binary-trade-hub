@@ -301,7 +301,7 @@ const DesktopTradingPanel: React.FC = () => {
               className={`flex-1 py-0.5 rounded-md text-[9px] font-medium transition-all disabled:opacity-30 ${
                 amount === a.toString()
                   ? 'text-primary font-bold bg-primary/10'
-                  : 'text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted/30'
+                  : 'text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/15'
               }`}
             >
               ${a}
