@@ -51,8 +51,8 @@ const fromBinanceSymbol = (binance: string): string | null => {
   return mapping[binance] || null;
 };
 
-// Default polling interval: 10s; trading screen passes 5s
-const DEFAULT_POLL_INTERVAL_MS = 15000;
+// Default polling interval: 5s for smooth updates
+const DEFAULT_POLL_INTERVAL_MS = 5000;
 
 // Cache of last known good prices (survives batch failures)
 const lastKnownPrices = new Map<string, { price: number; timestamp: number }>();
@@ -79,8 +79,6 @@ export const useWebSocketPrices = ({
   const fetchPrices = useCallback(async () => {
     if (!enabled || symbols.length === 0) return;
     if (failCountRef.current >= maxFailures) return;
-    // Skip if tab is hidden
-    if (document.hidden) return;
 
     const binanceSymbols = symbols
       .map(s => toBinanceSymbol(s))
@@ -198,29 +196,7 @@ export const useWebSocketPrices = ({
     return () => clearTimeout(timer);
   }, [fetchPrices, disconnect, enabled, symbolsKey]);
 
-  // Visibility change: pause/resume polling with IMMEDIATE resync
-  useEffect(() => {
-    const handleVisibility = () => {
-      isVisibleRef.current = !document.hidden;
-      if (document.hidden) {
-        // Pause polling when tab is hidden
-        disconnect();
-      } else {
-        // Tab became visible again - deferred resync to avoid React queue errors
-        if (enabled && symbols.length > 0 && failCountRef.current < maxFailures) {
-          setTimeout(() => {
-            // First, serve cached prices so UI isn't stale
-            serveCachedPrices(symbols);
-            // Then reconnect which triggers fresh fetch + resumes interval
-            connect();
-          }, 100);
-        }
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [connect, disconnect, enabled, symbolsKey, serveCachedPrices]);
+  // No visibility-aware pause - keep polling always for smooth experience
 
   useEffect(() => {
     connect();

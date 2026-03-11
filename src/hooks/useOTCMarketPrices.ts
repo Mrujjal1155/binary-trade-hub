@@ -91,7 +91,7 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled, settings }
       return;
     }
     
-    // Update prices every 200ms for smooth chart updates
+    // Update prices every 100ms for ultra-smooth chart updates
     intervalRef.current = setInterval(() => {
       const currentMarkets = marketsRef.current;
       currentMarkets.forEach(market => {
@@ -101,7 +101,7 @@ export function useOTCMarketPrices({ markets, onPriceUpdate, enabled, settings }
         pricesRef.current.set(market.symbol, newPrice);
         onPriceUpdateRef.current({ symbol: market.symbol, price: newPrice });
       });
-    }, 200);
+    }, 100);
     
     return cleanup;
   }, [enabled, marketsKey, settings?.is_enabled, generateTick]);

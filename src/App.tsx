@@ -81,10 +81,10 @@ const CopySignals = lazy(() => import("./pages/CopySignals"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 2, // 2 minutes - prevent constant refetching on mount/navigation
-      gcTime: 1000 * 60 * 10, // 10 minutes cache
-      refetchOnWindowFocus: false, // Don't refetch every time user tabs back
-      retry: 1, // Only retry once on failure
+      staleTime: 1000 * 30, // 30 seconds - fresh data
+      gcTime: 1000 * 60 * 5, // 5 minutes cache
+      refetchOnWindowFocus: true, // Refetch on tab focus for fresh data
+      retry: 2,
     },
   },
 });

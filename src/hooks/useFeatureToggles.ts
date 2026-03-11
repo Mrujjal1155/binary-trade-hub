@@ -68,7 +68,7 @@ export const useFeatureToggles = () => {
 
       return { ...defaultToggles, ...(data.value as object) } as FeatureToggles;
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 60, // 1 minute
   });
 };
 
@@ -91,7 +91,7 @@ export const useLeaderboardSettings = () => {
 
       return data.value as { is_pro_only: boolean; ranking_period: string; min_trades: number };
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 60, // 1 minute
   });
 };
 
