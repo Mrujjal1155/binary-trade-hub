@@ -24,6 +24,7 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
   hideButton = false 
 }) => {
   const { trades, getOpenTrades, getClosedTrades, isDemo } = useTrading();
+  const navigate = useNavigate();
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [internalOpen, setInternalOpen] = useState(false);
