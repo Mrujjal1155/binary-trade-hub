@@ -47,7 +47,7 @@ const Analytics: React.FC = () => {
     { label: 'Today Trades', value: todayTrades.length, icon: Calendar, color: 'text-warning', bg: 'bg-warning/10' },
   ];
 
-  const PageContent = () => (
+  const pageContent = (
     <div className="space-y-4">
       {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-3">
