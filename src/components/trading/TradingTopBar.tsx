@@ -2,7 +2,7 @@ import React from 'react';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useNavigate } from 'react-router-dom';
 import BalanceSwitcher from '@/components/BalanceSwitcher';
-import { Wallet, Globe, UsersRound } from 'lucide-react';
+import { Wallet, Globe, UsersRound, Trophy } from 'lucide-react';
 
 const TradingTopBar: React.FC = () => {
   const { data: featureToggles } = useFeatureToggles();
