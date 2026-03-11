@@ -126,7 +126,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
       {/* Navigation */}
       <nav className="flex-1 p-2.5 space-y-0.5 overflow-y-auto">
-        <NavItems />
+        {renderNavItems(true)}
       </nav>
 
       {/* Logout */}
