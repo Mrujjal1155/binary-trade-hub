@@ -113,7 +113,7 @@ const CryptoPaymentStatus: React.FC = () => {
     if (isVerifying) return;
     setIsVerifying(true);
     try {
-      const { data, error } = await supabase.functions.invoke('muliwalletpay-verify-payment', {
+      const { data, error } = await supabase.functions.invoke('blinkpay-verify-payment', {
         body: { transactionId: txId },
       });
 
