@@ -13,11 +13,10 @@ const StatsCards: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-3">
-        {/* Demo badge skeleton */}
         <Skeleton className="h-8 w-32 rounded-full" />
         <div className="grid grid-cols-2 gap-3 lg:gap-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="rounded-2xl border border-border/30 bg-card/50 p-4">
+            <div key={i} className="rounded-2xl border border-border/20 bg-card/60 p-4">
               <Skeleton className="w-9 h-9 rounded-xl mb-3" />
               <Skeleton className="h-6 w-24 mb-1" />
               <Skeleton className="h-3 w-16 mb-2" />
@@ -43,8 +42,9 @@ const StatsCards: React.FC = () => {
       value: `$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
       change: isDemo ? 'Practice mode' : 'Live trading',
       changeType: 'neutral' as const,
-      iconBg: 'bg-muted/40',
-      iconColor: 'text-foreground/70',
+      accent: 'from-blue-500/20 to-cyan-500/10',
+      accentBorder: 'border-blue-500/15',
+      iconColor: 'text-blue-400',
     },
     {
       icon: TrendingUp,
@@ -52,8 +52,9 @@ const StatsCards: React.FC = () => {
       value: `${totalProfit >= 0 ? '+' : ''}$${Math.abs(totalProfit).toFixed(2)}`,
       change: `${wonTrades.length} winning trades`,
       changeType: totalProfit >= 0 ? 'positive' as const : 'negative' as const,
-      iconBg: 'bg-muted/40',
-      iconColor: 'text-foreground/70',
+      accent: totalProfit >= 0 ? 'from-emerald-500/20 to-green-500/10' : 'from-red-500/20 to-rose-500/10',
+      accentBorder: totalProfit >= 0 ? 'border-emerald-500/15' : 'border-red-500/15',
+      iconColor: totalProfit >= 0 ? 'text-emerald-400' : 'text-red-400',
     },
     {
       icon: BarChart3,
@@ -61,8 +62,9 @@ const StatsCards: React.FC = () => {
       value: `${winRate.toFixed(1)}%`,
       change: `${closedTrades.length} total trades`,
       changeType: winRate >= 50 ? 'positive' as const : 'neutral' as const,
-      iconBg: 'bg-muted/40',
-      iconColor: 'text-foreground/70',
+      accent: 'from-amber-500/20 to-yellow-500/10',
+      accentBorder: 'border-amber-500/15',
+      iconColor: 'text-amber-400',
     },
     {
       icon: Clock,
@@ -70,8 +72,9 @@ const StatsCards: React.FC = () => {
       value: openTradesCount.toString(),
       change: 'Active positions',
       changeType: 'neutral' as const,
-      iconBg: 'bg-muted/40',
-      iconColor: 'text-foreground/70',
+      accent: 'from-purple-500/20 to-violet-500/10',
+      accentBorder: 'border-purple-500/15',
+      iconColor: 'text-purple-400',
     },
   ];
 
@@ -80,42 +83,47 @@ const StatsCards: React.FC = () => {
       {/* Demo Mode Badge */}
       {isDemo && (
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/30">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20">
             <Eye className="w-3.5 h-3.5 text-blue-400" />
             <span className="text-[11px] font-bold text-blue-400 uppercase tracking-wider">Demo Mode</span>
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:gap-4">
+      <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
         {stats.map((stat, index) => (
           <div
             key={index}
-            className="group relative rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-3.5 lg:p-5 transition-all duration-200 hover:border-border/60 hover:translate-y-[-1px] hover:shadow-md"
+            className={`group relative overflow-hidden rounded-2xl border ${stat.accentBorder} bg-card/60 backdrop-blur-sm p-3.5 lg:p-5 transition-all duration-300 hover:translate-y-[-2px] hover:shadow-lg hover:shadow-primary/5`}
           >
-            <div className="flex items-center justify-between mb-2.5 lg:mb-3">
-              <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
-                <stat.icon className={`w-4.5 h-4.5 lg:w-5 lg:h-5 ${stat.iconColor}`} />
+            {/* Subtle gradient overlay */}
+            <div className={`absolute inset-0 bg-gradient-to-br ${stat.accent} opacity-60 pointer-events-none`} />
+            
+            <div className="relative">
+              <div className="flex items-center justify-between mb-3">
+                <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-background/40 border border-border/20 flex items-center justify-center`}>
+                  <stat.icon className={`w-4 h-4 lg:w-5 lg:h-5 ${stat.iconColor}`} />
+                </div>
+                {stat.changeType === 'positive' && (
+                  <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-500/10">
+                    <ArrowUpRight className="w-3 h-3 text-emerald-400" />
+                  </div>
+                )}
+                {stat.changeType === 'negative' && (
+                  <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-red-500/10">
+                    <ArrowDownRight className="w-3 h-3 text-red-400" />
+                  </div>
+                )}
               </div>
-              {stat.changeType === 'positive' && (
-                <div className="w-6 h-6 rounded-full bg-emerald-500/10 flex items-center justify-center">
-                  <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
-                </div>
-              )}
-              {stat.changeType === 'negative' && (
-                <div className="w-6 h-6 rounded-full bg-red-500/10 flex items-center justify-center">
-                  <ArrowDownRight className="w-3.5 h-3.5 text-red-400" />
-                </div>
-              )}
+              <p className="text-[15px] lg:text-xl font-bold text-foreground font-mono tracking-tight leading-tight">{stat.value}</p>
+              <p className="text-[10px] lg:text-xs text-muted-foreground mt-0.5 font-medium">{stat.label}</p>
+              <p className={`text-[9px] lg:text-[10px] mt-1.5 font-medium ${
+                stat.changeType === 'positive' ? 'text-emerald-400' : 
+                stat.changeType === 'negative' ? 'text-red-400' : 'text-muted-foreground/60'
+              }`}>
+                {stat.change}
+              </p>
             </div>
-            <p className="text-[15px] lg:text-2xl font-bold text-foreground font-mono tracking-tight leading-tight">{stat.value}</p>
-            <p className="text-[10px] lg:text-xs text-muted-foreground mt-0.5 font-medium">{stat.label}</p>
-            <p className={`text-[9px] lg:text-[11px] mt-1.5 ${
-              stat.changeType === 'positive' ? 'text-emerald-400' : 
-              stat.changeType === 'negative' ? 'text-red-400' : 'text-muted-foreground/70'
-            }`}>
-              {stat.change}
-            </p>
           </div>
         ))}
       </div>
