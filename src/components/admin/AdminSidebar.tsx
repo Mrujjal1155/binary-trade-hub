@@ -99,7 +99,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
     { icon: Settings, label: 'Settings', path: '/admin/settings', badge: 0 },
   ];
 
-  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
+  const renderSidebarContent = (isMobile = false) => (
     <div className={`flex flex-col ${isMobile ? 'h-[calc(100vh-80px)]' : 'h-full'}`}>
       {/* Logo */}
       {!isMobile && (
