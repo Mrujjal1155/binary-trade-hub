@@ -45,26 +45,26 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
   };
 
   return (
-    <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-card/90 backdrop-blur-xl border-b border-border/30">
-      <div className="flex items-center justify-between px-4 py-3">
+    <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-card/80 backdrop-blur-2xl border-b border-border/10">
+      <div className="flex items-center justify-between px-3.5 py-2.5">
         {isSubPage ? (
-          <button onClick={handleBack} className="p-2 -ml-2 rounded-lg hover:bg-secondary/50 active:scale-95 transition-transform min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <button onClick={handleBack} className="p-2 -ml-1.5 rounded-xl hover:bg-muted/20 active:scale-95 transition-all min-w-[44px] min-h-[44px] flex items-center justify-center">
             <ArrowLeft className="w-5 h-5 text-foreground" />
           </button>
         ) : (
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <button className="p-2 rounded-xl bg-muted/50 touch-target hover:bg-muted/80 transition-colors">
-                <Menu className="w-5 h-5 text-foreground" />
+              <button className="p-2.5 rounded-xl bg-background/40 border border-border/10 touch-target hover:bg-muted/20 transition-colors">
+                <Menu className="w-5 h-5 text-foreground/80" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0 bg-card/95 backdrop-blur-xl border-r border-border/30">
-              <div className="flex items-center justify-between px-4 h-16 border-b border-border/30">
-                <Link to="/" className="flex items-center gap-2.5" onClick={() => setMobileOpen(false)}>
+            <SheetContent side="left" className="w-72 p-0 bg-card/95 backdrop-blur-2xl border-r border-border/10">
+              <div className="flex items-center justify-between px-4 h-16 border-b border-border/10">
+                <Link to="/" className="flex items-center gap-2.5 no-underline" onClick={() => setMobileOpen(false)}>
                   {branding.logoUrl ? (
                     <img src={branding.logoUrl} alt={branding.siteName} className="w-9 h-9 rounded-xl object-contain" />
                   ) : (
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/20">
+                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/10">
                       <TrendingUp className="w-5 h-5 text-primary-foreground" />
                     </div>
                   )}
@@ -72,7 +72,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
                 </Link>
                 <button
                   onClick={() => setMobileOpen(false)}
-                  className="p-2 rounded-lg hover:bg-muted/50 text-muted-foreground transition-colors"
+                  className="p-2 rounded-lg hover:bg-muted/20 text-muted-foreground/50 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -82,19 +82,19 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
           </Sheet>
         )}
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {isSubPage ? (
-            <h1 className="text-lg font-bold text-foreground">{subPageTitle}</h1>
+            <h1 className="text-base font-bold text-foreground">{subPageTitle}</h1>
           ) : (
-            <Link to="/" className="flex items-center gap-2.5 no-underline">
+            <Link to="/" className="flex items-center gap-2 no-underline">
               {branding.logoUrl ? (
-                <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 rounded-xl object-contain shadow-sm" />
+                <img src={branding.logoUrl} alt={branding.siteName} className="w-7 h-7 rounded-lg object-contain" />
               ) : (
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/25">
-                  <TrendingUp className="w-4 h-4 text-primary-foreground" />
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-md shadow-primary/15">
+                  <TrendingUp className="w-3.5 h-3.5 text-primary-foreground" />
                 </div>
               )}
-              <span className="font-bold text-foreground text-base tracking-tight">{branding.siteName?.split(' ')[0] || 'Bitoria'}</span>
+              <span className="font-bold text-foreground text-sm tracking-tight">{branding.siteName?.split(' ')[0] || 'Bitoria'}</span>
             </Link>
           )}
         </div>
