@@ -56,7 +56,7 @@ const TradingTopBar: React.FC = () => {
             onClick={() => navigate('/top')}
             className="hidden sm:flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500/90 to-orange-500/90 text-white transition-all duration-200 hover:shadow-lg hover:shadow-amber-500/20 active:scale-95 px-3 py-1.5"
           >
-            <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-white/10 opacity-50 rounded-xl" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-white/10 opacity-50 rounded-xl pointer-events-none" />
             <Trophy className="relative w-3.5 h-3.5" />
             <span className="relative text-[11px] font-bold tracking-wide">Leaderboard</span>
           </button>
