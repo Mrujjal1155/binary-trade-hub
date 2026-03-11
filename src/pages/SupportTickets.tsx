@@ -403,7 +403,7 @@ const SupportTickets: React.FC = () => {
                 <DialogHeader>
                   <DialogTitle>Create Support Ticket</DialogTitle>
                 </DialogHeader>
-                <CreateTicketForm />
+                {createTicketFormContent}
               </DialogContent>
             </Dialog>
           </div>
