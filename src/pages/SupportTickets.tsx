@@ -155,11 +155,6 @@ const SupportTickets: React.FC = () => {
     onSettled: () => setIsUploading(false),
   });
 
-  const isImageFileCheck = (fileName: string) => {
-    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
-    const ext = fileName.split('.').pop()?.toLowerCase() || '';
-    return imageExtensions.includes(ext);
-  };
 
   if (isLoading) {
     return (
