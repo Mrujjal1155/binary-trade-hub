@@ -632,8 +632,8 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
                           depositMethod === 'muliwalletpay' && !selectedManualGateway
-                            ? 'bg-primary/10 border-primary/40' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0 overflow-hidden">
