@@ -165,6 +165,7 @@ function App() {
                       <Route path="/payment/success" element={<PaymentSuccess />} />
                       <Route path="/payment/cancel" element={<PaymentCancel />} />
                       <Route path="/crypto-status" element={<CryptoPaymentStatus />} />
+                      <Route path="/crypto-payment-status" element={<CryptoPaymentStatus />} />
                       
                       {/* Admin Routes */}
                       <Route path="/admin/login" element={<AdminLogin />} />

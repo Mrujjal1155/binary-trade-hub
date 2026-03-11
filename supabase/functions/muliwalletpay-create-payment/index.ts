@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
       || `${supabaseUrl}/functions/v1/muliwalletpay-webhook`
 
     const requestOrigin = req.headers.get('origin') || 'https://binarytrade26.lovable.app'
-    const returnUrl = `${requestOrigin}/crypto-payment-status?gateway=muliwalletpay&transactionId=${transaction.id}`
+    const returnUrl = `${requestOrigin}/crypto-status?gateway=muliwalletpay&transactionId=${transaction.id}`
 
     // Create payment via BlinkPay API (official docs format)
     const paymentPayload = {

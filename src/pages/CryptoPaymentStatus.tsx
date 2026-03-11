@@ -79,6 +79,8 @@ const CryptoPaymentStatus: React.FC = () => {
     return () => clearInterval(interval);
   }, [muliPayment?.expires_at]);
 
+  const hasRefreshedApprovedBalance = useRef<string | null>(null);
+
   const { data: cryptoTransactions, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['crypto-transactions', user?.id, gateway],
     queryFn: async () => {
