@@ -486,39 +486,39 @@ const WalletPage: React.FC = () => {
       />
       
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-        <main className="p-4 lg:p-6 space-y-4 lg:space-y-6 max-w-[1400px] mx-auto">
+        <main className="p-3 lg:p-6 space-y-3 lg:space-y-5 max-w-[1400px] mx-auto">
           {/* Page Header */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl lg:text-2xl font-bold text-foreground flex items-center gap-2"><Wallet className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Wallet</h1>
-              <p className="text-sm text-muted-foreground mt-0.5">Manage your deposits and withdrawals</p>
+              <h1 className="text-lg lg:text-2xl font-bold text-foreground flex items-center gap-2"><Wallet className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Wallet</h1>
+              <p className="text-xs lg:text-sm text-muted-foreground/60 mt-0.5">Manage your deposits and withdrawals</p>
             </div>
           </div>
 
           {/* Balance Cards */}
-          <div className="grid grid-cols-2 gap-3 lg:gap-4">
-            <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/10 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+          <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
+            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/8 to-transparent pointer-events-none" />
               <div className="relative">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/10 flex items-center justify-center">
                     <Wallet className="w-4 h-4 text-emerald-400" />
                   </div>
-                  <span className="text-xs text-muted-foreground font-medium">Real Balance</span>
+                  <span className="text-[11px] text-muted-foreground/60 font-medium">Real Balance</span>
                 </div>
                 <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
                   ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
                 </p>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full -translate-y-1/2 translate-x-1/2" />
+            <div className="relative overflow-hidden rounded-2xl border border-blue-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/8 to-transparent pointer-events-none" />
               <div className="relative">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/10 flex items-center justify-center">
                     <Wallet className="w-4 h-4 text-blue-400" />
                   </div>
-                  <span className="text-xs text-muted-foreground font-medium">Demo Balance</span>
+                  <span className="text-[11px] text-muted-foreground/60 font-medium">Demo Balance</span>
                 </div>
                 <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
                   ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
@@ -528,20 +528,20 @@ const WalletPage: React.FC = () => {
           </div>
 
           {/* Risk Warning */}
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/5 border border-destructive/15">
-            <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center flex-shrink-0">
+          <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/5 border border-destructive/10">
+            <div className="w-8 h-8 rounded-xl bg-destructive/8 flex items-center justify-center flex-shrink-0">
               <AlertTriangle className="w-4 h-4 text-destructive" />
             </div>
-            <p className="text-xs text-destructive/80 leading-relaxed">
+            <p className="text-[11px] text-destructive/70 leading-relaxed">
               <strong>Risk Warning:</strong> Trading involves substantial risk. Never deposit more than you can afford to lose.
             </p>
           </div>
 
           {/* Deposit/Withdraw Tabs */}
-          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden">
+          <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm overflow-hidden">
             <Tabs defaultValue="deposit" className="w-full">
-              <div className="p-4 pb-0 lg:p-6 lg:pb-0">
-                <TabsList className="grid w-full grid-cols-2 bg-muted/50 rounded-xl h-11">
+              <div className="p-3 pb-0 lg:p-6 lg:pb-0">
+                <TabsList className="grid w-full grid-cols-2 bg-background/40 border border-border/10 rounded-xl h-11">
                   <TabsTrigger value="deposit" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                     <ArrowDownLeft className="w-4 h-4" />
                     Deposit
@@ -563,8 +563,8 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('nowpaybd'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
                           depositMethod === 'nowpaybd' && !selectedManualGateway
-                            ? 'bg-primary/10 border-primary/40' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -586,8 +586,8 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('nagad'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
                           depositMethod === 'nagad' && !selectedManualGateway
-                            ? 'bg-primary/10 border-primary/40' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -609,8 +609,8 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('nowpayments'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
                           depositMethod === 'nowpayments' && !selectedManualGateway
-                            ? 'bg-primary/10 border-primary/40' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -632,8 +632,8 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
                           depositMethod === 'muliwalletpay' && !selectedManualGateway
-                            ? 'bg-primary/10 border-primary/40' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -657,8 +657,8 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('manual'); setSelectedManualGateway(gw.id); setNetwork(gw.network); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
                           selectedManualGateway === gw.id
-                            ? 'bg-primary/10 border-primary/40' 
-                            : 'bg-card/80 border-border/30 hover:border-border/60 hover:bg-muted/30'
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-muted/60 flex items-center justify-center shrink-0 overflow-hidden">
@@ -1154,21 +1154,21 @@ const WalletPage: React.FC = () => {
           </div>
 
           {/* Transaction History */}
-          <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-4 lg:p-6">
-            <h3 className="text-base lg:text-lg font-semibold mb-4 text-foreground">Transaction History</h3>
+          <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
+            <h3 className="text-sm lg:text-base font-semibold mb-4 text-foreground">Transaction History</h3>
             
             {loadingTx ? (
               <div className="flex items-center justify-center py-8">
                 <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
               </div>
             ) : transactions.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
+              <div className="text-center py-8 text-muted-foreground/60">
                 <p className="text-sm">No transactions yet</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {transactions.map((tx) => (
-                  <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/30 transition-colors cursor-pointer">
+                  <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 rounded-xl bg-background/30 border border-border/10 hover:bg-muted/15 transition-colors cursor-pointer">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                         tx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
@@ -1204,8 +1204,8 @@ const WalletPage: React.FC = () => {
 
           {/* Transaction Details Dialog */}
           {selectedTx && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setSelectedTx(null)}>
-              <div className="w-full max-w-md rounded-2xl border border-border/50 bg-card p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4" onClick={() => setSelectedTx(null)}>
+              <div className="w-full max-w-md rounded-2xl border border-border/15 bg-card/95 backdrop-blur-xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
