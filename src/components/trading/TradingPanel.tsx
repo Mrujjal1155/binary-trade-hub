@@ -100,7 +100,7 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
           <h3 className="text-lg font-bold text-foreground">Trade</h3>
           
           {/* Demo/Real Toggle - Binolla Style */}
-          <div className="flex items-center gap-0.5 p-1 rounded-xl bg-secondary/60 border border-border/50">
+          <div className="flex items-center gap-0.5 p-1 rounded-xl bg-muted/20 border border-border/10">
             <button
               onClick={() => setIsDemo(true)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${
