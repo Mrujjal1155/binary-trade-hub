@@ -117,11 +117,7 @@ const AdminSupportTickets: React.FC = () => {
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage
-        .from('ticket-attachments')
-        .getPublicUrl(fileName);
-
-      return { url: data.publicUrl, name: file.name };
+      return { url: fileName, name: file.name };
     } catch (error) {
       console.error('Upload error:', error);
       toast.error('Failed to upload file');
