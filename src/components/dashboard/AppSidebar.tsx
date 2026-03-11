@@ -188,7 +188,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
                   <p className="text-[11px] text-muted-foreground/60 truncate">{user.email}</p>
                 </div>
               </div>
-              <AccountSwitcher />
+              {accountSwitcherContent}
             </div>
           )}
 
