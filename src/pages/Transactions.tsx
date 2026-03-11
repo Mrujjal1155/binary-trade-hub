@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Users, Zap } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, Clock, CheckCircle, XCircle, Trophy, Ticket, Copy, Users, Zap, Receipt } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -180,13 +180,13 @@ const Transactions: React.FC = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'approved':
-        return <Badge className="bg-success/20 text-success border-success/30"><CheckCircle className="w-3 h-3 mr-1" />Approved</Badge>;
+        return <Badge className="bg-success/10 text-success border-success/20 text-[10px] px-2 py-0.5"><CheckCircle className="w-3 h-3 mr-1" />Approved</Badge>;
       case 'rejected':
-        return <Badge className="bg-destructive/20 text-destructive border-destructive/30"><XCircle className="w-3 h-3 mr-1" />Rejected</Badge>;
+        return <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[10px] px-2 py-0.5"><XCircle className="w-3 h-3 mr-1" />Rejected</Badge>;
       case 'running':
-        return <Badge className="bg-primary/20 text-primary border-primary/30"><Clock className="w-3 h-3 mr-1" />Running</Badge>;
+        return <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] px-2 py-0.5"><Clock className="w-3 h-3 mr-1" />Running</Badge>;
       default:
-        return <Badge className="bg-warning/20 text-warning border-warning/30"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
+        return <Badge className="bg-warning/10 text-warning border-warning/20 text-[10px] px-2 py-0.5"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
     }
   };
 
@@ -206,17 +206,17 @@ const Transactions: React.FC = () => {
   const getIcon = (type: string) => {
     switch (type) {
       case 'deposit':
-        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-success/20"><ArrowDownLeft className="w-5 h-5 text-success" /></div>;
+        return <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-success/10 border border-success/15"><ArrowDownLeft className="w-5 h-5 text-success" /></div>;
       case 'withdrawal':
-        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-warning/20"><ArrowUpRight className="w-5 h-5 text-warning" /></div>;
+        return <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-warning/10 border border-warning/15"><ArrowUpRight className="w-5 h-5 text-warning" /></div>;
       case 'tournament_join':
-        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-primary/20"><Ticket className="w-5 h-5 text-primary" /></div>;
+        return <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-primary/10 border border-primary/15"><Ticket className="w-5 h-5 text-primary" /></div>;
       case 'tournament_prize':
-        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-accent/20"><Trophy className="w-5 h-5 text-accent-foreground" /></div>;
+        return <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-500/10 border border-amber-500/15"><Trophy className="w-5 h-5 text-amber-500" /></div>;
       case 'copy_trade':
-        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20"><Users className="w-5 h-5 text-blue-500" /></div>;
+        return <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-blue-500/10 border border-blue-500/15"><Users className="w-5 h-5 text-blue-500" /></div>;
       case 'signal_subscription':
-        return <div className="w-10 h-10 rounded-full flex items-center justify-center bg-amber-500/20"><Zap className="w-5 h-5 text-amber-500" /></div>;
+        return <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-500/10 border border-amber-500/15"><Zap className="w-5 h-5 text-amber-500" /></div>;
       default:
         return null;
     }
@@ -256,7 +256,6 @@ const Transactions: React.FC = () => {
       case 'tournament_prize':
         return '+';
       case 'withdrawal':
-        return '-';
       case 'tournament_join':
       case 'copy_trade':
       case 'signal_subscription':
@@ -288,12 +287,12 @@ const Transactions: React.FC = () => {
   const DetailRow = ({ label, value, copyable }: { label: string; value?: string | null; copyable?: boolean }) => {
     if (!value) return null;
     return (
-      <div className="flex items-start justify-between py-2.5 border-b border-border/30 last:border-b-0">
+      <div className="flex items-start justify-between py-2.5 border-b border-border/10 last:border-b-0">
         <span className="text-xs text-muted-foreground">{label}</span>
         <div className="flex items-center gap-1.5 max-w-[60%]">
           <span className="text-sm text-foreground font-medium text-right break-all">{value}</span>
           {copyable && (
-            <button onClick={() => copyText(value)} className="p-1 rounded hover:bg-secondary/50 shrink-0">
+            <button onClick={() => copyText(value)} className="p-1 rounded-lg hover:bg-muted/20 shrink-0 transition-colors">
               <Copy className="w-3 h-3 text-muted-foreground" />
             </button>
           )}
@@ -308,7 +307,7 @@ const Transactions: React.FC = () => {
         items.map((tx) => (
           <div 
             key={tx.id} 
-            className="p-4 rounded-xl bg-card border border-border/50 cursor-pointer active:scale-[0.98] transition-transform"
+            className="p-4 rounded-2xl bg-card/40 backdrop-blur-sm border border-border/15 cursor-pointer active:scale-[0.98] transition-all hover:bg-card/60"
             onClick={() => setSelectedTx(tx)}
           >
             <div className="flex items-center justify-between mb-2">
@@ -322,7 +321,7 @@ const Transactions: React.FC = () => {
                 </div>
               </div>
               <div className="text-right">
-                <p className={`font-mono font-bold ${getAmountColor(tx.type)}`}>
+                <p className={`font-mono font-bold text-sm ${getAmountColor(tx.type)}`}>
                   {tx.type === 'tournament_join' && tx.amount === 0 
                     ? 'Free' 
                     : `${getAmountPrefix(tx.type)}$${tx.amount.toFixed(2)}`}
@@ -337,14 +336,17 @@ const Transactions: React.FC = () => {
             <div className="flex items-center justify-between">
               {getStatusBadge(tx.status)}
               {tx.network && (
-                <span className="text-xs text-muted-foreground">{tx.network}</span>
+                <span className="text-[10px] text-muted-foreground bg-muted/15 px-2 py-0.5 rounded-lg">{tx.network}</span>
               )}
             </div>
           </div>
         ))
       ) : (
-        <div className="text-center py-12 text-muted-foreground">
-          No transactions found
+        <div className="text-center py-16 text-muted-foreground">
+          <div className="w-12 h-12 rounded-2xl bg-muted/15 flex items-center justify-center mx-auto mb-3">
+            <Receipt className="w-6 h-6 text-muted-foreground/50" />
+          </div>
+          <p className="text-sm">No transactions found</p>
         </div>
       )}
     </div>
@@ -355,13 +357,13 @@ const Transactions: React.FC = () => {
   const PageContent = () => (
     <Tabs defaultValue={defaultTab} key={defaultTab}>
       <div className="overflow-x-auto -mx-1 px-1 pb-1 mb-3 scrollbar-none">
-        <TabsList className="bg-secondary/50 inline-flex w-max min-w-full gap-1 p-1">
-          <TabsTrigger value="all" className="text-xs px-3">All</TabsTrigger>
-          <TabsTrigger value="deposits" className="text-xs px-3">Deposits</TabsTrigger>
-          <TabsTrigger value="withdrawals" className="text-xs px-3">Withdrawals</TabsTrigger>
-          <TabsTrigger value="copytrade" className="text-xs px-3">Copy Trade</TabsTrigger>
-          <TabsTrigger value="signals" className="text-xs px-3">Signals</TabsTrigger>
-          <TabsTrigger value="tournament" className="text-xs px-3">Tournament</TabsTrigger>
+        <TabsList className="bg-card/40 backdrop-blur-sm border border-border/15 inline-flex w-max min-w-full gap-1 p-1">
+          <TabsTrigger value="all" className="text-xs px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">All</TabsTrigger>
+          <TabsTrigger value="deposits" className="text-xs px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">Deposits</TabsTrigger>
+          <TabsTrigger value="withdrawals" className="text-xs px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">Withdrawals</TabsTrigger>
+          <TabsTrigger value="copytrade" className="text-xs px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">Copy Trade</TabsTrigger>
+          <TabsTrigger value="signals" className="text-xs px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">Signals</TabsTrigger>
+          <TabsTrigger value="tournament" className="text-xs px-3 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">Tournament</TabsTrigger>
         </TabsList>
       </div>
 
@@ -405,28 +407,26 @@ const Transactions: React.FC = () => {
         onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} 
       />
 
-
-
       <div className="lg:hidden pb-20 pt-16">
         <div className="p-4 space-y-4">
           {/* Summary Cards */}
           {!loading && (
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-success/10 border border-success/20 p-3 text-center">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Deposits</p>
-                <p className="text-sm font-bold text-success mt-0.5">
+              <div className="rounded-2xl bg-card/40 backdrop-blur-sm border border-success/15 p-3 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Deposits</p>
+                <p className="text-sm font-bold text-success mt-1 font-mono">
                   ${deposits.reduce((s, t) => s + (t.status === 'approved' ? t.amount : 0), 0).toFixed(0)}
                 </p>
               </div>
-              <div className="rounded-xl bg-warning/10 border border-warning/20 p-3 text-center">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Withdrawals</p>
-                <p className="text-sm font-bold text-warning mt-0.5">
+              <div className="rounded-2xl bg-card/40 backdrop-blur-sm border border-warning/15 p-3 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Withdrawals</p>
+                <p className="text-sm font-bold text-warning mt-1 font-mono">
                   ${withdrawals.reduce((s, t) => s + (t.status === 'approved' ? t.amount : 0), 0).toFixed(0)}
                 </p>
               </div>
-              <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Txns</p>
-                <p className="text-sm font-bold text-primary mt-0.5">{allItems.length}</p>
+              <div className="rounded-2xl bg-card/40 backdrop-blur-sm border border-primary/15 p-3 text-center">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</p>
+                <p className="text-sm font-bold text-primary mt-1 font-mono">{allItems.length}</p>
               </div>
             </div>
           )}
@@ -437,8 +437,13 @@ const Transactions: React.FC = () => {
       <div className={`hidden lg:block transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-6">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-foreground">Transactions</h1>
-            <p className="text-muted-foreground">View your deposit, withdrawal, copy trade & tournament history</p>
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Receipt className="w-4 h-4 text-primary" />
+              </div>
+              Transactions
+            </h1>
+            <p className="text-muted-foreground mt-1 ml-10">View your deposit, withdrawal, copy trade & tournament history</p>
           </div>
           <div className="max-w-4xl">
             <PageContent />
@@ -448,7 +453,7 @@ const Transactions: React.FC = () => {
 
       {/* Transaction Details Dialog */}
       <Dialog open={!!selectedTx} onOpenChange={(open) => !open && setSelectedTx(null)}>
-        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto bg-card/95 backdrop-blur-xl border-border/15">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
               {selectedTx && getIcon(selectedTx.type)}
@@ -458,7 +463,7 @@ const Transactions: React.FC = () => {
           {selectedTx && (
             <div className="space-y-1">
               {/* Amount highlight */}
-              <div className="text-center py-4 rounded-xl bg-secondary/30">
+              <div className="text-center py-4 rounded-2xl bg-muted/10 border border-border/10">
                 <p className={`text-2xl font-bold font-mono ${getAmountColor(selectedTx.type)}`}>
                   {selectedTx.type === 'tournament_join' && selectedTx.amount === 0
                     ? 'Free Entry'
