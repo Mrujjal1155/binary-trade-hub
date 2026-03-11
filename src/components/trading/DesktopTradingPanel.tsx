@@ -427,6 +427,13 @@ const DesktopTradingPanel: React.FC = () => {
             >
               <History className="w-3.5 h-3.5" />
             </button>
+            <button
+              onClick={() => navigate('/top')}
+              className="p-1 rounded-md transition-all text-amber-400/60 hover:text-amber-400 hover:bg-amber-400/10"
+              title="Leaderboard"
+            >
+              <Trophy className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
