@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { MessageCircle, Clock, CheckCircle, AlertCircle, Send, User, Paperclip, X, FileText, Image as ImageIcon, Download, ShieldCheck } from 'lucide-react';
+import SignedAttachmentPreview, { isImageFile } from '@/components/SignedAttachmentPreview';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
