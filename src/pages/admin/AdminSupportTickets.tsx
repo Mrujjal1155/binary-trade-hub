@@ -177,32 +177,11 @@ const AdminSupportTickets: React.FC = () => {
     onSettled: () => setIsUploading(false),
   });
 
-  const isImageFile = (fileName: string) => {
+  const isImageFileCheck = (fileName: string) => {
     const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'];
     const ext = fileName.split('.').pop()?.toLowerCase() || '';
     return imageExtensions.includes(ext);
   };
-
-  const AttachmentPreview: React.FC<{ url: string; name: string }> = ({ url, name }) => (
-    <div className="mt-3 p-2 rounded-lg bg-background/50 border border-border/50">
-      {isImageFile(name) ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="block">
-          <img src={url} alt={name} className="max-w-full max-h-48 rounded-lg object-contain" />
-        </a>
-      ) : (
-        <a 
-          href={url} 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 text-primary hover:underline"
-        >
-          <FileText className="w-4 h-4" />
-          <span className="text-sm truncate">{name}</span>
-          <Download className="w-4 h-4 ml-auto" />
-        </a>
-      )}
-    </div>
-  );
 
   // Show loading state while auth is being checked
   if (authLoading) {
