@@ -210,7 +210,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
       <aside className={`hidden lg:block fixed left-0 top-0 h-full admin-sidebar transition-all duration-300 z-40 ${
         collapsed ? 'w-16' : 'w-64'
       }`}>
-        <SidebarContent />
+        {renderSidebarContent()}
       </aside>
 
       {/* Mobile Sidebar Trigger & Sheet */}
