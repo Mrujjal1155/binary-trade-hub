@@ -245,8 +245,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
                 disabled={!canTrade}
                 className={`flex-1 min-w-[55px] px-2 py-2.5 rounded-xl text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   amount === a.toString() 
-                    ? 'bg-primary/20 text-primary border-2 border-primary/40' 
-                    : 'bg-secondary/50 text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent'
+                    ? 'bg-primary/15 text-primary border-2 border-primary/30' 
+                    : 'bg-muted/15 text-muted-foreground hover:text-foreground hover:bg-muted/25 border border-transparent'
                 }`}
               >
                 ${a}
