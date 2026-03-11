@@ -264,27 +264,23 @@ const CopyTrading: React.FC = () => {
           {/* Header: Balance Switch */}
           <div className="flex items-center gap-2">
             {/* Balance Display with Switch */}
-            <div className="flex items-center gap-3 bg-card/80 backdrop-blur-sm rounded-xl px-3 py-2 border border-border/40 flex-1">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <Wallet className="w-4 h-4 text-muted-foreground shrink-0" />
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
-                    {isDemo ? 'Demo Account' : 'Real Account'}
-                  </span>
-                  <span className="text-sm font-bold text-foreground truncate">
-                    ${(isDemo ? (wallet?.demo_balance ?? 0) : (wallet?.real_balance ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
+            <div className="flex items-center gap-2 bg-card/80 backdrop-blur-sm rounded-xl px-2.5 py-2 border border-border/40 flex-1 min-w-0">
+              <div className="flex flex-col min-w-0">
+                <span className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider">
+                  {isDemo ? 'Demo' : 'Real'}
+                </span>
+                <span className="text-sm font-bold text-foreground truncate">
+                  ${(isDemo ? (wallet?.demo_balance ?? 0) : (wallet?.real_balance ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
               </div>
-              {/* Switch */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className={`text-[10px] font-semibold ${!isDemo ? 'text-success' : 'text-muted-foreground/50'}`}>Real</span>
+              <div className="flex items-center gap-1 shrink-0 ml-auto">
+                <span className={`text-[9px] font-semibold ${!isDemo ? 'text-success' : 'text-muted-foreground/50'}`}>R</span>
                 <Switch
                   checked={isDemo}
                   onCheckedChange={(checked) => setIsDemo(checked)}
-                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-success scale-90"
+                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-success scale-75"
                 />
-                <span className={`text-[10px] font-semibold ${isDemo ? 'text-primary' : 'text-muted-foreground/50'}`}>Demo</span>
+                <span className={`text-[9px] font-semibold ${isDemo ? 'text-primary' : 'text-muted-foreground/50'}`}>D</span>
               </div>
             </div>
 
