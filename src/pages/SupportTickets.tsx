@@ -430,7 +430,7 @@ const SupportTickets: React.FC = () => {
                 </p>
                 <p className="text-foreground">{reply.message}</p>
                 {reply.attachment_url && reply.attachment_name && (
-                  <AttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
+                  <SignedAttachmentPreview url={reply.attachment_url} name={reply.attachment_name} />
                 )}
                 <p className="text-xs text-muted-foreground mt-2">
                   {format(new Date(reply.created_at), 'MMM d, h:mm a')}
