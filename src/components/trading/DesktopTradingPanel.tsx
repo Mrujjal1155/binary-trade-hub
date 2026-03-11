@@ -181,7 +181,7 @@ const DesktopTradingPanel: React.FC = () => {
       <div className="px-3 py-2.5 border-b border-border/10">
         <DropdownMenu open={marketSelectorOpen} onOpenChange={setMarketSelectorOpen}>
           <DropdownMenuTrigger asChild>
-            <button className="w-full flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-muted/40 transition-all duration-200">
+            <button className="w-full flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-muted/20 transition-all duration-200">
               <div className="flex items-center gap-2">
                 {selectedMarket && (
                   <>
