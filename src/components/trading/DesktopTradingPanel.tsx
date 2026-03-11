@@ -236,7 +236,7 @@ const DesktopTradingPanel: React.FC = () => {
                 className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all ${
                   selectedMarket?.id === market.id
                     ? 'bg-primary/15 border border-primary/30'
-                    : 'hover:bg-muted/40 border border-transparent'
+                    : 'hover:bg-muted/20 border border-transparent'
                 }`}
               >
                 <CurrencyIcon symbol={market.symbol} size="xs" />
