@@ -277,7 +277,7 @@ const DesktopTradingPanel: React.FC = () => {
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="text-center text-base font-mono font-bold bg-muted/20 border-border/20 h-7 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="text-center text-base font-mono font-bold bg-muted/15 border-border/10 h-7 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               min="1"
               step="1"
               disabled={!canTrade}
