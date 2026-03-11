@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,7 +19,8 @@ import {
   Loader2,
   Zap,
   AlertTriangle,
-  Hourglass
+  Hourglass,
+  ShieldCheck
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -104,21 +105,64 @@ const CryptoPaymentStatus: React.FC = () => {
   });
 
   const hasRefreshedApprovedBalance = useRef<string | null>(null);
+  const hasTriedVerify = useRef<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
 
+  // Auto-verify pending BlinkPay payments
+  const verifyPayment = useCallback(async (txId: string) => {
+    if (isVerifying) return;
+    setIsVerifying(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('muliwalletpay-verify-payment', {
+        body: { transactionId: txId },
+      });
+
+      console.log('Verify payment result:', data, error);
+
+      if (data?.status === 'approved' || data?.credited) {
+        toast.success('Payment confirmed! Balance credited.');
+        await refreshWallet();
+        refetch();
+      } else if (data?.status === 'rejected') {
+        toast.error('Payment failed or expired.');
+        refetch();
+      } else if (data?.already_processed) {
+        // Already processed, just refresh
+        if (data.status === 'approved') {
+          await refreshWallet();
+        }
+      } else {
+        // Still pending
+        console.log('Payment still pending or could not verify');
+      }
+    } catch (err) {
+      console.error('Verify error:', err);
+    } finally {
+      setIsVerifying(false);
+    }
+  }, [isVerifying, refreshWallet, refetch]);
+
+  // Auto-verify on page load for pending transactions
   useEffect(() => {
-    if (!cryptoTransactions?.length) return;
+    if (!cryptoTransactions?.length || !transactionId) return;
 
-    const targetTx = transactionId
-      ? cryptoTransactions.find((tx) => tx.id === transactionId)
-      : cryptoTransactions[0];
+    const targetTx = cryptoTransactions.find((tx) => tx.id === transactionId);
+    if (!targetTx) return;
 
-    if (!targetTx || targetTx.status !== 'approved') return;
+    // If pending and haven't tried verify yet, auto-verify
+    if (targetTx.status === 'pending' && targetTx.payment_method === 'muliwalletpay' && hasTriedVerify.current !== targetTx.id) {
+      hasTriedVerify.current = targetTx.id;
+      // Wait a few seconds for webhook to arrive first
+      const timer = setTimeout(() => verifyPayment(targetTx.id), 3000);
+      return () => clearTimeout(timer);
+    }
 
-    if (hasRefreshedApprovedBalance.current === targetTx.id) return;
-    hasRefreshedApprovedBalance.current = targetTx.id;
-
-    void refreshWallet();
-  }, [cryptoTransactions, transactionId, refreshWallet]);
+    // If approved, refresh wallet
+    if (targetTx.status === 'approved' && hasRefreshedApprovedBalance.current !== targetTx.id) {
+      hasRefreshedApprovedBalance.current = targetTx.id;
+      void refreshWallet();
+    }
+  }, [cryptoTransactions, transactionId, refreshWallet, verifyPayment]);
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -399,11 +443,28 @@ const CryptoPaymentStatus: React.FC = () => {
 
                     {/* Status Message */}
                     {tx.status === 'pending' && (
-                      <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
-                        <p className="text-xs text-warning">
-                          <Hourglass className="w-3.5 h-3.5 inline mr-1" /> Your payment is being processed. Please wait for network confirmations.
-                          Do not close this page.
-                        </p>
+                      <div className="space-y-3">
+                        <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
+                          <p className="text-xs text-warning">
+                            <Hourglass className="w-3.5 h-3.5 inline mr-1" /> Your payment is being processed. Please wait for network confirmations.
+                          </p>
+                        </div>
+                        {tx.payment_method === 'muliwalletpay' && (
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="w-full"
+                            disabled={isVerifying}
+                            onClick={() => verifyPayment(tx.id)}
+                          >
+                            {isVerifying ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <ShieldCheck className="w-4 h-4 mr-2" />
+                            )}
+                            {isVerifying ? 'Verifying...' : 'Verify Payment Status'}
+                          </Button>
+                        )}
                       </div>
                     )}
                     {tx.status === 'approved' && (
