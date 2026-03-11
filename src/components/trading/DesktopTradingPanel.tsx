@@ -176,12 +176,12 @@ const DesktopTradingPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-card/80 backdrop-blur-xl border-l border-border/30">
+    <div className="flex flex-col h-full bg-card/60 backdrop-blur-2xl border-l border-border/10">
       {/* Asset Selector Header */}
-      <div className="px-3 py-2.5 border-b border-border/20">
+      <div className="px-3 py-2.5 border-b border-border/10">
         <DropdownMenu open={marketSelectorOpen} onOpenChange={setMarketSelectorOpen}>
           <DropdownMenuTrigger asChild>
-            <button className="w-full flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-muted/40 transition-all duration-200">
+            <button className="w-full flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-muted/20 transition-all duration-200">
               <div className="flex items-center gap-2">
                 {selectedMarket && (
                   <>
@@ -207,7 +207,7 @@ const DesktopTradingPanel: React.FC = () => {
               </div>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72 p-3 bg-popover/95 backdrop-blur-xl border-border/30 max-h-[70vh] overflow-y-auto">
+          <DropdownMenuContent align="end" className="w-72 p-3 bg-popover/95 backdrop-blur-xl border-border/15 max-h-[70vh] overflow-y-auto">
             <MarketSelector onSelect={() => setMarketSelectorOpen(false)} />
           </DropdownMenuContent>
         </DropdownMenu>
@@ -223,7 +223,7 @@ const DesktopTradingPanel: React.FC = () => {
 
       {/* Favorite Assets Quick Access */}
       {favoriteMarkets.length > 0 && (
-        <div className="px-3 py-2 border-b border-border/20">
+        <div className="px-3 py-2 border-b border-border/10">
           <div className="flex items-center gap-1.5 mb-1.5">
             <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
             <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Favorites</span>
@@ -236,7 +236,7 @@ const DesktopTradingPanel: React.FC = () => {
                 className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all ${
                   selectedMarket?.id === market.id
                     ? 'bg-primary/15 border border-primary/30'
-                    : 'hover:bg-muted/40 border border-transparent'
+                    : 'hover:bg-muted/20 border border-transparent'
                 }`}
               >
                 <CurrencyIcon symbol={market.symbol} size="xs" />
@@ -254,21 +254,21 @@ const DesktopTradingPanel: React.FC = () => {
       )}
 
       {/* TIME Section - Popup style like mobile */}
-      <div className="px-3 py-3 border-b border-border/20">
+      <div className="px-3 py-3 border-b border-border/10">
         <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Time</span>
         <div className="mt-2">
-          <TimeTimerSelector className="w-full justify-center py-2.5 rounded-xl bg-muted/20 border border-border/30" />
+          <TimeTimerSelector className="w-full justify-center py-2.5 rounded-xl bg-muted/15 border border-border/10" />
         </div>
       </div>
 
       {/* INVESTMENT Section */}
-      <div className="px-3 py-2.5 border-b border-border/20">
-        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-medium">Investment</span>
+      <div className="px-3 py-2.5 border-b border-border/10">
+        <span className="text-[10px] text-muted-foreground/60 uppercase tracking-wider font-medium">Investment</span>
         <div className="flex items-center gap-1.5 mt-1.5">
           <button
             onClick={() => adjustAmount(-1)}
             disabled={!canTrade}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all disabled:opacity-30"
+            className="w-7 h-7 rounded-lg bg-muted/20 border border-border/10 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-all disabled:opacity-30"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -277,7 +277,7 @@ const DesktopTradingPanel: React.FC = () => {
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="text-center text-base font-mono font-bold bg-muted/20 border-border/20 h-7 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="text-center text-base font-mono font-bold bg-muted/15 border-border/10 h-7 rounded-lg [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               min="1"
               step="1"
               disabled={!canTrade}
@@ -287,7 +287,7 @@ const DesktopTradingPanel: React.FC = () => {
           <button
             onClick={() => adjustAmount(1)}
             disabled={!canTrade}
-            className="w-7 h-7 rounded-lg bg-muted/40 border border-border/20 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all disabled:opacity-30"
+            className="w-7 h-7 rounded-lg bg-muted/20 border border-border/10 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-all disabled:opacity-30"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -301,7 +301,7 @@ const DesktopTradingPanel: React.FC = () => {
               className={`flex-1 py-0.5 rounded-md text-[9px] font-medium transition-all disabled:opacity-30 ${
                 amount === a.toString()
                   ? 'text-primary font-bold bg-primary/10'
-                  : 'text-muted-foreground/60 hover:text-muted-foreground hover:bg-muted/30'
+                  : 'text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/15'
               }`}
             >
               ${a}
@@ -395,7 +395,7 @@ const DesktopTradingPanel: React.FC = () => {
       </div>
 
       {/* ==================== TRADES SECTION ==================== */}
-      <div className="flex-1 overflow-hidden flex flex-col min-h-0 border-t border-border/20">
+      <div className="flex-1 overflow-hidden flex flex-col min-h-0 border-t border-border/10">
         {/* Trades Header with Tabs */}
         <div className="px-3 py-2 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
@@ -404,7 +404,7 @@ const DesktopTradingPanel: React.FC = () => {
               {openTrades.length}
             </span>
           </div>
-          <div className="flex items-center gap-0.5 bg-muted/30 rounded-lg p-0.5">
+          <div className="flex items-center gap-0.5 bg-muted/15 rounded-lg p-0.5">
             <button
               onClick={() => setTradesTab('active')}
               className={`p-1 rounded-md transition-all ${

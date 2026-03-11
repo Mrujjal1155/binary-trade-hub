@@ -85,10 +85,9 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
     setIsPlacingTrade(direction);
     playTradeOpenSound();
     
-    const directionText = direction === 'call' ? 'UP' : 'DOWN';
     const expiryText = selectedExpiry.label;
     
-    // Show inline notification instead of sonner toast
+    // Show inline notification
     setTradeNotification({
       direction,
       amount: tradeAmount,
@@ -103,16 +102,16 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
     } finally {
       setIsPlacingTrade(null);
     }
-  }, [isPlacingTrade, insufficientRealBalance, amount, balance, playTradeOpenSound, selectedExpiry.label, marketSymbol, placeTrade, navigate]);
+  }, [isPlacingTrade, insufficientRealBalance, amount, balance, playTradeOpenSound, selectedExpiry.label, marketSymbol, placeTrade, navigate, isMarketActive]);
 
   return (
-    <div className="bg-card border-t border-border/30">
+    <div className="bg-card/60 backdrop-blur-2xl border-t border-border/10">
       {/* Inline Trade Notification */}
       {tradeNotification && (
         <div className={`flex items-center gap-2.5 px-3 py-2 border-b transition-all duration-300 animate-in slide-in-from-bottom-2 ${
           tradeNotification.direction === 'call'
-            ? 'bg-success/10 border-success/20'
-            : 'bg-destructive/10 border-destructive/20'
+            ? 'bg-success/8 border-success/15'
+            : 'bg-destructive/8 border-destructive/15'
         }`}>
           <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${
             tradeNotification.direction === 'call' ? 'text-success' : 'text-destructive'
@@ -132,7 +131,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
 
       {/* Market Closed Warning */}
       {!isMarketActive && (
-        <div className="w-full flex items-center justify-center gap-2 py-2 bg-destructive/15 text-destructive text-xs font-bold border-b border-destructive/20">
+        <div className="w-full flex items-center justify-center gap-2 py-2 bg-destructive/10 text-destructive text-xs font-bold border-b border-destructive/15">
           <Ban className="w-3.5 h-3.5" /> Market Closed
         </div>
       )}
@@ -141,7 +140,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
       {insufficientRealBalance && isMarketActive && (
         <button
           onClick={() => navigate('/wallet')}
-          className="w-full flex items-center justify-center gap-2 py-1.5 bg-gradient-to-r from-warning/20 to-warning/10 text-warning text-xs font-semibold border-b border-warning/20"
+          className="w-full flex items-center justify-center gap-2 py-1.5 bg-gradient-to-r from-warning/10 to-warning/5 text-warning text-xs font-semibold border-b border-warning/15"
         >
           <Wallet className="w-3.5 h-3.5" />
           Deposit to Trade Live
@@ -151,17 +150,17 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
       {/* Compact Controls */}
       <div className="px-2.5 py-2 space-y-2">
         {/* Time | Investment | Payout - Single Horizontal Bar (TOP) */}
-        <div className="rounded-xl overflow-hidden bg-muted">
-          <div className="flex items-center border-b border-border/10">
-            <span className="flex-1 text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Time</span>
-            <span className="flex-[1.3] text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Investment</span>
-            <span className="w-[72px] text-[9px] text-muted-foreground/50 uppercase font-semibold tracking-widest text-center py-1">Payout</span>
+        <div className="rounded-xl overflow-hidden bg-muted/15 border border-border/10">
+          <div className="flex items-center border-b border-border/8">
+            <span className="flex-1 text-[9px] text-muted-foreground/40 uppercase font-semibold tracking-widest text-center py-1">Time</span>
+            <span className="flex-[1.3] text-[9px] text-muted-foreground/40 uppercase font-semibold tracking-widest text-center py-1">Investment</span>
+            <span className="w-[72px] text-[9px] text-muted-foreground/40 uppercase font-semibold tracking-widest text-center py-1">Payout</span>
           </div>
           <div className="flex items-center">
-            <div className="flex-1 min-w-0 border-r border-border/10">
+            <div className="flex-1 min-w-0 border-r border-border/8">
               <TimeTimerSelector className="w-full h-10 touch-manipulation" />
             </div>
-            <div className="flex-[1.3] min-w-0 border-r border-border/10">
+            <div className="flex-[1.3] min-w-0 border-r border-border/8">
               <AmountSelector
                 amount={amount}
                 onAmountChange={onAmountChange}
@@ -185,7 +184,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
             className="group relative overflow-hidden rounded-xl py-2.5 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(0 75% 55%) 0%, hsl(0 75% 45%) 100%)',
-              boxShadow: '0 3px 10px rgba(239, 68, 68, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
+              boxShadow: '0 3px 10px rgba(239, 68, 68, 0.25), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
             {isPlacingTrade === 'put' ? (
@@ -202,7 +201,7 @@ const MobileTradingControls: React.FC<MobileTradingControlsProps> = React.memo((
             className="group relative overflow-hidden rounded-xl py-2.5 flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-100 active:scale-[0.97]"
             style={{
               background: 'linear-gradient(180deg, hsl(145 75% 50%) 0%, hsl(145 75% 40%) 100%)',
-              boxShadow: '0 3px 10px rgba(34, 197, 94, 0.3), inset 0 1px 0 rgba(255,255,255,0.15)',
+              boxShadow: '0 3px 10px rgba(34, 197, 94, 0.25), inset 0 1px 0 rgba(255,255,255,0.12)',
             }}
           >
             {isPlacingTrade === 'call' ? (

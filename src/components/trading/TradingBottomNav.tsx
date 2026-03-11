@@ -56,7 +56,7 @@ const TradingBottomNav: React.FC = () => {
 
   return (
     <>
-      <div className="bg-card border-t border-border/50 lg:border-t-0 lg:border-b lg:bg-transparent">
+      <div className="bg-card/60 backdrop-blur-2xl border-t border-border/10 lg:border-t-0 lg:border-b lg:bg-transparent">
         <div className="flex items-center justify-around py-2 lg:py-1 lg:justify-center lg:gap-2">
           {activeConfig.map((item) => {
             const isActive = item.path && location.pathname === item.path;
@@ -70,8 +70,8 @@ const TradingBottomNav: React.FC = () => {
                   to={item.path}
                   className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl no-underline"
                 >
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 blur-sm pointer-events-none" />
-                  <div className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 lg:py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30 pointer-events-none">
+                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/15 to-amber-500/15 blur-sm pointer-events-none" />
+                  <div className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 lg:py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/20 pointer-events-none">
                     <div className="relative">
                       <div className="text-white">{icon}</div>
                       <span className="absolute -top-1.5 -right-3 lg:-top-1 lg:-right-2 px-1 py-0.5 rounded text-[6px] lg:text-[5px] font-bold bg-white text-orange-500 animate-pulse">
@@ -99,14 +99,14 @@ const TradingBottomNav: React.FC = () => {
               );
             }
 
-            // "More" button (not a link)
+            // "More" button
             if (item.action === 'more') {
               return (
                 <button
                   key={item.label}
                   onClick={openMoreMenu}
                   type="button"
-                  className="relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 text-muted-foreground hover:text-foreground lg:hover:bg-muted/50 cursor-pointer"
+                  className="relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 text-foreground/50 hover:text-foreground lg:hover:bg-muted/20 cursor-pointer"
                 >
                   <div className="p-1.5 lg:p-0 rounded-lg">{icon}</div>
                   <span className="text-[10px] lg:text-xs font-medium">{item.label}</span>
@@ -122,13 +122,13 @@ const TradingBottomNav: React.FC = () => {
                 className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 no-underline ${
                   isActive
                     ? 'text-primary lg:bg-primary/10'
-                    : 'text-muted-foreground hover:text-foreground lg:hover:bg-muted/50'
+                    : 'text-foreground/50 hover:text-foreground lg:hover:bg-muted/20'
                 }`}
               >
                 {isActive && (
                   <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-primary lg:hidden pointer-events-none" />
                 )}
-                <div className={`p-1.5 lg:p-0 rounded-lg ${isActive ? 'bg-primary/15 lg:bg-transparent' : ''}`}>
+                <div className={`p-1.5 lg:p-0 rounded-lg ${isActive ? 'bg-primary/10 lg:bg-transparent' : ''}`}>
                   {icon}
                 </div>
                 <span className={`text-[10px] lg:text-xs font-medium ${isActive ? 'font-semibold' : ''}`}>
