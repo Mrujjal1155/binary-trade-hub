@@ -93,9 +93,9 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
   const quickAmounts = [10, 25, 50, 100, 250, 500];
 
   return (
-    <div className="glass-card overflow-hidden h-full">
+    <div className="overflow-hidden h-full bg-card/40 backdrop-blur-sm border border-border/15 rounded-2xl">
       {/* Header with Mode Toggle */}
-      <div className="p-4 border-b border-border/30 bg-gradient-to-r from-card to-card/80">
+      <div className="p-4 border-b border-border/10 bg-gradient-to-r from-card/60 to-card/40">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-foreground">Trade</h3>
           
