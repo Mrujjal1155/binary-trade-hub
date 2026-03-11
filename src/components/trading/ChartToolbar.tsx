@@ -104,8 +104,8 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
     </Button>
   );
 
-  // Indicator List Component (shared between Drawer and Dropdown)
-  const IndicatorList = () => (
+  // Indicator List as JSX variable (not a component) to prevent unmount/remount
+  const indicatorListContent = (
     <div className="space-y-1">
       {indicators.map((indicator) => (
         <button
