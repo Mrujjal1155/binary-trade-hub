@@ -269,8 +269,8 @@ const TradingPanel: React.FC<TradingPanelProps> = ({ onAmountChange }) => {
                 disabled={!canTrade}
                 className={`p-3 rounded-xl text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   selectedExpiry.value === option.value
-                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-                    : 'bg-secondary/50 text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent'
+                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                    : 'bg-muted/15 text-muted-foreground hover:text-foreground hover:bg-muted/25 border border-transparent'
                 }`}
               >
                 {option.label}
