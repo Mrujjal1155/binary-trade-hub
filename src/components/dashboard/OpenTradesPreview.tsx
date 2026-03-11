@@ -34,17 +34,17 @@ const OpenTradesPreview: React.FC = () => {
 
   if (openTrades.length === 0) {
     return (
-      <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-4 lg:p-6">
+      <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
         <div className="flex items-center gap-2 mb-4">
-          <BarChart3 className="w-5 h-5 text-muted-foreground/50" />
+          <BarChart3 className="w-5 h-5 text-muted-foreground/40" />
           <h3 className="text-sm lg:text-base font-semibold text-foreground">Active Trades</h3>
         </div>
         <div className="flex flex-col items-center justify-center py-6 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-muted/30 flex items-center justify-center mb-3">
-            <BarChart3 className="w-6 h-6 text-muted-foreground/30" />
+          <div className="w-12 h-12 rounded-2xl bg-muted/20 flex items-center justify-center mb-3">
+            <BarChart3 className="w-6 h-6 text-muted-foreground/20" />
           </div>
           <p className="text-sm text-muted-foreground mb-1">No active trades</p>
-          <p className="text-[11px] text-muted-foreground/60">Your open positions will appear here</p>
+          <p className="text-[11px] text-muted-foreground/50">Your open positions will appear here</p>
         </div>
       </div>
     );
@@ -53,13 +53,13 @@ const OpenTradesPreview: React.FC = () => {
   const displayTrades = openTrades.slice(0, 3);
 
   return (
-    <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-4 lg:p-6">
+    <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <BarChart3 className="w-5 h-5 text-primary" />
           <h3 className="text-sm lg:text-base font-semibold text-foreground">
             Active Trades
-            <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">({openTrades.length})</span>
+            <span className="ml-1.5 text-[10px] font-normal text-muted-foreground/60">({openTrades.length})</span>
           </h3>
         </div>
         <Link to="/trades" className="text-[11px] text-primary font-medium flex items-center gap-0.5 no-underline hover:underline">
@@ -71,7 +71,7 @@ const OpenTradesPreview: React.FC = () => {
         {displayTrades.map((trade) => (
           <div
             key={trade.id}
-            className="flex items-center gap-2.5 p-2.5 rounded-xl bg-muted/20 border border-border/20 transition-all hover:bg-muted/30"
+            className="flex items-center gap-2.5 p-2.5 rounded-xl bg-background/30 border border-border/10 transition-all hover:bg-muted/15"
           >
             <CurrencyIcon symbol={trade.market_symbol} size="sm" />
             
@@ -80,8 +80,8 @@ const OpenTradesPreview: React.FC = () => {
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className={`inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded ${
                   trade.direction === 'call' 
-                    ? 'bg-emerald-500/15 text-emerald-400' 
-                    : 'bg-red-500/15 text-red-400'
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/15' 
+                    : 'bg-red-500/10 text-red-400 border border-red-500/15'
                 }`}>
                   {trade.direction === 'call' ? (
                     <><ArrowUpRight className="w-2.5 h-2.5" /> UP</>
@@ -89,12 +89,12 @@ const OpenTradesPreview: React.FC = () => {
                     <><ArrowDownRight className="w-2.5 h-2.5" /> DOWN</>
                   )}
                 </span>
-                <span className="text-[9px] text-muted-foreground">${trade.amount}</span>
+                <span className="text-[9px] text-muted-foreground/60">${trade.amount}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20">
+              <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/8 border border-amber-500/15">
                 <Clock className="w-3 h-3 text-amber-400" />
                 <CountdownTimer createdAt={trade.created_at} expiryTime={trade.expiry_time} />
               </div>

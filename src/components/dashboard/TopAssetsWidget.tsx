@@ -3,9 +3,7 @@ import { useTrading } from '@/contexts/TradingContext';
 import { TrendingUp, TrendingDown, Star, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import CurrencyIcon from '@/components/CurrencyIcon';
-import { Skeleton } from '@/components/ui/skeleton';
 
-// Mini sparkline SVG component
 const MiniSparkline: React.FC<{ data: number[]; positive: boolean }> = ({ data, positive }) => {
   if (data.length < 2) return null;
   const min = Math.min(...data);
@@ -17,7 +15,7 @@ const MiniSparkline: React.FC<{ data: number[]; positive: boolean }> = ({ data, 
   const color = positive ? '#34d399' : '#f87171';
   
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="opacity-70">
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="opacity-60">
       <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -77,7 +75,6 @@ const TopAssetsWidget: React.FC = () => {
     return price >= 1000 ? price.toLocaleString('en-US', { maximumFractionDigits: 0 }) : price.toFixed(2);
   };
 
-  // Generate fake sparkline data from price & change
   const generateSparkline = (price: number, change: number): number[] => {
     const points = 12;
     const arr: number[] = [];
@@ -92,13 +89,13 @@ const TopAssetsWidget: React.FC = () => {
 
   if (topAssets.length === 0) {
     return (
-      <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-4 lg:p-6">
+      <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
         <div className="flex items-center gap-2 mb-4">
-          <Star className="w-5 h-5 text-muted-foreground/50" />
+          <Star className="w-5 h-5 text-muted-foreground/40" />
           <h3 className="text-sm lg:text-base font-semibold text-foreground">Top Assets</h3>
         </div>
         <div className="flex flex-col items-center justify-center py-6">
-          <Star className="w-8 h-8 text-muted-foreground/20 mb-2" />
+          <Star className="w-8 h-8 text-muted-foreground/15 mb-2" />
           <p className="text-sm text-muted-foreground">No markets available</p>
         </div>
       </div>
@@ -106,10 +103,10 @@ const TopAssetsWidget: React.FC = () => {
   }
 
   return (
-    <div className="rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-4 lg:p-6">
+    <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
       <div className="flex items-center justify-between mb-3 lg:mb-4">
         <div className="flex items-center gap-2">
-          <Star className="w-5 h-5 text-amber-400" />
+          <Star className="w-4.5 h-4.5 text-amber-400" />
           <h3 className="text-sm lg:text-base font-semibold text-foreground">
             {hasUserTrades ? 'Your Top Assets' : 'Trending Assets'}
           </h3>
@@ -119,7 +116,7 @@ const TopAssetsWidget: React.FC = () => {
         </Link>
       </div>
 
-      <div className="divide-y divide-border/20">
+      <div className="divide-y divide-border/10">
         {topAssets.map((asset) => (
           <Link
             key={asset.symbol}
@@ -130,10 +127,9 @@ const TopAssetsWidget: React.FC = () => {
             
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-xs lg:text-sm text-foreground truncate">{asset.symbol}</p>
-              <p className="text-[10px] text-muted-foreground truncate">{asset.name}</p>
+              <p className="text-[10px] text-muted-foreground/60 truncate">{asset.name}</p>
             </div>
 
-            {/* Mini Sparkline - hidden on very small screens */}
             <div className="hidden sm:block shrink-0">
               <MiniSparkline
                 data={generateSparkline(asset.currentPrice, asset.change24h)}
@@ -141,12 +137,11 @@ const TopAssetsWidget: React.FC = () => {
               />
             </div>
 
-            {/* Price & Change */}
             <div className="text-right shrink-0 min-w-[60px]">
               <p className="text-xs lg:text-sm font-mono text-foreground">
                 ${formatPrice(asset.currentPrice, asset.type)}
               </p>
-              <div className={`flex items-center justify-end gap-0.5 text-[10px] ${
+              <div className={`flex items-center justify-end gap-0.5 text-[10px] font-medium ${
                 asset.change24h >= 0 ? 'text-emerald-400' : 'text-red-400'
               }`}>
                 {asset.change24h >= 0 ? <TrendingUp className="w-2.5 h-2.5" /> : <TrendingDown className="w-2.5 h-2.5" />}
@@ -154,20 +149,19 @@ const TopAssetsWidget: React.FC = () => {
               </div>
             </div>
 
-            {/* Payout Badge */}
             <div className="shrink-0">
-              <span className="inline-block text-[9px] lg:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
+              <span className="inline-block text-[9px] lg:text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-primary/8 text-primary border border-primary/15">
                 {asset.profitPercentage}%
               </span>
             </div>
 
-            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/30 group-hover:text-primary transition-colors shrink-0" />
           </Link>
         ))}
       </div>
 
       {!hasUserTrades && (
-        <p className="text-[10px] text-muted-foreground/60 text-center mt-3 pt-3 border-t border-border/20">
+        <p className="text-[10px] text-muted-foreground/50 text-center mt-3 pt-3 border-t border-border/10">
           Start trading to see your personalized top performers
         </p>
       )}
