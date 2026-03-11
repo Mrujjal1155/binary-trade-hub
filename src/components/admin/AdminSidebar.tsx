@@ -243,7 +243,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
                   </SheetClose>
                 </div>
               </SheetHeader>
-              <SidebarContent isMobile />
+              {renderSidebarContent(true)}
             </SheetContent>
           </Sheet>
           

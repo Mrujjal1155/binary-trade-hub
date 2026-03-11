@@ -166,7 +166,7 @@ const ChartToolbar: React.FC<ChartToolbarProps> = ({
               </DrawerTitle>
             </DrawerHeader>
             <div className="p-4 max-h-[60vh] overflow-y-auto">
-              <IndicatorList />
+              {indicatorListContent}
             </div>
           </DrawerContent>
         </Drawer>

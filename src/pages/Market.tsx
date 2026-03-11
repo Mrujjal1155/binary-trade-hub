@@ -150,7 +150,7 @@ const Market: React.FC = () => {
           </div>
 
           <div className="max-w-4xl">
-            <MarketList />
+            {marketListContent}
           </div>
         </main>
       </div>
