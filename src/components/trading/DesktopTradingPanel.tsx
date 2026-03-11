@@ -176,7 +176,7 @@ const DesktopTradingPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-card/80 backdrop-blur-xl border-l border-border/30">
+    <div className="flex flex-col h-full bg-card/60 backdrop-blur-2xl border-l border-border/10">
       {/* Asset Selector Header */}
       <div className="px-3 py-2.5 border-b border-border/20">
         <DropdownMenu open={marketSelectorOpen} onOpenChange={setMarketSelectorOpen}>
