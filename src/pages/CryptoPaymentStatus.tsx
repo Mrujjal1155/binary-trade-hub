@@ -288,7 +288,7 @@ const CryptoPaymentStatus: React.FC = () => {
                     <div>
                       <CardTitle className="text-lg">Active Payment</CardTitle>
                       <p className="text-xs text-muted-foreground">
-                        Send exactly {muliPayment.amount} {muliPayment.token}
+                        Send exactly {blinkPayment.amount} {blinkPayment.token}
                       </p>
                     </div>
                   </div>
