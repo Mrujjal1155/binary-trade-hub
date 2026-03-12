@@ -173,11 +173,11 @@ Deno.serve(async (req) => {
         body: JSON.stringify({ payment_id: paymentId }),
       })
 
-      if (checkResponse.ok) {
-        paymentData = await checkResponse.json()
-        console.log('BlinkPay check response:', JSON.stringify(paymentData))
-        paymentStatus = paymentData.status || paymentData.payment?.status
-      } else {
+        if (checkResponse.ok) {
+          paymentData = await checkResponse.json()
+          console.log('BlinkPay check response:', JSON.stringify(paymentData))
+          paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
+        } else {
         const errText = await checkResponse.text()
         console.log('Check endpoint returned:', checkResponse.status, errText)
       }
