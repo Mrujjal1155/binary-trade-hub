@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
         type: 'deposit',
         amount: amount,
         status: 'pending',
-        payment_method: 'muliwalletpay',
+        payment_method: 'muliwalletpay', // DB key kept for backward compatibility
         network: network.toUpperCase(),
       })
       .select()
