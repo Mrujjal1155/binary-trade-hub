@@ -9,7 +9,7 @@ import {
   logBlockedRequest
 } from "../_shared/rateLimit.ts";
 
-// BlinkPay API base URL (from official docs)
+// BlinkPay API base URL (from official docs: blinkpay.cc/docs)
 const BLINKPAY_BASE_URL = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
 
 interface PaymentRequest {
@@ -174,7 +174,9 @@ Deno.serve(async (req) => {
     const requestOrigin = req.headers.get('origin') || 'https://binarytrade26.lovable.app'
     const returnUrl = `${requestOrigin}/crypto-status?gateway=muliwalletpay&transactionId=${transaction.id}`
 
-    // Create payment via BlinkPay API (official docs format)
+    // Create payment via BlinkPay API (per official docs: blinkpay.cc/docs)
+    // Required: amount, token, order_id
+    // Optional: network, callback_url, return_url, customer_email, customer_name, metadata
     const paymentPayload = {
       amount: amount,
       token: currency || gatewaySettings.default_currency || 'USDT',
@@ -197,6 +199,7 @@ Deno.serve(async (req) => {
       transaction_id: transaction.id 
     });
     
+    // POST to gateway-create-payment with x-api-key and x-api-secret headers
     const paymentResponse = await fetch(`${BLINKPAY_BASE_URL}/gateway-create-payment`, {
       method: 'POST',
       headers: {

@@ -5,25 +5,28 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
-// BlinkPay sends two possible webhook formats:
+// BlinkPay Webhook Payload (per official docs at blinkpay.cc/docs):
 //
-// Format 1 (FLAT - actual production format):
 // {
 //   "event": "payment.completed",
-//   "payment_id": "uuid-here",
-//   "amount": 5,
-//   "token": "USDT",
-//   "network": "bsc",
-//   "tx_hash": "0x...",
-//   "paid_at": "2026-03-12T00:48:04.922Z"
+//   "payment": {
+//     "id": "pay_a1b2c3d4e5f6",
+//     "amount": 100.00,
+//     "currency": "USDT",
+//     "network": "tron",
+//     "status": "paid",
+//     "order_id": "ORDER_12345",
+//     "tx_hash": "abc123...xyz789",
+//     "paid_at": "2024-01-15T12:15:00Z"
+//   },
+//   "metadata": {
+//     "user_id": "usr_123",
+//     "plan": "premium"
+//   }
 // }
 //
-// Format 2 (NESTED - per docs):
-// {
-//   "event": "payment.completed",
-//   "payment": { "id": "...", "order_id": "...", "tx_hash": "...", ... },
-//   "metadata": { "user_id": "...", "transaction_id": "..." }
-// }
+// Also supports flat format for backward compatibility:
+// { "event": "payment.completed", "payment_id": "...", "tx_hash": "...", ... }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -38,22 +41,25 @@ Deno.serve(async (req) => {
 
     const event = payload.event
 
-    // Extract payment data from BOTH flat and nested formats
+    // --- Normalize both NESTED (official docs) and FLAT formats ---
     const payment = payload.payment || {}
     const metadata = payload.metadata || {}
 
-    // Payment ID: flat `payment_id` or nested `payment.id`
-    const paymentId = payload.payment_id || payment.id
+    // Payment ID
+    const paymentId = payment.id || payload.payment_id
 
     // Transaction hash
-    const txHash = payload.tx_hash || payment.tx_hash
+    const txHash = payment.tx_hash || payload.tx_hash
 
-    // Token/network info
-    const tokenSymbol = payload.token || payment.currency || payment.token
-    const networkName = payload.network || payment.network
+    // Token/network
+    const tokenSymbol = payment.currency || payment.token || payload.token
+    const networkName = payment.network || payload.network
 
-    // Order ID (our transaction ID): only available in nested format
+    // Order ID = our transaction ID
     const orderId = payment.order_id || metadata.transaction_id
+
+    // User ID from metadata
+    const metadataUserId = metadata.user_id
 
     // Initialize admin client
     const adminClient = createClient(
@@ -62,8 +68,8 @@ Deno.serve(async (req) => {
     )
 
     // Find the transaction:
-    // 1. Try order_id if available (direct match to our transaction.id)
-    // 2. Otherwise, look up by external_transaction_id = payment_id
+    // 1. Try order_id (direct match to our transaction.id)
+    // 2. Fallback: lookup by external_transaction_id = payment_id
     let transaction = null
 
     if (orderId) {
@@ -80,7 +86,7 @@ Deno.serve(async (req) => {
       const { data, error } = await adminClient
         .from('transactions')
         .select('*')
-        .eq('external_transaction_id', paymentId)
+        .eq('external_transaction_id', paymentId.toString())
         .maybeSingle()
       
       if (!error && data) transaction = data
@@ -107,7 +113,7 @@ Deno.serve(async (req) => {
 
     // Process based on event type
     if (event === 'payment.completed') {
-      // Claim processing with atomic update to prevent duplicate credits
+      // Atomic claim to prevent duplicate credits
       const { data: claimedTx, error: claimError } = await adminClient
         .from('transactions')
         .update({
@@ -199,6 +205,7 @@ Deno.serve(async (req) => {
       )
 
     } else {
+      // Unknown event - just log
       await adminClient
         .from('transactions')
         .update({
