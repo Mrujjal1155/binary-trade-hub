@@ -7,17 +7,20 @@ const corsHeaders = {
 
 // BlinkPay Webhook Payload (per official docs at blinkpay.cc/docs):
 //
+// Event: "payment.completed" — sent when payment is confirmed on-chain
+//
 // {
 //   "event": "payment.completed",
 //   "payment": {
-//     "id": "pay_a1b2c3d4e5f6",
+//     "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
 //     "amount": 100.00,
-//     "currency": "USDT",
-//     "network": "tron",
+//     "token": "USDT",
+//     "network": "bsc",
 //     "status": "paid",
 //     "order_id": "ORDER_12345",
-//     "tx_hash": "abc123...xyz789",
-//     "paid_at": "2024-01-15T12:15:00Z"
+//     "tx_hash": "0xabc123...def456",
+//     "paid_at": "2026-03-15T12:05:32Z",
+//     "payment_address": "0x3fb24d2f..."
 //   },
 //   "metadata": {
 //     "user_id": "usr_123",
@@ -25,8 +28,7 @@ const corsHeaders = {
 //   }
 // }
 //
-// Also supports flat format for backward compatibility:
-// { "event": "payment.completed", "payment_id": "...", "tx_hash": "...", ... }
+// Payment statuses: "pending" | "paid" | "expired"
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -41,25 +43,22 @@ Deno.serve(async (req) => {
 
     const event = payload.event
 
-    // --- Normalize both NESTED (official docs) and FLAT formats ---
+    // --- Normalize NESTED (official docs) payload ---
     const payment = payload.payment || {}
     const metadata = payload.metadata || {}
 
-    // Payment ID
+    // Payment ID (UUID)
     const paymentId = payment.id || payload.payment_id
 
     // Transaction hash
     const txHash = payment.tx_hash || payload.tx_hash
 
     // Token/network
-    const tokenSymbol = payment.currency || payment.token || payload.token
+    const tokenSymbol = payment.token || payload.token
     const networkName = payment.network || payload.network
 
-    // Order ID = our transaction ID
-    const orderId = payment.order_id || metadata.transaction_id
-
-    // User ID from metadata
-    const metadataUserId = metadata.user_id
+    // order_id = our transaction.id (passed during create-payment)
+    const orderId = payment.order_id || metadata.transaction_id || payload.order_id
 
     // Initialize admin client
     const adminClient = createClient(
@@ -185,27 +184,8 @@ Deno.serve(async (req) => {
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
 
-    } else if (event === 'payment.failed' || event === 'payment.expired') {
-      await adminClient
-        .from('transactions')
-        .update({
-          status: 'rejected',
-          external_transaction_id: paymentId?.toString() || transaction.external_transaction_id,
-          processed_at: new Date().toISOString(),
-          admin_note: `BlinkPay: Payment ${event}`,
-        })
-        .eq('id', transaction.id)
-        .eq('status', 'pending')
-
-      console.log(`Payment ${event} for transaction ${transaction.id}`)
-
-      return new Response(
-        JSON.stringify({ success: true, status: 'rejected' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-
     } else {
-      // Unknown event - just log
+      // Any other event (e.g. future events) — just log and update external_transaction_id
       await adminClient
         .from('transactions')
         .update({
