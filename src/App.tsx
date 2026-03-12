@@ -209,13 +209,9 @@ function App() {
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
-    {typeof window !== 'undefined' && window.location.hostname.includes('vercel.app') && (
-      <>
-        <SpeedInsights />
-        <VercelAnalytics />
-      </>
-    )}
     </HelmetProvider>
+  );
+}
   );
 }
 
