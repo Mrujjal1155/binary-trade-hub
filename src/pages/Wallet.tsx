@@ -711,7 +711,7 @@ const WalletPage: React.FC = () => {
                       : depositMethod === 'nowpayments'
                       ? `Min: $${nowPaymentsSettings?.min_deposit || 10} • Max: $${nowPaymentsSettings?.max_deposit || 10000}`
                       : depositMethod === 'muliwalletpay'
-                      ? `Min: $${muliWalletPaySettings?.min_deposit || 10} • Max: $${muliWalletPaySettings?.max_deposit || 10000}`
+                      ? `Min: $${blinkPaySettings?.min_deposit || 10} • Max: $${blinkPaySettings?.max_deposit || 10000}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>
