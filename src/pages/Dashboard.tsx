@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import PageSEO from '@/components/PageSEO';
 import AppSidebar from '@/components/dashboard/AppSidebar';
+import BalanceSwitcher from '@/components/BalanceSwitcher';
 import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
 import PerformanceChart from '@/components/dashboard/PerformanceChart';
@@ -163,6 +164,7 @@ const Dashboard: React.FC = () => {
 
               {/* Desktop buttons */}
               <div className="hidden lg:flex items-center gap-3">
+                <BalanceSwitcher />
                 <Link to="/copy-trading">
                   <Button variant="outline" className="border-amber-500/20 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 rounded-xl">
                     <Copy className="w-4 h-4 mr-2" />
