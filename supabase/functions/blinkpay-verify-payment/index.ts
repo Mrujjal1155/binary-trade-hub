@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
     const isFailed = ['failed', 'expired', 'cancelled', 'rejected'].includes(paymentStatus.toLowerCase())
 
     if (isPaid) {
-      const txHash = paymentData?.tx_hash || paymentData?.payment?.tx_hash || 'N/A'
+      const txHash = typeof paymentData?.tx_hash === 'string' ? paymentData.tx_hash : 'N/A'
       const processedAt = new Date().toISOString()
 
       // Claim processing first to avoid duplicate credits in concurrent requests
