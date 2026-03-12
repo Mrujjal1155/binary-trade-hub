@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, TrendingUp, BarChart3, History, User, Wallet,
-  LogOut, ChevronLeft, ChevronRight, Sparkles, CircleDollarSign,
+  LogOut, ChevronLeft, ChevronRight,
   Settings, Share2, Users, Trophy, ArrowLeftRight
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
