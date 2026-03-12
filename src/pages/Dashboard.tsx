@@ -164,6 +164,7 @@ const Dashboard: React.FC = () => {
 
               {/* Desktop buttons */}
               <div className="hidden lg:flex items-center gap-3">
+                <BalanceSwitcher />
                 <Link to="/copy-trading">
                   <Button variant="outline" className="border-amber-500/20 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300 rounded-xl">
                     <Copy className="w-4 h-4 mr-2" />
