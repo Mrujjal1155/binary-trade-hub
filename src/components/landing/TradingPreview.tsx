@@ -1,13 +1,27 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
 const TradingPreview: React.FC = React.memo(() => {
   const [price, setPrice] = useState(67432.50);
   const [priceHistory, setPriceHistory] = useState<number[]>([]);
   const [isUp, setIsUp] = useState(true);
+  const [isVisible, setIsVisible] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Only animate when visible in viewport
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    // Slower interval (1s instead of 500ms) for landing page preview
+    if (!isVisible) return;
     const interval = setInterval(() => {
       setPrice(prev => {
         const change = (Math.random() - 0.48) * 50;
@@ -19,7 +33,7 @@ const TradingPreview: React.FC = React.memo(() => {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isVisible]);
 
   const { minPrice, maxPrice, range } = useMemo(() => {
     const min = Math.min(...priceHistory, price);
@@ -39,7 +53,7 @@ const TradingPreview: React.FC = React.memo(() => {
   }, [priceHistory, minPrice, range]);
 
   return (
-    <div className="glass-card p-6 glow-primary float">
+    <div ref={containerRef} className="glass-card p-6 glow-primary float">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">

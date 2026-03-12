@@ -14,7 +14,7 @@ interface Testimonial {
   review: string;
 }
 
-const TestimonialsSection: React.FC = () => {
+const TestimonialsSection: React.FC = React.memo(() => {
   const { data: testimonials, isLoading } = useQuery({
     queryKey: ['testimonials'],
     queryFn: async () => {
@@ -43,7 +43,6 @@ const TestimonialsSection: React.FC = () => {
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {isLoading ? (
-            // Loading skeletons
             [...Array(6)].map((_, index) => (
               <div key={index} className="glass-card p-6">
                 <div className="flex gap-1 mb-4">
@@ -67,10 +66,8 @@ const TestimonialsSection: React.FC = () => {
                 key={testimonial.id}
                 className="glass-card p-6 hover:border-primary/30 transition-all duration-300 relative group"
               >
-                {/* Quote icon */}
                 <Quote className="absolute top-4 right-4 w-8 h-8 text-primary/20 group-hover:text-primary/40 transition-colors" />
                 
-                {/* Rating stars */}
                 <div className="flex gap-1 mb-4">
                   {[...Array(5)].map((_, i) => (
                     <Star
@@ -84,14 +81,11 @@ const TestimonialsSection: React.FC = () => {
                   ))}
                 </div>
 
-                {/* Review text */}
                 <p className="text-muted-foreground text-sm leading-relaxed mb-6">
                   "{testimonial.review}"
                 </p>
 
-                {/* User info */}
                 <div className="flex items-center gap-3">
-                  {/* Avatar */}
                   <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold">
                     {testimonial.avatar_initials}
                   </div>
@@ -112,7 +106,6 @@ const TestimonialsSection: React.FC = () => {
           )}
         </div>
 
-        {/* Trust indicators */}
         <div className="flex flex-wrap justify-center gap-8 mt-16 pt-8 border-t border-border/50">
           <div className="text-center">
             <div className="text-3xl font-bold text-primary">50K+</div>
@@ -134,6 +127,8 @@ const TestimonialsSection: React.FC = () => {
       </div>
     </section>
   );
-};
+});
+
+TestimonialsSection.displayName = 'TestimonialsSection';
 
 export default TestimonialsSection;
