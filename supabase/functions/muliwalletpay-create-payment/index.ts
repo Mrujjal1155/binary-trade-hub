@@ -19,11 +19,11 @@ interface PaymentRequest {
 }
 
 Deno.serve(async (req) => {
-  const logger = createLogger('muliwalletpay-create-payment');
+  const logger = createLogger('blinkpay-create-payment');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
   
-  logger.logRequest(req.method, '/muliwalletpay-create-payment', extractHeaders(req));
+  logger.logRequest(req.method, '/blinkpay-create-payment', extractHeaders(req));
 
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   
   if (!rateLimitResult.allowed) {
     logger.warn('Rate limit exceeded', { identifier, retry_after: rateLimitResult.retryAfter });
-    await logBlockedRequest('/muliwalletpay-create-payment', identifier, RATE_LIMIT_CONFIGS.financial, rateLimitResult, req, null);
+    await logBlockedRequest('/blinkpay-create-payment', identifier, RATE_LIMIT_CONFIGS.financial, rateLimitResult, req, null);
     return createRateLimitResponse(rateLimitResult, corsHeaders);
   }
 
@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
         type: 'deposit',
         amount: amount,
         status: 'pending',
-        payment_method: 'muliwalletpay',
+        payment_method: 'muliwalletpay', // DB key kept for backward compatibility
         network: network.toUpperCase(),
       })
       .select()
@@ -155,8 +155,8 @@ Deno.serve(async (req) => {
     logger.info('Transaction created', { transaction_id: transaction.id });
 
     // Get API credentials - prefer admin panel settings, fallback to env vars
-    const apiKey = gatewaySettings.api_key || Deno.env.get('MULIWALLETPAY_API_KEY')
-    const secretKey = gatewaySettings.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY')
+    const apiKey = gatewaySettings.api_key || Deno.env.get('MULIWALLETPAY_API_KEY') // Legacy env var name
+    const secretKey = gatewaySettings.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY') // Legacy env var name
 
     if (!apiKey || !secretKey) {
       logger.error('BlinkPay API credentials not configured');

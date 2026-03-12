@@ -31,7 +31,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useMuliWalletPayGatewaySettings } from '@/hooks/usePaymentGateway';
+import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useBlinkPayGatewaySettings } from '@/hooks/usePaymentGateway';
 import { useManualGateways } from '@/hooks/useManualGateways';
 import { useWithdrawalMethods } from '@/hooks/useWithdrawalMethods';
 import { Smartphone, Coins, Zap, ChevronRight } from 'lucide-react';
@@ -76,7 +76,7 @@ const WalletPage: React.FC = () => {
   const { data: paymentSettings } = usePaymentGatewaySettings();
   const { data: nagadSettings } = useNagadGatewaySettings();
   const { data: nowPaymentsSettings } = useNowPaymentsGatewaySettings();
-  const { data: muliWalletPaySettings } = useMuliWalletPayGatewaySettings();
+  const { data: blinkPaySettings } = useBlinkPayGatewaySettings();
   const { data: manualGateways } = useManualGateways();
   const { data: withdrawalMethods } = useWithdrawalMethods();
   const [selectedManualGateway, setSelectedManualGateway] = useState<string | null>(null);
@@ -407,10 +407,10 @@ const WalletPage: React.FC = () => {
     }
   };
 
-  const handleMuliWalletPayDeposit = async () => {
+  const handleBlinkPayDeposit = async () => {
     const amount = parseFloat(depositAmount);
-    const minDeposit = muliWalletPaySettings?.min_deposit || 10;
-    const maxDeposit = muliWalletPaySettings?.max_deposit || 10000;
+    const minDeposit = blinkPaySettings?.min_deposit || 10;
+    const maxDeposit = blinkPaySettings?.max_deposit || 10000;
 
     if (isNaN(amount) || amount < minDeposit) {
       toast.error(`Minimum deposit is $${minDeposit}`);
@@ -427,8 +427,8 @@ const WalletPage: React.FC = () => {
       const { data, error } = await supabase.functions.invoke('muliwalletpay-create-payment', {
         body: { 
           amount, 
-          currency: muliWalletPaySettings?.default_currency || 'USDT',
-          network: muliWalletPaySettings?.default_network || 'tron',
+          currency: blinkPaySettings?.default_currency || 'USDT',
+          network: blinkPaySettings?.default_network || 'tron',
         },
       });
 
@@ -452,7 +452,7 @@ const WalletPage: React.FC = () => {
         throw new Error('Failed to create payment invoice');
       }
     } catch (error: unknown) {
-      console.error('MuliWalletPay error:', error);
+      console.error('BlinkPay error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to create payment';
       toast.error(errorMessage);
     } finally {
@@ -627,7 +627,7 @@ const WalletPage: React.FC = () => {
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
-                    {muliWalletPaySettings?.enabled && (
+                    {blinkPaySettings?.enabled && (
                       <button
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
@@ -637,15 +637,15 @@ const WalletPage: React.FC = () => {
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0 overflow-hidden">
-                          {muliWalletPaySettings?.icon_url ? (
-                            <img src={muliWalletPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
+                          {blinkPaySettings?.icon_url ? (
+                            <img src={blinkPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
                           ) : (
                             <Zap className="w-5 h-5 text-violet-400" />
                           )}
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">BlinkPay</p>
-                          <p className="text-[11px] text-muted-foreground">Min. ${muliWalletPaySettings?.min_deposit || 10}.00</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${blinkPaySettings?.min_deposit || 10}.00</p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
@@ -691,7 +691,7 @@ const WalletPage: React.FC = () => {
                         : depositMethod === 'nowpayments'
                         ? (nowPaymentsSettings?.min_deposit || 10)
                         : depositMethod === 'muliwalletpay'
-                        ? (muliWalletPaySettings?.min_deposit || 10)
+                        ? (blinkPaySettings?.min_deposit || 10)
                         : (paymentSettings?.min_deposit || 10)
                     }
                     max={
@@ -700,7 +700,7 @@ const WalletPage: React.FC = () => {
                         : depositMethod === 'nowpayments'
                         ? (nowPaymentsSettings?.max_deposit || 10000)
                         : depositMethod === 'muliwalletpay'
-                        ? (muliWalletPaySettings?.max_deposit || 10000)
+                        ? (blinkPaySettings?.max_deposit || 10000)
                         : (paymentSettings?.max_deposit || 10000)
                     }
                     className="mt-1 rounded-xl"
@@ -711,7 +711,7 @@ const WalletPage: React.FC = () => {
                       : depositMethod === 'nowpayments'
                       ? `Min: $${nowPaymentsSettings?.min_deposit || 10} • Max: $${nowPaymentsSettings?.max_deposit || 10000}`
                       : depositMethod === 'muliwalletpay'
-                      ? `Min: $${muliWalletPaySettings?.min_deposit || 10} • Max: $${muliWalletPaySettings?.max_deposit || 10000}`
+                      ? `Min: $${blinkPaySettings?.min_deposit || 10} • Max: $${blinkPaySettings?.max_deposit || 10000}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>
@@ -780,7 +780,7 @@ const WalletPage: React.FC = () => {
                         Pay securely with USDT, TRX, BNB, TON and other cryptocurrencies via BlinkPay. Supports TRON, BSC, TON and Sui networks.
                       </p>
                     </div>
-                    <Button onClick={handleMuliWalletPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-violet-500 hover:bg-violet-600 shadow-lg shadow-violet-500/20" disabled={submitting}>
+                    <Button onClick={handleBlinkPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-violet-500 hover:bg-violet-600 shadow-lg shadow-violet-500/20" disabled={submitting}>
                       {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with BlinkPay<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>

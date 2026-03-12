@@ -27,7 +27,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { Link, Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-interface MuliWalletPayPayment {
+interface BlinkPayPayment {
   payment_id: string;
   payment_address: string;
   qr_code_url: string;
@@ -45,26 +45,26 @@ const CryptoPaymentStatus: React.FC = () => {
   const gateway = searchParams.get('gateway');
   const transactionId = searchParams.get('transactionId');
   
-  const [muliPayment, setMuliPayment] = useState<MuliWalletPayPayment | null>(null);
+  const [blinkPayment, setBlinkPayment] = useState<BlinkPayPayment | null>(null);
   const [timeLeft, setTimeLeft] = useState<string>('');
 
-  // Load MuliWalletPay payment from sessionStorage
+  // Load BlinkPay payment from sessionStorage
   useEffect(() => {
     if (gateway === 'muliwalletpay') {
       const stored = sessionStorage.getItem('muliwalletpay_payment');
       if (stored) {
-        setMuliPayment(JSON.parse(stored));
+        setBlinkPayment(JSON.parse(stored));
       }
     }
   }, [gateway]);
 
   // Update countdown timer
   useEffect(() => {
-    if (!muliPayment?.expires_at) return;
+    if (!blinkPayment?.expires_at) return;
     
     const interval = setInterval(() => {
       const now = new Date();
-      const expires = new Date(muliPayment.expires_at);
+      const expires = new Date(blinkPayment.expires_at);
       const diff = expires.getTime() - now.getTime();
       
       if (diff <= 0) {
@@ -78,7 +78,7 @@ const CryptoPaymentStatus: React.FC = () => {
     }, 1000);
     
     return () => clearInterval(interval);
-  }, [muliPayment?.expires_at]);
+  }, [blinkPayment?.expires_at]);
 
   const { data: cryptoTransactions, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['crypto-transactions', user?.id, gateway],
@@ -276,8 +276,8 @@ const CryptoPaymentStatus: React.FC = () => {
             </Button>
           </div>
 
-          {/* MuliWalletPay Active Payment */}
-          {gateway === 'muliwalletpay' && muliPayment && (
+          {/* BlinkPay Active Payment */}
+          {gateway === 'muliwalletpay' && blinkPayment && (
             <Card className="border-violet-500/30 bg-violet-500/5">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
@@ -288,7 +288,7 @@ const CryptoPaymentStatus: React.FC = () => {
                     <div>
                       <CardTitle className="text-lg">Active Payment</CardTitle>
                       <p className="text-xs text-muted-foreground">
-                        Send exactly {muliPayment.amount} {muliPayment.token}
+                        Send exactly {blinkPayment.amount} {blinkPayment.token}
                       </p>
                     </div>
                   </div>
@@ -303,7 +303,7 @@ const CryptoPaymentStatus: React.FC = () => {
                 <div className="flex flex-col items-center gap-4">
                   <div className="p-4 bg-white rounded-xl">
                     <img 
-                      src={muliPayment.qr_code_url} 
+                      src={blinkPayment.qr_code_url} 
                       alt="Payment QR Code" 
                       className="w-48 h-48"
                     />
@@ -315,15 +315,15 @@ const CryptoPaymentStatus: React.FC = () => {
 
                 {/* Payment Address */}
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Payment Address ({muliPayment.network.toUpperCase()})</Label>
+                  <Label className="text-xs text-muted-foreground">Payment Address ({blinkPayment.network.toUpperCase()})</Label>
                   <div className="flex items-center gap-2">
                     <code className="flex-1 p-3 bg-muted rounded-lg text-xs font-mono break-all">
-                      {muliPayment.payment_address}
+                      {blinkPayment.payment_address}
                     </code>
                     <Button 
                       variant="outline" 
                       size="icon"
-                      onClick={() => copyToClipboard(muliPayment.payment_address)}
+                      onClick={() => copyToClipboard(blinkPayment.payment_address)}
                     >
                       <Copy className="w-4 h-4" />
                     </Button>
@@ -333,13 +333,13 @@ const CryptoPaymentStatus: React.FC = () => {
                 {/* Amount */}
                 <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <span className="text-sm text-muted-foreground">Amount to send:</span>
-                  <span className="font-bold text-lg">{muliPayment.amount} {muliPayment.token}</span>
+                  <span className="font-bold text-lg">{blinkPayment.amount} {blinkPayment.token}</span>
                 </div>
 
                 {/* Warning */}
                 <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
                   <p className="text-xs text-warning">
-                    <AlertTriangle className="w-3.5 h-3.5 inline mr-1" /> Send exactly {muliPayment.amount} {muliPayment.token} on <strong>{muliPayment.network.toUpperCase()}</strong> network. 
+                    <AlertTriangle className="w-3.5 h-3.5 inline mr-1" /> Send exactly {blinkPayment.amount} {blinkPayment.token} on <strong>{blinkPayment.network.toUpperCase()}</strong> network. 
                     Sending wrong amount or using wrong network may result in lost funds.
                   </p>
                 </div>

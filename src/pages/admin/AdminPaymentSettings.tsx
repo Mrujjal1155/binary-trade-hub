@@ -59,7 +59,7 @@ interface NowPaymentsSettings {
   icon_url?: string;
 }
 
-interface MuliWalletPaySettings {
+interface BlinkPaySettings {
   enabled: boolean;
   min_deposit: number;
   max_deposit: number;
@@ -97,7 +97,7 @@ const defaultNowPaymentsSettings: NowPaymentsSettings = {
   icon_url: '',
 };
 
-const defaultMuliWalletPaySettings: MuliWalletPaySettings = {
+const defaultBlinkPaySettings: BlinkPaySettings = {
   enabled: false,
   min_deposit: 10,
   max_deposit: 10000,
@@ -114,12 +114,12 @@ const AdminPaymentSettings: React.FC = () => {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(defaultPaymentSettings);
   const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
   const [nowPaymentsSettings, setNowPaymentsSettings] = useState<NowPaymentsSettings>(defaultNowPaymentsSettings);
-  const [muliWalletPaySettings, setMuliWalletPaySettings] = useState<MuliWalletPaySettings>(defaultMuliWalletPaySettings);
+  const [blinkPaySettings, setBlinkPaySettings] = useState<BlinkPaySettings>(defaultBlinkPaySettings);
   const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
   const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual' | 'withdrawal'>('automatic');
-  const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'muliwalletpay' | null>(null);
+  const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'blinkpay' | null>(null);
   const [withdrawalMethods, setWithdrawalMethods] = useState<WithdrawalMethod[]>([]);
   const [editingWithdrawalMethod, setEditingWithdrawalMethod] = useState<WithdrawalMethod | null>(null);
   const [withdrawalEditDialogOpen, setWithdrawalEditDialogOpen] = useState(false);
@@ -185,9 +185,9 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
-  // Fetch MuliWalletPay settings
-  const { data: dbMuliWalletPaySettings, isLoading: loadingMuliWalletPay } = useQuery({
-    queryKey: ['admin-muliwalletpay-settings'],
+  // Fetch BlinkPay settings
+  const { data: dbBlinkPaySettings, isLoading: loadingBlinkPay } = useQuery({
+    queryKey: ['admin-blinkpay-settings'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('platform_settings')
@@ -198,7 +198,7 @@ const AdminPaymentSettings: React.FC = () => {
       if (error) throw error;
       
       if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
-        return data.value as unknown as MuliWalletPaySettings;
+        return data.value as unknown as BlinkPaySettings;
       }
       return null;
     },
@@ -224,10 +224,10 @@ const AdminPaymentSettings: React.FC = () => {
   }, [dbNowPaymentsSettings]);
 
   useEffect(() => {
-    if (dbMuliWalletPaySettings) {
-      setMuliWalletPaySettings({ ...defaultMuliWalletPaySettings, ...dbMuliWalletPaySettings });
+    if (dbBlinkPaySettings) {
+      setBlinkPaySettings({ ...defaultBlinkPaySettings, ...dbBlinkPaySettings });
     }
-  }, [dbMuliWalletPaySettings]);
+  }, [dbBlinkPaySettings]);
 
   useEffect(() => {
     if (dbManualGateways) {
@@ -343,9 +343,9 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
-  // Save MuliWalletPay mutation
-  const saveMuliWalletPayMutation = useMutation({
-    mutationFn: async (newSettings: MuliWalletPaySettings) => {
+  // Save BlinkPay mutation
+  const saveBlinkPayMutation = useMutation({
+    mutationFn: async (newSettings: BlinkPaySettings) => {
       const { data: existing } = await supabase
         .from('platform_settings')
         .select('id')
@@ -368,10 +368,10 @@ const AdminPaymentSettings: React.FC = () => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-muliwalletpay-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-blinkpay-settings'] });
     },
     onError: (error) => {
-      console.error('Error saving MuliWalletPay settings:', error);
+      console.error('Error saving BlinkPay settings:', error);
       toast.error('Failed to save BlinkPay settings');
     },
   });
@@ -640,7 +640,7 @@ const AdminPaymentSettings: React.FC = () => {
         savePaymentMutation.mutateAsync(paymentSettings),
         saveNagadMutation.mutateAsync(nagadSettings),
         saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
-        saveMuliWalletPayMutation.mutateAsync(muliWalletPaySettings),
+        saveBlinkPayMutation.mutateAsync(blinkPaySettings),
         saveManualGatewaysMutation.mutateAsync(manualGateways),
         saveWithdrawalMethodsMutation.mutateAsync(withdrawalMethods),
       ]);
@@ -650,8 +650,8 @@ const AdminPaymentSettings: React.FC = () => {
     }
   };
 
-  const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingMuliWalletPay;
-  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveMuliWalletPayMutation.isPending || saveManualGatewaysMutation.isPending || saveWithdrawalMethodsMutation.isPending;
+  const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingBlinkPay;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveBlinkPayMutation.isPending || saveManualGatewaysMutation.isPending || saveWithdrawalMethodsMutation.isPending;
 
   return (
     <div className="min-h-screen admin-layout">
@@ -763,7 +763,7 @@ const AdminPaymentSettings: React.FC = () => {
                     { key: 'nowpaybd' as const, name: 'NowPayBD', desc: 'Mobile Payment Gateway', icon: <CreditCard className="w-4 h-4 text-primary" />, iconBg: 'bg-primary/10', iconUrl: paymentSettings.icon_url, enabled: paymentSettings.nowpaybd_enabled, limits: `$${paymentSettings.min_deposit} - $${paymentSettings.max_deposit}`, onToggle: () => setPaymentSettings({ ...paymentSettings, nowpaybd_enabled: !paymentSettings.nowpaybd_enabled }) },
                     { key: 'nagad' as const, name: 'Nagad', desc: 'Mobile Wallet (BDT)', icon: <Smartphone className="w-4 h-4 text-orange-500" />, iconBg: 'bg-orange-500/10', iconUrl: nagadSettings.icon_url, enabled: nagadSettings.enabled, limits: `৳${nagadSettings.min_deposit} - ৳${nagadSettings.max_deposit}`, onToggle: () => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled }) },
                     { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', iconUrl: nowPaymentsSettings.icon_url, enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
-                    { key: 'muliwalletpay' as const, name: 'BlinkPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', iconUrl: muliWalletPaySettings.icon_url, enabled: muliWalletPaySettings.enabled, limits: `$${muliWalletPaySettings.min_deposit} - $${muliWalletPaySettings.max_deposit}`, onToggle: () => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: !muliWalletPaySettings.enabled }) },
+                    { key: 'blinkpay' as const, name: 'BlinkPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', iconUrl: blinkPaySettings.icon_url, enabled: blinkPaySettings.enabled, limits: `$${blinkPaySettings.min_deposit} - $${blinkPaySettings.max_deposit}`, onToggle: () => setBlinkPaySettings({ ...blinkPaySettings, enabled: !blinkPaySettings.enabled }) },
                   ].map((gw) => (
                     <div key={gw.key} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
                       <div className="flex items-center justify-between">
@@ -944,8 +944,8 @@ const AdminPaymentSettings: React.FC = () => {
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {muliWalletPaySettings.icon_url ? (
-                          <img src={muliWalletPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
+                        {blinkPaySettings.icon_url ? (
+                          <img src={blinkPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
                         ) : (
                           <Zap className="w-4 h-4 text-violet-500" />
                         )}
@@ -956,27 +956,27 @@ const AdminPaymentSettings: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-center">
-                      <p className="text-[10px] text-muted-foreground">${muliWalletPaySettings.min_deposit} - ${muliWalletPaySettings.max_deposit}</p>
+                      <p className="text-[10px] text-muted-foreground">${blinkPaySettings.min_deposit} - ${blinkPaySettings.max_deposit}</p>
                     </div>
                     <div className="flex justify-center">
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                        muliWalletPaySettings.enabled
+                        blinkPaySettings.enabled
                           ? 'bg-success/10 text-success border-success/30'
                           : 'bg-warning/10 text-warning border-warning/30'
                       }`}>
-                        {muliWalletPaySettings.enabled ? 'Enabled' : 'Disabled'}
+                        {blinkPaySettings.enabled ? 'Enabled' : 'Disabled'}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 justify-end">
-                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('muliwalletpay')}>
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('blinkpay')}>
                         <Pencil className="w-3 h-3" /> Edit
                       </Button>
                       <Button
                         variant="outline" size="sm"
-                        className={`h-8 gap-1 text-xs ${muliWalletPaySettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
-                        onClick={() => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: !muliWalletPaySettings.enabled })}
+                        className={`h-8 gap-1 text-xs ${blinkPaySettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setBlinkPaySettings({ ...blinkPaySettings, enabled: !blinkPaySettings.enabled })}
                       >
-                        {muliWalletPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                        {blinkPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       </Button>
                     </div>
                   </div>
@@ -991,7 +991,7 @@ const AdminPaymentSettings: React.FC = () => {
                       {editAutoGateway === 'nowpaybd' && 'Edit NowPayBD Settings'}
                       {editAutoGateway === 'nagad' && 'Edit Nagad Settings'}
                       {editAutoGateway === 'nowpayments' && 'Edit NOWPayments Settings'}
-                      {editAutoGateway === 'muliwalletpay' && 'Edit BlinkPay Settings'}
+                      {editAutoGateway === 'blinkpay' && 'Edit BlinkPay Settings'}
                     </DialogTitle>
                   </DialogHeader>
 
@@ -1151,26 +1151,26 @@ const AdminPaymentSettings: React.FC = () => {
                   )}
 
                   {/* BlinkPay Edit Form */}
-                  {editAutoGateway === 'muliwalletpay' && (
+                  {editAutoGateway === 'blinkpay' && (
                     <div className="space-y-4 pt-2">
                       <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
                         <span className="text-sm font-medium">Enable BlinkPay</span>
-                        <Switch checked={muliWalletPaySettings.enabled} onCheckedChange={(v) => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: v })} />
+                        <Switch checked={blinkPaySettings.enabled} onCheckedChange={(v) => setBlinkPaySettings({ ...blinkPaySettings, enabled: v })} />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
                           <Label>Min Deposit (USD)</Label>
-                          <Input type="number" value={muliWalletPaySettings.min_deposit} onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                          <Input type="number" value={blinkPaySettings.min_deposit} onChange={(e) => setBlinkPaySettings({ ...blinkPaySettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
                         </div>
                         <div className="space-y-2">
                           <Label>Max Deposit (USD)</Label>
-                          <Input type="number" value={muliWalletPaySettings.max_deposit} onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                          <Input type="number" value={blinkPaySettings.max_deposit} onChange={(e) => setBlinkPaySettings({ ...blinkPaySettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
                           <Label>Default Token</Label>
-                          <Select value={muliWalletPaySettings.default_currency} onValueChange={(v) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_currency: v })}>
+                          <Select value={blinkPaySettings.default_currency} onValueChange={(v) => setBlinkPaySettings({ ...blinkPaySettings, default_currency: v })}>
                             <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="USDT">USDT (Tether)</SelectItem>
@@ -1190,7 +1190,7 @@ const AdminPaymentSettings: React.FC = () => {
                         </div>
                         <div className="space-y-2">
                           <Label>Default Network</Label>
-                          <Select value={muliWalletPaySettings.default_network} onValueChange={(v) => setMuliWalletPaySettings({ ...muliWalletPaySettings, default_network: v })}>
+                          <Select value={blinkPaySettings.default_network} onValueChange={(v) => setBlinkPaySettings({ ...blinkPaySettings, default_network: v })}>
                             <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="tron">TRON (TRC20)</SelectItem>
@@ -1228,12 +1228,12 @@ const AdminPaymentSettings: React.FC = () => {
                       <div className="space-y-2">
                         <Label>Gateway Icon URL</Label>
                         <div className="flex gap-2 items-center">
-                          {muliWalletPaySettings.icon_url && (
-                            <img src={muliWalletPaySettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
+                          {blinkPaySettings.icon_url && (
+                            <img src={blinkPaySettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
                           )}
                           <Input 
-                            value={muliWalletPaySettings.icon_url || ''} 
-                            onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, icon_url: e.target.value })} 
+                            value={blinkPaySettings.icon_url || ''} 
+                            onChange={(e) => setBlinkPaySettings({ ...blinkPaySettings, icon_url: e.target.value })} 
                             placeholder="https://example.com/icon.png" 
                             className="bg-secondary/50 border-border/50 flex-1" 
                           />
@@ -1243,8 +1243,8 @@ const AdminPaymentSettings: React.FC = () => {
                       <div className="space-y-2">
                         <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> Publishable Key (API Key)</Label>
                         <Input 
-                          value={muliWalletPaySettings.api_key || ''} 
-                          onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, api_key: e.target.value })} 
+                          value={blinkPaySettings.api_key || ''} 
+                          onChange={(e) => setBlinkPaySettings({ ...blinkPaySettings, api_key: e.target.value })} 
                           placeholder="pk_live_..." 
                           className="bg-secondary/50 border-border/50 font-mono text-xs" 
                         />
@@ -1254,8 +1254,8 @@ const AdminPaymentSettings: React.FC = () => {
                         <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> Secret Key</Label>
                         <Input 
                           type="password"
-                          value={muliWalletPaySettings.secret_key || ''} 
-                          onChange={(e) => setMuliWalletPaySettings({ ...muliWalletPaySettings, secret_key: e.target.value })} 
+                          value={blinkPaySettings.secret_key || ''} 
+                          onChange={(e) => setBlinkPaySettings({ ...blinkPaySettings, secret_key: e.target.value })} 
                           placeholder="sk_live_..." 
                           className="bg-secondary/50 border-border/50 font-mono text-xs" 
                         />
