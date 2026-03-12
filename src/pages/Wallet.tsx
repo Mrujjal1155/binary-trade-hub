@@ -427,8 +427,8 @@ const WalletPage: React.FC = () => {
       const { data, error } = await supabase.functions.invoke('muliwalletpay-create-payment', {
         body: { 
           amount, 
-          currency: muliWalletPaySettings?.default_currency || 'USDT',
-          network: muliWalletPaySettings?.default_network || 'tron',
+          currency: blinkPaySettings?.default_currency || 'USDT',
+          network: blinkPaySettings?.default_network || 'tron',
         },
       });
 
