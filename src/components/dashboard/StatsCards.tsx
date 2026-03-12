@@ -4,11 +4,46 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
 import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 const StatsCards: React.FC = () => {
-  const { wallet, isLoading } = useAuth();
-  const { trades, getOpenTrades, getClosedTrades } = useTrading();
+  const { wallet, isLoading, user } = useAuth();
+  const { getOpenTrades } = useTrading();
   const { isDemo } = useDemoMode();
+
+  // Query accurate stats from database
+  const { data: tradeStats } = useQuery({
+    queryKey: ['trade-stats', user?.id, isDemo],
+    queryFn: async () => {
+      if (!user) return { totalProfit: 0, wonCount: 0, totalCount: 0 };
+      
+      const { data, error } = await supabase
+        .from('trades')
+        .select('status, amount, profit')
+        .eq('user_id', user.id)
+        .eq('is_demo', isDemo)
+        .in('status', ['won', 'lost']);
+
+      if (error) throw error;
+
+      const trades = data || [];
+      const wonTrades = trades.filter(t => t.status === 'won');
+      const totalProfit = trades.reduce((acc, t) => {
+        if (t.status === 'won') return acc + (Number(t.profit) || 0);
+        if (t.status === 'lost') return acc - Number(t.amount);
+        return acc;
+      }, 0);
+
+      return {
+        totalProfit,
+        wonCount: wonTrades.length,
+        totalCount: trades.length,
+      };
+    },
+    enabled: !!user,
+    refetchInterval: 5000,
+  });
 
   if (isLoading) {
     return (
@@ -28,10 +63,10 @@ const StatsCards: React.FC = () => {
     );
   }
 
-  const closedTrades = getClosedTrades();
-  const wonTrades = closedTrades.filter(t => t.status === 'won');
-  const winRate = closedTrades.length > 0 ? (wonTrades.length / closedTrades.length) * 100 : 0;
-  const totalProfit = closedTrades.reduce((acc, t) => acc + (t.profit || (t.status === 'lost' ? -t.amount : 0)), 0);
+  const totalProfit = tradeStats?.totalProfit || 0;
+  const wonCount = tradeStats?.wonCount || 0;
+  const totalCount = tradeStats?.totalCount || 0;
+  const winRate = totalCount > 0 ? (wonCount / totalCount) * 100 : 0;
   const balance = isDemo ? (wallet?.demo_balance || 0) : (wallet?.real_balance || 0);
   const openTradesCount = getOpenTrades().length;
 
@@ -50,7 +85,7 @@ const StatsCards: React.FC = () => {
       icon: TrendingUp,
       label: 'Total Profit',
       value: `${totalProfit >= 0 ? '+' : ''}$${Math.abs(totalProfit).toFixed(2)}`,
-      change: `${wonTrades.length} winning trades`,
+      change: `${wonCount} winning trades`,
       changeType: totalProfit >= 0 ? 'positive' as const : 'negative' as const,
       accent: totalProfit >= 0 ? 'from-emerald-500/20 to-green-500/10' : 'from-red-500/20 to-rose-500/10',
       accentBorder: totalProfit >= 0 ? 'border-emerald-500/15' : 'border-red-500/15',
@@ -60,7 +95,7 @@ const StatsCards: React.FC = () => {
       icon: BarChart3,
       label: 'Win Rate',
       value: `${winRate.toFixed(1)}%`,
-      change: `${closedTrades.length} total trades`,
+      change: `${totalCount} total trades`,
       changeType: winRate >= 50 ? 'positive' as const : 'neutral' as const,
       accent: 'from-amber-500/20 to-yellow-500/10',
       accentBorder: 'border-amber-500/15',
