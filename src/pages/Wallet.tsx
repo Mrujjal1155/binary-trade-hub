@@ -780,7 +780,7 @@ const WalletPage: React.FC = () => {
                         Pay securely with USDT, TRX, BNB, TON and other cryptocurrencies via BlinkPay. Supports TRON, BSC, TON and Sui networks.
                       </p>
                     </div>
-                    <Button onClick={handleMuliWalletPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-violet-500 hover:bg-violet-600 shadow-lg shadow-violet-500/20" disabled={submitting}>
+                    <Button onClick={handleBlinkPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-violet-500 hover:bg-violet-600 shadow-lg shadow-violet-500/20" disabled={submitting}>
                       {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with BlinkPay<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>

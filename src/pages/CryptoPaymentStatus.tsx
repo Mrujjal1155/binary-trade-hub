@@ -339,7 +339,7 @@ const CryptoPaymentStatus: React.FC = () => {
                 {/* Warning */}
                 <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
                   <p className="text-xs text-warning">
-                    <AlertTriangle className="w-3.5 h-3.5 inline mr-1" /> Send exactly {muliPayment.amount} {muliPayment.token} on <strong>{muliPayment.network.toUpperCase()}</strong> network. 
+                    <AlertTriangle className="w-3.5 h-3.5 inline mr-1" /> Send exactly {blinkPayment.amount} {blinkPayment.token} on <strong>{blinkPayment.network.toUpperCase()}</strong> network. 
                     Sending wrong amount or using wrong network may result in lost funds.
                   </p>
                 </div>

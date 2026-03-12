@@ -28,7 +28,7 @@ export interface NowPaymentsGatewaySettings {
   icon_url?: string;
 }
 
-export interface MuliWalletPayGatewaySettings {
+export interface BlinkPayGatewaySettings {
   enabled: boolean;
   min_deposit: number;
   max_deposit: number;
@@ -127,10 +127,10 @@ export function useNowPaymentsGatewaySettings() {
   });
 }
 
-export function useMuliWalletPayGatewaySettings() {
+export function useBlinkPayGatewaySettings() {
   return useQuery({
-    queryKey: ['muliwalletpay-gateway-settings'],
-    queryFn: async (): Promise<MuliWalletPayGatewaySettings> => {
+    queryKey: ['blinkpay-gateway-settings'],
+    queryFn: async (): Promise<BlinkPayGatewaySettings> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -139,7 +139,7 @@ export function useMuliWalletPayGatewaySettings() {
 
       if (error) throw error;
 
-      const defaults: MuliWalletPayGatewaySettings = {
+      const defaults: BlinkPayGatewaySettings = {
         enabled: false,
         min_deposit: 10,
         max_deposit: 10000,
@@ -151,8 +151,12 @@ export function useMuliWalletPayGatewaySettings() {
 
       return {
         ...defaults,
-        ...(data.value as Partial<MuliWalletPayGatewaySettings>),
+        ...(data.value as Partial<BlinkPayGatewaySettings>),
       };
     },
   });
 }
+
+// Backward compatibility alias
+export const useMuliWalletPayGatewaySettings = useBlinkPayGatewaySettings;
+export type MuliWalletPayGatewaySettings = BlinkPayGatewaySettings;

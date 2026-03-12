@@ -190,8 +190,8 @@ function App() {
                       <Route path="/admin/testimonials" element={<AdminTestimonials />} />
                       <Route path="/admin/payments" element={<AdminPaymentSettings />} />
                       <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
-                      <Route path="/admin/muliwalletpay" element={<Navigate to="/admin/payment-settings" replace />} />
-                      <Route path="/admin/muliwalletpay-settings" element={<Navigate to="/admin/payment-settings" replace />} />
+                      <Route path="/admin/blinkpay" element={<Navigate to="/admin/payment-settings" replace />} />
+                      <Route path="/admin/blinkpay-settings" element={<Navigate to="/admin/payment-settings" replace />} />
                       <Route path="/admin/email-settings" element={<AdminEmailSettings />} />
                       <Route path="/admin/settings" element={<AdminSettings />} />
                       
