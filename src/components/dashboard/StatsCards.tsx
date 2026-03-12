@@ -95,7 +95,7 @@ const StatsCards: React.FC = () => {
       icon: BarChart3,
       label: 'Win Rate',
       value: `${winRate.toFixed(1)}%`,
-      change: `${closedTrades.length} total trades`,
+      change: `${totalCount} total trades`,
       changeType: winRate >= 50 ? 'positive' as const : 'neutral' as const,
       accent: 'from-amber-500/20 to-yellow-500/10',
       accentBorder: 'border-amber-500/15',
