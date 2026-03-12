@@ -521,7 +521,7 @@ const WalletPage: React.FC = () => {
 
           {/* Crypto Payment Status Button */}
           <button
-            onClick={() => window.location.href = '/crypto-status'}
+            onClick={() => navigate('/crypto-status')}
             className="w-full flex items-center justify-between p-3 rounded-xl bg-accent/5 border border-accent/15 hover:bg-accent/10 transition-colors group"
           >
             <div className="flex items-center gap-3">
