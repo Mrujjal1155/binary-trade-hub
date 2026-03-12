@@ -59,7 +59,7 @@ interface NowPaymentsSettings {
   icon_url?: string;
 }
 
-interface MuliWalletPaySettings {
+interface BlinkPaySettings {
   enabled: boolean;
   min_deposit: number;
   max_deposit: number;
