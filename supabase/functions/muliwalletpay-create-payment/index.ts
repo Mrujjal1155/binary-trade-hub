@@ -155,8 +155,8 @@ Deno.serve(async (req) => {
     logger.info('Transaction created', { transaction_id: transaction.id });
 
     // Get API credentials - prefer admin panel settings, fallback to env vars
-    const apiKey = gatewaySettings.api_key || Deno.env.get('MULIWALLETPAY_API_KEY')
-    const secretKey = gatewaySettings.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY')
+    const apiKey = gatewaySettings.api_key || Deno.env.get('MULIWALLETPAY_API_KEY') // Legacy env var name
+    const secretKey = gatewaySettings.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY') // Legacy env var name
 
     if (!apiKey || !secretKey) {
       logger.error('BlinkPay API credentials not configured');
