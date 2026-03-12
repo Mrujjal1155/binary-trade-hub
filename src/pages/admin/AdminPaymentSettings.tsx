@@ -991,7 +991,7 @@ const AdminPaymentSettings: React.FC = () => {
                       {editAutoGateway === 'nowpaybd' && 'Edit NowPayBD Settings'}
                       {editAutoGateway === 'nagad' && 'Edit Nagad Settings'}
                       {editAutoGateway === 'nowpayments' && 'Edit NOWPayments Settings'}
-                      {editAutoGateway === 'muliwalletpay' && 'Edit BlinkPay Settings'}
+                      {editAutoGateway === 'blinkpay' && 'Edit BlinkPay Settings'}
                     </DialogTitle>
                   </DialogHeader>
 
