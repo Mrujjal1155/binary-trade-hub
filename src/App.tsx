@@ -210,6 +210,7 @@ function App() {
       </ThemeProvider>
     </QueryClientProvider>
     <SpeedInsights />
+    <VercelAnalytics />
     </HelmetProvider>
   );
 }
