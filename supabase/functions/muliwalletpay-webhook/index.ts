@@ -87,33 +87,61 @@ Deno.serve(async (req) => {
 
     // Process based on event type
     if (event === 'payment.completed') {
-      // Payment successful - approve transaction
-      await adminClient
+      // Claim processing with atomic update to prevent duplicate credits
+      const { data: claimedTx, error: claimError } = await adminClient
         .from('transactions')
         .update({
           status: 'approved',
-          external_transaction_id: paymentId?.toString(),
+          external_transaction_id: paymentId?.toString() || transaction.external_transaction_id,
           processed_at: new Date().toISOString(),
-          admin_note: `BlinkPay: ${tokenSymbol || 'crypto'} on ${networkName || 'unknown'}. TX: ${txHash || 'N/A'}`,
+          admin_note: `BlinkPay webhook: ${tokenSymbol || 'crypto'} on ${networkName || 'unknown'}. TX: ${txHash || 'N/A'}`,
         })
         .eq('id', transactionId)
+        .eq('status', 'pending') // Only update if still pending (atomic claim)
+        .select('id')
+        .maybeSingle()
 
-      // Credit user's real balance
-      const { data: wallet } = await adminClient
-        .from('wallets')
-        .select('real_balance')
-        .eq('user_id', transaction.user_id)
-        .single()
+      if (claimError) {
+        console.error('Claim error:', claimError)
+        throw claimError
+      }
 
-      const currentBalance = wallet?.real_balance || 0
-      const newBalance = currentBalance + transaction.amount
+      if (!claimedTx) {
+        // Another process already claimed this transaction
+        console.log('Transaction already claimed by another process')
+        return new Response(
+          JSON.stringify({ success: true, message: 'Already processed' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
 
-      await adminClient
-        .from('wallets')
-        .update({ real_balance: newBalance, updated_at: new Date().toISOString() })
-        .eq('user_id', transaction.user_id)
+      // Credit user's real balance atomically using RPC
+      const { error: creditError } = await adminClient.rpc('increment_wallet_balance', {
+        p_user_id: transaction.user_id,
+        p_column: 'real_balance',
+        p_amount: transaction.amount,
+      })
 
-      console.log(`Payment completed for order ${transactionId}. Balance: ${currentBalance} -> ${newBalance}`)
+      if (creditError) {
+        console.error('Wallet credit error:', creditError)
+        // Rollback transaction status
+        await adminClient
+          .from('transactions')
+          .update({
+            status: 'pending',
+            processed_at: null,
+            admin_note: `BlinkPay paid but wallet credit failed: ${creditError.message}`,
+          })
+          .eq('id', transactionId)
+          .eq('status', 'approved')
+
+        return new Response(
+          JSON.stringify({ error: 'Wallet credit failed' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      console.log(`Payment completed: $${transaction.amount} credited to user ${transaction.user_id}`)
 
       // Process referral deposit commission
       try {
@@ -133,16 +161,17 @@ Deno.serve(async (req) => {
       )
 
     } else if (event === 'payment.failed' || event === 'payment.expired') {
-      // Payment failed or expired
+      // Payment failed or expired - atomic claim
       await adminClient
         .from('transactions')
         .update({
           status: 'rejected',
-          external_transaction_id: paymentId?.toString(),
+          external_transaction_id: paymentId?.toString() || transaction.external_transaction_id,
           processed_at: new Date().toISOString(),
           admin_note: `BlinkPay: Payment ${event}`,
         })
         .eq('id', transactionId)
+        .eq('status', 'pending')
 
       console.log(`Payment ${event} for order ${transactionId}`)
 
@@ -156,7 +185,7 @@ Deno.serve(async (req) => {
       await adminClient
         .from('transactions')
         .update({
-          external_transaction_id: paymentId?.toString(),
+          external_transaction_id: paymentId?.toString() || transaction.external_transaction_id,
           admin_note: `BlinkPay: ${event || 'unknown event'}`,
         })
         .eq('id', transactionId)
