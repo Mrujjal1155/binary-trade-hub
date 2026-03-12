@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { QRCodeSVG } from 'qrcode.react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
