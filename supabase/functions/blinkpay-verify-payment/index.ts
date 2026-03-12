@@ -201,13 +201,13 @@ Deno.serve(async (req) => {
         if (statusResponse.ok) {
           paymentData = await statusResponse.json()
           console.log('BlinkPay status response:', JSON.stringify(paymentData))
-          paymentStatus = paymentData.status || paymentData.payment?.status
+          paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
         } else {
           const errText = await statusResponse.text()
           console.log('Status endpoint returned:', statusResponse.status, errText)
         }
       } catch (e) {
-        console.log('Status endpoint error:', e.message)
+        console.log('Status endpoint error:', e instanceof Error ? e.message : String(e))
       }
     }
 
@@ -225,18 +225,31 @@ Deno.serve(async (req) => {
         if (getResponse.ok) {
           paymentData = await getResponse.json()
           console.log('BlinkPay GET check response:', JSON.stringify(paymentData))
-          paymentStatus = paymentData.status || paymentData.payment?.status
+          paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
         }
       } catch (e) {
-        console.log('GET check error:', e.message)
+        console.log('GET check error:', e instanceof Error ? e.message : String(e))
+      }
+    }
+
+    // Fallback: parse public payment page when API status endpoints are unavailable
+    if (!paymentStatus) {
+      const publicStatus = await checkBlinkPayPublicStatus(paymentId, transaction.id)
+      if (publicStatus) {
+        paymentStatus = normalizeStatus(publicStatus.status)
+        paymentData = {
+          ...(paymentData ?? {}),
+          tx_hash: publicStatus.txHash,
+        }
+        console.log('BlinkPay public page status:', paymentStatus)
       }
     }
 
     if (!paymentStatus) {
       return new Response(
-        JSON.stringify({ 
-          success: false, 
-          status: 'pending', 
+        JSON.stringify({
+          success: false,
+          status: 'pending',
           message: 'Could not verify payment status from gateway. Payment may still be processing.',
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
