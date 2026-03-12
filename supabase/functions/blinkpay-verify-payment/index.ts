@@ -6,6 +6,60 @@ const corsHeaders = {
 }
 
 const BLINKPAY_BASE_URL = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
+const BLINKPAY_PUBLIC_PAYMENT_URL = 'https://blinkpay.cc/pay'
+
+const normalizeStatus = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null
+  const normalized = value.trim().toLowerCase()
+  return normalized.length ? normalized : null
+}
+
+const extractTxHashFromHtml = (html: string): string | null => {
+  const txHashMatch = html.match(/\/tx\/([A-Za-z0-9]+)/i)
+  return txHashMatch?.[1] ?? null
+}
+
+const checkBlinkPayPublicStatus = async (paymentId: string, orderId: string) => {
+  try {
+    const response = await fetch(`${BLINKPAY_PUBLIC_PAYMENT_URL}/${encodeURIComponent(paymentId)}`)
+    if (!response.ok) return null
+
+    const html = await response.text()
+    const normalizedHtml = html.toLowerCase()
+    const orderIdMatches = normalizedHtml.includes(orderId.toLowerCase())
+
+    if (!orderIdMatches) {
+      console.log('BlinkPay public page order ID mismatch')
+      return null
+    }
+
+    if (normalizedHtml.includes('payment successful')) {
+      return {
+        status: 'paid',
+        txHash: extractTxHashFromHtml(html),
+      }
+    }
+
+    if (
+      normalizedHtml.includes('payment failed') ||
+      normalizedHtml.includes('payment expired') ||
+      normalizedHtml.includes('payment cancelled')
+    ) {
+      return {
+        status: 'failed',
+        txHash: extractTxHashFromHtml(html),
+      }
+    }
+
+    return {
+      status: 'pending',
+      txHash: null,
+    }
+  } catch (error) {
+    console.log('BlinkPay public page check error:', error instanceof Error ? error.message : String(error))
+    return null
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -122,13 +176,13 @@ Deno.serve(async (req) => {
       if (checkResponse.ok) {
         paymentData = await checkResponse.json()
         console.log('BlinkPay check response:', JSON.stringify(paymentData))
-        paymentStatus = paymentData.status || paymentData.payment?.status
+        paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
       } else {
         const errText = await checkResponse.text()
         console.log('Check endpoint returned:', checkResponse.status, errText)
       }
     } catch (e) {
-      console.log('Check endpoint error:', e.message)
+      console.log('Check endpoint error:', e instanceof Error ? e.message : String(e))
     }
 
     // Try alternative endpoint if first didn't work
@@ -147,13 +201,13 @@ Deno.serve(async (req) => {
         if (statusResponse.ok) {
           paymentData = await statusResponse.json()
           console.log('BlinkPay status response:', JSON.stringify(paymentData))
-          paymentStatus = paymentData.status || paymentData.payment?.status
+          paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
         } else {
           const errText = await statusResponse.text()
           console.log('Status endpoint returned:', statusResponse.status, errText)
         }
       } catch (e) {
-        console.log('Status endpoint error:', e.message)
+        console.log('Status endpoint error:', e instanceof Error ? e.message : String(e))
       }
     }
 
@@ -171,18 +225,31 @@ Deno.serve(async (req) => {
         if (getResponse.ok) {
           paymentData = await getResponse.json()
           console.log('BlinkPay GET check response:', JSON.stringify(paymentData))
-          paymentStatus = paymentData.status || paymentData.payment?.status
+          paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
         }
       } catch (e) {
-        console.log('GET check error:', e.message)
+        console.log('GET check error:', e instanceof Error ? e.message : String(e))
+      }
+    }
+
+    // Fallback: parse public payment page when API status endpoints are unavailable
+    if (!paymentStatus) {
+      const publicStatus = await checkBlinkPayPublicStatus(paymentId, transaction.id)
+      if (publicStatus) {
+        paymentStatus = normalizeStatus(publicStatus.status)
+        paymentData = {
+          ...(paymentData ?? {}),
+          tx_hash: publicStatus.txHash,
+        }
+        console.log('BlinkPay public page status:', paymentStatus)
       }
     }
 
     if (!paymentStatus) {
       return new Response(
-        JSON.stringify({ 
-          success: false, 
-          status: 'pending', 
+        JSON.stringify({
+          success: false,
+          status: 'pending',
           message: 'Could not verify payment status from gateway. Payment may still be processing.',
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -196,29 +263,56 @@ Deno.serve(async (req) => {
     const isFailed = ['failed', 'expired', 'cancelled', 'rejected'].includes(paymentStatus.toLowerCase())
 
     if (isPaid) {
-      // Credit balance
-      const { data: wallet } = await adminClient
-        .from('wallets')
-        .select('real_balance')
-        .eq('user_id', userId)
-        .single()
+      const txHash = paymentData?.tx_hash || paymentData?.payment?.tx_hash || 'N/A'
+      const processedAt = new Date().toISOString()
 
-      const currentBalance = wallet?.real_balance || 0
-      const newBalance = currentBalance + transaction.amount
-
-      await adminClient
-        .from('wallets')
-        .update({ real_balance: newBalance, updated_at: new Date().toISOString() })
-        .eq('user_id', userId)
-
-      await adminClient
+      // Claim processing first to avoid duplicate credits in concurrent requests
+      const { data: claimedTx, error: claimError } = await adminClient
         .from('transactions')
         .update({
           status: 'approved',
-          processed_at: new Date().toISOString(),
-          admin_note: `BlinkPay verified: ${paymentStatus}. TX: ${paymentData?.tx_hash || paymentData?.payment?.tx_hash || 'N/A'}`,
+          processed_at: processedAt,
+          admin_note: `BlinkPay verified: ${paymentStatus}. TX: ${txHash}`,
         })
         .eq('id', transactionId)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+      if (claimError) {
+        throw claimError
+      }
+
+      if (!claimedTx) {
+        return new Response(
+          JSON.stringify({ success: true, status: 'approved', already_processed: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      const { error: creditError } = await adminClient.rpc('increment_wallet_balance', {
+        p_user_id: userId,
+        p_column: 'real_balance',
+        p_amount: transaction.amount,
+      })
+
+      if (creditError) {
+        console.error('Wallet credit error:', creditError)
+        await adminClient
+          .from('transactions')
+          .update({
+            status: 'pending',
+            processed_at: null,
+            admin_note: `BlinkPay paid but wallet credit failed: ${creditError.message}`,
+          })
+          .eq('id', transactionId)
+          .eq('status', 'approved')
+
+        return new Response(
+          JSON.stringify({ error: 'Payment detected but wallet credit failed. Please retry verification.' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
 
       // Process referral commission
       try {
@@ -238,7 +332,7 @@ Deno.serve(async (req) => {
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     } else if (isFailed) {
-      await adminClient
+      const { data: rejectedTx, error: rejectError } = await adminClient
         .from('transactions')
         .update({
           status: 'rejected',
@@ -246,9 +340,16 @@ Deno.serve(async (req) => {
           admin_note: `BlinkPay: ${paymentStatus}`,
         })
         .eq('id', transactionId)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+      if (rejectError) {
+        throw rejectError
+      }
 
       return new Response(
-        JSON.stringify({ success: true, status: 'rejected' }),
+        JSON.stringify({ success: true, status: 'rejected', already_processed: !rejectedTx }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     } else {
