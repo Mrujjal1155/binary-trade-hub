@@ -114,7 +114,7 @@ const AdminPaymentSettings: React.FC = () => {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings>(defaultPaymentSettings);
   const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
   const [nowPaymentsSettings, setNowPaymentsSettings] = useState<NowPaymentsSettings>(defaultNowPaymentsSettings);
-  const [muliWalletPaySettings, setMuliWalletPaySettings] = useState<MuliWalletPaySettings>(defaultMuliWalletPaySettings);
+  const [blinkPaySettings, setBlinkPaySettings] = useState<BlinkPaySettings>(defaultBlinkPaySettings);
   const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
   const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
