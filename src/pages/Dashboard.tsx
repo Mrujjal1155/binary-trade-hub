@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import PageSEO from '@/components/PageSEO';
 import AppSidebar from '@/components/dashboard/AppSidebar';
+import BalanceSwitcher from '@/components/BalanceSwitcher';
 import StatsCards from '@/components/dashboard/StatsCards';
 import TradeHistory from '@/components/trading/TradeHistory';
 import PerformanceChart from '@/components/dashboard/PerformanceChart';
