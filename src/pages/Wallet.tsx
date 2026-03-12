@@ -691,7 +691,7 @@ const WalletPage: React.FC = () => {
                         : depositMethod === 'nowpayments'
                         ? (nowPaymentsSettings?.min_deposit || 10)
                         : depositMethod === 'muliwalletpay'
-                        ? (muliWalletPaySettings?.min_deposit || 10)
+                        ? (blinkPaySettings?.min_deposit || 10)
                         : (paymentSettings?.min_deposit || 10)
                     }
                     max={
@@ -700,7 +700,7 @@ const WalletPage: React.FC = () => {
                         : depositMethod === 'nowpayments'
                         ? (nowPaymentsSettings?.max_deposit || 10000)
                         : depositMethod === 'muliwalletpay'
-                        ? (muliWalletPaySettings?.max_deposit || 10000)
+                        ? (blinkPaySettings?.max_deposit || 10000)
                         : (paymentSettings?.max_deposit || 10000)
                     }
                     className="mt-1 rounded-xl"
