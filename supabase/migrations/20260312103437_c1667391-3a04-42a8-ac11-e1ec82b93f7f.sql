@@ -1,0 +1,1 @@
+UPDATE transactions SET status = 'rejected', admin_note = 'Bulk cancelled by admin', processed_at = now() WHERE type = 'deposit' AND status = 'pending';
