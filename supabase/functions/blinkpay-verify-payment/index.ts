@@ -15,8 +15,16 @@ const normalizeStatus = (value: unknown): string | null => {
 }
 
 const extractTxHashFromHtml = (html: string): string | null => {
-  const txHashMatch = html.match(/\/tx\/([A-Za-z0-9]+)/i)
-  return txHashMatch?.[1] ?? null
+  const txHashFromLink = html.match(/\/tx\/([A-Za-z0-9]{16,})/i)
+  if (txHashFromLink?.[1]) return txHashFromLink[1]
+
+  const rawHash = html.match(/0x[a-fA-F0-9]{16,}/)
+  return rawHash?.[0] ?? null
+}
+
+const extractOrderIdFromHtml = (html: string): string | null => {
+  const orderIdMatch = html.match(/Order\s*ID[\s\S]{0,200}?([0-9a-fA-F-]{36})/i)
+  return orderIdMatch?.[1] ?? null
 }
 
 const checkBlinkPayPublicStatus = async (paymentId: string, orderId: string) => {
@@ -26,25 +34,40 @@ const checkBlinkPayPublicStatus = async (paymentId: string, orderId: string) => 
 
     const html = await response.text()
     const normalizedHtml = html.toLowerCase()
-    const orderIdMatches = normalizedHtml.includes(orderId.toLowerCase())
 
-    if (!orderIdMatches) {
-      console.log('BlinkPay public page order ID mismatch')
+    const detectedOrderId = extractOrderIdFromHtml(html)
+    if (detectedOrderId && detectedOrderId.toLowerCase() !== orderId.toLowerCase()) {
+      console.log('BlinkPay public page order ID mismatch', { expected: orderId, found: detectedOrderId })
       return null
     }
 
-    if (normalizedHtml.includes('payment successful')) {
+    const isPaid = [
+      'payment successful',
+      'payment has been confirmed',
+      'your payment has been confirmed',
+      'payment completed',
+      'status":"paid',
+      'paid at',
+    ].some((text) => normalizedHtml.includes(text))
+
+    if (isPaid) {
       return {
         status: 'paid',
         txHash: extractTxHashFromHtml(html),
       }
     }
 
-    if (
-      normalizedHtml.includes('payment failed') ||
-      normalizedHtml.includes('payment expired') ||
-      normalizedHtml.includes('payment cancelled')
-    ) {
+    const isFailed = [
+      'payment failed',
+      'payment expired',
+      'payment cancelled',
+      'payment canceled',
+      'status":"failed',
+      'status":"expired',
+      'status":"cancelled',
+    ].some((text) => normalizedHtml.includes(text))
+
+    if (isFailed) {
       return {
         status: 'failed',
         txHash: extractTxHashFromHtml(html),
@@ -53,7 +76,7 @@ const checkBlinkPayPublicStatus = async (paymentId: string, orderId: string) => 
 
     return {
       status: 'pending',
-      txHash: null,
+      txHash: extractTxHashFromHtml(html),
     }
   } catch (error) {
     console.log('BlinkPay public page check error:', error instanceof Error ? error.message : String(error))
