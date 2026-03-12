@@ -142,25 +142,38 @@ const CryptoPaymentStatus: React.FC = () => {
     }
   }, [isVerifying, refreshWallet, refetch]);
 
-  // Auto-verify on page load for pending transactions
+  const retryCount = useRef(0);
+
+  // Auto-verify on page load for pending transactions with retries
   useEffect(() => {
     if (!cryptoTransactions?.length || !transactionId) return;
 
     const targetTx = cryptoTransactions.find((tx) => tx.id === transactionId);
     if (!targetTx) return;
 
-    // If pending and haven't tried verify yet, auto-verify
-    if (targetTx.status === 'pending' && targetTx.payment_method === 'muliwalletpay' && hasTriedVerify.current !== targetTx.id) {
-      hasTriedVerify.current = targetTx.id;
-      // Wait a few seconds for webhook to arrive first
-      const timer = setTimeout(() => verifyPayment(targetTx.id), 3000);
-      return () => clearTimeout(timer);
-    }
-
     // If approved, refresh wallet
     if (targetTx.status === 'approved' && hasRefreshedApprovedBalance.current !== targetTx.id) {
       hasRefreshedApprovedBalance.current = targetTx.id;
       void refreshWallet();
+      return;
+    }
+
+    // If pending and BlinkPay, auto-verify with retries (3s, 8s, 15s)
+    if (targetTx.status === 'pending' && targetTx.payment_method === 'muliwalletpay') {
+      if (hasTriedVerify.current !== targetTx.id) {
+        hasTriedVerify.current = targetTx.id;
+        retryCount.current = 0;
+      }
+      
+      if (retryCount.current < 3) {
+        const delays = [3000, 8000, 15000];
+        const delay = delays[retryCount.current] || 15000;
+        const timer = setTimeout(() => {
+          retryCount.current += 1;
+          verifyPayment(targetTx.id);
+        }, delay);
+        return () => clearTimeout(timer);
+      }
     }
   }, [cryptoTransactions, transactionId, refreshWallet, verifyPayment]);
 
