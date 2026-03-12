@@ -6,7 +6,7 @@ import {
   Settings, Share2, Users, Trophy, ArrowLeftRight
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useDemoMode } from '@/contexts/DemoModeContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useLeaderboard } from '@/hooks/useLeaderboard';
