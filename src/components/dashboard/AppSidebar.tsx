@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, TrendingUp, BarChart3, History, User, Wallet,
-  LogOut, ChevronLeft, ChevronRight, Sparkles, CircleDollarSign,
+  LogOut, ChevronLeft, ChevronRight,
   Settings, Share2, Users, Trophy, ArrowLeftRight
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Button } from '@/components/ui/button';
 import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 import { useLeaderboard } from '@/hooks/useLeaderboard';
@@ -21,8 +20,7 @@ interface AppSidebarProps {
 
 const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
-  const { profile, user, logout, wallet } = useAuth();
-  const { isDemo, setIsDemo } = useDemoMode();
+  const { profile, user, logout } = useAuth();
   const { data: features } = useFeatureToggles();
   const { branding } = useBranding();
 
@@ -46,29 +44,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
 
   const menuItems = allMenuItems.filter(item => item.enabled && (!isBlocked || item.allowBlocked));
 
-  // JSX variables instead of inline function components to prevent unmount/remount on re-render
-  const accountSwitcherContent = (
-    <div className="space-y-1.5">
-      <button onClick={() => setIsDemo(true)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${isDemo ? 'bg-blue-500/10 border border-blue-500/20 shadow-sm shadow-blue-500/5' : 'bg-background/30 hover:bg-muted/30 border border-border/10'}`}>
-        <div className="flex items-center gap-2">
-          <Sparkles className={`w-4 h-4 ${isDemo ? 'text-blue-400' : 'text-muted-foreground/60'}`} />
-          <span className={`text-xs font-medium ${isDemo ? 'text-blue-400' : 'text-muted-foreground/60'}`}>Demo</span>
-        </div>
-        <span className={`font-bold font-mono text-sm ${isDemo ? 'text-blue-400' : 'text-muted-foreground/60'}`}>
-          ${(wallet?.demo_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-        </span>
-      </button>
-      <button onClick={() => setIsDemo(false)} className={`w-full p-2.5 rounded-xl flex items-center justify-between transition-all duration-200 ${!isDemo ? 'bg-emerald-500/10 border border-emerald-500/20 shadow-sm shadow-emerald-500/5' : 'bg-background/30 hover:bg-muted/30 border border-border/10'}`}>
-        <div className="flex items-center gap-2">
-          <CircleDollarSign className={`w-4 h-4 ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground/60'}`} />
-          <span className={`text-xs font-medium ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground/60'}`}>Live</span>
-        </div>
-        <span className={`font-bold font-mono text-sm ${!isDemo ? 'text-emerald-400' : 'text-muted-foreground/60'}`}>
-          ${(wallet?.real_balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-        </span>
-      </button>
-    </div>
-  );
 
   const renderNavItems = (showLabel: boolean) => (
     <>
@@ -120,7 +95,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
               <LogOut className="w-4 h-4" />
             </button>
           </div>
-          {accountSwitcherContent}
         </div>
       )}
 
@@ -188,7 +162,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
                   <p className="text-[11px] text-muted-foreground/60 truncate">{user.email}</p>
                 </div>
               </div>
-              {accountSwitcherContent}
             </div>
           )}
 
