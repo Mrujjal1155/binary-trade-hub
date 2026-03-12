@@ -178,95 +178,22 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Try to check payment status from BlinkPay
+    // Verify payment using BlinkPay hosted payment page status
     console.log('Checking payment status for:', paymentId)
 
-    let paymentStatus = null
-    let paymentData = null
+    const publicStatus = await checkBlinkPayPublicStatus(paymentId, transaction.id)
 
-    // Try gateway-check-payment endpoint
-    try {
-      const checkResponse = await fetch(`${BLINKPAY_BASE_URL}/gateway-check-payment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'x-api-secret': secretKey,
-        },
-        body: JSON.stringify({ payment_id: paymentId }),
-      })
+    let paymentStatus: string | null = null
+    let paymentData: Record<string, unknown> | null = null
 
-      if (checkResponse.ok) {
-        paymentData = await checkResponse.json()
-        console.log('BlinkPay check response:', JSON.stringify(paymentData))
-        paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
-      } else {
-        const errText = await checkResponse.text()
-        console.log('Check endpoint returned:', checkResponse.status, errText)
+    if (publicStatus) {
+      paymentStatus = normalizeStatus(publicStatus.status)
+      paymentData = {
+        tx_hash: publicStatus.txHash,
       }
-    } catch (e) {
-      console.log('Check endpoint error:', e instanceof Error ? e.message : String(e))
+      console.log('BlinkPay public page status:', paymentStatus)
     }
 
-    // Try alternative endpoint if first didn't work
-    if (!paymentStatus) {
-      try {
-        const statusResponse = await fetch(`${BLINKPAY_BASE_URL}/gateway-payment-status`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': apiKey,
-            'x-api-secret': secretKey,
-          },
-          body: JSON.stringify({ payment_id: paymentId }),
-        })
-
-        if (statusResponse.ok) {
-          paymentData = await statusResponse.json()
-          console.log('BlinkPay status response:', JSON.stringify(paymentData))
-          paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
-        } else {
-          const errText = await statusResponse.text()
-          console.log('Status endpoint returned:', statusResponse.status, errText)
-        }
-      } catch (e) {
-        console.log('Status endpoint error:', e instanceof Error ? e.message : String(e))
-      }
-    }
-
-    // Try GET-style endpoint
-    if (!paymentStatus) {
-      try {
-        const getResponse = await fetch(`${BLINKPAY_BASE_URL}/gateway-check-payment?payment_id=${paymentId}`, {
-          method: 'GET',
-          headers: {
-            'x-api-key': apiKey,
-            'x-api-secret': secretKey,
-          },
-        })
-
-        if (getResponse.ok) {
-          paymentData = await getResponse.json()
-          console.log('BlinkPay GET check response:', JSON.stringify(paymentData))
-          paymentStatus = normalizeStatus(paymentData.status) || normalizeStatus(paymentData.payment?.status)
-        }
-      } catch (e) {
-        console.log('GET check error:', e instanceof Error ? e.message : String(e))
-      }
-    }
-
-    // Fallback: parse public payment page when API status endpoints are unavailable
-    if (!paymentStatus) {
-      const publicStatus = await checkBlinkPayPublicStatus(paymentId, transaction.id)
-      if (publicStatus) {
-        paymentStatus = normalizeStatus(publicStatus.status)
-        paymentData = {
-          ...(paymentData ?? {}),
-          tx_hash: publicStatus.txHash,
-        }
-        console.log('BlinkPay public page status:', paymentStatus)
-      }
-    }
 
     if (!paymentStatus) {
       return new Response(
