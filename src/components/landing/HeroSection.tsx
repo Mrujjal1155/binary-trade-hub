@@ -1,9 +1,18 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, TrendingUp, Zap, Play, AlignHorizontalDistributeCenter } from 'lucide-react';
-import TradingPreview from './TradingPreview';
-const HeroSection: React.FC = () => {
+
+// Lazy load the heavy animated TradingPreview
+const TradingPreview = lazy(() => import('./TradingPreview'));
+
+const TradingPreviewFallback = () => (
+  <div className="glass-card p-6 h-[460px] flex items-center justify-center">
+    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
+const HeroSection: React.FC = React.memo(() => {
   return <section className="relative min-h-screen flex items-center pt-16 lg:pt-20 overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-background/95" />
@@ -80,14 +89,19 @@ const HeroSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Content - Trading Preview */}
+          {/* Right Content - Trading Preview (lazy loaded) */}
           <div className="fade-in order-2 mt-8 lg:mt-0">
             <div className="max-w-md mx-auto lg:max-w-none">
-              <TradingPreview />
+              <Suspense fallback={<TradingPreviewFallback />}>
+                <TradingPreview />
+              </Suspense>
             </div>
           </div>
         </div>
       </div>
     </section>;
-};
+});
+
+HeroSection.displayName = 'HeroSection';
+
 export default HeroSection;

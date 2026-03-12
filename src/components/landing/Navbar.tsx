@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import NotificationPanel from '@/components/notifications/NotificationPanel';
 import { useBranding } from '@/hooks/useBranding';
 
-const Navbar: React.FC = () => {
+const Navbar: React.FC = React.memo(() => {
   const [isOpen, setIsOpen] = useState(false);
   const { user } = useAuth();
   const { branding } = useBranding();
@@ -99,6 +99,8 @@ const Navbar: React.FC = () => {
       )}
     </nav>
   );
-};
+});
+
+Navbar.displayName = 'Navbar';
 
 export default Navbar;
