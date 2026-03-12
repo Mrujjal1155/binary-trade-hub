@@ -8,9 +8,42 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 const StatsCards: React.FC = () => {
-  const { wallet, isLoading } = useAuth();
-  const { trades, getOpenTrades, getClosedTrades } = useTrading();
+  const { wallet, isLoading, user } = useAuth();
+  const { getOpenTrades } = useTrading();
   const { isDemo } = useDemoMode();
+
+  // Query accurate stats from database
+  const { data: tradeStats } = useQuery({
+    queryKey: ['trade-stats', user?.id, isDemo],
+    queryFn: async () => {
+      if (!user) return { totalProfit: 0, wonCount: 0, totalCount: 0 };
+      
+      const { data, error } = await supabase
+        .from('trades')
+        .select('status, amount, profit')
+        .eq('user_id', user.id)
+        .eq('is_demo', isDemo)
+        .in('status', ['won', 'lost']);
+
+      if (error) throw error;
+
+      const trades = data || [];
+      const wonTrades = trades.filter(t => t.status === 'won');
+      const totalProfit = trades.reduce((acc, t) => {
+        if (t.status === 'won') return acc + (Number(t.profit) || 0);
+        if (t.status === 'lost') return acc - Number(t.amount);
+        return acc;
+      }, 0);
+
+      return {
+        totalProfit,
+        wonCount: wonTrades.length,
+        totalCount: trades.length,
+      };
+    },
+    enabled: !!user,
+    refetchInterval: 5000,
+  });
 
   if (isLoading) {
     return (
@@ -30,10 +63,10 @@ const StatsCards: React.FC = () => {
     );
   }
 
-  const closedTrades = getClosedTrades();
-  const wonTrades = closedTrades.filter(t => t.status === 'won');
-  const winRate = closedTrades.length > 0 ? (wonTrades.length / closedTrades.length) * 100 : 0;
-  const totalProfit = closedTrades.reduce((acc, t) => acc + (t.profit || (t.status === 'lost' ? -t.amount : 0)), 0);
+  const totalProfit = tradeStats?.totalProfit || 0;
+  const wonCount = tradeStats?.wonCount || 0;
+  const totalCount = tradeStats?.totalCount || 0;
+  const winRate = totalCount > 0 ? (wonCount / totalCount) * 100 : 0;
   const balance = isDemo ? (wallet?.demo_balance || 0) : (wallet?.real_balance || 0);
   const openTradesCount = getOpenTrades().length;
 
