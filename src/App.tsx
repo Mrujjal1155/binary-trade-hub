@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { Analytics } from "@vercel/analytics/react";
+import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
