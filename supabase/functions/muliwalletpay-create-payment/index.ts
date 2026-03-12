@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
   
-  logger.logRequest(req.method, '/muliwalletpay-create-payment', extractHeaders(req));
+  logger.logRequest(req.method, '/blinkpay-create-payment', extractHeaders(req));
 
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
