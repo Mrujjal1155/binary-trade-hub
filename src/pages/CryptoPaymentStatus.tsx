@@ -27,7 +27,7 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { Link, Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-interface MuliWalletPayPayment {
+interface BlinkPayPayment {
   payment_id: string;
   payment_address: string;
   qr_code_url: string;
