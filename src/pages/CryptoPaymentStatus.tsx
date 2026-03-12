@@ -315,15 +315,15 @@ const CryptoPaymentStatus: React.FC = () => {
 
                 {/* Payment Address */}
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Payment Address ({muliPayment.network.toUpperCase()})</Label>
+                  <Label className="text-xs text-muted-foreground">Payment Address ({blinkPayment.network.toUpperCase()})</Label>
                   <div className="flex items-center gap-2">
                     <code className="flex-1 p-3 bg-muted rounded-lg text-xs font-mono break-all">
-                      {muliPayment.payment_address}
+                      {blinkPayment.payment_address}
                     </code>
                     <Button 
                       variant="outline" 
                       size="icon"
-                      onClick={() => copyToClipboard(muliPayment.payment_address)}
+                      onClick={() => copyToClipboard(blinkPayment.payment_address)}
                     >
                       <Copy className="w-4 h-4" />
                     </Button>
