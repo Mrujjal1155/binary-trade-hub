@@ -263,29 +263,56 @@ Deno.serve(async (req) => {
     const isFailed = ['failed', 'expired', 'cancelled', 'rejected'].includes(paymentStatus.toLowerCase())
 
     if (isPaid) {
-      // Credit balance
-      const { data: wallet } = await adminClient
-        .from('wallets')
-        .select('real_balance')
-        .eq('user_id', userId)
-        .single()
+      const txHash = paymentData?.tx_hash || paymentData?.payment?.tx_hash || 'N/A'
+      const processedAt = new Date().toISOString()
 
-      const currentBalance = wallet?.real_balance || 0
-      const newBalance = currentBalance + transaction.amount
-
-      await adminClient
-        .from('wallets')
-        .update({ real_balance: newBalance, updated_at: new Date().toISOString() })
-        .eq('user_id', userId)
-
-      await adminClient
+      // Claim processing first to avoid duplicate credits in concurrent requests
+      const { data: claimedTx, error: claimError } = await adminClient
         .from('transactions')
         .update({
           status: 'approved',
-          processed_at: new Date().toISOString(),
-          admin_note: `BlinkPay verified: ${paymentStatus}. TX: ${paymentData?.tx_hash || paymentData?.payment?.tx_hash || 'N/A'}`,
+          processed_at: processedAt,
+          admin_note: `BlinkPay verified: ${paymentStatus}. TX: ${txHash}`,
         })
         .eq('id', transactionId)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+      if (claimError) {
+        throw claimError
+      }
+
+      if (!claimedTx) {
+        return new Response(
+          JSON.stringify({ success: true, status: 'approved', already_processed: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      const { error: creditError } = await adminClient.rpc('increment_wallet_balance', {
+        p_user_id: userId,
+        p_column: 'real_balance',
+        p_amount: transaction.amount,
+      })
+
+      if (creditError) {
+        console.error('Wallet credit error:', creditError)
+        await adminClient
+          .from('transactions')
+          .update({
+            status: 'pending',
+            processed_at: null,
+            admin_note: `BlinkPay paid but wallet credit failed: ${creditError.message}`,
+          })
+          .eq('id', transactionId)
+          .eq('status', 'approved')
+
+        return new Response(
+          JSON.stringify({ error: 'Payment detected but wallet credit failed. Please retry verification.' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
 
       // Process referral commission
       try {
@@ -305,7 +332,7 @@ Deno.serve(async (req) => {
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     } else if (isFailed) {
-      await adminClient
+      const { data: rejectedTx, error: rejectError } = await adminClient
         .from('transactions')
         .update({
           status: 'rejected',
@@ -313,9 +340,16 @@ Deno.serve(async (req) => {
           admin_note: `BlinkPay: ${paymentStatus}`,
         })
         .eq('id', transactionId)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+      if (rejectError) {
+        throw rejectError
+      }
 
       return new Response(
-        JSON.stringify({ success: true, status: 'rejected' }),
+        JSON.stringify({ success: true, status: 'rejected', already_processed: !rejectedTx }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     } else {
