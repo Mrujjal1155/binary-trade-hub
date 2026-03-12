@@ -224,10 +224,10 @@ const AdminPaymentSettings: React.FC = () => {
   }, [dbNowPaymentsSettings]);
 
   useEffect(() => {
-    if (dbMuliWalletPaySettings) {
-      setMuliWalletPaySettings({ ...defaultMuliWalletPaySettings, ...dbMuliWalletPaySettings });
+    if (dbBlinkPaySettings) {
+      setBlinkPaySettings({ ...defaultBlinkPaySettings, ...dbBlinkPaySettings });
     }
-  }, [dbMuliWalletPaySettings]);
+  }, [dbBlinkPaySettings]);
 
   useEffect(() => {
     if (dbManualGateways) {
