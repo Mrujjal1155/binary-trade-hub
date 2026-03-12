@@ -97,7 +97,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
               <LogOut className="w-4 h-4" />
             </button>
           </div>
-          {accountSwitcherContent}
         </div>
       )}
 
