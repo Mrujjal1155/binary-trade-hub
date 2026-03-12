@@ -1151,7 +1151,7 @@ const AdminPaymentSettings: React.FC = () => {
                   )}
 
                   {/* BlinkPay Edit Form */}
-                  {editAutoGateway === 'muliwalletpay' && (
+                  {editAutoGateway === 'blinkpay' && (
                     <div className="space-y-4 pt-2">
                       <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
                         <span className="text-sm font-medium">Enable BlinkPay</span>
