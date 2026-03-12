@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { QRCodeSVG } from 'qrcode.react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -61,6 +61,7 @@ interface Transaction {
 
 const WalletPage: React.FC = () => {
   const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet, updateBalance } = useAuth();
+  const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -518,6 +519,23 @@ const WalletPage: React.FC = () => {
               <strong>Risk Warning:</strong> Trading involves substantial risk. Never deposit more than you can afford to lose.
             </p>
           </div>
+
+          {/* Crypto Payment Status Button */}
+          <button
+            onClick={() => navigate('/crypto-status')}
+            className="w-full flex items-center justify-between p-3 rounded-xl bg-accent/5 border border-accent/15 hover:bg-accent/10 transition-colors group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-accent/10 border border-accent/10 flex items-center justify-center">
+                <Bitcoin className="w-4 h-4 text-accent-foreground" />
+              </div>
+              <div className="text-left">
+                <p className="text-sm font-semibold text-foreground">Crypto Payment Status</p>
+                <p className="text-[11px] text-muted-foreground">Track your crypto deposit progress</p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </button>
 
           {/* Deposit/Withdraw Tabs */}
           <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm overflow-hidden">
