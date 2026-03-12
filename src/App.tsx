@@ -209,8 +209,12 @@ function App() {
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
-    <SpeedInsights />
-    <VercelAnalytics />
+    {typeof window !== 'undefined' && window.location.hostname.includes('vercel.app') && (
+      <>
+        <SpeedInsights />
+        <VercelAnalytics />
+      </>
+    )}
     </HelmetProvider>
   );
 }
