@@ -452,7 +452,7 @@ const WalletPage: React.FC = () => {
         throw new Error('Failed to create payment invoice');
       }
     } catch (error: unknown) {
-      console.error('MuliWalletPay error:', error);
+      console.error('BlinkPay error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to create payment';
       toast.error(errorMessage);
     } finally {
