@@ -97,7 +97,7 @@ const defaultNowPaymentsSettings: NowPaymentsSettings = {
   icon_url: '',
 };
 
-const defaultMuliWalletPaySettings: MuliWalletPaySettings = {
+const defaultBlinkPaySettings: BlinkPaySettings = {
   enabled: false,
   min_deposit: 10,
   max_deposit: 10000,
