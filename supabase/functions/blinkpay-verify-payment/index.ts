@@ -159,24 +159,6 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Get API credentials
-    const { data: settings } = await adminClient
-      .from('platform_settings')
-      .select('value')
-      .eq('key', 'muliwalletpay_gateway')
-      .maybeSingle()
-
-    const gatewaySettings = settings?.value as { api_key?: string; secret_key?: string } | null
-    const apiKey = gatewaySettings?.api_key || Deno.env.get('MULIWALLETPAY_API_KEY')
-    const secretKey = gatewaySettings?.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY')
-
-    if (!apiKey || !secretKey) {
-      return new Response(
-        JSON.stringify({ error: 'Gateway not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
     // Verify payment using BlinkPay hosted payment page status
     console.log('Checking payment status for:', paymentId)
 
