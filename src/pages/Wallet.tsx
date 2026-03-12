@@ -519,6 +519,23 @@ const WalletPage: React.FC = () => {
             </p>
           </div>
 
+          {/* Crypto Payment Status Button */}
+          <button
+            onClick={() => window.location.href = '/crypto-status'}
+            className="w-full flex items-center justify-between p-3 rounded-xl bg-accent/5 border border-accent/15 hover:bg-accent/10 transition-colors group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-accent/10 border border-accent/10 flex items-center justify-center">
+                <Bitcoin className="w-4 h-4 text-accent-foreground" />
+              </div>
+              <div className="text-left">
+                <p className="text-sm font-semibold text-foreground">Crypto Payment Status</p>
+                <p className="text-[11px] text-muted-foreground">Track your crypto deposit progress</p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </button>
+
           {/* Deposit/Withdraw Tabs */}
           <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm overflow-hidden">
             <Tabs defaultValue="deposit" className="w-full">
