@@ -60,11 +60,11 @@ const CryptoPaymentStatus: React.FC = () => {
 
   // Update countdown timer
   useEffect(() => {
-    if (!muliPayment?.expires_at) return;
+    if (!blinkPayment?.expires_at) return;
     
     const interval = setInterval(() => {
       const now = new Date();
-      const expires = new Date(muliPayment.expires_at);
+      const expires = new Date(blinkPayment.expires_at);
       const diff = expires.getTime() - now.getTime();
       
       if (diff <= 0) {
