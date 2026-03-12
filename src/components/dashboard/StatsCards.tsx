@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTrading } from '@/contexts/TradingContext';
 import { useDemoMode } from '@/contexts/DemoModeContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 const StatsCards: React.FC = () => {
   const { wallet, isLoading } = useAuth();
