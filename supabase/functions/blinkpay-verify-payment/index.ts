@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
         console.log('Check endpoint returned:', checkResponse.status, errText)
       }
     } catch (e) {
-      console.log('Check endpoint error:', e.message)
+      console.log('Check endpoint error:', e instanceof Error ? e.message : String(e))
     }
 
     // Try alternative endpoint if first didn't work
