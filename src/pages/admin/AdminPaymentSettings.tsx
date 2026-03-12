@@ -944,8 +944,8 @@ const AdminPaymentSettings: React.FC = () => {
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                        {muliWalletPaySettings.icon_url ? (
-                          <img src={muliWalletPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
+                        {blinkPaySettings.icon_url ? (
+                          <img src={blinkPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
                         ) : (
                           <Zap className="w-4 h-4 text-violet-500" />
                         )}
@@ -956,27 +956,27 @@ const AdminPaymentSettings: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-center">
-                      <p className="text-[10px] text-muted-foreground">${muliWalletPaySettings.min_deposit} - ${muliWalletPaySettings.max_deposit}</p>
+                      <p className="text-[10px] text-muted-foreground">${blinkPaySettings.min_deposit} - ${blinkPaySettings.max_deposit}</p>
                     </div>
                     <div className="flex justify-center">
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                        muliWalletPaySettings.enabled
+                        blinkPaySettings.enabled
                           ? 'bg-success/10 text-success border-success/30'
                           : 'bg-warning/10 text-warning border-warning/30'
                       }`}>
-                        {muliWalletPaySettings.enabled ? 'Enabled' : 'Disabled'}
+                        {blinkPaySettings.enabled ? 'Enabled' : 'Disabled'}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 justify-end">
-                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('muliwalletpay')}>
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('blinkpay')}>
                         <Pencil className="w-3 h-3" /> Edit
                       </Button>
                       <Button
                         variant="outline" size="sm"
-                        className={`h-8 gap-1 text-xs ${muliWalletPaySettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
-                        onClick={() => setMuliWalletPaySettings({ ...muliWalletPaySettings, enabled: !muliWalletPaySettings.enabled })}
+                        className={`h-8 gap-1 text-xs ${blinkPaySettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setBlinkPaySettings({ ...blinkPaySettings, enabled: !blinkPaySettings.enabled })}
                       >
-                        {muliWalletPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                        {blinkPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       </Button>
                     </div>
                   </div>
