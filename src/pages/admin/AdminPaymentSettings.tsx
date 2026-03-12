@@ -343,9 +343,9 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
-  // Save MuliWalletPay mutation
-  const saveMuliWalletPayMutation = useMutation({
-    mutationFn: async (newSettings: MuliWalletPaySettings) => {
+  // Save BlinkPay mutation
+  const saveBlinkPayMutation = useMutation({
+    mutationFn: async (newSettings: BlinkPaySettings) => {
       const { data: existing } = await supabase
         .from('platform_settings')
         .select('id')
@@ -368,10 +368,10 @@ const AdminPaymentSettings: React.FC = () => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-muliwalletpay-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-blinkpay-settings'] });
     },
     onError: (error) => {
-      console.error('Error saving MuliWalletPay settings:', error);
+      console.error('Error saving BlinkPay settings:', error);
       toast.error('Failed to save BlinkPay settings');
     },
   });
