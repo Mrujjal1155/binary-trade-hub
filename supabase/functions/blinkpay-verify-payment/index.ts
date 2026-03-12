@@ -6,6 +6,60 @@ const corsHeaders = {
 }
 
 const BLINKPAY_BASE_URL = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
+const BLINKPAY_PUBLIC_PAYMENT_URL = 'https://blinkpay.cc/pay'
+
+const normalizeStatus = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null
+  const normalized = value.trim().toLowerCase()
+  return normalized.length ? normalized : null
+}
+
+const extractTxHashFromHtml = (html: string): string | null => {
+  const txHashMatch = html.match(/\/tx\/([A-Za-z0-9]+)/i)
+  return txHashMatch?.[1] ?? null
+}
+
+const checkBlinkPayPublicStatus = async (paymentId: string, orderId: string) => {
+  try {
+    const response = await fetch(`${BLINKPAY_PUBLIC_PAYMENT_URL}/${encodeURIComponent(paymentId)}`)
+    if (!response.ok) return null
+
+    const html = await response.text()
+    const normalizedHtml = html.toLowerCase()
+    const orderIdMatches = normalizedHtml.includes(orderId.toLowerCase())
+
+    if (!orderIdMatches) {
+      console.log('BlinkPay public page order ID mismatch')
+      return null
+    }
+
+    if (normalizedHtml.includes('payment successful')) {
+      return {
+        status: 'paid',
+        txHash: extractTxHashFromHtml(html),
+      }
+    }
+
+    if (
+      normalizedHtml.includes('payment failed') ||
+      normalizedHtml.includes('payment expired') ||
+      normalizedHtml.includes('payment cancelled')
+    ) {
+      return {
+        status: 'failed',
+        txHash: extractTxHashFromHtml(html),
+      }
+    }
+
+    return {
+      status: 'pending',
+      txHash: null,
+    }
+  } catch (error) {
+    console.log('BlinkPay public page check error:', error instanceof Error ? error.message : String(error))
+    return null
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
