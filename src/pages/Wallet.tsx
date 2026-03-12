@@ -407,10 +407,10 @@ const WalletPage: React.FC = () => {
     }
   };
 
-  const handleMuliWalletPayDeposit = async () => {
+  const handleBlinkPayDeposit = async () => {
     const amount = parseFloat(depositAmount);
-    const minDeposit = muliWalletPaySettings?.min_deposit || 10;
-    const maxDeposit = muliWalletPaySettings?.max_deposit || 10000;
+    const minDeposit = blinkPaySettings?.min_deposit || 10;
+    const maxDeposit = blinkPaySettings?.max_deposit || 10000;
 
     if (isNaN(amount) || amount < minDeposit) {
       toast.error(`Minimum deposit is $${minDeposit}`);
