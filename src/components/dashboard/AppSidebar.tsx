@@ -20,8 +20,8 @@ interface AppSidebarProps {
 
 const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
-  const { profile, user, logout, wallet } = useAuth();
-  const { isDemo, setIsDemo } = useDemoMode();
+  const { profile, user, logout } = useAuth();
+  const { data: features } = useFeatureToggles();
   const { data: features } = useFeatureToggles();
   const { branding } = useBranding();
 
