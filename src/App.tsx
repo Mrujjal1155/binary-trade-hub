@@ -1,6 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
-import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
+import VercelTools from "@/components/VercelTools";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
@@ -209,8 +208,7 @@ function App() {
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
-    <SpeedInsights />
-    <VercelAnalytics />
+    <VercelTools />
     </HelmetProvider>
   );
 }
