@@ -19,7 +19,7 @@ interface PaymentRequest {
 }
 
 Deno.serve(async (req) => {
-  const logger = createLogger('muliwalletpay-create-payment');
+  const logger = createLogger('blinkpay-create-payment');
   const origin = req.headers.get('origin');
   const corsHeaders = getCorsHeaders(origin);
   
