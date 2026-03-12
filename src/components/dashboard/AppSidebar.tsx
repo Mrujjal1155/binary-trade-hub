@@ -22,7 +22,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   const location = useLocation();
   const { profile, user, logout } = useAuth();
   const { data: features } = useFeatureToggles();
-  const { data: features } = useFeatureToggles();
   const { branding } = useBranding();
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
