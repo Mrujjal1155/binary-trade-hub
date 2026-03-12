@@ -303,7 +303,7 @@ const CryptoPaymentStatus: React.FC = () => {
                 <div className="flex flex-col items-center gap-4">
                   <div className="p-4 bg-white rounded-xl">
                     <img 
-                      src={muliPayment.qr_code_url} 
+                      src={blinkPayment.qr_code_url} 
                       alt="Payment QR Code" 
                       className="w-48 h-48"
                     />
