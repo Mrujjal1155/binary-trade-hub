@@ -627,7 +627,7 @@ const WalletPage: React.FC = () => {
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
-                    {muliWalletPaySettings?.enabled && (
+                    {blinkPaySettings?.enabled && (
                       <button
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
@@ -637,15 +637,15 @@ const WalletPage: React.FC = () => {
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0 overflow-hidden">
-                          {muliWalletPaySettings?.icon_url ? (
-                            <img src={muliWalletPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
+                          {blinkPaySettings?.icon_url ? (
+                            <img src={blinkPaySettings.icon_url} alt="BlinkPay" className="w-7 h-7 rounded object-contain" />
                           ) : (
                             <Zap className="w-5 h-5 text-violet-400" />
                           )}
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">BlinkPay</p>
-                          <p className="text-[11px] text-muted-foreground">Min. ${muliWalletPaySettings?.min_deposit || 10}.00</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${blinkPaySettings?.min_deposit || 10}.00</p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
