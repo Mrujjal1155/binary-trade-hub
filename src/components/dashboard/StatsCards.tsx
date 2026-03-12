@@ -85,7 +85,7 @@ const StatsCards: React.FC = () => {
       icon: TrendingUp,
       label: 'Total Profit',
       value: `${totalProfit >= 0 ? '+' : ''}$${Math.abs(totalProfit).toFixed(2)}`,
-      change: `${wonTrades.length} winning trades`,
+      change: `${wonCount} winning trades`,
       changeType: totalProfit >= 0 ? 'positive' as const : 'negative' as const,
       accent: totalProfit >= 0 ? 'from-emerald-500/20 to-green-500/10' : 'from-red-500/20 to-rose-500/10',
       accentBorder: totalProfit >= 0 ? 'border-emerald-500/15' : 'border-red-500/15',
