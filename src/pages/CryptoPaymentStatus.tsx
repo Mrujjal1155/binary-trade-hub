@@ -45,15 +45,15 @@ const CryptoPaymentStatus: React.FC = () => {
   const gateway = searchParams.get('gateway');
   const transactionId = searchParams.get('transactionId');
   
-  const [muliPayment, setMuliPayment] = useState<MuliWalletPayPayment | null>(null);
+  const [blinkPayment, setBlinkPayment] = useState<BlinkPayPayment | null>(null);
   const [timeLeft, setTimeLeft] = useState<string>('');
 
-  // Load MuliWalletPay payment from sessionStorage
+  // Load BlinkPay payment from sessionStorage
   useEffect(() => {
     if (gateway === 'muliwalletpay') {
       const stored = sessionStorage.getItem('muliwalletpay_payment');
       if (stored) {
-        setMuliPayment(JSON.parse(stored));
+        setBlinkPayment(JSON.parse(stored));
       }
     }
   }, [gateway]);
