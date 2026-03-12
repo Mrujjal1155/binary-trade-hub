@@ -208,6 +208,7 @@ function App() {
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
+    <VercelTools />
     </HelmetProvider>
   );
 }
