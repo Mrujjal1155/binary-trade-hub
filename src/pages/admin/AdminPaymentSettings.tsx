@@ -185,9 +185,9 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
-  // Fetch MuliWalletPay settings
-  const { data: dbMuliWalletPaySettings, isLoading: loadingMuliWalletPay } = useQuery({
-    queryKey: ['admin-muliwalletpay-settings'],
+  // Fetch BlinkPay settings
+  const { data: dbBlinkPaySettings, isLoading: loadingBlinkPay } = useQuery({
+    queryKey: ['admin-blinkpay-settings'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('platform_settings')
@@ -198,7 +198,7 @@ const AdminPaymentSettings: React.FC = () => {
       if (error) throw error;
       
       if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
-        return data.value as unknown as MuliWalletPaySettings;
+        return data.value as unknown as BlinkPaySettings;
       }
       return null;
     },
