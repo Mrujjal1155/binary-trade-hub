@@ -640,7 +640,7 @@ const AdminPaymentSettings: React.FC = () => {
         savePaymentMutation.mutateAsync(paymentSettings),
         saveNagadMutation.mutateAsync(nagadSettings),
         saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
-        saveMuliWalletPayMutation.mutateAsync(muliWalletPaySettings),
+        saveBlinkPayMutation.mutateAsync(blinkPaySettings),
         saveManualGatewaysMutation.mutateAsync(manualGateways),
         saveWithdrawalMethodsMutation.mutateAsync(withdrawalMethods),
       ]);
