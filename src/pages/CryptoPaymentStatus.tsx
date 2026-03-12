@@ -78,7 +78,7 @@ const CryptoPaymentStatus: React.FC = () => {
     }, 1000);
     
     return () => clearInterval(interval);
-  }, [muliPayment?.expires_at]);
+  }, [blinkPayment?.expires_at]);
 
   const { data: cryptoTransactions, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['crypto-transactions', user?.id, gateway],
