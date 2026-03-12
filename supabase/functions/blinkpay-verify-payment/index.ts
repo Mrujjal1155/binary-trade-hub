@@ -115,6 +115,7 @@ Deno.serve(async (req) => {
               .update({
                 status: 'approved',
                 processed_at: new Date().toISOString(),
+                network: (blinkPayment.network || 'unknown').toUpperCase(),
                 admin_note: `BlinkPay verified: ${blinkPayment.token || 'crypto'} on ${blinkPayment.network || 'unknown'}. TX: ${blinkPayment.tx_hash || 'N/A'}`,
               })
               .eq('id', transaction.id)
