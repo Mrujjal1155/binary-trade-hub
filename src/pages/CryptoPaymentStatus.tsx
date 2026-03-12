@@ -276,8 +276,8 @@ const CryptoPaymentStatus: React.FC = () => {
             </Button>
           </div>
 
-          {/* MuliWalletPay Active Payment */}
-          {gateway === 'muliwalletpay' && muliPayment && (
+          {/* BlinkPay Active Payment */}
+          {gateway === 'muliwalletpay' && blinkPayment && (
             <Card className="border-violet-500/30 bg-violet-500/5">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
