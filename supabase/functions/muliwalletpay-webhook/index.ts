@@ -119,6 +119,7 @@ Deno.serve(async (req) => {
           status: 'approved',
           external_transaction_id: paymentId?.toString() || transaction.external_transaction_id,
           processed_at: new Date().toISOString(),
+          network: (networkName || 'unknown').toUpperCase(),
           admin_note: `BlinkPay webhook: ${tokenSymbol || 'crypto'} on ${networkName || 'unknown'}. TX: ${txHash || 'N/A'}`,
         })
         .eq('id', transaction.id)
