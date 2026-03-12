@@ -5,9 +5,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
-// BlinkPay base URLs
+// BlinkPay API base URL (from official docs)
 const BLINKPAY_API_BASE = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
-const BLINKPAY_PUBLIC_PAYMENT_URL = 'https://blinkpay.cc/pay'
 
 const normalizeStatus = (value: unknown): string | null => {
   if (typeof value !== 'string') return null
@@ -15,191 +14,111 @@ const normalizeStatus = (value: unknown): string | null => {
   return normalized.length ? normalized : null
 }
 
-const extractTxHashFromHtml = (html: string): string | null => {
-  // Match explorer tx links like /tx/0x... or /tx/abc123
-  const txHashFromLink = html.match(/\/tx\/([A-Za-z0-9]{16,})/i)
-  if (txHashFromLink?.[1]) return txHashFromLink[1]
-  // Match raw hex hashes
-  const rawHash = html.match(/0x[a-fA-F0-9]{16,}/)
-  return rawHash?.[0] ?? null
-}
-
-// Method 1: Check via BlinkPay API using API keys from gateway settings
-const checkBlinkPayAPI = async (
+// Check payment status via BlinkPay API
+const checkBlinkPayStatus = async (
   paymentId: string,
   apiKey: string,
   secretKey: string
 ): Promise<{ status: string; txHash: string | null } | null> => {
-  try {
-    // Try the gateway-check-payment endpoint (common pattern for payment gateways)
-    const checkEndpoints = [
-      `${BLINKPAY_API_BASE}/gateway-check-payment`,
-      `${BLINKPAY_API_BASE}/gateway-payment-status`,
-    ]
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-api-key': apiKey,
+    'x-api-secret': secretKey,
+  }
 
-    for (const endpoint of checkEndpoints) {
-      try {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': apiKey,
-            'x-api-secret': secretKey,
-          },
-          body: JSON.stringify({ payment_id: paymentId }),
-        })
+  // Try gateway-verify-payment endpoint (confirmed to exist - not 404)
+  const endpoints = [
+    { url: `${BLINKPAY_API_BASE}/gateway-verify-payment`, method: 'POST', body: { payment_id: paymentId } },
+    { url: `${BLINKPAY_API_BASE}/gateway-verify-payment`, method: 'POST', body: { id: paymentId } },
+    { url: `${BLINKPAY_API_BASE}/gateway-create-payment`, method: 'POST', body: { payment_id: paymentId, action: 'status' } },
+  ]
 
-        if (response.ok) {
-          const data = await response.json()
-          console.log(`BlinkPay API response from ${endpoint}:`, JSON.stringify(data))
+  for (const endpoint of endpoints) {
+    try {
+      console.log(`Trying BlinkPay API: ${endpoint.method} ${endpoint.url}`)
 
-          if (data.status || data.payment?.status) {
-            const status = normalizeStatus(data.status || data.payment?.status)
-            const txHash = data.tx_hash || data.payment?.tx_hash || null
-            if (status) {
-              return { status, txHash }
-            }
-          }
-        }
-      } catch {
-        // Try next endpoint
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 10000) // 10s timeout
+
+      const response = await fetch(endpoint.url, {
+        method: endpoint.method,
+        headers,
+        body: JSON.stringify(endpoint.body),
+        signal: controller.signal,
+      })
+
+      clearTimeout(timeoutId)
+
+      if (!response.ok) {
+        console.log(`BlinkPay API ${endpoint.url} returned ${response.status}`)
         continue
       }
-    }
 
-    // Try GET with payment_id as query param
-    try {
-      const response = await fetch(
-        `${BLINKPAY_API_BASE}/gateway-payment-status?payment_id=${encodeURIComponent(paymentId)}`,
-        {
-          method: 'GET',
-          headers: {
-            'x-api-key': apiKey,
-            'x-api-secret': secretKey,
-          },
-        }
+      const data = await response.json()
+      console.log(`BlinkPay API response:`, JSON.stringify(data))
+
+      // Extract status from various response formats
+      const status = normalizeStatus(
+        data.status || data.payment_status || data.payment?.status
       )
-      if (response.ok) {
-        const data = await response.json()
-        console.log('BlinkPay API GET response:', JSON.stringify(data))
-        const status = normalizeStatus(data.status || data.payment?.status)
+      const txHash = data.tx_hash || data.payment?.tx_hash || data.transaction_hash || null
+
+      if (status) {
+        return { status, txHash: typeof txHash === 'string' ? txHash : null }
+      }
+
+      // If we got a response but no status, check for success indicators
+      if (data.success === true || data.paid === true) {
+        return { status: 'paid', txHash: typeof txHash === 'string' ? txHash : null }
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        console.log(`BlinkPay API ${endpoint.url} timed out`)
+      } else {
+        console.log(`BlinkPay API error:`, error instanceof Error ? error.message : String(error))
+      }
+      continue
+    }
+  }
+
+  // Also try querying BlinkPay's Supabase REST API directly for the payment record
+  try {
+    console.log('Trying BlinkPay REST API for payment record')
+    const restUrl = `https://adwtrqqrlniidweympiz.supabase.co/rest/v1/payments?id=eq.${encodeURIComponent(paymentId)}&select=status,tx_hash,paid_at`
+    
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
+    
+    const response = await fetch(restUrl, {
+      method: 'GET',
+      headers: {
+        'apikey': apiKey.startsWith('pk_') ? apiKey : '',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      signal: controller.signal,
+    })
+    
+    clearTimeout(timeoutId)
+    
+    if (response.ok) {
+      const data = await response.json()
+      console.log('BlinkPay REST API response:', JSON.stringify(data))
+      
+      if (Array.isArray(data) && data.length > 0) {
+        const payment = data[0]
+        const status = normalizeStatus(payment.status)
         if (status) {
-          return { status, txHash: data.tx_hash || data.payment?.tx_hash || null }
+          return { status, txHash: payment.tx_hash || null }
         }
       }
-    } catch {
-      // Ignore
-    }
-
-    return null
-  } catch (error) {
-    console.log('BlinkPay API check error:', error instanceof Error ? error.message : String(error))
-    return null
-  }
-}
-
-// Method 2: Check via public payment page scraping (fallback)
-const checkBlinkPayPublicPage = async (
-  paymentId: string,
-  orderId: string
-): Promise<{ status: string; txHash: string | null } | null> => {
-  try {
-    const response = await fetch(`${BLINKPAY_PUBLIC_PAYMENT_URL}/${encodeURIComponent(paymentId)}`)
-    if (!response.ok) return null
-
-    const html = await response.text()
-    const normalizedHtml = html.toLowerCase()
-
-    // Log a snippet for debugging
-    console.log('BlinkPay page length:', html.length, 'chars')
-
-    // Check for paid indicators - comprehensive patterns
-    const paidPatterns = [
-      'payment successful',
-      'payment has been confirmed',
-      'your payment has been confirmed',
-      'payment completed',
-      'payment complete',
-      'successfully paid',
-      'transaction confirmed',
-      'transaction successful',
-      '"status":"paid"',
-      '"status": "paid"',
-      "'status':'paid'",
-      'status":"completed"',
-      'status": "completed"',
-      'paid at',
-      'paid_at',
-      'confirmed at',
-      'payment received',
-      'deposit confirmed',
-      'bg-green', // Green status indicator
-      'text-green', // Green text
-      'payment_status.*paid',
-      'payment_status.*completed',
-      'payment_status.*confirmed',
-    ]
-
-    const isPaid = paidPatterns.some((text) => normalizedHtml.includes(text))
-
-    if (isPaid) {
-      return {
-        status: 'paid',
-        txHash: extractTxHashFromHtml(html),
-      }
-    }
-
-    // Check for failed indicators
-    const failedPatterns = [
-      'payment failed',
-      'payment expired',
-      'payment cancelled',
-      'payment canceled',
-      'transaction failed',
-      'transaction expired',
-      '"status":"failed"',
-      '"status":"expired"',
-      '"status":"cancelled"',
-      '"status": "failed"',
-      '"status": "expired"',
-      'payment has expired',
-      'this payment has expired',
-      'link has expired',
-    ]
-
-    const isFailed = failedPatterns.some((text) => normalizedHtml.includes(text))
-
-    if (isFailed) {
-      return {
-        status: 'failed',
-        txHash: extractTxHashFromHtml(html),
-      }
-    }
-
-    // Try to extract JSON data embedded in the page
-    const jsonMatch = html.match(/window\.__INITIAL_DATA__\s*=\s*({.*?})\s*;/s)
-      || html.match(/data-payment='({.*?})'/s)
-      || html.match(/data-status="([^"]+)"/)
-
-    if (jsonMatch) {
-      const matchStr = jsonMatch[1] || jsonMatch[0]
-      const lowerMatch = matchStr.toLowerCase()
-      if (lowerMatch.includes('"paid"') || lowerMatch.includes('"completed"') || lowerMatch.includes('"confirmed"')) {
-        return { status: 'paid', txHash: extractTxHashFromHtml(html) }
-      }
-      if (lowerMatch.includes('"failed"') || lowerMatch.includes('"expired"') || lowerMatch.includes('"cancelled"')) {
-        return { status: 'failed', txHash: extractTxHashFromHtml(html) }
-      }
-    }
-
-    return {
-      status: 'pending',
-      txHash: extractTxHashFromHtml(html),
+    } else {
+      console.log(`BlinkPay REST API returned ${response.status}`)
     }
   } catch (error) {
-    console.log('BlinkPay public page check error:', error instanceof Error ? error.message : String(error))
-    return null
+    console.log('BlinkPay REST API error:', error instanceof Error ? error.message : String(error))
   }
+
+  return null
 }
 
 Deno.serve(async (req) => {
@@ -280,10 +199,7 @@ Deno.serve(async (req) => {
 
     console.log('Checking payment status for:', paymentId, 'order:', transactionId)
 
-    let paymentStatus: string | null = null
-    let txHash: string | null = null
-
-    // Method 1: Try BlinkPay API with gateway credentials
+    // Get API credentials from gateway settings
     const { data: settings } = await adminClient
       .from('platform_settings')
       .select('value')
@@ -295,28 +211,19 @@ Deno.serve(async (req) => {
       secret_key?: string
     } | null
 
-    const apiKey = gatewaySettings?.api_key || Deno.env.get('MULIWALLETPAY_API_KEY')
-    const secretKey = gatewaySettings?.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY')
+    const apiKey = gatewaySettings?.api_key || Deno.env.get('MULIWALLETPAY_API_KEY') || ''
+    const secretKey = gatewaySettings?.secret_key || Deno.env.get('MULIWALLETPAY_SECRET_KEY') || ''
 
+    let paymentStatus: string | null = null
+    let txHash: string | null = null
+
+    // Check via BlinkPay API
     if (apiKey && secretKey) {
-      const apiResult = await checkBlinkPayAPI(paymentId, apiKey, secretKey)
+      const apiResult = await checkBlinkPayStatus(paymentId, apiKey, secretKey)
       if (apiResult) {
         paymentStatus = apiResult.status
         txHash = apiResult.txHash
-        console.log('BlinkPay API status:', paymentStatus)
-      }
-    }
-
-    // Method 2: Fallback to public page scraping
-    if (!paymentStatus || paymentStatus === 'pending') {
-      const publicResult = await checkBlinkPayPublicPage(paymentId, transactionId)
-      if (publicResult && publicResult.status !== 'pending') {
-        paymentStatus = publicResult.status
-        txHash = publicResult.txHash || txHash
-        console.log('BlinkPay public page status:', paymentStatus)
-      } else if (!paymentStatus && publicResult) {
-        paymentStatus = publicResult.status
-        txHash = publicResult.txHash || txHash
+        console.log('BlinkPay API detected status:', paymentStatus, 'txHash:', txHash)
       }
     }
 
@@ -325,27 +232,25 @@ Deno.serve(async (req) => {
         JSON.stringify({
           success: false,
           status: 'pending',
-          message: 'Could not verify payment status. Payment may still be processing.',
+          message: 'Could not verify payment status. Payment may still be processing. The webhook will auto-credit when confirmed.',
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    console.log('Final payment status:', paymentStatus, 'txHash:', txHash)
+    console.log('Final payment status:', paymentStatus)
 
     // Process based on status
     const isPaid = ['paid', 'completed', 'confirmed', 'success'].includes(paymentStatus)
     const isFailed = ['failed', 'expired', 'cancelled', 'rejected'].includes(paymentStatus)
 
     if (isPaid) {
-      const processedAt = new Date().toISOString()
-
-      // Claim processing first to avoid duplicate credits
+      // Claim processing to avoid duplicate credits
       const { data: claimedTx, error: claimError } = await adminClient
         .from('transactions')
         .update({
           status: 'approved',
-          processed_at: processedAt,
+          processed_at: new Date().toISOString(),
           admin_note: `BlinkPay verified: ${paymentStatus}. TX: ${txHash || 'N/A'}`,
         })
         .eq('id', transactionId)
@@ -371,7 +276,6 @@ Deno.serve(async (req) => {
 
       if (creditError) {
         console.error('Wallet credit error:', creditError)
-        // Rollback
         await adminClient
           .from('transactions')
           .update({

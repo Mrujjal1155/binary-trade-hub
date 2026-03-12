@@ -5,23 +5,24 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
 
-// BlinkPay Webhook Payload format (from official docs):
+// BlinkPay sends two possible webhook formats:
+//
+// Format 1 (FLAT - actual production format):
 // {
 //   "event": "payment.completed",
-//   "payment": {
-//     "id": "pay_a1b2c3d4e5f6",
-//     "amount": 100.00,
-//     "currency": "USDT",
-//     "network": "tron",
-//     "status": "paid",
-//     "order_id": "ORDER_12345",
-//     "tx_hash": "abc123...xyz789",
-//     "paid_at": "2024-01-15T12:15:00Z"
-//   },
-//   "metadata": {
-//     "user_id": "usr_123",
-//     "transaction_id": "..."
-//   }
+//   "payment_id": "uuid-here",
+//   "amount": 5,
+//   "token": "USDT",
+//   "network": "bsc",
+//   "tx_hash": "0x...",
+//   "paid_at": "2026-03-12T00:48:04.922Z"
+// }
+//
+// Format 2 (NESTED - per docs):
+// {
+//   "event": "payment.completed",
+//   "payment": { "id": "...", "order_id": "...", "tx_hash": "...", ... },
+//   "metadata": { "user_id": "...", "transaction_id": "..." }
 // }
 
 Deno.serve(async (req) => {
@@ -35,25 +36,24 @@ Deno.serve(async (req) => {
     
     console.log('BlinkPay Webhook received:', JSON.stringify(payload))
 
-    // Extract data from official nested format
     const event = payload.event
+
+    // Extract payment data from BOTH flat and nested formats
     const payment = payload.payment || {}
     const metadata = payload.metadata || {}
 
-    // Get order_id (our transaction ID)
-    const transactionId = payment.order_id || metadata.transaction_id
-    const paymentId = payment.id
-    const txHash = payment.tx_hash
-    const tokenSymbol = payment.currency || payment.token
-    const networkName = payment.network
+    // Payment ID: flat `payment_id` or nested `payment.id`
+    const paymentId = payload.payment_id || payment.id
 
-    if (!transactionId) {
-      console.error('No order_id in webhook payload:', JSON.stringify(payload))
-      return new Response(
-        JSON.stringify({ error: 'Missing order_id' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
+    // Transaction hash
+    const txHash = payload.tx_hash || payment.tx_hash
+
+    // Token/network info
+    const tokenSymbol = payload.token || payment.currency || payment.token
+    const networkName = payload.network || payment.network
+
+    // Order ID (our transaction ID): only available in nested format
+    const orderId = payment.order_id || metadata.transaction_id
 
     // Initialize admin client
     const adminClient = createClient(
@@ -61,20 +61,40 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
 
-    // Get transaction
-    const { data: transaction, error: txError } = await adminClient
-      .from('transactions')
-      .select('*')
-      .eq('id', transactionId)
-      .maybeSingle()
+    // Find the transaction:
+    // 1. Try order_id if available (direct match to our transaction.id)
+    // 2. Otherwise, look up by external_transaction_id = payment_id
+    let transaction = null
 
-    if (txError || !transaction) {
-      console.error('Transaction not found:', transactionId)
+    if (orderId) {
+      const { data, error } = await adminClient
+        .from('transactions')
+        .select('*')
+        .eq('id', orderId)
+        .maybeSingle()
+      
+      if (!error && data) transaction = data
+    }
+
+    if (!transaction && paymentId) {
+      const { data, error } = await adminClient
+        .from('transactions')
+        .select('*')
+        .eq('external_transaction_id', paymentId)
+        .maybeSingle()
+      
+      if (!error && data) transaction = data
+    }
+
+    if (!transaction) {
+      console.error('Transaction not found. paymentId:', paymentId, 'orderId:', orderId)
       return new Response(
         JSON.stringify({ error: 'Transaction not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    console.log('Found transaction:', transaction.id, 'status:', transaction.status)
 
     // Idempotency: skip if already processed
     if (transaction.status !== 'pending') {
@@ -96,8 +116,8 @@ Deno.serve(async (req) => {
           processed_at: new Date().toISOString(),
           admin_note: `BlinkPay webhook: ${tokenSymbol || 'crypto'} on ${networkName || 'unknown'}. TX: ${txHash || 'N/A'}`,
         })
-        .eq('id', transactionId)
-        .eq('status', 'pending') // Only update if still pending (atomic claim)
+        .eq('id', transaction.id)
+        .eq('status', 'pending')
         .select('id')
         .maybeSingle()
 
@@ -107,7 +127,6 @@ Deno.serve(async (req) => {
       }
 
       if (!claimedTx) {
-        // Another process already claimed this transaction
         console.log('Transaction already claimed by another process')
         return new Response(
           JSON.stringify({ success: true, message: 'Already processed' }),
@@ -115,7 +134,7 @@ Deno.serve(async (req) => {
         )
       }
 
-      // Credit user's real balance atomically using RPC
+      // Credit user's real balance atomically
       const { error: creditError } = await adminClient.rpc('increment_wallet_balance', {
         p_user_id: transaction.user_id,
         p_column: 'real_balance',
@@ -132,7 +151,7 @@ Deno.serve(async (req) => {
             processed_at: null,
             admin_note: `BlinkPay paid but wallet credit failed: ${creditError.message}`,
           })
-          .eq('id', transactionId)
+          .eq('id', transaction.id)
           .eq('status', 'approved')
 
         return new Response(
@@ -148,7 +167,7 @@ Deno.serve(async (req) => {
         await adminClient.rpc('process_deposit_commission', {
           p_user_id: transaction.user_id,
           p_deposit_amount: transaction.amount,
-          p_transaction_id: transactionId,
+          p_transaction_id: transaction.id,
         })
         console.log('Deposit commission processed')
       } catch (commErr) {
@@ -161,7 +180,6 @@ Deno.serve(async (req) => {
       )
 
     } else if (event === 'payment.failed' || event === 'payment.expired') {
-      // Payment failed or expired - atomic claim
       await adminClient
         .from('transactions')
         .update({
@@ -170,10 +188,10 @@ Deno.serve(async (req) => {
           processed_at: new Date().toISOString(),
           admin_note: `BlinkPay: Payment ${event}`,
         })
-        .eq('id', transactionId)
+        .eq('id', transaction.id)
         .eq('status', 'pending')
 
-      console.log(`Payment ${event} for order ${transactionId}`)
+      console.log(`Payment ${event} for transaction ${transaction.id}`)
 
       return new Response(
         JSON.stringify({ success: true, status: 'rejected' }),
@@ -181,16 +199,15 @@ Deno.serve(async (req) => {
       )
 
     } else {
-      // Unknown or pending event - just log and update note
       await adminClient
         .from('transactions')
         .update({
           external_transaction_id: paymentId?.toString() || transaction.external_transaction_id,
           admin_note: `BlinkPay: ${event || 'unknown event'}`,
         })
-        .eq('id', transactionId)
+        .eq('id', transaction.id)
 
-      console.log(`Payment event '${event}' for order ${transactionId}`)
+      console.log(`Payment event '${event}' for transaction ${transaction.id}`)
 
       return new Response(
         JSON.stringify({ success: true, status: 'pending', event }),
