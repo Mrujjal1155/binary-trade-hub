@@ -333,7 +333,7 @@ const CryptoPaymentStatus: React.FC = () => {
                 {/* Amount */}
                 <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <span className="text-sm text-muted-foreground">Amount to send:</span>
-                  <span className="font-bold text-lg">{muliPayment.amount} {muliPayment.token}</span>
+                  <span className="font-bold text-lg">{blinkPayment.amount} {blinkPayment.token}</span>
                 </div>
 
                 {/* Warning */}
