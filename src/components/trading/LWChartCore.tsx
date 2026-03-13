@@ -125,16 +125,22 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   const psarSeriesRef = useRef<ISeriesApi<any> | null>(null);
 
   const allCandles = useMemo(() => {
-    const merged = currentCandle ? [...candles, currentCandle] : [...candles];
+    if (!currentCandle) return candles;
+    // Merge current candle efficiently without full array copy when possible
+    const lastSec = candles.length > 0 ? Math.floor(candles[candles.length - 1].time / 1000) : -1;
+    const curSec = Math.floor(currentCandle.time / 1000);
+    if (lastSec === curSec) {
+      // Replace last candle in-place view
+      const result = candles.slice(0, -1);
+      result.push(currentCandle);
+      return result;
+    }
     // Deduplicate by floored seconds and sort ascending
     const timeMap = new Map<number, Candle>();
-    for (const c of merged) {
-      const sec = Math.floor(c.time / 1000);
-      const existing = timeMap.get(sec);
-      if (!existing || c.time >= existing.time) {
-        timeMap.set(sec, c);
-      }
+    for (const c of candles) {
+      timeMap.set(Math.floor(c.time / 1000), c);
     }
+    timeMap.set(curSec, currentCandle);
     return Array.from(timeMap.values()).sort((a, b) => a.time - b.time);
   }, [candles, currentCandle]);
   const displayCandles = useMemo(() => chartType === 'heikenAshi' ? computeHeikenAshi(allCandles) : allCandles, [allCandles, chartType]);
