@@ -1933,7 +1933,7 @@ export class ChartDrawingPrimitive implements ISeriesPrimitive<Time> {
     const p2 = points.length > 1 ? this._pixelOf(points[1]) : null;
     if (!p2) return Math.sqrt((px - p1.x) ** 2 + (py - p1.y) ** 2);
 
-    if (type === 'rectangle' || type === 'ellipse' || type === 'gann_box' || type === 'flat_top_bottom' || type === 'date_price_range') {
+    if (type === 'rectangle' || type === 'ellipse' || type === 'gann_box' || type === 'flat_top_bottom' || type === 'date_price_range' || type === 'fib_extension') {
       const left = Math.min(p1.x, p2.x);
       const right = Math.max(p1.x, p2.x);
       const top = Math.min(p1.y, p2.y);
