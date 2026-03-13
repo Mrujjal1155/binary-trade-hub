@@ -178,6 +178,42 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
       case 'date_price_range':
         this._drawDatePriceRange(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
         break;
+      case 'andrews_pitchfork':
+        this._drawAndrewsPitchfork(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'schiff_pitchfork':
+        this._drawSchiffPitchfork(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'xabcd_pattern':
+        this._drawXABCDPattern(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'head_shoulders':
+        this._drawHeadShoulders(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'elliott_wave':
+        this._drawElliottWave(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'cypher_pattern':
+        this._drawCypherPattern(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'abcd_pattern':
+        this._drawABCDPattern(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'fib_extension':
+        this._drawFibExtension(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'fib_channel':
+        this._drawFibChannel(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'fib_timezone':
+        this._drawFibTimezone(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'linear_regression':
+        this._drawLinearRegression(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'speed_resistance':
+        this._drawSpeedResistance(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
     }
 
     ctx.globalAlpha = 1;
