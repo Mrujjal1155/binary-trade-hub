@@ -385,24 +385,28 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
   const dragStateRef = useRef<{ drawingId: string; lastPrice: number; lastTimeMs: number } | null>(null);
   const resizeStateRef = useRef<{ drawingId: string; pointIndex: number } | null>(null);
 
-  // Snap point to nearest OHLC value of the closest candle
+  // Snap point to nearest OHLC value of the closest candle (binary search for O(log n))
   const snapToOHLC = useCallback((point: { price: number; timeMs: number }): { price: number; timeMs: number } => {
     if (!magnetEnabled || !candles || candles.length === 0) return point;
 
-    let bestCandle = candles[0];
-    let bestTimeDist = Math.abs(candles[0].time - point.timeMs);
-    for (let i = 1; i < candles.length; i++) {
-      const dist = Math.abs(candles[i].time - point.timeMs);
-      if (dist < bestTimeDist) {
-        bestTimeDist = dist;
-        bestCandle = candles[i];
-      }
+    // Binary search for closest candle by time
+    let lo = 0, hi = candles.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (candles[mid].time < point.timeMs) lo = mid + 1;
+      else hi = mid;
     }
+    // Check neighbors for closest
+    let bestIdx = lo;
+    if (lo > 0 && Math.abs(candles[lo - 1].time - point.timeMs) < Math.abs(candles[lo].time - point.timeMs)) {
+      bestIdx = lo - 1;
+    }
+    const bestCandle = candles[bestIdx];
 
     const ohlc = [bestCandle.open, bestCandle.high, bestCandle.low, bestCandle.close];
     let snappedPrice = ohlc[0];
     let bestPriceDist = Math.abs(ohlc[0] - point.price);
-    for (let i = 1; i < ohlc.length; i++) {
+    for (let i = 1; i < 4; i++) {
       const dist = Math.abs(ohlc[i] - point.price);
       if (dist < bestPriceDist) {
         bestPriceDist = dist;
