@@ -599,6 +599,21 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     if (point) onDrawingEnd(point.price, point.timeMs);
   }, [isDrawingActive, onDrawingEnd]);
 
+  // Prevent page scroll on touch during drawing/drag/resize via native listener (passive: false)
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const preventTouchScroll = (e: TouchEvent) => {
+      if (isDrawingActive || dragStateRef.current || resizeStateRef.current) {
+        e.preventDefault();
+      }
+    };
+
+    container.addEventListener('touchmove', preventTouchScroll, { passive: false });
+    return () => container.removeEventListener('touchmove', preventTouchScroll);
+  }, [isDrawingActive]);
+
   // Disable chart interaction when drawing
   useEffect(() => {
     const chart = chartRef.current;
@@ -620,7 +635,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     <div
       ref={containerRef}
       className="w-full h-full"
-      style={{ minHeight: 200, cursor: isDrawingActive ? 'crosshair' : (selectedDrawingId ? 'grab' : undefined) }}
+      style={{ minHeight: 200, touchAction: isDrawingActive ? 'none' : undefined, cursor: isDrawingActive ? 'crosshair' : (selectedDrawingId ? 'grab' : undefined) }}
       onMouseDown={handlePointerDown}
       onMouseMove={handlePointerMove}
       onMouseUp={handlePointerUp}
