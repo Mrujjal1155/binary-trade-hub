@@ -510,7 +510,13 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     }
   }, [isDrawingActive, onDrawingStart, getPointFromEvent, getPixelFromEvent, getRawPointFromEvent, onSelectDrawing, onMoveDrawing, onResizeDrawingPoint, drawings, selectedDrawingId]);
 
+  // Throttled pointer move to reduce re-renders during drawing/drag
+  const lastMoveRef = useRef(0);
   const handlePointerMove = useCallback((e: React.MouseEvent | React.TouchEvent) => {
+    const now = performance.now();
+    if (now - lastMoveRef.current < 16) return; // ~60fps throttle
+    lastMoveRef.current = now;
+
     // Handle resize
     if (resizeStateRef.current && onResizeDrawingPoint) {
       const point = getPointFromEvent(e);
@@ -536,7 +542,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     if (!isDrawingActive || !onDrawingMove) return;
     const point = getPointFromEvent(e);
     if (point) onDrawingMove(point.price, point.timeMs);
-  }, [isDrawingActive, onDrawingMove, getPointFromEvent, getRawPointFromEvent, onMoveDrawing]);
+  }, [isDrawingActive, onDrawingMove, getPointFromEvent, getRawPointFromEvent, onMoveDrawing, onResizeDrawingPoint]);
 
   const handlePointerUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     // End resize
