@@ -29,7 +29,7 @@ const DrawingStyleEditor = React.forwardRef<HTMLDivElement, DrawingStyleEditorPr
   onClose,
 }, ref) => {
   return (
-    <div className="flex items-center gap-1.5 p-1.5 bg-card/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg">
+    <div ref={ref} className="flex items-center gap-1.5 p-1.5 bg-card/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg">
       {/* Color */}
       <Popover>
         <PopoverTrigger asChild>
