@@ -178,6 +178,42 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
       case 'date_price_range':
         this._drawDatePriceRange(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
         break;
+      case 'andrews_pitchfork':
+        this._drawAndrewsPitchfork(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'schiff_pitchfork':
+        this._drawSchiffPitchfork(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'xabcd_pattern':
+        this._drawXABCDPattern(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'head_shoulders':
+        this._drawHeadShoulders(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'elliott_wave':
+        this._drawElliottWave(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'cypher_pattern':
+        this._drawCypherPattern(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'abcd_pattern':
+        this._drawABCDPattern(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'fib_extension':
+        this._drawFibExtension(ctx, p1, p2, color, effectiveWidth, isSelected);
+        break;
+      case 'fib_channel':
+        this._drawFibChannel(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'fib_timezone':
+        this._drawFibTimezone(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'linear_regression':
+        this._drawLinearRegression(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
+      case 'speed_resistance':
+        this._drawSpeedResistance(ctx, p1, p2, color, effectiveWidth, isSelected, mediaSize);
+        break;
     }
 
     ctx.globalAlpha = 1;
@@ -1084,7 +1120,633 @@ class DrawingPaneRenderer implements IPrimitivePaneRenderer {
     if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
   }
 
-  // ===== HELPERS =====
+  // ===== ADVANCED PATTERNS =====
+
+  private _drawAndrewsPitchfork(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    // Andrews: median from p1 through midpoint of p2 range, with parallel upper/lower
+    const midX = (p1.x + p2.x) / 2;
+    const midY = (p1.y + p2.y) / 2;
+    const dx = midX - p1.x;
+    const dy = midY - p1.y;
+    const ext = 4;
+    const offsetY = Math.abs(p2.y - p1.y) * 0.4;
+
+    // Median line (thick)
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p1.x + dx * ext, p1.y + dy * ext);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Upper parallel
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y - offsetY);
+    ctx.lineTo(p1.x + dx * ext, p1.y + dy * ext - offsetY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.8;
+    ctx.stroke();
+
+    // Lower parallel
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y + offsetY);
+    ctx.lineTo(p1.x + dx * ext, p1.y + dy * ext + offsetY);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 0.5 lines (dashed)
+    ctx.setLineDash([5, 3]);
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y - offsetY / 2);
+    ctx.lineTo(p1.x + dx * ext, p1.y + dy * ext - offsetY / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y + offsetY / 2);
+    ctx.lineTo(p1.x + dx * ext, p1.y + dy * ext + offsetY / 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y - offsetY);
+    ctx.lineTo(p1.x + dx * ext, p1.y + dy * ext - offsetY);
+    ctx.lineTo(p1.x + dx * ext, p1.y + dy * ext + offsetY);
+    ctx.lineTo(p1.x, p1.y + offsetY);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.04;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawSchiffPitchfork(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    // Schiff: shifted origin - median starts from midpoint between p1 and the horizontal of p2
+    const shiftedX = (p1.x + p2.x) / 2;
+    const shiftedY = (p1.y + p2.y) / 2;
+    const midX = (shiftedX + p2.x) / 2;
+    const midY = (shiftedY + p2.y) / 2;
+    const dx = midX - shiftedX;
+    const dy = midY - shiftedY;
+    const ext = 4;
+    const offsetY = Math.abs(p2.y - p1.y) * 0.35;
+
+    // Median
+    ctx.beginPath();
+    ctx.moveTo(shiftedX, shiftedY);
+    ctx.lineTo(shiftedX + dx * ext, shiftedY + dy * ext);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Upper
+    ctx.beginPath();
+    ctx.moveTo(shiftedX, shiftedY - offsetY);
+    ctx.lineTo(shiftedX + dx * ext, shiftedY + dy * ext - offsetY);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.7;
+    ctx.stroke();
+
+    // Lower
+    ctx.beginPath();
+    ctx.moveTo(shiftedX, shiftedY + offsetY);
+    ctx.lineTo(shiftedX + dx * ext, shiftedY + dy * ext + offsetY);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Origin marker
+    ctx.beginPath();
+    ctx.arc(shiftedX, shiftedY, 4, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(shiftedX, shiftedY - offsetY);
+    ctx.lineTo(shiftedX + dx * ext, shiftedY + dy * ext - offsetY);
+    ctx.lineTo(shiftedX + dx * ext, shiftedY + dy * ext + offsetY);
+    ctx.lineTo(shiftedX, shiftedY + offsetY);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.04;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawXABCDPattern(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    // Generate 5 points (X, A, B, C, D) from 2 control points
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const pts: PixelPoint[] = [
+      { x: p1.x, y: p1.y, price: p1.price },                           // X
+      { x: p1.x + dx * 0.2, y: p1.y + dy * 0.8, price: 0 },           // A
+      { x: p1.x + dx * 0.45, y: p1.y + dy * 0.2, price: 0 },          // B
+      { x: p1.x + dx * 0.7, y: p1.y + dy * 0.65, price: 0 },          // C
+      { x: p2.x, y: p2.y, price: p2.price },                            // D
+    ];
+    const labels = ['X', 'A', 'B', 'C', 'D'];
+
+    // Draw lines
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // XB and AC connectors (dashed)
+    ctx.setLineDash([4, 3]);
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(pts[1].x, pts[1].y);
+    ctx.lineTo(pts[3].x, pts[3].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[1].x, pts[1].y);
+    ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.lineTo(pts[3].x, pts[3].y);
+    ctx.lineTo(pts[4].x, pts[4].y);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.06;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Labels
+    for (let i = 0; i < pts.length; i++) {
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      this._roundRect(ctx, pts[i].x - 8, pts[i].y - 20, 16, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[i], pts[i].x, pts[i].y - 8);
+    }
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawHeadShoulders(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const isInverted = dy > 0;
+    const h = Math.abs(dy);
+
+    // 5 key points: left shoulder, head, right shoulder
+    const pts: PixelPoint[] = [
+      { x: p1.x, y: p1.y, price: 0 },                                                    // Start
+      { x: p1.x + dx * 0.15, y: p1.y + (isInverted ? h * 0.6 : -h * 0.6), price: 0 },   // Left shoulder
+      { x: p1.x + dx * 0.3, y: p1.y + (isInverted ? h * 0.15 : -h * 0.15), price: 0 },   // Neckline left
+      { x: p1.x + dx * 0.5, y: p2.y, price: 0 },                                          // Head
+      { x: p1.x + dx * 0.7, y: p1.y + (isInverted ? h * 0.15 : -h * 0.15), price: 0 },   // Neckline right
+      { x: p1.x + dx * 0.85, y: p1.y + (isInverted ? h * 0.6 : -h * 0.6), price: 0 },   // Right shoulder
+      { x: p2.x, y: p1.y, price: 0 },                                                     // End
+    ];
+
+    // Pattern line
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Neckline (dashed)
+    ctx.beginPath();
+    ctx.setLineDash([6, 3]);
+    ctx.moveTo(pts[2].x - dx * 0.1, pts[2].y);
+    ctx.lineTo(pts[4].x + dx * 0.2, pts[4].y);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Labels
+    const labelPts = [
+      { pt: pts[1], label: 'LS' },
+      { pt: pts[3], label: 'H' },
+      { pt: pts[5], label: 'RS' },
+    ];
+    for (const { pt, label } of labelPts) {
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      this._roundRect(ctx, pt.x - 10, pt.y + (isInverted ? 5 : -22), 20, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, pt.x, pt.y + (isInverted ? 16 : -10));
+    }
+
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.06;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawElliottWave(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+
+    // 5-wave impulse pattern
+    const pts: PixelPoint[] = [
+      { x: p1.x, y: p1.y, price: 0 },
+      { x: p1.x + dx * 0.15, y: p1.y + dy * 0.4, price: 0 },    // Wave 1
+      { x: p1.x + dx * 0.28, y: p1.y + dy * 0.15, price: 0 },   // Wave 2
+      { x: p1.x + dx * 0.5, y: p1.y + dy * 0.75, price: 0 },    // Wave 3
+      { x: p1.x + dx * 0.65, y: p1.y + dy * 0.45, price: 0 },   // Wave 4
+      { x: p2.x, y: p2.y, price: 0 },                             // Wave 5
+    ];
+    const labels = ['0', '1', '2', '3', '4', '5'];
+
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Labels
+    for (let i = 0; i < pts.length; i++) {
+      const isTop = i % 2 === 1;
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      this._roundRect(ctx, pts[i].x - 7, pts[i].y + (isTop ? -20 : 5), 14, 14, 2);
+      ctx.fill();
+      ctx.fillStyle = i === 0 ? '#888' : color;
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[i], pts[i].x, pts[i].y + (isTop ? -10 : 15));
+    }
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawCypherPattern(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+
+    const pts: PixelPoint[] = [
+      { x: p1.x, y: p1.y, price: 0 },                            // X
+      { x: p1.x + dx * 0.25, y: p1.y + dy * 0.78, price: 0 },   // A
+      { x: p1.x + dx * 0.45, y: p1.y + dy * 0.24, price: 0 },   // B
+      { x: p1.x + dx * 0.7, y: p1.y + dy * 1.1, price: 0 },     // C
+      { x: p2.x, y: p2.y, price: p2.price },                      // D
+    ];
+    const labels = ['X', 'A', 'B', 'C', 'D'];
+
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // XB diagonal
+    ctx.setLineDash([3, 3]);
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(pts[1].x, pts[1].y);
+    ctx.lineTo(pts[3].x, pts[3].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Fill
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+      else ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.06;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Labels
+    for (let i = 0; i < pts.length; i++) {
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      this._roundRect(ctx, pts[i].x - 8, pts[i].y - 20, 16, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[i], pts[i].x, pts[i].y - 8);
+    }
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawABCDPattern(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+
+    const pts: PixelPoint[] = [
+      { x: p1.x, y: p1.y, price: 0 },                            // A
+      { x: p1.x + dx * 0.33, y: p1.y + dy * 0.9, price: 0 },    // B
+      { x: p1.x + dx * 0.66, y: p1.y + dy * 0.2, price: 0 },    // C
+      { x: p2.x, y: p2.y, price: 0 },                             // D
+    ];
+    const labels = ['A', 'B', 'C', 'D'];
+
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // AC diagonal
+    ctx.setLineDash([4, 3]);
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(pts[1].x, pts[1].y);
+    ctx.lineTo(pts[3].x, pts[3].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Fill
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+      else ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.06;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    for (let i = 0; i < pts.length; i++) {
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      this._roundRect(ctx, pts[i].x - 8, pts[i].y - 20, 16, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(labels[i], pts[i].x, pts[i].y - 8);
+    }
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawFibExtension(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean): void {
+    const top = Math.min(p1.y, p2.y);
+    const bottom = Math.max(p1.y, p2.y);
+    const left = Math.min(p1.x, p2.x);
+    const right = Math.max(p1.x, p2.x);
+    const h = bottom - top;
+    const topPrice = Math.max(p1.price, p2.price);
+    const bottomPrice = Math.min(p1.price, p2.price);
+    const priceRange = topPrice - bottomPrice;
+
+    const extLevels = [
+      { level: 0, label: '0%', color: '#787878' },
+      { level: 1, label: '100%', color: '#787878' },
+      { level: 1.272, label: '127.2%', color: '#f44336' },
+      { level: 1.414, label: '141.4%', color: '#ff9800' },
+      { level: 1.618, label: '161.8%', color: '#8bc34a' },
+      { level: 2, label: '200%', color: '#00bcd4' },
+      { level: 2.618, label: '261.8%', color: '#2196f3' },
+    ];
+
+    for (let i = 0; i < extLevels.length; i++) {
+      const lev = extLevels[i];
+      const y = top - h * (lev.level - 1);
+      const levelPrice = topPrice + priceRange * (lev.level - 1);
+
+      ctx.beginPath();
+      ctx.setLineDash(lev.level > 1 ? [5, 3] : []);
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+      ctx.strokeStyle = lev.color;
+      ctx.lineWidth = lev.level === 1 || lev.level === 1.618 ? 1.5 : 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.8)';
+      this._roundRect(ctx, right + 5, y - 8, 90, 16, 2);
+      ctx.fill();
+      ctx.font = 'bold 9px monospace';
+      ctx.fillStyle = lev.color;
+      ctx.textAlign = 'left';
+      ctx.fillText(lev.label, right + 10, y + 3);
+      ctx.fillStyle = '#fff';
+      ctx.font = '9px monospace';
+      ctx.fillText(formatPrice(levelPrice), right + 50, y + 3);
+    }
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawFibChannel(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const channelH = Math.abs(dy) * 0.5;
+    const fibLevels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+    const fibColors = ['#787878', '#f44336', '#ff9800', '#8bc34a', '#00bcd4', '#2196f3', '#787878'];
+
+    for (let i = 0; i < fibLevels.length; i++) {
+      const offset = channelH * fibLevels[i];
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y - offset);
+      ctx.lineTo(p2.x, p2.y - offset);
+      ctx.strokeStyle = fibColors[i];
+      ctx.lineWidth = fibLevels[i] === 0 || fibLevels[i] === 1 ? width : 1;
+      ctx.setLineDash(fibLevels[i] === 0.5 ? [4, 2] : []);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.lineTo(p2.x, p2.y - channelH);
+    ctx.lineTo(p1.x, p1.y - channelH);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.04;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawFibTimezone(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    const baseInterval = Math.abs(p2.x - p1.x);
+    if (baseInterval < 3) return;
+
+    const fibSeq = [1, 1, 2, 3, 5, 8, 13, 21];
+    let cumulative = 0;
+    const startX = Math.min(p1.x, p2.x);
+
+    for (let i = 0; i < fibSeq.length; i++) {
+      cumulative += fibSeq[i];
+      const x = startX + (baseInterval / 1) * cumulative;
+      if (x > mediaSize.width * 1.5) break;
+
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, mediaSize.height);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.5;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Label
+      ctx.fillStyle = color;
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${cumulative}`, x, 15);
+    }
+
+    // Base line
+    ctx.beginPath();
+    ctx.moveTo(startX, 0);
+    ctx.lineTo(startX, mediaSize.height);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawLinearRegression(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    // Central regression line
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Standard deviation bands
+    const deviation = Math.abs(p2.y - p1.y) * 0.2;
+    const deviations = [1, 2];
+
+    for (const d of deviations) {
+      const offset = deviation * d;
+      ctx.beginPath();
+      ctx.setLineDash(d === 1 ? [] : [5, 3]);
+      ctx.moveTo(p1.x, p1.y - offset);
+      ctx.lineTo(p2.x, p2.y - offset);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = d === 1 ? 0.6 : 0.3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y + offset);
+      ctx.lineTo(p2.x, p2.y + offset);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Fill 1 std dev
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y - deviation);
+    ctx.lineTo(p2.x, p2.y - deviation);
+    ctx.lineTo(p2.x, p2.y + deviation);
+    ctx.lineTo(p1.x, p1.y + deviation);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.06;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
+  private _drawSpeedResistance(ctx: CanvasRenderingContext2D, p1: PixelPoint, p2: PixelPoint, color: string, width: number, isSelected: boolean, mediaSize: { width: number; height: number }): void {
+    // Speed resistance fan: lines from p1 through 1/3 and 2/3 of the move
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const ext = 3;
+
+    // Main line
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Speed lines at 1/3 and 2/3
+    const fractions = [1/3, 2/3];
+    const lineColors = ['#ff9800', '#00bcd4'];
+
+    for (let i = 0; i < fractions.length; i++) {
+      const targetY = p1.y + dy * fractions[i];
+      const slope = (targetY - p1.y) / dx;
+      const extX = p1.x + dx * ext;
+      const extY = p1.y + slope * (extX - p1.x);
+
+      ctx.beginPath();
+      ctx.setLineDash([5, 3]);
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(extX, extY);
+      ctx.strokeStyle = lineColors[i];
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.7;
+      ctx.stroke();
+
+      // Label
+      const labelX = p2.x + 10;
+      const labelY = p1.y + slope * (labelX - p1.x);
+      ctx.fillStyle = lineColors[i];
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
+      ctx.fillText(`${Math.round(fractions[i] * 100)}%`, labelX, labelY);
+    }
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    if (isSelected) this._drawControlPoints(ctx, [p1, p2], color);
+  }
+
 
   private _drawControlPoints(ctx: CanvasRenderingContext2D, points: PixelPoint[], color: string): void {
     for (const p of points) {
@@ -1271,7 +1933,7 @@ export class ChartDrawingPrimitive implements ISeriesPrimitive<Time> {
     const p2 = points.length > 1 ? this._pixelOf(points[1]) : null;
     if (!p2) return Math.sqrt((px - p1.x) ** 2 + (py - p1.y) ** 2);
 
-    if (type === 'rectangle' || type === 'ellipse' || type === 'gann_box' || type === 'flat_top_bottom' || type === 'date_price_range') {
+    if (type === 'rectangle' || type === 'ellipse' || type === 'gann_box' || type === 'flat_top_bottom' || type === 'date_price_range' || type === 'fib_extension') {
       const left = Math.min(p1.x, p2.x);
       const right = Math.max(p1.x, p2.x);
       const top = Math.min(p1.y, p2.y);

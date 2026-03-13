@@ -32,6 +32,13 @@ import {
   Fan,
   Crosshair,
   CalendarRange,
+  TrendingDown,
+  Waypoints,
+  Diamond,
+  Activity,
+  LineChart,
+  Scaling,
+  Timer,
 } from 'lucide-react';
 import { DrawingTool } from '@/hooks/useChartDrawings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -84,6 +91,9 @@ const TOOL_CATEGORIES = [
     tools: [
       { id: 'fibonacci' as DrawingTool, icon: null, label: 'Fib Retracement', shortcut: 'F' },
       { id: 'fibonacci_fan' as DrawingTool, icon: Fan, label: 'Fibonacci Fan' },
+      { id: 'fib_extension' as DrawingTool, icon: Scaling, label: 'Fib Extension' },
+      { id: 'fib_channel' as DrawingTool, icon: Columns, label: 'Fib Channel' },
+      { id: 'fib_timezone' as DrawingTool, icon: Timer, label: 'Fib Timezone' },
     ]
   },
   {
@@ -100,9 +110,23 @@ const TOOL_CATEGORIES = [
     name: 'Patterns',
     tools: [
       { id: 'pitchfork' as DrawingTool, icon: GitBranch, label: 'Pitchfork' },
+      { id: 'andrews_pitchfork' as DrawingTool, icon: GitBranch, label: 'Andrews Pitchfork' },
+      { id: 'schiff_pitchfork' as DrawingTool, icon: GitBranch, label: 'Schiff Pitchfork' },
       { id: 'pitchfan' as DrawingTool, icon: Fan, label: 'Pitchfan' },
       { id: 'gann_box' as DrawingTool, icon: Grid3x3, label: 'Gann Box' },
       { id: 'cyclic_lines' as DrawingTool, icon: BarChart3, label: 'Cyclic Lines' },
+      { id: 'linear_regression' as DrawingTool, icon: LineChart, label: 'Linear Regression' },
+      { id: 'speed_resistance' as DrawingTool, icon: Activity, label: 'Speed Resistance' },
+    ]
+  },
+  {
+    name: 'Harmonic',
+    tools: [
+      { id: 'xabcd_pattern' as DrawingTool, icon: Waypoints, label: 'XABCD Pattern' },
+      { id: 'abcd_pattern' as DrawingTool, icon: TrendingDown, label: 'ABCD Pattern' },
+      { id: 'cypher_pattern' as DrawingTool, icon: Diamond, label: 'Cypher Pattern' },
+      { id: 'head_shoulders' as DrawingTool, icon: Activity, label: 'Head & Shoulders' },
+      { id: 'elliott_wave' as DrawingTool, icon: Waves, label: 'Elliott Wave' },
     ]
   },
   {
