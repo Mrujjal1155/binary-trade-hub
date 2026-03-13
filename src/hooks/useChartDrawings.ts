@@ -179,6 +179,8 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     
     setDrawings(prev => [...prev, finalDrawing]);
     setActiveDrawing(null);
+    // Auto-deactivate tool after completing a drawing
+    setActiveTool('none');
   }, [activeDrawing]);
 
   const selectDrawing = useCallback((id: string | null) => {
