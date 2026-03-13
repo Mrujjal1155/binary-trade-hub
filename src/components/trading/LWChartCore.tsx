@@ -468,6 +468,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
 
   const handlePointerDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     if (isDrawingActive) {
+      if ('touches' in e) e.preventDefault(); // Prevent scroll while drawing
       if (!onDrawingStart) return;
       const point = getPointFromEvent(e);
       if (point) onDrawingStart(point.price, point.timeMs);
