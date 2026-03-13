@@ -95,6 +95,8 @@ const DrawingStyleEditor = React.forwardRef<HTMLDivElement, DrawingStyleEditorPr
       </button>
     </div>
   );
-};
+});
+
+DrawingStyleEditor.displayName = 'DrawingStyleEditor';
 
 export default DrawingStyleEditor;
