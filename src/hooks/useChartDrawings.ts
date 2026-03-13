@@ -169,7 +169,7 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
       const points = [...prev.points];
       
       // Update the last point for 2-point tools
-      if (['trendline', 'ray', 'fibonacci', 'rectangle', 'ellipse', 'arrow', 'measure', 'arc', 'crossline', 'curve', 'cyclic_lines', 'date_range', 'date_price_range', 'disjoint_channel', 'extended_line', 'fibonacci_fan', 'flat_top_bottom', 'gann_box', 'parallel_channel', 'pitchfan', 'pitchfork', 'price_range', 'trend_angle', 'triangle'].includes(prev.type)) {
+      if (['trendline', 'ray', 'fibonacci', 'rectangle', 'ellipse', 'arrow', 'measure', 'arc', 'crossline', 'curve', 'cyclic_lines', 'date_range', 'date_price_range', 'disjoint_channel', 'extended_line', 'fibonacci_fan', 'flat_top_bottom', 'gann_box', 'parallel_channel', 'pitchfan', 'pitchfork', 'price_range', 'trend_angle', 'triangle', 'andrews_pitchfork', 'schiff_pitchfork', 'xabcd_pattern', 'head_shoulders', 'elliott_wave', 'cypher_pattern', 'abcd_pattern', 'fib_extension', 'fib_channel', 'fib_timezone', 'linear_regression', 'speed_resistance'].includes(prev.type)) {
         points[points.length - 1] = { price, timeMs };
       }
       
