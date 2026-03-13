@@ -700,4 +700,4 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   );
 };
 
-export default CandlestickChart;
+export default React.memo(CandlestickChart);
