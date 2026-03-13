@@ -599,20 +599,126 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     if (point) onDrawingEnd(point.price, point.timeMs);
   }, [isDrawingActive, onDrawingEnd]);
 
-  // Prevent page scroll on touch during drawing/drag/resize via native listener (passive: false)
+  // Native event listeners with capture:true to intercept events BEFORE lightweight-charts swallows them
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const preventTouchScroll = (e: TouchEvent) => {
-      if (isDrawingActive || dragStateRef.current || resizeStateRef.current) {
-        e.preventDefault();
+    const pointerDown = (e: MouseEvent | TouchEvent) => {
+      const synth = e as any;
+      if (isDrawingActive) {
+        if ('touches' in e) e.preventDefault();
+        if (!onDrawingStart) return;
+        const point = getPointFromNative(e);
+        if (point) onDrawingStart(point.price, point.timeMs);
+        return;
+      }
+      // Check hit on existing drawings
+      if (drawings && drawings.length > 0) {
+        const px = getPixelFromNative(e);
+        if (!px) return;
+        if (selectedDrawingId && onResizeDrawingPoint) {
+          const resizeHit = drawingPrimitiveRef.current.resizeHandleHitTest(px.x, px.y, 14);
+          if (resizeHit) {
+            resizeStateRef.current = resizeHit;
+            chartRef.current?.applyOptions({
+              handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+              handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: false },
+            });
+            return;
+          }
+        }
+        const hitId = drawingPrimitiveRef.current.drawingHitTest(px.x, px.y, 20);
+        onSelectDrawing?.(hitId);
+        if (hitId && onMoveDrawing) {
+          const rawPoint = getRawPointFromNative(e);
+          if (rawPoint) {
+            dragStateRef.current = { drawingId: hitId, lastPrice: rawPoint.price, lastTimeMs: rawPoint.timeMs };
+            chartRef.current?.applyOptions({
+              handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+              handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: false },
+            });
+          }
+        }
       }
     };
 
-    container.addEventListener('touchmove', preventTouchScroll, { passive: false });
-    return () => container.removeEventListener('touchmove', preventTouchScroll);
-  }, [isDrawingActive]);
+    const pointerMove = (e: MouseEvent | TouchEvent) => {
+      const now = performance.now();
+      if (now - lastMoveRef.current < 16) return;
+      lastMoveRef.current = now;
+
+      if (isDrawingActive || dragStateRef.current || resizeStateRef.current) {
+        if ('touches' in e) e.preventDefault();
+      }
+
+      if (resizeStateRef.current && onResizeDrawingPoint) {
+        const point = getPointFromNative(e);
+        if (point) onResizeDrawingPoint(resizeStateRef.current.drawingId, resizeStateRef.current.pointIndex, point.price, point.timeMs);
+        return;
+      }
+      if (dragStateRef.current && onMoveDrawing) {
+        const rawPoint = getRawPointFromNative(e);
+        if (rawPoint) {
+          onMoveDrawing(dragStateRef.current.drawingId, rawPoint.price - dragStateRef.current.lastPrice, rawPoint.timeMs - dragStateRef.current.lastTimeMs);
+          dragStateRef.current.lastPrice = rawPoint.price;
+          dragStateRef.current.lastTimeMs = rawPoint.timeMs;
+        }
+        return;
+      }
+      if (!isDrawingActive || !onDrawingMove) return;
+      const point = getPointFromNative(e);
+      if (point) onDrawingMove(point.price, point.timeMs);
+    };
+
+    const pointerUp = (e: MouseEvent | TouchEvent) => {
+      if (resizeStateRef.current) {
+        resizeStateRef.current = null;
+        chartRef.current?.applyOptions({
+          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+          handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+        });
+        return;
+      }
+      if (dragStateRef.current) {
+        dragStateRef.current = null;
+        chartRef.current?.applyOptions({
+          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+          handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+        });
+        return;
+      }
+      if (!isDrawingActive || !onDrawingEnd) return;
+      const rect = container.getBoundingClientRect();
+      let clientX: number, clientY: number;
+      if ('changedTouches' in e) {
+        clientX = e.changedTouches[0].clientX;
+        clientY = e.changedTouches[0].clientY;
+      } else {
+        clientX = (e as MouseEvent).clientX;
+        clientY = (e as MouseEvent).clientY;
+      }
+      const point = drawingPrimitiveRef.current.pixelToPoint(clientX - rect.left, clientY - rect.top);
+      if (point) onDrawingEnd(point.price, point.timeMs);
+    };
+
+    // Use capture phase to intercept before lwc's internal handlers
+    container.addEventListener('mousedown', pointerDown, { capture: true });
+    container.addEventListener('mousemove', pointerMove, { capture: true });
+    container.addEventListener('mouseup', pointerUp, { capture: true });
+    container.addEventListener('touchstart', pointerDown, { capture: true, passive: false });
+    container.addEventListener('touchmove', pointerMove, { capture: true, passive: false });
+    container.addEventListener('touchend', pointerUp, { capture: true });
+
+    return () => {
+      container.removeEventListener('mousedown', pointerDown, { capture: true });
+      container.removeEventListener('mousemove', pointerMove, { capture: true });
+      container.removeEventListener('mouseup', pointerUp, { capture: true });
+      container.removeEventListener('touchstart', pointerDown, { capture: true });
+      container.removeEventListener('touchmove', pointerMove, { capture: true });
+      container.removeEventListener('touchend', pointerUp, { capture: true });
+    };
+  }, [isDrawingActive, onDrawingStart, onDrawingMove, onDrawingEnd, onSelectDrawing, onMoveDrawing, onResizeDrawingPoint, drawings, selectedDrawingId, magnetEnabled, candles]);
 
   // Disable chart interaction when drawing
   useEffect(() => {
@@ -636,12 +742,6 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       ref={containerRef}
       className="w-full h-full"
       style={{ minHeight: 200, touchAction: isDrawingActive ? 'none' : undefined, cursor: isDrawingActive ? 'crosshair' : (selectedDrawingId ? 'grab' : undefined) }}
-      onMouseDown={handlePointerDown}
-      onMouseMove={handlePointerMove}
-      onMouseUp={handlePointerUp}
-      onTouchStart={handlePointerDown}
-      onTouchMove={handlePointerMove}
-      onTouchEnd={handlePointerUp}
     />
   );
 };
