@@ -64,86 +64,55 @@ const DRAWING_COLORS = [
   '#8b5cf6', '#f97316', '#06b6d4', '#ffffff',
 ];
 
+// All drawing tools in alphabetical order (like the reference UI)
+const ALL_DRAWING_TOOLS = [
+  { id: 'abcd_pattern' as DrawingTool, icon: TrendingDown, label: 'ABCD Pattern' },
+  { id: 'andrews_pitchfork' as DrawingTool, icon: GitBranch, label: 'Andrews Pitchfork' },
+  { id: 'arc' as DrawingTool, icon: Spline, label: 'Arc' },
+  { id: 'arrow' as DrawingTool, icon: ArrowRight, label: 'Arrow' },
+  { id: 'crossline' as DrawingTool, icon: Crosshair, label: 'Cross Line' },
+  { id: 'curve' as DrawingTool, icon: Waves, label: 'Curve' },
+  { id: 'cyclic_lines' as DrawingTool, icon: BarChart3, label: 'Cyclic Lines' },
+  { id: 'cypher_pattern' as DrawingTool, icon: Diamond, label: 'Cypher Pattern' },
+  { id: 'date_range' as DrawingTool, icon: CalendarRange, label: 'Date Range' },
+  { id: 'date_price_range' as DrawingTool, icon: Hash, label: 'Date and Price Range' },
+  { id: 'disjoint_channel' as DrawingTool, icon: Rows, label: 'Disjoint Channel' },
+  { id: 'elliott_wave' as DrawingTool, icon: Waves, label: 'Elliott Wave' },
+  { id: 'extended_line' as DrawingTool, icon: MoveHorizontal, label: 'Extended Line' },
+  { id: 'fib_channel' as DrawingTool, icon: Columns, label: 'Fib Channel' },
+  { id: 'fib_extension' as DrawingTool, icon: Scaling, label: 'Fib Extension' },
+  { id: 'fib_timezone' as DrawingTool, icon: Timer, label: 'Fib Timezone' },
+  { id: 'fibonacci_fan' as DrawingTool, icon: Fan, label: 'Fibonacci Fan' },
+  { id: 'fibonacci' as DrawingTool, icon: null, label: 'Fibonacci Retracement' },
+  { id: 'flat_top_bottom' as DrawingTool, icon: PanelTop, label: 'Flat Top/Bottom' },
+  { id: 'gann_box' as DrawingTool, icon: Grid3x3, label: 'Gann Box' },
+  { id: 'head_shoulders' as DrawingTool, icon: Activity, label: 'Head & Shoulders' },
+  { id: 'horizontal' as DrawingTool, icon: Minus, label: 'Horizontal Line' },
+  { id: 'linear_regression' as DrawingTool, icon: LineChart, label: 'Linear Regression' },
+  { id: 'measure' as DrawingTool, icon: Ruler, label: 'Measure' },
+  { id: 'parallel_channel' as DrawingTool, icon: Columns, label: 'Parallel Channel' },
+  { id: 'pitchfan' as DrawingTool, icon: Fan, label: 'Pitchfan' },
+  { id: 'pitchfork' as DrawingTool, icon: GitBranch, label: 'Pitchfork' },
+  { id: 'price_range' as DrawingTool, icon: Maximize2, label: 'Price Range' },
+  { id: 'ray' as DrawingTool, icon: ArrowRight, label: 'Ray' },
+  { id: 'rectangle' as DrawingTool, icon: Square, label: 'Rectangle' },
+  { id: 'schiff_pitchfork' as DrawingTool, icon: GitBranch, label: 'Schiff Pitchfork' },
+  { id: 'speed_resistance' as DrawingTool, icon: Activity, label: 'Speed Resistance' },
+  { id: 'text' as DrawingTool, icon: Type, label: 'Text' },
+  { id: 'trend_angle' as DrawingTool, icon: Compass, label: 'Trend Angle' },
+  { id: 'trendline' as DrawingTool, icon: TrendingUp, label: 'Trend Line' },
+  { id: 'triangle' as DrawingTool, icon: Triangle, label: 'Triangle' },
+  { id: 'vertical' as DrawingTool, icon: MoveVertical, label: 'Vertical Line' },
+  { id: 'ellipse' as DrawingTool, icon: Circle, label: 'Ellipse' },
+  { id: 'xabcd_pattern' as DrawingTool, icon: Waypoints, label: 'XABCD Pattern' },
+].sort((a, b) => a.label.localeCompare(b.label));
+
+// Keep categories for toolbar icon reference
 const TOOL_CATEGORIES = [
   {
     name: 'Lines',
-    tools: [
-      { id: 'trendline' as DrawingTool, icon: TrendingUp, label: 'Trend Line', shortcut: 'T' },
-      { id: 'horizontal' as DrawingTool, icon: Minus, label: 'Horizontal Line', shortcut: 'H' },
-      { id: 'vertical' as DrawingTool, icon: MoveVertical, label: 'Vertical Line' },
-      { id: 'ray' as DrawingTool, icon: ArrowRight, label: 'Ray' },
-      { id: 'extended_line' as DrawingTool, icon: MoveHorizontal, label: 'Extended Line' },
-      { id: 'crossline' as DrawingTool, icon: Crosshair, label: 'Cross Line' },
-      { id: 'trend_angle' as DrawingTool, icon: Compass, label: 'Trend Angle' },
-      { id: 'arrow' as DrawingTool, icon: ArrowRight, label: 'Arrow' },
-    ]
+    tools: ALL_DRAWING_TOOLS.filter(t => ['trendline', 'horizontal', 'vertical', 'ray', 'extended_line', 'crossline', 'trend_angle', 'arrow'].includes(t.id)),
   },
-  {
-    name: 'Channels',
-    tools: [
-      { id: 'parallel_channel' as DrawingTool, icon: Columns, label: 'Parallel Channel' },
-      { id: 'disjoint_channel' as DrawingTool, icon: Rows, label: 'Disjoint Channel' },
-      { id: 'flat_top_bottom' as DrawingTool, icon: PanelTop, label: 'Flat Top/Bottom' },
-    ]
-  },
-  {
-    name: 'Fibonacci',
-    tools: [
-      { id: 'fibonacci' as DrawingTool, icon: null, label: 'Fib Retracement', shortcut: 'F' },
-      { id: 'fibonacci_fan' as DrawingTool, icon: Fan, label: 'Fibonacci Fan' },
-      { id: 'fib_extension' as DrawingTool, icon: Scaling, label: 'Fib Extension' },
-      { id: 'fib_channel' as DrawingTool, icon: Columns, label: 'Fib Channel' },
-      { id: 'fib_timezone' as DrawingTool, icon: Timer, label: 'Fib Timezone' },
-    ]
-  },
-  {
-    name: 'Shapes',
-    tools: [
-      { id: 'rectangle' as DrawingTool, icon: Square, label: 'Rectangle', shortcut: 'R' },
-      { id: 'ellipse' as DrawingTool, icon: Circle, label: 'Ellipse' },
-      { id: 'triangle' as DrawingTool, icon: Triangle, label: 'Triangle' },
-      { id: 'arc' as DrawingTool, icon: Spline, label: 'Arc' },
-      { id: 'curve' as DrawingTool, icon: Waves, label: 'Curve' },
-    ]
-  },
-  {
-    name: 'Patterns',
-    tools: [
-      { id: 'pitchfork' as DrawingTool, icon: GitBranch, label: 'Pitchfork' },
-      { id: 'andrews_pitchfork' as DrawingTool, icon: GitBranch, label: 'Andrews Pitchfork' },
-      { id: 'schiff_pitchfork' as DrawingTool, icon: GitBranch, label: 'Schiff Pitchfork' },
-      { id: 'pitchfan' as DrawingTool, icon: Fan, label: 'Pitchfan' },
-      { id: 'gann_box' as DrawingTool, icon: Grid3x3, label: 'Gann Box' },
-      { id: 'cyclic_lines' as DrawingTool, icon: BarChart3, label: 'Cyclic Lines' },
-      { id: 'linear_regression' as DrawingTool, icon: LineChart, label: 'Linear Regression' },
-      { id: 'speed_resistance' as DrawingTool, icon: Activity, label: 'Speed Resistance' },
-    ]
-  },
-  {
-    name: 'Harmonic',
-    tools: [
-      { id: 'xabcd_pattern' as DrawingTool, icon: Waypoints, label: 'XABCD Pattern' },
-      { id: 'abcd_pattern' as DrawingTool, icon: TrendingDown, label: 'ABCD Pattern' },
-      { id: 'cypher_pattern' as DrawingTool, icon: Diamond, label: 'Cypher Pattern' },
-      { id: 'head_shoulders' as DrawingTool, icon: Activity, label: 'Head & Shoulders' },
-      { id: 'elliott_wave' as DrawingTool, icon: Waves, label: 'Elliott Wave' },
-    ]
-  },
-  {
-    name: 'Ranges',
-    tools: [
-      { id: 'price_range' as DrawingTool, icon: Maximize2, label: 'Price Range' },
-      { id: 'date_range' as DrawingTool, icon: CalendarRange, label: 'Date Range' },
-      { id: 'date_price_range' as DrawingTool, icon: Hash, label: 'Date & Price Range' },
-    ]
-  },
-  {
-    name: 'Annotation',
-    tools: [
-      { id: 'text' as DrawingTool, icon: Type, label: 'Text' },
-      { id: 'measure' as DrawingTool, icon: Ruler, label: 'Measure' },
-    ]
-  }
 ];
 
 function FibonacciIcon({ className }: { className?: string }) {
@@ -157,7 +126,9 @@ function FibonacciIcon({ className }: { className?: string }) {
   );
 }
 
-function ToolIcon({ tool, className }: { tool: typeof TOOL_CATEGORIES[0]['tools'][0], className?: string }) {
+type ToolEntry = typeof ALL_DRAWING_TOOLS[0];
+
+function ToolIcon({ tool, className }: { tool: ToolEntry, className?: string }) {
   if (tool.id === 'fibonacci') return <FibonacciIcon className={className} />;
   if (tool.icon) {
     const IconComponent = tool.icon;
@@ -180,13 +151,14 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   onToggleMagnet,
 }) => {
   const isMobile = useIsMobile();
-  const [openCategory, setOpenCategory] = useState<string | null>(null);
+  const [drawingsOpen, setDrawingsOpen] = useState(false);
 
   const handleToolClick = (toolId: DrawingTool) => {
     setActiveTool(toolId);
-    setOpenCategory(null);
+    setDrawingsOpen(false);
   };
 
+  const activeToolEntry = ALL_DRAWING_TOOLS.find(t => t.id === activeTool);
   const iconSize = isMobile ? 'w-3 h-3' : 'w-4 h-4';
   const buttonPadding = isMobile ? 'p-1' : 'p-1.5';
   const dividerHeight = isMobile ? 'h-4' : 'h-6';
@@ -208,62 +180,55 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
 
       <div className={`w-px ${dividerHeight} bg-border/50`} />
 
-      {/* Tool Categories */}
-      <div className="flex items-center gap-0.5">
-        {TOOL_CATEGORIES.map(category => (
-          <div key={category.name}>
-            <Popover 
-              open={openCategory === category.name}
-              onOpenChange={(open) => setOpenCategory(open ? category.name : null)}
-            >
-              <PopoverTrigger asChild>
-                <button
-                  className={`${buttonPadding} rounded-md transition-all flex items-center gap-0.5 ${
-                    category.tools.some(t => t.id === activeTool)
-                      ? 'bg-primary text-primary-foreground shadow-md'
-                      : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
-                  }`}
-                  title={category.name}
-                >
-                  <ToolIcon 
-                    tool={category.tools.find(t => t.id === activeTool) || category.tools[0]} 
-                    className={iconSize} 
-                  />
-                  <ChevronDown className={isMobile ? 'w-2 h-2' : 'w-2.5 h-2.5'} style={{ opacity: 0.6 }} />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent 
-                className="w-auto min-w-[160px] p-1 bg-card border-border z-[9999]" 
-                align="start" 
-                side="bottom" 
-                sideOffset={6}
-              >
-                <ScrollArea className="max-h-[300px]">
-                  {category.tools.map(tool => (
-                    <button
-                      key={tool.id}
-                      onClick={() => handleToolClick(tool.id)}
-                      className={`w-full px-2.5 py-2 flex items-center gap-2 text-left text-xs rounded-md transition-colors ${
-                        activeTool === tool.id
-                          ? 'bg-primary/20 text-primary'
-                          : 'hover:bg-secondary text-foreground'
-                      }`}
-                    >
-                      <ToolIcon tool={tool} className="w-3.5 h-3.5" />
-                      <span className="truncate">{tool.label}</span>
-                      {tool.shortcut && !isMobile && (
-                        <span className="ml-auto text-[10px] text-muted-foreground bg-secondary px-1 py-0.5 rounded">
-                          {tool.shortcut}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </ScrollArea>
-              </PopoverContent>
-            </Popover>
+      {/* Single Drawings dropdown - alphabetical list */}
+      <Popover open={drawingsOpen} onOpenChange={setDrawingsOpen}>
+        <PopoverTrigger asChild>
+          <button
+            className={`${buttonPadding} rounded-md transition-all flex items-center gap-1 ${
+              activeTool !== 'none'
+                ? 'bg-primary text-primary-foreground shadow-md'
+                : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
+            }`}
+            title="Drawings"
+          >
+            {activeToolEntry ? (
+              <ToolIcon tool={activeToolEntry} className={iconSize} />
+            ) : (
+              <TrendingUp className={iconSize} />
+            )}
+            <ChevronDown className={isMobile ? 'w-2 h-2' : 'w-2.5 h-2.5'} style={{ opacity: 0.6 }} />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent 
+          className="w-auto min-w-[200px] p-0 bg-card border-border z-[9999]" 
+          align="start" 
+          side="bottom" 
+          sideOffset={6}
+        >
+          <div className="px-3 pt-3 pb-1">
+            <h3 className="text-sm font-bold text-foreground">Drawings</h3>
+            <p className="text-[10px] text-primary font-semibold tracking-wider mt-1">DRAWINGS</p>
           </div>
-        ))}
-      </div>
+          <ScrollArea className="h-[350px]">
+            <div className="p-1">
+              {ALL_DRAWING_TOOLS.map(tool => (
+                <button
+                  key={tool.id}
+                  onClick={() => handleToolClick(tool.id)}
+                  className={`w-full px-3 py-2.5 flex items-center justify-between text-left text-sm rounded-md transition-colors ${
+                    activeTool === tool.id
+                      ? 'bg-primary/20 text-primary'
+                      : 'hover:bg-secondary text-foreground'
+                  }`}
+                >
+                  <span>{tool.label}</span>
+                  <ChevronDown className="w-3 h-3 -rotate-90 text-muted-foreground" />
+                </button>
+              ))}
+            </div>
+          </ScrollArea>
+        </PopoverContent>
+      </Popover>
 
       <div className={`w-px ${dividerHeight} bg-border/50`} />
 
