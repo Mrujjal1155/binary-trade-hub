@@ -14,11 +14,29 @@ import {
   Lock,
   Unlock,
   Palette,
-  Magnet
+  Magnet,
+  Triangle,
+  Hash,
+  MoveHorizontal,
+  MoveVertical,
+  Maximize2,
+  GitBranch,
+  Waves,
+  BarChart3,
+  Spline,
+  Compass,
+  Columns,
+  Rows,
+  PanelTop,
+  Grid3x3,
+  Fan,
+  Crosshair,
+  CalendarRange,
 } from 'lucide-react';
 import { DrawingTool } from '@/hooks/useChartDrawings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface ChartDrawingToolsProps {
   activeTool: DrawingTool;
@@ -44,14 +62,28 @@ const TOOL_CATEGORIES = [
     name: 'Lines',
     tools: [
       { id: 'trendline' as DrawingTool, icon: TrendingUp, label: 'Trend Line', shortcut: 'T' },
-      { id: 'horizontal' as DrawingTool, icon: Minus, label: 'Horizontal', shortcut: 'H' },
+      { id: 'horizontal' as DrawingTool, icon: Minus, label: 'Horizontal Line', shortcut: 'H' },
+      { id: 'vertical' as DrawingTool, icon: MoveVertical, label: 'Vertical Line' },
       { id: 'ray' as DrawingTool, icon: ArrowRight, label: 'Ray' },
+      { id: 'extended_line' as DrawingTool, icon: MoveHorizontal, label: 'Extended Line' },
+      { id: 'crossline' as DrawingTool, icon: Crosshair, label: 'Cross Line' },
+      { id: 'trend_angle' as DrawingTool, icon: Compass, label: 'Trend Angle' },
+      { id: 'arrow' as DrawingTool, icon: ArrowRight, label: 'Arrow' },
+    ]
+  },
+  {
+    name: 'Channels',
+    tools: [
+      { id: 'parallel_channel' as DrawingTool, icon: Columns, label: 'Parallel Channel' },
+      { id: 'disjoint_channel' as DrawingTool, icon: Rows, label: 'Disjoint Channel' },
+      { id: 'flat_top_bottom' as DrawingTool, icon: PanelTop, label: 'Flat Top/Bottom' },
     ]
   },
   {
     name: 'Fibonacci',
     tools: [
       { id: 'fibonacci' as DrawingTool, icon: null, label: 'Fib Retracement', shortcut: 'F' },
+      { id: 'fibonacci_fan' as DrawingTool, icon: Fan, label: 'Fibonacci Fan' },
     ]
   },
   {
@@ -59,7 +91,26 @@ const TOOL_CATEGORIES = [
     tools: [
       { id: 'rectangle' as DrawingTool, icon: Square, label: 'Rectangle', shortcut: 'R' },
       { id: 'ellipse' as DrawingTool, icon: Circle, label: 'Ellipse' },
-      { id: 'arrow' as DrawingTool, icon: ArrowRight, label: 'Arrow' },
+      { id: 'triangle' as DrawingTool, icon: Triangle, label: 'Triangle' },
+      { id: 'arc' as DrawingTool, icon: Spline, label: 'Arc' },
+      { id: 'curve' as DrawingTool, icon: Waves, label: 'Curve' },
+    ]
+  },
+  {
+    name: 'Patterns',
+    tools: [
+      { id: 'pitchfork' as DrawingTool, icon: GitBranch, label: 'Pitchfork' },
+      { id: 'pitchfan' as DrawingTool, icon: Fan, label: 'Pitchfan' },
+      { id: 'gann_box' as DrawingTool, icon: Grid3x3, label: 'Gann Box' },
+      { id: 'cyclic_lines' as DrawingTool, icon: BarChart3, label: 'Cyclic Lines' },
+    ]
+  },
+  {
+    name: 'Ranges',
+    tools: [
+      { id: 'price_range' as DrawingTool, icon: Maximize2, label: 'Price Range' },
+      { id: 'date_range' as DrawingTool, icon: CalendarRange, label: 'Date Range' },
+      { id: 'date_price_range' as DrawingTool, icon: Hash, label: 'Date & Price Range' },
     ]
   },
   {
@@ -137,45 +188,33 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
       <div className="flex items-center gap-0.5">
         {TOOL_CATEGORIES.map(category => (
           <div key={category.name}>
-            {category.tools.length === 1 ? (
-              <button
-                onClick={() => handleToolClick(category.tools[0].id)}
-                className={`${buttonPadding} rounded-md transition-all flex items-center ${
-                  activeTool === category.tools[0].id
-                    ? 'bg-primary text-primary-foreground shadow-md'
-                    : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
-                }`}
-                title={`${category.tools[0].label}${category.tools[0].shortcut ? ` (${category.tools[0].shortcut})` : ''}`}
-              >
-                <ToolIcon tool={category.tools[0]} className={iconSize} />
-              </button>
-            ) : (
-              <Popover 
-                open={openCategory === category.name}
-                onOpenChange={(open) => setOpenCategory(open ? category.name : null)}
-              >
-                <PopoverTrigger asChild>
-                  <button
-                    className={`${buttonPadding} rounded-md transition-all flex items-center gap-0.5 ${
-                      category.tools.some(t => t.id === activeTool)
-                        ? 'bg-primary text-primary-foreground shadow-md'
-                        : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
-                    }`}
-                    title={category.name}
-                  >
-                    <ToolIcon 
-                      tool={category.tools.find(t => t.id === activeTool) || category.tools[0]} 
-                      className={iconSize} 
-                    />
-                    <ChevronDown className={isMobile ? 'w-2 h-2' : 'w-2.5 h-2.5'} style={{ opacity: 0.6 }} />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent 
-                  className="w-auto min-w-[140px] p-1 bg-card border-border z-[9999]" 
-                  align="start" 
-                  side="bottom" 
-                  sideOffset={6}
+            <Popover 
+              open={openCategory === category.name}
+              onOpenChange={(open) => setOpenCategory(open ? category.name : null)}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  className={`${buttonPadding} rounded-md transition-all flex items-center gap-0.5 ${
+                    category.tools.some(t => t.id === activeTool)
+                      ? 'bg-primary text-primary-foreground shadow-md'
+                      : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
+                  }`}
+                  title={category.name}
                 >
+                  <ToolIcon 
+                    tool={category.tools.find(t => t.id === activeTool) || category.tools[0]} 
+                    className={iconSize} 
+                  />
+                  <ChevronDown className={isMobile ? 'w-2 h-2' : 'w-2.5 h-2.5'} style={{ opacity: 0.6 }} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent 
+                className="w-auto min-w-[160px] p-1 bg-card border-border z-[9999]" 
+                align="start" 
+                side="bottom" 
+                sideOffset={6}
+              >
+                <ScrollArea className="max-h-[300px]">
                   {category.tools.map(tool => (
                     <button
                       key={tool.id}
@@ -195,9 +234,9 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
                       )}
                     </button>
                   ))}
-                </PopoverContent>
-              </Popover>
-            )}
+                </ScrollArea>
+              </PopoverContent>
+            </Popover>
           </div>
         ))}
       </div>
