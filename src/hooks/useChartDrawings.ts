@@ -29,7 +29,19 @@ export type DrawingTool =
   | 'pitchfork'
   | 'price_range'
   | 'trend_angle'
-  | 'triangle';
+  | 'triangle'
+  | 'andrews_pitchfork'
+  | 'schiff_pitchfork'
+  | 'xabcd_pattern'
+  | 'head_shoulders'
+  | 'elliott_wave'
+  | 'cypher_pattern'
+  | 'abcd_pattern'
+  | 'fib_extension'
+  | 'fib_channel'
+  | 'fib_timezone'
+  | 'linear_regression'
+  | 'speed_resistance';
 
 export interface DrawingPoint {
   price: number;
