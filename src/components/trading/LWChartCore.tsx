@@ -423,34 +423,29 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     return { price: snappedPrice, timeMs: bestCandle.time };
   }, [magnetEnabled, candles]);
 
-  const getRawPointFromEvent = useCallback((e: React.MouseEvent | React.TouchEvent): { price: number; timeMs: number } | null => {
+  const getRawPointFromNative = useCallback((e: MouseEvent | TouchEvent): { price: number; timeMs: number } | null => {
     const container = containerRef.current;
     if (!container) return null;
     const rect = container.getBoundingClientRect();
-
     let clientX: number, clientY: number;
     if ('touches' in e) {
       if (e.touches.length === 0) return null;
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
     } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
+      clientX = (e as MouseEvent).clientX;
+      clientY = (e as MouseEvent).clientY;
     }
-
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-
-    return drawingPrimitiveRef.current.pixelToPoint(x, y);
+    return drawingPrimitiveRef.current.pixelToPoint(clientX - rect.left, clientY - rect.top);
   }, []);
 
-  const getPointFromEvent = useCallback((e: React.MouseEvent | React.TouchEvent): { price: number; timeMs: number } | null => {
-    const raw = getRawPointFromEvent(e);
+  const getPointFromNative = useCallback((e: MouseEvent | TouchEvent): { price: number; timeMs: number } | null => {
+    const raw = getRawPointFromNative(e);
     if (!raw) return null;
     return snapToOHLC(raw);
-  }, [getRawPointFromEvent, snapToOHLC]);
+  }, [getRawPointFromNative, snapToOHLC]);
 
-  const getPixelFromEvent = useCallback((e: React.MouseEvent | React.TouchEvent): { x: number; y: number } | null => {
+  const getPixelFromNative = useCallback((e: MouseEvent | TouchEvent): { x: number; y: number } | null => {
     const container = containerRef.current;
     if (!container) return null;
     const rect = container.getBoundingClientRect();
@@ -460,144 +455,11 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
     } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
+      clientX = (e as MouseEvent).clientX;
+      clientY = (e as MouseEvent).clientY;
     }
     return { x: clientX - rect.left, y: clientY - rect.top };
   }, []);
-
-  const handlePointerDown = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    if (isDrawingActive) {
-      if ('touches' in e) e.preventDefault(); // Prevent scroll while drawing
-      if (!onDrawingStart) return;
-      const point = getPointFromEvent(e);
-      if (point) onDrawingStart(point.price, point.timeMs);
-      return;
-    }
-
-    // When no drawing tool active, check for hit on existing drawing
-    if (drawings && drawings.length > 0) {
-      const px = getPixelFromEvent(e);
-      if (!px) return;
-
-      // Check resize handles first (only on selected drawing)
-      if (selectedDrawingId && onResizeDrawingPoint) {
-        const resizeHit = drawingPrimitiveRef.current.resizeHandleHitTest(px.x, px.y, 14);
-        if (resizeHit) {
-          resizeStateRef.current = resizeHit;
-          const chart = chartRef.current;
-          if (chart) {
-            chart.applyOptions({
-              handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
-              handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: false },
-            });
-          }
-          return;
-        }
-      }
-
-      const hitId = drawingPrimitiveRef.current.drawingHitTest(px.x, px.y, 20);
-
-      if (onSelectDrawing) onSelectDrawing(hitId);
-
-      // Start drag if we hit a drawing
-      if (hitId && onMoveDrawing) {
-        const rawPoint = getRawPointFromEvent(e);
-        if (rawPoint) {
-          dragStateRef.current = { drawingId: hitId, lastPrice: rawPoint.price, lastTimeMs: rawPoint.timeMs };
-          const chart = chartRef.current;
-          if (chart) {
-            chart.applyOptions({
-              handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
-              handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: false },
-            });
-          }
-        }
-      }
-    }
-  }, [isDrawingActive, onDrawingStart, getPointFromEvent, getPixelFromEvent, getRawPointFromEvent, onSelectDrawing, onMoveDrawing, onResizeDrawingPoint, drawings, selectedDrawingId]);
-
-  // Throttled pointer move to reduce re-renders during drawing/drag
-  const lastMoveRef = useRef(0);
-  const handlePointerMove = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    const now = performance.now();
-    if (now - lastMoveRef.current < 16) return; // ~60fps throttle
-    lastMoveRef.current = now;
-
-    // Handle resize
-    if (resizeStateRef.current && onResizeDrawingPoint) {
-      const point = getPointFromEvent(e);
-      if (point) {
-        onResizeDrawingPoint(resizeStateRef.current.drawingId, resizeStateRef.current.pointIndex, point.price, point.timeMs);
-      }
-      return;
-    }
-
-    // Handle drag-to-move
-    if (dragStateRef.current && onMoveDrawing) {
-      const rawPoint = getRawPointFromEvent(e);
-      if (rawPoint) {
-        const deltaPrice = rawPoint.price - dragStateRef.current.lastPrice;
-        const deltaTimeMs = rawPoint.timeMs - dragStateRef.current.lastTimeMs;
-        onMoveDrawing(dragStateRef.current.drawingId, deltaPrice, deltaTimeMs);
-        dragStateRef.current.lastPrice = rawPoint.price;
-        dragStateRef.current.lastTimeMs = rawPoint.timeMs;
-      }
-      return;
-    }
-
-    if (!isDrawingActive || !onDrawingMove) return;
-    const point = getPointFromEvent(e);
-    if (point) onDrawingMove(point.price, point.timeMs);
-  }, [isDrawingActive, onDrawingMove, getPointFromEvent, getRawPointFromEvent, onMoveDrawing, onResizeDrawingPoint]);
-
-  const handlePointerUp = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    // End resize
-    if (resizeStateRef.current) {
-      resizeStateRef.current = null;
-      const chart = chartRef.current;
-      if (chart) {
-        chart.applyOptions({
-          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-          handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
-        });
-      }
-      return;
-    }
-
-    // End drag-to-move
-    if (dragStateRef.current) {
-      dragStateRef.current = null;
-      const chart = chartRef.current;
-      if (chart) {
-        chart.applyOptions({
-          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-          handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
-        });
-      }
-      return;
-    }
-
-    if (!isDrawingActive || !onDrawingEnd) return;
-
-    const container = containerRef.current;
-    if (!container) return;
-    const rect = container.getBoundingClientRect();
-
-    let clientX: number, clientY: number;
-    if ('changedTouches' in e) {
-      clientX = e.changedTouches[0].clientX;
-      clientY = e.changedTouches[0].clientY;
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
-    }
-
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    const point = drawingPrimitiveRef.current.pixelToPoint(x, y);
-    if (point) onDrawingEnd(point.price, point.timeMs);
-  }, [isDrawingActive, onDrawingEnd]);
 
   // Native event listeners with capture:true to intercept events BEFORE lightweight-charts swallows them
   useEffect(() => {
