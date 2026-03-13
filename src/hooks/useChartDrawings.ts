@@ -127,7 +127,7 @@ export function useChartDrawings(marketSymbol?: string, timeframe?: number): Use
     };
     
     // For tools that need 2 points, add second point (will be updated on move)
-    if (['trendline', 'horizontal', 'vertical', 'ray', 'fibonacci', 'rectangle', 'ellipse', 'arrow', 'measure'].includes(activeTool)) {
+    if (['trendline', 'horizontal', 'vertical', 'ray', 'fibonacci', 'rectangle', 'ellipse', 'arrow', 'measure', 'arc', 'crossline', 'curve', 'cyclic_lines', 'date_range', 'date_price_range', 'disjoint_channel', 'extended_line', 'fibonacci_fan', 'flat_top_bottom', 'gann_box', 'parallel_channel', 'pitchfan', 'pitchfork', 'price_range', 'trend_angle', 'triangle'].includes(activeTool)) {
       newDrawing.points.push({ ...point });
     }
     
