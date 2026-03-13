@@ -226,14 +226,19 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     return 'text-foreground';
   };
 
-  // All candles including current for indicator calculation
+  // All candles including current for indicator calculation (optimized merge)
   const allCandles = useMemo(() => {
     if (!currentCandle) return candles;
     const last = candles.length > 0 ? candles[candles.length - 1] : null;
     if (last && Math.floor(last.time / 1000) === Math.floor(currentCandle.time / 1000)) {
-      return [...candles.slice(0, -1), currentCandle];
+      // Replace last - avoid full spread copy
+      const result = candles.slice(0, -1);
+      result.push(currentCandle);
+      return result;
     }
-    return [...candles, currentCandle];
+    const result = candles.slice();
+    result.push(currentCandle);
+    return result;
   }, [candles, currentCandle]);
 
   // Calculate indicators on all candles
@@ -700,4 +705,4 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
   );
 };
 
-export default CandlestickChart;
+export default React.memo(CandlestickChart);
