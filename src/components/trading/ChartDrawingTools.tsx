@@ -32,6 +32,13 @@ import {
   Fan,
   Crosshair,
   CalendarRange,
+  TrendingDown,
+  Waypoints,
+  Diamond,
+  Activity,
+  LineChart,
+  Scaling,
+  Timer,
 } from 'lucide-react';
 import { DrawingTool } from '@/hooks/useChartDrawings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
