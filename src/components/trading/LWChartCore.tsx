@@ -461,6 +461,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     return { x: clientX - rect.left, y: clientY - rect.top };
   }, []);
 
+  const lastMoveRef = useRef(0);
   // Native event listeners with capture:true to intercept events BEFORE lightweight-charts swallows them
   useEffect(() => {
     const container = containerRef.current;
