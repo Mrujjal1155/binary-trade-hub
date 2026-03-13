@@ -468,7 +468,6 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     if (!container) return;
 
     const pointerDown = (e: MouseEvent | TouchEvent) => {
-      const synth = e as any;
       if (isDrawingActive) {
         if ('touches' in e) e.preventDefault();
         if (!onDrawingStart) return;
