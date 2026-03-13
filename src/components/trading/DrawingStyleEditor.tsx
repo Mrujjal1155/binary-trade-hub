@@ -22,14 +22,14 @@ interface DrawingStyleEditorProps {
   onClose: () => void;
 }
 
-const DrawingStyleEditor: React.FC<DrawingStyleEditorProps> = ({
+const DrawingStyleEditor = React.forwardRef<HTMLDivElement, DrawingStyleEditorProps>(({
   drawing,
   onUpdate,
   onDelete,
   onClose,
-}) => {
+}, ref) => {
   return (
-    <div className="flex items-center gap-1.5 p-1.5 bg-card/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg">
+    <div ref={ref} className="flex items-center gap-1.5 p-1.5 bg-card/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg">
       {/* Color */}
       <Popover>
         <PopoverTrigger asChild>
@@ -95,6 +95,8 @@ const DrawingStyleEditor: React.FC<DrawingStyleEditorProps> = ({
       </button>
     </div>
   );
-};
+});
+
+DrawingStyleEditor.displayName = 'DrawingStyleEditor';
 
 export default DrawingStyleEditor;
