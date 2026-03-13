@@ -244,7 +244,7 @@ const allActions = [
 { to: '/transactions', icon: ArrowLeftRight, label: 'Transaction', iconColor: 'text-cyan-400', hasAccent: true },
 { to: '/referral', icon: Share2, label: 'Referral', iconColor: 'text-amber-400', hasAccent: true },
 { to: '/settings', icon: Settings, label: 'Settings', iconColor: 'text-muted-foreground', hasAccent: false },
-{ to: '/copy-trading', icon: Copy, label: 'Copy Trade', iconColor: 'text-amber-400', hasAccent: true },
+{ to: '/copy-trading', icon: UsersRound, label: 'Copy Trade', iconColor: 'text-amber-400', hasAccent: true },
 { to: '/support', icon: HeadphonesIcon, label: 'Support', iconColor: 'text-muted-foreground', hasAccent: false },
 { to: '/tournaments', icon: Swords, label: 'Tournaments', iconColor: 'text-purple-400', hasAccent: true },
 { to: '/signals', icon: Signal, label: 'Signals', iconColor: 'text-cyan-400', hasAccent: true },
