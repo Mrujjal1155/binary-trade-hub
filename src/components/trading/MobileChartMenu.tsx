@@ -282,7 +282,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
             <ChartDrawingTools activeTool={activeTool} setActiveTool={tool => {
           setActiveTool?.(tool);
           setActiveSubmenu(null);
-        }} drawingColor={drawingColor} setDrawingColor={setDrawingColor || (() => {})} onUndo={onUndoDrawing || (() => {})} onClearAll={onClearAllDrawings || (() => {})} hasDrawings={drawingsCount > 0} />
+        }} drawingColor={drawingColor} setDrawingColor={setDrawingColor || (() => {})} onUndo={onUndoDrawing || (() => {})} onRedo={onRedoDrawing || (() => {})} onClearAll={onClearAllDrawings || (() => {})} hasDrawings={drawingsCount > 0} canUndo={canUndo} canRedo={canRedo} />
           </div>}
       </div>
 
