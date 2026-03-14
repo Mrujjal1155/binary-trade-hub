@@ -35,7 +35,10 @@ interface MobileChartMenuProps {
   drawingColor?: string;
   setDrawingColor?: (color: string) => void;
   onUndoDrawing?: () => void;
+  onRedoDrawing?: () => void;
   onClearAllDrawings?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
 }
 
 // Indicator categories (matching Quotex style)
@@ -153,7 +156,10 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   drawingColor = '#fbbf24',
   setDrawingColor,
   onUndoDrawing,
-  onClearAllDrawings
+  onRedoDrawing,
+  onClearAllDrawings,
+  canUndo = false,
+  canRedo = false,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | 'drawing' | 'indicators' | null>(null);
@@ -276,7 +282,7 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
             <ChartDrawingTools activeTool={activeTool} setActiveTool={tool => {
           setActiveTool?.(tool);
           setActiveSubmenu(null);
-        }} drawingColor={drawingColor} setDrawingColor={setDrawingColor || (() => {})} onUndo={onUndoDrawing || (() => {})} onClearAll={onClearAllDrawings || (() => {})} hasDrawings={drawingsCount > 0} />
+        }} drawingColor={drawingColor} setDrawingColor={setDrawingColor || (() => {})} onUndo={onUndoDrawing || (() => {})} onRedo={onRedoDrawing || (() => {})} onClearAll={onClearAllDrawings || (() => {})} hasDrawings={drawingsCount > 0} canUndo={canUndo} canRedo={canRedo} />
           </div>}
       </div>
 

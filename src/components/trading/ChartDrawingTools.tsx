@@ -9,6 +9,7 @@ import {
   Ruler, 
   Trash2, 
   Undo2,
+  Redo2,
   MousePointer,
   ChevronDown,
   Lock,
@@ -51,8 +52,11 @@ interface ChartDrawingToolsProps {
   drawingColor: string;
   setDrawingColor: (color: string) => void;
   onUndo: () => void;
+  onRedo: () => void;
   onClearAll: () => void;
   hasDrawings: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
   isLocked?: boolean;
   onToggleLock?: () => void;
   magnetEnabled?: boolean;
@@ -143,8 +147,11 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   drawingColor,
   setDrawingColor,
   onUndo,
+  onRedo,
   onClearAll,
   hasDrawings,
+  canUndo = false,
+  canRedo = false,
   isLocked = false,
   onToggleLock,
   magnetEnabled = false,
@@ -301,11 +308,20 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
       {/* Actions */}
       <button
         onClick={onUndo}
-        disabled={!hasDrawings}
+        disabled={!canUndo}
         className={`${buttonPadding} rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
         title="Undo (Ctrl+Z)"
       >
         <Undo2 className={iconSize} />
+      </button>
+
+      <button
+        onClick={onRedo}
+        disabled={!canRedo}
+        className={`${buttonPadding} rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
+        title="Redo (Ctrl+Y)"
+      >
+        <Redo2 className={iconSize} />
       </button>
 
       <button
