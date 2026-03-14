@@ -302,7 +302,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     const makeLineData = (arr: number[]): LineData[] => {
       const d: LineData[] = [];
       arr.forEach((val, i) => { if (!isNaN(val) && i < displayCandles.length) d.push({ time: toChartTime(displayCandles[i].time), value: val }); });
-      return d;
+      return dedupeByTime(d);
     };
     const ensureLine = (ref: React.MutableRefObject<ISeriesApi<any> | null>, color: string, style?: LineStyle) => {
       if (!ref.current) ref.current = chart.addSeries(LineSeries, { color, lineWidth: 1, lineStyle: style, priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: false });
