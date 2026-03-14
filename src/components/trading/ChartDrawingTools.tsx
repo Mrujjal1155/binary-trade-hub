@@ -147,6 +147,7 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   drawingColor,
   setDrawingColor,
   onUndo,
+  onRedo,
   onClearAll,
   hasDrawings,
   isLocked = false,
