@@ -331,12 +331,13 @@ const TradeDetailsContent: React.FC<{ trade: Trade; onClose: () => void }> = ({ 
   const displayExitPrice = isOpen ? currentPrice : trade.exit_price;
   const priceDiff = displayExitPrice ? displayExitPrice - trade.entry_price : 0;
   
-  // Calculate points as raw price difference with appropriate decimal precision
+  // Calculate points as raw price difference with enough precision to show actual difference
   const getPointsDisplay = (diff: number, entryPrice: number) => {
     const absDiff = Math.abs(diff);
-    if (entryPrice >= 100) return absDiff.toFixed(2);
-    if (entryPrice >= 1) return absDiff.toFixed(4);
-    return absDiff.toFixed(5);
+    // Always show enough decimals to capture the actual difference
+    if (entryPrice >= 100) return absDiff.toFixed(5);
+    if (entryPrice >= 1) return absDiff.toFixed(5);
+    return absDiff.toFixed(6);
   };
   
   const pointsDisplay = getPointsDisplay(priceDiff, trade.entry_price);
