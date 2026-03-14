@@ -482,6 +482,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
         if (selectedDrawingId && onResizeDrawingPoint) {
           const resizeHit = drawingPrimitiveRef.current.resizeHandleHitTest(px.x, px.y, 14);
           if (resizeHit) {
+            if ('touches' in e) e.preventDefault();
             resizeStateRef.current = resizeHit;
             chartRef.current?.applyOptions({
               handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
@@ -493,6 +494,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
         const hitId = drawingPrimitiveRef.current.drawingHitTest(px.x, px.y, 20);
         onSelectDrawing?.(hitId);
         if (hitId && onMoveDrawing) {
+          if ('touches' in e) e.preventDefault();
           const rawPoint = getRawPointFromNative(e);
           if (rawPoint) {
             dragStateRef.current = { drawingId: hitId, lastPrice: rawPoint.price, lastTimeMs: rawPoint.timeMs };
@@ -603,7 +605,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     <div
       ref={containerRef}
       className="w-full h-full"
-      style={{ minHeight: 200, touchAction: isDrawingActive ? 'none' : undefined, cursor: isDrawingActive ? 'crosshair' : (selectedDrawingId ? 'grab' : undefined) }}
+      style={{ minHeight: 200, touchAction: (isDrawingActive || dragStateRef.current || resizeStateRef.current) ? 'none' : undefined, cursor: isDrawingActive ? 'crosshair' : (selectedDrawingId ? 'grab' : undefined) }}
     />
   );
 };
