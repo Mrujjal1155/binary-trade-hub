@@ -75,6 +75,15 @@ function toChartTime(ms: number): Time {
   return Math.floor(ms / 1000) as Time;
 }
 
+// Deduplicate candles by chart time - keep last occurrence for each timestamp
+function dedupeByTime<T extends { time: Time }>(data: T[]): T[] {
+  const map = new Map<number, T>();
+  for (const item of data) {
+    map.set(item.time as number, item);
+  }
+  return Array.from(map.values()).sort((a, b) => (a.time as number) - (b.time as number));
+}
+
 function computeHeikenAshi(candles: Candle[]): Candle[] {
   const result: Candle[] = [];
   for (let i = 0; i < candles.length; i++) {
@@ -256,9 +265,9 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     // Full setData when candle count changes or new candle starts
     if (candleCountChanged || newCandleStarted) {
       if (mainSeriesTypeRef.current === 'Candlestick') {
-        series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
+        series.setData(dedupeByTime(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close }))));
       } else {
-        series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close })));
+        series.setData(dedupeByTime(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close }))));
       }
       lastSetDataCountRef.current = displayCandles.length;
       lastCandleTimeRef.current = lastCandle.time;
@@ -273,9 +282,9 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
       } catch {
         // Fallback to setData if update fails
         if (mainSeriesTypeRef.current === 'Candlestick') {
-          series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
+          series.setData(dedupeByTime(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close }))));
         } else {
-          series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close })));
+          series.setData(dedupeByTime(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close }))));
         }
         lastSetDataCountRef.current = displayCandles.length;
         lastCandleTimeRef.current = lastCandle.time;
@@ -293,7 +302,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     const makeLineData = (arr: number[]): LineData[] => {
       const d: LineData[] = [];
       arr.forEach((val, i) => { if (!isNaN(val) && i < displayCandles.length) d.push({ time: toChartTime(displayCandles[i].time), value: val }); });
-      return d;
+      return dedupeByTime(d);
     };
     const ensureLine = (ref: React.MutableRefObject<ISeriesApi<any> | null>, color: string, style?: LineStyle) => {
       if (!ref.current) ref.current = chart.addSeries(LineSeries, { color, lineWidth: 1, lineStyle: style, priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: false });
