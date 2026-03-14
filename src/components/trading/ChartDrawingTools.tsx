@@ -9,6 +9,7 @@ import {
   Ruler, 
   Trash2, 
   Undo2,
+  Redo2,
   MousePointer,
   ChevronDown,
   Lock,
