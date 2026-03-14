@@ -75,6 +75,15 @@ function toChartTime(ms: number): Time {
   return Math.floor(ms / 1000) as Time;
 }
 
+// Deduplicate candles by chart time - keep last occurrence for each timestamp
+function dedupeByTime<T extends { time: Time }>(data: T[]): T[] {
+  const map = new Map<number, T>();
+  for (const item of data) {
+    map.set(item.time as number, item);
+  }
+  return Array.from(map.values()).sort((a, b) => (a.time as number) - (b.time as number));
+}
+
 function computeHeikenAshi(candles: Candle[]): Candle[] {
   const result: Candle[] = [];
   for (let i = 0; i < candles.length; i++) {
