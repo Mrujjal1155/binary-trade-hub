@@ -309,6 +309,17 @@ const TradeHistoryPopup: React.FC<TradeHistoryPopupProps> = ({
                           <p className="text-muted-foreground">
                             Exit: <span className="text-foreground font-mono">${formatPrice(trade.exit_price || 0)}</span>
                           </p>
+                          {trade.exit_price != null && (() => {
+                            const diff = trade.exit_price - trade.entry_price;
+                            const absDiff = Math.abs(diff);
+                            const points = trade.entry_price >= 100 ? absDiff.toFixed(5) : trade.entry_price >= 1 ? absDiff.toFixed(5) : absDiff.toFixed(6);
+                            const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
+                            return (
+                              <p className="text-muted-foreground">
+                                Points: <span className={`font-mono ${diff > 0 ? 'text-success' : diff < 0 ? 'text-destructive' : 'text-foreground'}`}>{sign}{points}</span>
+                              </p>
+                            );
+                          })()}
                         </div>
                         <div className="text-right space-y-0.5">
                           <p className="text-muted-foreground font-mono text-[9px] sm:text-xs">{formatTime(trade.created_at)}</p>

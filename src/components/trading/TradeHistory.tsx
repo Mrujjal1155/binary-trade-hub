@@ -631,6 +631,13 @@ const TradeRow = React.forwardRef<HTMLDivElement, { trade: Trade; onClick: () =>
             <p className="font-medium text-sm text-foreground">{trade.market_symbol}</p>
             <p className="text-xs text-muted-foreground">
               ${trade.amount} • {trade.direction.toUpperCase()}
+              {trade.status !== 'open' && trade.exit_price != null && (() => {
+                const diff = trade.exit_price - trade.entry_price;
+                const absDiff = Math.abs(diff);
+                const points = trade.entry_price >= 100 ? absDiff.toFixed(5) : trade.entry_price >= 1 ? absDiff.toFixed(5) : absDiff.toFixed(6);
+                const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
+                return <span className="ml-1 text-muted-foreground">• {sign}{points} pts</span>;
+              })()}
             </p>
           </div>
         </div>
