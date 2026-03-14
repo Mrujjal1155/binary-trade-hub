@@ -156,7 +156,10 @@ const MobileChartMenu: React.FC<MobileChartMenuProps> = ({
   drawingColor = '#fbbf24',
   setDrawingColor,
   onUndoDrawing,
-  onClearAllDrawings
+  onRedoDrawing,
+  onClearAllDrawings,
+  canUndo = false,
+  canRedo = false,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<'timeframe' | 'chartType' | 'drawing' | 'indicators' | null>(null);
