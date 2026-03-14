@@ -265,9 +265,9 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     // Full setData when candle count changes or new candle starts
     if (candleCountChanged || newCandleStarted) {
       if (mainSeriesTypeRef.current === 'Candlestick') {
-        series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
+        series.setData(dedupeByTime(displayCandles.map(c => ({ time: toChartTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close }))));
       } else {
-        series.setData(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close })));
+        series.setData(dedupeByTime(displayCandles.map(c => ({ time: toChartTime(c.time), value: c.close }))));
       }
       lastSetDataCountRef.current = displayCandles.length;
       lastCandleTimeRef.current = lastCandle.time;
