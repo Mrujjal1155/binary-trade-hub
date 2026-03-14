@@ -367,6 +367,8 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
            onUndoDrawing={undoDrawing}
            onRedoDrawing={redoDrawing}
            onClearAllDrawings={clearAllDrawings}
+           canUndo={canUndo}
+           canRedo={canRedo}
         />
       )}
 
