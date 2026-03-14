@@ -522,8 +522,10 @@ const TradeHistory: React.FC = () => {
 };
 
 const TradeRow = React.forwardRef<HTMLDivElement, { trade: Trade; onClick: () => void }>(({ trade, onClick }, ref) => {
+  const { markets } = useTrading();
   const [countdown, setCountdown] = useState(0);
   const [isExpiring, setIsExpiring] = useState(false);
+  const [currentPrice, setCurrentPrice] = useState(0);
 
   React.useEffect(() => {
     if (trade.status !== 'open') return;
@@ -533,10 +535,14 @@ const TradeRow = React.forwardRef<HTMLDivElement, { trade: Trade; onClick: () =>
       const remaining = Math.max(0, trade.expiry_time - elapsed);
       setCountdown(Math.ceil(remaining));
       setIsExpiring(remaining <= 5 && remaining > 0);
+      
+      // Update current price from markets
+      const market = markets.find(m => m.symbol === trade.market_symbol);
+      if (market) setCurrentPrice(market.current_price);
     }, 100);
 
     return () => clearInterval(interval);
-  }, [trade]);
+  }, [trade, markets]);
 
   const formatCountdown = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -544,7 +550,21 @@ const TradeRow = React.forwardRef<HTMLDivElement, { trade: Trade; onClick: () =>
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const getPointsDisplay = (diff: number, entryPrice: number) => {
+    const absDiff = Math.abs(diff);
+    if (entryPrice >= 100) return absDiff.toFixed(5);
+    if (entryPrice >= 1) return absDiff.toFixed(5);
+    return absDiff.toFixed(6);
+  };
+
   const progress = trade.status === 'open' ? ((trade.expiry_time - countdown) / trade.expiry_time) * 100 : 100;
+
+  // Live points for open trades
+  const liveDiff = trade.status === 'open' && currentPrice > 0 ? currentPrice - trade.entry_price : null;
+  const isWinning = liveDiff !== null && (
+    (trade.direction === 'call' && liveDiff > 0) || 
+    (trade.direction === 'put' && liveDiff < 0)
+  );
 
   const renderStatusBadge = () => {
     if (trade.status === 'open') {
@@ -631,10 +651,18 @@ const TradeRow = React.forwardRef<HTMLDivElement, { trade: Trade; onClick: () =>
             <p className="font-medium text-sm text-foreground">{trade.market_symbol}</p>
             <p className="text-xs text-muted-foreground">
               ${trade.amount} • {trade.direction.toUpperCase()}
+              {trade.status === 'open' && liveDiff !== null && (() => {
+                const points = getPointsDisplay(liveDiff, trade.entry_price);
+                const sign = liveDiff > 0 ? '+' : liveDiff < 0 ? '-' : '';
+                return (
+                  <span className={`ml-1 font-mono ${isWinning ? 'text-success' : 'text-destructive'}`}>
+                    • {sign}{points} pts
+                  </span>
+                );
+              })()}
               {trade.status !== 'open' && trade.exit_price != null && (() => {
                 const diff = trade.exit_price - trade.entry_price;
-                const absDiff = Math.abs(diff);
-                const points = trade.entry_price >= 100 ? absDiff.toFixed(5) : trade.entry_price >= 1 ? absDiff.toFixed(5) : absDiff.toFixed(6);
+                const points = getPointsDisplay(diff, trade.entry_price);
                 const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
                 return <span className="ml-1 text-muted-foreground">• {sign}{points} pts</span>;
               })()}
