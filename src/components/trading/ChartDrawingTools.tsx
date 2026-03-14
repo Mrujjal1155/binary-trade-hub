@@ -52,8 +52,11 @@ interface ChartDrawingToolsProps {
   drawingColor: string;
   setDrawingColor: (color: string) => void;
   onUndo: () => void;
+  onRedo: () => void;
   onClearAll: () => void;
   hasDrawings: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
   isLocked?: boolean;
   onToggleLock?: () => void;
   magnetEnabled?: boolean;
