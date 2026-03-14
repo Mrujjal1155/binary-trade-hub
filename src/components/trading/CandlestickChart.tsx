@@ -83,7 +83,10 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
     moveDrawing,
     resizeDrawingPoint,
     clearAllDrawings,
-    undoLastDrawing
+    undo: undoDrawing,
+    redo: redoDrawing,
+    canUndo,
+    canRedo
   } = useChartDrawings(symbol, selectedTimeframe);
 
   // Chart settings
