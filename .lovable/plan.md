@@ -53,4 +53,12 @@ CandlestickChart.tsx          — State management, wiring
 ## ভবিষ্যৎ উন্নতি (Backlog)
 - Drawing duplication
 - Drawing layer ordering (bring to front/send to back)
-- Undo/Redo stack (multi-step)
+
+## ✅ Undo/Redo Multi-Step Stack
+- `useChartDrawings.ts` এ `undoStackRef` ও `redoStackRef` (max 50 history entries)
+- `undo()` / `redo()` ফাংশন — stack-based state restore
+- Keyboard shortcuts: `Ctrl+Z` (undo), `Ctrl+Y` / `Ctrl+Shift+Z` (redo)
+- `canUndo` / `canRedo` boolean flags UI তে disable/enable করতে
+- Redo button (Redo2 icon) ChartDrawingTools toolbar এ যুক্ত
+- Move/resize এ per-pixel history push হয় না (performance), শুধু discrete actions এ history push হয়
+- Market/timeframe পরিবর্তনে history reset হয়
