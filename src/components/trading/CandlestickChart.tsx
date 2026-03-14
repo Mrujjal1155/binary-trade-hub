@@ -364,8 +364,9 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
           setActiveTool={setActiveTool}
           drawingColor={drawingColor}
           setDrawingColor={setDrawingColor}
-          onUndoDrawing={undoLastDrawing}
-          onClearAllDrawings={clearAllDrawings}
+           onUndoDrawing={undoDrawing}
+           onRedoDrawing={redoDrawing}
+           onClearAllDrawings={clearAllDrawings}
         />
       )}
 
