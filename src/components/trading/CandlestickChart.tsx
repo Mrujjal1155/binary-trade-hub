@@ -555,9 +555,12 @@ const CandlestickChart: React.FC<CandlestickChartProps> = ({
             setActiveTool={setActiveTool}
             drawingColor={drawingColor}
             setDrawingColor={setDrawingColor}
-            onUndo={undoLastDrawing}
+            onUndo={undoDrawing}
+            onRedo={redoDrawing}
             onClearAll={clearAllDrawings}
             hasDrawings={drawings.length > 0}
+            canUndo={canUndo}
+            canRedo={canRedo}
             magnetEnabled={magnetEnabled}
             onToggleMagnet={() => setMagnetEnabled(v => !v)}
           />

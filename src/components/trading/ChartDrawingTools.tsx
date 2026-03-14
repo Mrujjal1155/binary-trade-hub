@@ -306,11 +306,20 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
       {/* Actions */}
       <button
         onClick={onUndo}
-        disabled={!hasDrawings}
+        disabled={!canUndo}
         className={`${buttonPadding} rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
         title="Undo (Ctrl+Z)"
       >
         <Undo2 className={iconSize} />
+      </button>
+
+      <button
+        onClick={onRedo}
+        disabled={!canRedo}
+        className={`${buttonPadding} rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed transition-all`}
+        title="Redo (Ctrl+Y)"
+      >
+        <Redo2 className={iconSize} />
       </button>
 
       <button
