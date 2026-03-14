@@ -605,7 +605,7 @@ const LWChartCore: React.FC<LWChartCoreProps> = ({
     <div
       ref={containerRef}
       className="w-full h-full"
-      style={{ minHeight: 200, touchAction: isDrawingActive ? 'none' : undefined, cursor: isDrawingActive ? 'crosshair' : (selectedDrawingId ? 'grab' : undefined) }}
+      style={{ minHeight: 200, touchAction: (isDrawingActive || dragStateRef.current || resizeStateRef.current) ? 'none' : undefined, cursor: isDrawingActive ? 'crosshair' : (selectedDrawingId ? 'grab' : undefined) }}
     />
   );
 };
