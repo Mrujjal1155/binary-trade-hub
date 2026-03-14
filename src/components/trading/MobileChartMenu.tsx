@@ -35,7 +35,10 @@ interface MobileChartMenuProps {
   drawingColor?: string;
   setDrawingColor?: (color: string) => void;
   onUndoDrawing?: () => void;
+  onRedoDrawing?: () => void;
   onClearAllDrawings?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
 }
 
 // Indicator categories (matching Quotex style)

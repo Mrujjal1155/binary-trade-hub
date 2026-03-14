@@ -150,6 +150,8 @@ const ChartDrawingTools: React.FC<ChartDrawingToolsProps> = ({
   onRedo,
   onClearAll,
   hasDrawings,
+  canUndo = false,
+  canRedo = false,
   isLocked = false,
   onToggleLock,
   magnetEnabled = false,
