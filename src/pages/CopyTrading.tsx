@@ -117,6 +117,7 @@ const CopyTrading: React.FC = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<CopyTradingPlan | null>(null);
   const [investAmount, setInvestAmount] = useState('');
+  const [selectedDuration, setSelectedDuration] = useState<number>(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [selectedInvestment, setSelectedInvestment] = useState<CopyInvestment | null>(null);
