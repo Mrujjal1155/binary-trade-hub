@@ -562,6 +562,13 @@ const AdminCopyTrading: React.FC = () => {
                           <SelectItem value="300">5 Minutes</SelectItem>
                           <SelectItem value="900">15 Minutes</SelectItem>
                           <SelectItem value="3600">1 Hour</SelectItem>
+                          <SelectItem value="7200">2 Hours</SelectItem>
+                          <SelectItem value="10800">3 Hours</SelectItem>
+                          <SelectItem value="14400">4 Hours</SelectItem>
+                          <SelectItem value="18000">5 Hours</SelectItem>
+                          <SelectItem value="21600">6 Hours</SelectItem>
+                          <SelectItem value="25200">7 Hours</SelectItem>
+                          <SelectItem value="28800">8 Hours</SelectItem>
                           <SelectItem value="86400">1 Day</SelectItem>
                           <SelectItem value="604800">7 Days</SelectItem>
                         </SelectContent>
