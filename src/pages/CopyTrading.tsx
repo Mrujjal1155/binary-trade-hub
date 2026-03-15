@@ -184,9 +184,9 @@ const CopyTrading: React.FC = () => {
     }
     setProcessing(true);
     try {
-      // Calculate end time
+      // Calculate end time using selected duration
       const endsAt = new Date();
-      endsAt.setSeconds(endsAt.getSeconds() + selectedPlan.duration_seconds);
+      endsAt.setSeconds(endsAt.getSeconds() + selectedDuration);
 
       // Use database function for atomic balance deduction and investment creation
       const {
