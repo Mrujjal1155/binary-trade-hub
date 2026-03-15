@@ -195,13 +195,29 @@ ${buttonText ? `
 </td></tr>
 
 <!-- Social Links -->
-<tr><td style="padding:24px 40px 0;text-align:center;">
-<p style="margin:0 0 14px;color:#6b6b80;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Join Our Community</p>
+<tr><td style="padding:28px 40px 0;text-align:center;">
+<p style="margin:0 0 6px;color:#8b8ba0;font-size:13px;font-weight:600;letter-spacing:0.5px;">Join Our Community</p>
+<p style="margin:0 0 18px;color:#4a4a5e;font-size:11px;">Stay updated with the latest news and signals</p>
 <table cellpadding="0" cellspacing="0" style="margin:0 auto;">
 <tr>
 <td style="padding:0 6px;">
-<a href="https://t.me/BitoriaOption" style="display:inline-block;width:40px;height:40px;background:#1a1a28;border:1px solid rgba(99,102,241,0.2);border-radius:10px;text-align:center;line-height:40px;text-decoration:none;" title="Telegram">
-<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" style="width:20px;height:20px;vertical-align:middle;filter:brightness(0) invert(0.7);" />
+<a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;" title="Join Telegram Group">
+<table cellpadding="0" cellspacing="0" style="border-radius:12px;background:linear-gradient(135deg,#0088cc,#00aaee);overflow:hidden;">
+<tr>
+<td style="padding:12px 24px;vertical-align:middle;">
+<table cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:middle;padding-right:10px;">
+<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" style="width:24px;height:24px;" fill="true" stroke="false"><![endif]-->
+<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Telegram_logo.svg/240px-Telegram_logo.svg.png" alt="Telegram" width="22" height="22" style="display:block;width:22px;height:22px;" />
+<!--[if mso]></v:roundrect><![endif]-->
+</td>
+<td style="vertical-align:middle;">
+<span style="color:#ffffff;font-size:13px;font-weight:600;letter-spacing:0.3px;">Join Telegram</span>
+</td>
+</tr></table>
+</td>
+</tr>
+</table>
 </a>
 </td>
 </tr>
@@ -209,7 +225,8 @@ ${buttonText ? `
 </td></tr>
 
 <!-- Footer -->
-<tr><td style="padding:20px 40px 28px;text-align:center;">
+<tr><td style="padding:24px 40px 20px;text-align:center;">
+<div style="height:1px;background:linear-gradient(90deg,transparent,rgba(99,102,241,0.1),transparent);margin-bottom:20px;"></div>
 <p style="margin:0;color:#4a4a5e;font-size:12px;line-height:1.6;">© ${new Date().getFullYear()} ${siteName}. All rights reserved.</p>
 <p style="margin:6px 0 0;color:#35354a;font-size:11px;">This is an automated message. Please do not reply.</p>
 </td></tr>
@@ -218,7 +235,7 @@ ${buttonText ? `
 </td></tr>
 
 <!-- Sub-footer -->
-<tr><td style="padding:24px 0 0;text-align:center;">
+<tr><td style="padding:20px 0 0;text-align:center;">
 <p style="margin:0;color:#2a2a3d;font-size:11px;">Powered by ${siteName}</p>
 </td></tr>
 
