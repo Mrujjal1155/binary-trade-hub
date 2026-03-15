@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ArrowLeft, Globe, Zap, Wallet, Trophy } from 'lucide-react';
+import { ArrowLeft, Globe, Zap, Wallet, Trophy, Info } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -304,6 +304,14 @@ const CopyTrading: React.FC = () => {
             </button>
           </div>
 
+          {/* Refund Notice Banner */}
+          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 border border-emerald-500/20">
+            <Info className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <p className="text-xs text-emerald-300/90 leading-relaxed">
+              <strong className="text-emerald-400">Refund Policy:</strong> Users who purchase <strong>Signal Premium</strong> and copy trade will receive a <strong>full amount refund</strong> if the copy trade results in a loss.
+            </p>
+          </div>
+
           <Tabs defaultValue="traders" className="w-full">
             <TabsList className="w-full bg-secondary/50 mb-4 h-11 p-1 grid grid-cols-3">
               <TabsTrigger value="traders" className="text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground min-h-[36px]">
@@ -556,6 +564,14 @@ const CopyTrading: React.FC = () => {
               </button>
               </div>
             </div>
+          </div>
+
+          {/* Refund Notice Banner */}
+          <div className="flex items-center gap-3 p-4 rounded-xl bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 border border-emerald-500/20">
+            <Info className="w-5 h-5 text-emerald-400 shrink-0" />
+            <p className="text-sm text-emerald-300/90 leading-relaxed">
+              <strong className="text-emerald-400">Refund Policy:</strong> Users who purchase <strong>Signal Premium</strong> and copy trade will receive a <strong>full amount refund</strong> if the copy trade results in a loss.
+            </p>
           </div>
 
           <Tabs defaultValue="traders">
