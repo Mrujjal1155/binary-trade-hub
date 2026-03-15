@@ -109,6 +109,17 @@ const sampleData: Record<string, string> = {
   '{{percentage}}': '5',
   '{{reference_amount}}': '1000.00',
   '{{loginUrl}}': '#',
+  '{{trader_name}}': 'Alex Trader_75',
+  '{{duration}}': '1 minutes',
+  '{{profit}}': '0.10',
+  '{{profit_sign}}': '+',
+  '{{profit_color}}': '#22c55e',
+  '{{profit_percentage}}': '+1.00',
+  '{{result}}': 'Profit',
+  '{{total_trades}}': '9',
+  '{{win_rate}}': '60.9',
+  '{{winning_trades}}': '5',
+  '{{losing_trades}}': '4',
 };
 
 function renderPreview(template: EmailTemplate, logoUrl: string, siteName: string): string {
