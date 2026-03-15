@@ -760,10 +760,37 @@ const CopyTrading: React.FC = () => {
           </DialogHeader>
           
           {selectedPlan && <div className="space-y-4">
+              {/* Duration Selector */}
+              {(() => {
+                const durations = selectedPlan.allowed_durations && selectedPlan.allowed_durations.length > 0 
+                  ? selectedPlan.allowed_durations 
+                  : [selectedPlan.duration_seconds];
+                return durations.length > 1 ? (
+                  <div className="space-y-2">
+                    <Label>Select Duration</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {durations.sort((a, b) => a - b).map((dur) => (
+                        <button
+                          key={dur}
+                          onClick={() => setSelectedDuration(dur)}
+                          className={`py-2.5 px-3 rounded-lg text-sm font-semibold transition-all border ${
+                            selectedDuration === dur
+                              ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                              : 'bg-secondary/50 text-foreground border-border hover:border-primary/50'
+                          }`}
+                        >
+                          {formatDuration(dur)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null;
+              })()}
+
               <div className="p-4 bg-muted/50 rounded-lg space-y-2">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Duration</span>
-                  <span>{formatDuration(selectedPlan.duration_seconds)}</span>
+                  <span>{formatDuration(selectedDuration)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 flex-wrap">
