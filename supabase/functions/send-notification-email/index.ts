@@ -288,7 +288,7 @@ serve(async (req) => {
 
     await client.close();
 
-    console.log(`✅ ${type} email sent to ${user.email}`);
+    console.log(`[OK] ${type} email sent to ${user.email}`);
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
