@@ -133,7 +133,7 @@ ${buttonHtml}
 <tr><td style="padding:10px 20px;vertical-align:middle;">
 <table cellpadding="0" cellspacing="0"><tr>
 <td style="vertical-align:middle;padding-right:8px;">
-<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Telegram_logo.svg/240px-Telegram_logo.svg.png" alt="Telegram" width="18" height="18" style="display:block;width:18px;height:18px;" />
+<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="18" height="18" style="display:block;width:18px;height:18px;" />
 </td>
 <td style="vertical-align:middle;">
 <span style="color:#eaecef;font-size:12px;font-weight:600;">Join Telegram</span>
