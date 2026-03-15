@@ -27,7 +27,6 @@ export interface CopyTradingPlan {
   mdd_percentage: number;
   sharpe_ratio: number;
   performance_data: number[];
-  allowed_durations: number[] | null;
   created_at: string;
   updated_at: string;
 }

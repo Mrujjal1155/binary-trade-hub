@@ -1,1 +1,0 @@
-ALTER TABLE public.copy_trading_plans ADD COLUMN allowed_durations integer[] DEFAULT NULL;

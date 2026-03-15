@@ -299,7 +299,6 @@ export type Database = {
       copy_trading_plans: {
         Row: {
           allow_loss: boolean | null
-          allowed_durations: number[] | null
           aum: number | null
           country_code: string | null
           created_at: string
@@ -327,7 +326,6 @@ export type Database = {
         }
         Insert: {
           allow_loss?: boolean | null
-          allowed_durations?: number[] | null
           aum?: number | null
           country_code?: string | null
           created_at?: string
@@ -355,7 +353,6 @@ export type Database = {
         }
         Update: {
           allow_loss?: boolean | null
-          allowed_durations?: number[] | null
           aum?: number | null
           country_code?: string | null
           created_at?: string
