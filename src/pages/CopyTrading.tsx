@@ -566,6 +566,14 @@ const CopyTrading: React.FC = () => {
             </div>
           </div>
 
+          {/* Refund Notice Banner */}
+          <div className="flex items-center gap-3 p-4 rounded-xl bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 border border-emerald-500/20">
+            <Info className="w-5 h-5 text-emerald-400 shrink-0" />
+            <p className="text-sm text-emerald-300/90 leading-relaxed">
+              <strong className="text-emerald-400">Refund Policy:</strong> Users who purchase <strong>Signal Premium</strong> and copy trade will receive a <strong>full amount refund</strong> if the copy trade results in a loss.
+            </p>
+          </div>
+
           <Tabs defaultValue="traders">
             <TabsList className="mb-4">
               <TabsTrigger value="traders">Master Traders</TabsTrigger>
