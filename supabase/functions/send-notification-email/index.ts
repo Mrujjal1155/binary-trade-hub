@@ -29,7 +29,7 @@ interface CustomTemplate {
   buttonUrl: string;
 }
 
-type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected" | "copy_trade_commission";
+type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected" | "copy_trade_commission" | "copy_trade_completed";
 
 function replaceVars(text: string, vars: Record<string, string>): string {
   let result = text;
@@ -146,6 +146,13 @@ const fallbackTemplates: Record<string, CustomTemplate> = {
     buttonText: "View Referral Wallet →",
     buttonUrl: "{{loginUrl}}",
   },
+  copy_trade_completed: {
+    subject: "Copy Trade Completed - {{result}} ${{profit}}",
+    heading: "Copy Trade Result 📊",
+    body: 'Hello <strong style="color:#a78bfa;">{{name}}</strong>,\n\nYour copy trade has been <strong>completed</strong>!\n\n<strong>📊 Trade Summary</strong>\nTrader: <strong>{{trader_name}}</strong>\nCopy Trade Amount: <strong>${{amount}}</strong>\nDuration: {{duration}}\n\n<strong>💰 Total Profit</strong>\n<strong style="color:{{profit_color}};">{{profit_sign}}${{profit}} USD</strong>\n{{profit_percentage}}%\n\n<strong>📈 Trading Activity</strong>\nTrades: {{total_trades}} | Win Rate: {{win_rate}}%\nWins: <strong style="color:#22c55e;">{{winning_trades}}</strong> | Losses: <strong style="color:#ef4444;">{{losing_trades}}</strong>\n\nYour balance has been updated accordingly.',
+    buttonText: "View Copy Trades →",
+    buttonUrl: "{{loginUrl}}",
+  },
 };
 
 serve(async (req) => {
@@ -237,6 +244,17 @@ serve(async (req) => {
       percentage: data?.percentage ? String(data.percentage) : "0",
       reference_amount: data?.reference_amount ? Number(data.reference_amount).toFixed(2) : "0.00",
       loginUrl: Deno.env.get("SITE_URL") || `${supabaseUrl.replace('.supabase.co', '.lovable.app')}`,
+      trader_name: data?.trader_name || "Trader",
+      duration: data?.duration || "N/A",
+      profit: data?.profit ? Math.abs(Number(data.profit)).toFixed(2) : "0.00",
+      profit_sign: data?.profit && Number(data.profit) >= 0 ? "+" : "-",
+      profit_color: data?.profit && Number(data.profit) >= 0 ? "#22c55e" : "#ef4444",
+      profit_percentage: data?.profit_percentage ? (Number(data.profit_percentage) >= 0 ? "+" : "") + Number(data.profit_percentage).toFixed(2) : "0.00",
+      result: data?.profit && Number(data.profit) >= 0 ? "Profit" : "Loss",
+      total_trades: data?.total_trades ? String(data.total_trades) : "0",
+      win_rate: data?.win_rate ? String(data.win_rate) : "0",
+      winning_trades: data?.winning_trades ? String(data.winning_trades) : "0",
+      losing_trades: data?.losing_trades ? String(data.losing_trades) : "0",
     };
 
     const subject = replaceVars(template.subject, vars);

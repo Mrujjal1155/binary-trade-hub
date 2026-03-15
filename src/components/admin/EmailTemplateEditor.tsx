@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy } from 'lucide-react';
+import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy, TrendingUp } from 'lucide-react';
 
 interface EmailTemplate {
   subject: string;
@@ -17,7 +17,7 @@ interface EmailTemplate {
   buttonUrl: string;
 }
 
-type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission';
+type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission' | 'copy_trade_completed';
 
 const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode; color: string }> = {
   registration: { label: 'Registration', icon: <UserPlus className="w-4 h-4" />, color: '#6366f1' },
@@ -28,6 +28,7 @@ const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode;
   kyc_approved: { label: 'KYC Approved', icon: <ShieldCheck className="w-4 h-4" />, color: '#22c55e' },
   kyc_rejected: { label: 'KYC Rejected', icon: <ShieldX className="w-4 h-4" />, color: '#ef4444' },
   copy_trade_commission: { label: 'Copy Trade Commission', icon: <Copy className="w-4 h-4" />, color: '#10b981' },
+  copy_trade_completed: { label: 'Copy Trade Completed', icon: <TrendingUp className="w-4 h-4" />, color: '#3b82f6' },
 };
 
 const defaultTemplates: Record<TemplateType, EmailTemplate> = {
@@ -87,6 +88,13 @@ const defaultTemplates: Record<TemplateType, EmailTemplate> = {
     buttonText: 'View Referral Wallet →',
     buttonUrl: '{{loginUrl}}',
   },
+  copy_trade_completed: {
+    subject: 'Copy Trade Completed - {{result}} ${{profit}}',
+    heading: 'Copy Trade Result',
+    body: 'Hello <strong>{{name}}</strong>,\n\nYour copy trade has been <strong>completed</strong>!\n\n<strong>📊 Trade Summary</strong>\nTrader: <strong>{{trader_name}}</strong>\nCopy Trade Amount: <strong>${{amount}}</strong>\nDuration: {{duration}}\n\n<strong>💰 Total Profit</strong>\n<strong style="color:{{profit_color}};">{{profit_sign}}${{profit}} USD</strong>\n{{profit_percentage}}%\n\n<strong>📈 Trading Activity</strong>\nTrades: {{total_trades}} | Win Rate: {{win_rate}}%\nWins: <strong style="color:#22c55e;">{{winning_trades}}</strong> | Losses: <strong style="color:#ef4444;">{{losing_trades}}</strong>\n\nYour balance has been updated accordingly.',
+    buttonText: 'View Copy Trades →',
+    buttonUrl: '{{loginUrl}}',
+  },
 };
 
 const sampleData: Record<string, string> = {
@@ -101,6 +109,17 @@ const sampleData: Record<string, string> = {
   '{{percentage}}': '5',
   '{{reference_amount}}': '1000.00',
   '{{loginUrl}}': '#',
+  '{{trader_name}}': 'Alex Trader_75',
+  '{{duration}}': '1 minutes',
+  '{{profit}}': '0.10',
+  '{{profit_sign}}': '+',
+  '{{profit_color}}': '#22c55e',
+  '{{profit_percentage}}': '+1.00',
+  '{{result}}': 'Profit',
+  '{{total_trades}}': '9',
+  '{{win_rate}}': '60.9',
+  '{{winning_trades}}': '5',
+  '{{losing_trades}}': '4',
 };
 
 function renderPreview(template: EmailTemplate, logoUrl: string, siteName: string): string {
