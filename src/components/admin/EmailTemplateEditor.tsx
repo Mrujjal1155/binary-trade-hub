@@ -88,6 +88,13 @@ const defaultTemplates: Record<TemplateType, EmailTemplate> = {
     buttonText: 'View Referral Wallet →',
     buttonUrl: '{{loginUrl}}',
   },
+  copy_trade_completed: {
+    subject: 'Copy Trade Completed - {{result}} ${{profit}}',
+    heading: 'Copy Trade Result',
+    body: 'Hello <strong>{{name}}</strong>,\n\nYour copy trade has been <strong>completed</strong>!\n\n<strong>📊 Trade Summary</strong>\nTrader: <strong>{{trader_name}}</strong>\nCopy Trade Amount: <strong>${{amount}}</strong>\nDuration: {{duration}}\n\n<strong>💰 Total Profit</strong>\n<strong style="color:{{profit_color}};">{{profit_sign}}${{profit}} USD</strong>\n{{profit_percentage}}%\n\n<strong>📈 Trading Activity</strong>\nTrades: {{total_trades}} | Win Rate: {{win_rate}}%\nWins: <strong style="color:#22c55e;">{{winning_trades}}</strong> | Losses: <strong style="color:#ef4444;">{{losing_trades}}</strong>\n\nYour balance has been updated accordingly.',
+    buttonText: 'View Copy Trades →',
+    buttonUrl: '{{loginUrl}}',
+  },
 };
 
 const sampleData: Record<string, string> = {
