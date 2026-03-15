@@ -17,7 +17,7 @@ interface EmailTemplate {
   buttonUrl: string;
 }
 
-type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission';
+type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission' | 'copy_trade_completed';
 
 const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode; color: string }> = {
   registration: { label: 'Registration', icon: <UserPlus className="w-4 h-4" />, color: '#6366f1' },
