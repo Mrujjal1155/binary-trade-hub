@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ArrowLeft, Globe, Zap, Wallet, Trophy } from 'lucide-react';
+import { ArrowLeft, Globe, Zap, Wallet, Trophy, Info } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
