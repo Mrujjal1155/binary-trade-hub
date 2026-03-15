@@ -28,6 +28,7 @@ const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode;
   kyc_approved: { label: 'KYC Approved', icon: <ShieldCheck className="w-4 h-4" />, color: '#22c55e' },
   kyc_rejected: { label: 'KYC Rejected', icon: <ShieldX className="w-4 h-4" />, color: '#ef4444' },
   copy_trade_commission: { label: 'Copy Trade Commission', icon: <Copy className="w-4 h-4" />, color: '#10b981' },
+  copy_trade_completed: { label: 'Copy Trade Completed', icon: <TrendingUp className="w-4 h-4" />, color: '#3b82f6' },
 };
 
 const defaultTemplates: Record<TemplateType, EmailTemplate> = {
