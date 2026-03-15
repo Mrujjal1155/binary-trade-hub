@@ -128,7 +128,6 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
     Object.entries(sampleData).forEach(([key, val]) => {
       if (key !== '{{siteName}}') result = result.split(key).join(val);
     });
-    // Handle conditional blocks {{#note}}...{{/note}}
     result = result.replace(/\{\{#(\w+)\}\}(.*?)\{\{\/\1\}\}/gs, (_, key, content) => {
       return sampleData[`{{${key}}}`] ? content.replace(`{{${key}}}`, sampleData[`{{${key}}}`]) : '';
     });
@@ -141,29 +140,74 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
   const buttonText = replaceVars(template.buttonText);
 
   const logoHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="${siteName}" style="max-height:48px;margin-bottom:16px;" />`
-    : `<h1 style="margin:0 0 16px;font-size:28px;font-weight:800;color:#6366f1;">${siteName}</h1>`;
+    ? `<img src="${logoUrl}" alt="${siteName}" style="max-height:44px;" />`
+    : `<div style="display:inline-flex;align-items:center;gap:10px;">
+        <div style="width:40px;height:40px;background:linear-gradient(135deg,#6366f1,#a855f7);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+          <span style="color:#fff;font-size:20px;font-weight:800;">${siteName.charAt(0)}</span>
+        </div>
+        <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:-0.3px;">${siteName}</span>
+      </div>`;
 
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"></head>
-<body style="margin:0;padding:0;background:#0f0f14;font-family:'Segoe UI',Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f14;padding:40px 16px;">
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#08080d;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#08080d;padding:48px 16px;">
 <tr><td align="center">
-<table width="100%" style="max-width:560px;background:#1a1a24;border-radius:16px;overflow:hidden;border:1px solid #2a2a3a;">
-<tr><td style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%);padding:32px 32px 28px;text-align:center;">
+
+<!-- Main Container -->
+<table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0">
+
+<!-- Logo Bar -->
+<tr><td style="padding:0 0 32px;text-align:center;">
 ${logoHtml}
-<h2 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;">${heading}</h2>
 </td></tr>
-<tr><td style="padding:32px;color:#e2e2ef;font-size:15px;line-height:1.7;">
+
+<!-- Card -->
+<tr><td>
+<table width="100%" style="background:#111118;border-radius:20px;overflow:hidden;border:1px solid rgba(99,102,241,0.15);box-shadow:0 4px 40px rgba(0,0,0,0.4),0 0 80px rgba(99,102,241,0.06);" cellpadding="0" cellspacing="0">
+
+<!-- Accent Line -->
+<tr><td style="height:3px;background:linear-gradient(90deg,#6366f1 0%,#8b5cf6 40%,#a855f7 70%,#6366f1 100%);"></td></tr>
+
+<!-- Header -->
+<tr><td style="padding:40px 40px 0;text-align:center;">
+<h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;letter-spacing:-0.5px;line-height:1.3;">${heading}</h1>
+<div style="width:48px;height:3px;background:linear-gradient(90deg,#6366f1,#a855f7);margin:20px auto 0;border-radius:2px;"></div>
+</td></tr>
+
+<!-- Body -->
+<tr><td style="padding:28px 40px 36px;color:#c4c4d4;font-size:15px;line-height:1.8;">
 ${body}
-${buttonText ? `<table cellpadding="0" cellspacing="0" style="margin:20px auto 0;">
-<tr><td style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:10px;padding:14px 36px;">
-<a href="#" style="color:#fff;text-decoration:none;font-weight:700;font-size:15px;">${buttonText}</a>
-</td></tr></table>` : ''}
+${buttonText ? `
+<table cellpadding="0" cellspacing="0" style="margin:28px auto 4px;">
+<tr><td style="border-radius:12px;background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%);padding:2px;">
+<table cellpadding="0" cellspacing="0"><tr>
+<td style="border-radius:11px;background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%);padding:14px 40px;">
+<a href="#" style="color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;letter-spacing:0.3px;">${buttonText}</a>
+</td>
+</tr></table>
+</table>` : ''}
 </td></tr>
-<tr><td style="padding:24px 32px;background:#12121a;text-align:center;border-top:1px solid #2a2a3a;">
-<p style="margin:0;color:#6b6b80;font-size:12px;">© ${new Date().getFullYear()} ${siteName}. All rights reserved.</p>
+
+<!-- Divider -->
+<tr><td style="padding:0 40px;">
+<div style="height:1px;background:linear-gradient(90deg,transparent,rgba(99,102,241,0.2),transparent);"></div>
 </td></tr>
+
+<!-- Footer -->
+<tr><td style="padding:24px 40px 28px;text-align:center;">
+<p style="margin:0;color:#4a4a5e;font-size:12px;line-height:1.6;">© ${new Date().getFullYear()} ${siteName}. All rights reserved.</p>
+<p style="margin:6px 0 0;color:#35354a;font-size:11px;">This is an automated message. Please do not reply.</p>
+</td></tr>
+
+</table>
+</td></tr>
+
+<!-- Sub-footer -->
+<tr><td style="padding:24px 0 0;text-align:center;">
+<p style="margin:0;color:#2a2a3d;font-size:11px;">Powered by ${siteName}</p>
+</td></tr>
+
 </table>
 </td></tr></table>
 </body></html>`;
