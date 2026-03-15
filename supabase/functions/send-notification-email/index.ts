@@ -244,6 +244,17 @@ serve(async (req) => {
       percentage: data?.percentage ? String(data.percentage) : "0",
       reference_amount: data?.reference_amount ? Number(data.reference_amount).toFixed(2) : "0.00",
       loginUrl: Deno.env.get("SITE_URL") || `${supabaseUrl.replace('.supabase.co', '.lovable.app')}`,
+      trader_name: data?.trader_name || "Trader",
+      duration: data?.duration || "N/A",
+      profit: data?.profit ? Math.abs(Number(data.profit)).toFixed(2) : "0.00",
+      profit_sign: data?.profit && Number(data.profit) >= 0 ? "+" : "-",
+      profit_color: data?.profit && Number(data.profit) >= 0 ? "#22c55e" : "#ef4444",
+      profit_percentage: data?.profit_percentage ? (Number(data.profit_percentage) >= 0 ? "+" : "") + Number(data.profit_percentage).toFixed(2) : "0.00",
+      result: data?.profit && Number(data.profit) >= 0 ? "Profit" : "Loss",
+      total_trades: data?.total_trades ? String(data.total_trades) : "0",
+      win_rate: data?.win_rate ? String(data.win_rate) : "0",
+      winning_trades: data?.winning_trades ? String(data.winning_trades) : "0",
+      losing_trades: data?.losing_trades ? String(data.losing_trades) : "0",
     };
 
     const subject = replaceVars(template.subject, vars);
