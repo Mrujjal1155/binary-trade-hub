@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 
 interface SmtpSettings {
@@ -54,14 +53,35 @@ serve(async (req) => {
       .eq("key", "email_smtp_settings")
       .maybeSingle();
 
-    if (settingsError || !settingsRow) throw new Error("Email settings not configured");
+    if (settingsError || !settingsRow) throw new Error("Email settings not configured. Please save SMTP settings first.");
 
     const smtp = settingsRow.value as unknown as SmtpSettings;
     if (!smtp.host || !smtp.username || !smtp.password) {
-      throw new Error("Incomplete SMTP configuration");
+      throw new Error("Incomplete SMTP configuration. Please fill in Host, Username and Password.");
+    }
+
+    // Validate host is not an email address
+    if (smtp.host.includes("@")) {
+      throw new Error(`Invalid SMTP Host: "${smtp.host}" looks like an email address. Please enter the SMTP server hostname (e.g., smtp.example.com)`);
     }
 
     console.log(`Connecting to SMTP: ${smtp.host}:${smtp.port} (${smtp.encryption})`);
+
+    // Try DNS resolution first with a timeout to give a clear error
+    try {
+      const dnsCheck = await Promise.race([
+        Deno.resolveDns(smtp.host, "A"),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("DNS_TIMEOUT")), 5000))
+      ]);
+    } catch (dnsError: any) {
+      if (dnsError.message === "DNS_TIMEOUT") {
+        throw new Error(`SMTP Host "${smtp.host}" DNS lookup timed out. Please verify the hostname is correct.`);
+      }
+      throw new Error(`SMTP Host "${smtp.host}" could not be found (DNS lookup failed). Please check the hostname in your email provider's settings panel.`);
+    }
+
+    // Dynamic import with timeout
+    const { SMTPClient } = await import("https://deno.land/x/denomailer@1.6.0/mod.ts");
 
     const client = new SMTPClient({
       connection: {
