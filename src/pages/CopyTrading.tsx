@@ -164,6 +164,10 @@ const CopyTrading: React.FC = () => {
   const handleCopy = (plan: CopyTradingPlan) => {
     setSelectedPlan(plan);
     setInvestAmount(plan.min_investment.toString());
+    const durations = plan.allowed_durations && plan.allowed_durations.length > 0 
+      ? plan.allowed_durations 
+      : [plan.duration_seconds];
+    setSelectedDuration(durations[0]);
     setDialogOpen(true);
   };
   const handleConfirmInvestment = async () => {
