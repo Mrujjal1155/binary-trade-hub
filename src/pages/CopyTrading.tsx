@@ -66,7 +66,7 @@ const MiniPerformanceChart: React.FC<{
   }, [planId, roi, performanceData]);
   const isPositive = roi >= 0;
   // Calculate Y domain to amplify small differences visually
-  const values = data.map(d => d.value);
+  const values = data.map((d) => d.value);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
   const range = maxVal - minVal;
@@ -125,7 +125,7 @@ const CopyTrading: React.FC = () => {
   useEffect(() => {
     const traderId = searchParams.get('trader');
     if (traderId && plans.length > 0) {
-      const plan = plans.find(p => p.id === traderId);
+      const plan = plans.find((p) => p.id === traderId);
       if (plan) {
         handleCopy(plan);
         // Clear the query param
@@ -141,9 +141,9 @@ const CopyTrading: React.FC = () => {
       try {
         await supabase.functions.invoke('process-copy-investments');
       } catch (e) {
+
         // Silently ignore errors
-      }
-      await fetchInvestments();
+      }await fetchInvestments();
       await refreshWallet();
     };
 
@@ -233,9 +233,9 @@ const CopyTrading: React.FC = () => {
         src={`https://flagcdn.com/w40/${lc}.png`}
         alt={code}
         className="w-5 h-5 rounded-full object-cover border border-background"
-        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-      />
-    );
+        onError={(e) => {(e.target as HTMLImageElement).style.display = 'none';}} />);
+
+
   };
   const getRiskIcon = (risk: string) => {
     switch (risk) {
@@ -249,8 +249,8 @@ const CopyTrading: React.FC = () => {
         return null;
     }
   };
-  const activeInvestments = investments.filter(inv => inv.status === 'active');
-  const completedInvestments = investments.filter(inv => inv.status === 'completed');
+  const activeInvestments = investments.filter((inv) => inv.status === 'active');
+  const completedInvestments = investments.filter((inv) => inv.status === 'completed');
   return <div className="min-h-screen bg-background">
       <PageSEO title="Copy Trading" description="Copy top traders automatically and earn passive profits on Bitoria Option." path="/copy-trading" breadcrumbs={[{ name: 'Home', path: '/' }, { name: 'Copy Trading', path: '/copy-trading' }]} />
       <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
@@ -270,34 +270,34 @@ const CopyTrading: React.FC = () => {
                   {isDemo ? 'Demo' : 'Real'}
                 </span>
                 <span className="text-sm font-bold text-foreground truncate">
-                  ${(isDemo ? (wallet?.demo_balance ?? 0) : (wallet?.real_balance ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ${(isDemo ? wallet?.demo_balance ?? 0 : wallet?.real_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
               <div className="flex items-center gap-1 shrink-0 ml-auto">
                 <span className={`text-[9px] font-semibold ${!isDemo ? 'text-success' : 'text-muted-foreground/50'}`}>R</span>
                 <Switch
-                  checked={isDemo}
-                  onCheckedChange={(checked) => setIsDemo(checked)}
-                  className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-success scale-75"
-                />
+                checked={isDemo}
+                onCheckedChange={(checked) => setIsDemo(checked)}
+                className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-success scale-75" />
+              
                 <span className={`text-[9px] font-semibold ${isDemo ? 'text-primary' : 'text-muted-foreground/50'}`}>D</span>
               </div>
             </div>
 
             {/* Leaderboard Button */}
             <button
-              onClick={() => navigate('/top')}
-              className="relative flex items-center gap-1.5 px-3 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
-            >
+            onClick={() => navigate('/top')}
+            className="relative flex items-center gap-1.5 px-3 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0">
+            
               <Trophy className="w-3.5 h-3.5" />
               Top
             </button>
 
             {/* Signals Button */}
             <button
-              onClick={() => navigate('/copy-signals')}
-              className="relative flex items-center gap-1.5 px-3 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
-            >
+            onClick={() => navigate('/copy-signals')}
+            className="relative flex items-center gap-1.5 px-3 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0">
+            
               <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
               <Zap className="w-3.5 h-3.5" />
               Signals
@@ -327,7 +327,7 @@ const CopyTrading: React.FC = () => {
 
             <TabsContent value="traders" className="space-y-3 mt-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {plans.filter(p => p.is_active).map(plan => <Card key={plan.id} className="overflow-hidden border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation">
+                {plans.filter((p) => p.is_active).map((plan) => <Card key={plan.id} className="overflow-hidden border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation">
                     <CardContent className="p-0">
                       {/* Compact Header */}
                       <div className="p-3 border-b border-border/50">
@@ -389,7 +389,7 @@ const CopyTrading: React.FC = () => {
                             <span className="text-[9px] bg-gradient-to-r from-sky-500 to-blue-600 text-white px-1.5 py-0.5 rounded font-semibold tracking-wide shadow-sm">AI Prediction</span>
                           </div>
                           <span className="text-success font-semibold">
-                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}% - ${(plan.fixed_profit_percentage + 1)}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
+                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}% - ${plan.fixed_profit_percentage + 1}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-xs">
@@ -404,7 +404,7 @@ const CopyTrading: React.FC = () => {
                     </CardContent>
                   </Card>)}
 
-                {plans.filter(p => p.is_active).length === 0 && <Card className="col-span-full">
+                {plans.filter((p) => p.is_active).length === 0 && <Card className="col-span-full">
                     <CardContent className="p-6 text-center text-muted-foreground text-sm">
                       No master traders available at the moment
                     </CardContent>
@@ -413,7 +413,7 @@ const CopyTrading: React.FC = () => {
             </TabsContent>
 
             <TabsContent value="active" className="space-y-3 mt-0">
-              {activeInvestments.map(inv => <Card key={inv.id} className="border-border/50 overflow-hidden">
+              {activeInvestments.map((inv) => <Card key={inv.id} className="border-border/50 overflow-hidden">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2.5">
@@ -446,7 +446,7 @@ const CopyTrading: React.FC = () => {
                           <span className="text-[9px] sm:text-[10px] bg-gradient-to-r from-sky-500 to-blue-600 text-white px-1.5 py-0.5 rounded font-semibold tracking-wide shadow-sm">AI Prediction</span>
                         </div>
                         <span className="text-success font-semibold">
-                          {inv.plan?.profit_type === 'fixed' ? `+${inv.plan.fixed_profit_percentage}% - +${(inv.plan.fixed_profit_percentage + 1)}%` : `+${inv.plan?.random_profit_min}% - +${inv.plan?.random_profit_max}%`}
+                          {inv.plan?.profit_type === 'fixed' ? `+${inv.plan.fixed_profit_percentage}% - +${inv.plan.fixed_profit_percentage + 1}%` : `+${inv.plan?.random_profit_min}% - +${inv.plan?.random_profit_max}%`}
                         </span>
                       </div>
                       <Progress value={Math.min(100, Math.max(0, (new Date().getTime() - new Date(inv.started_at).getTime()) / (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime()) * 100))} className="h-2" />
@@ -465,7 +465,7 @@ const CopyTrading: React.FC = () => {
             </TabsContent>
 
             <TabsContent value="history" className="space-y-3 mt-0">
-              {completedInvestments.map(inv => <Card key={inv.id} className="cursor-pointer border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation" onClick={() => {
+              {completedInvestments.map((inv) => <Card key={inv.id} className="cursor-pointer border-border/50 hover:border-primary/50 transition-all active:scale-[0.99] touch-manipulation" onClick={() => {
               setSelectedInvestment(inv);
               setDetailsDialogOpen(true);
             }}>
@@ -527,16 +527,16 @@ const CopyTrading: React.FC = () => {
             </div>
             <div className="flex items-center gap-3">
               <button
-                onClick={() => navigate('/top')}
-                className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
-              >
+              onClick={() => navigate('/top')}
+              className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0">
+              
                 <Trophy className="w-4 h-4" />
                 Leaderboard
               </button>
               <button
-                onClick={() => navigate('/copy-signals')}
-                className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
-              >
+              onClick={() => navigate('/copy-signals')}
+              className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0">
+              
                 <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
                 <Zap className="w-4 h-4" />
                 Signals
@@ -545,21 +545,21 @@ const CopyTrading: React.FC = () => {
               <button
                 onClick={() => setIsDemo(false)}
                 className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
-                  !isDemo
-                    ? 'bg-success text-success-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
+                !isDemo ?
+                'bg-success text-success-foreground shadow-sm' :
+                'text-muted-foreground hover:text-foreground'}`
+                }>
+                
                 Real: ${(wallet?.real_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
               <button
                 onClick={() => setIsDemo(true)}
                 className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
-                  isDemo
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
+                isDemo ?
+                'bg-primary text-primary-foreground shadow-sm' :
+                'text-muted-foreground hover:text-foreground'}`
+                }>
+                
                 Demo: ${(wallet?.demo_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </button>
               </div>
@@ -583,7 +583,7 @@ const CopyTrading: React.FC = () => {
 
             <TabsContent value="traders" className="space-y-4">
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {plans.filter(p => p.is_active).map(plan => <Card key={plan.id} className="overflow-hidden hover:border-primary/50 transition-colors">
+                {plans.filter((p) => p.is_active).map((plan) => <Card key={plan.id} className="overflow-hidden hover:border-primary/50 transition-colors">
                     <CardContent className="p-0">
                       <div className="p-4 border-b border-border">
                         <div className="flex items-center gap-3">
@@ -642,11 +642,11 @@ const CopyTrading: React.FC = () => {
                             <span className="text-[9px] sm:text-[10px] bg-gradient-to-r from-sky-500 to-blue-600 text-white px-1.5 py-0.5 rounded font-semibold tracking-wide shadow-sm">AI Prediction</span>
                           </div>
                           <span className="text-success font-semibold">
-                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}% - ${(plan.fixed_profit_percentage + 1)}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
+                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}% - ${plan.fixed_profit_percentage + 1}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Duration</span>
+                          <span className="text-muted-foreground">Max Duration</span>
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3" />
                             {formatDuration(plan.duration_seconds)}
@@ -674,7 +674,7 @@ const CopyTrading: React.FC = () => {
                   <CardContent className="p-8 text-center text-muted-foreground">
                     No active investments
                   </CardContent>
-                </Card> : activeInvestments.map(inv => <Card key={inv.id}>
+                </Card> : activeInvestments.map((inv) => <Card key={inv.id}>
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-3">
@@ -706,7 +706,7 @@ const CopyTrading: React.FC = () => {
                   <CardContent className="p-8 text-center text-muted-foreground">
                     No completed investments
                   </CardContent>
-                </Card> : completedInvestments.map(inv => <Card key={inv.id} className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => {
+                </Card> : completedInvestments.map((inv) => <Card key={inv.id} className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => {
               setSelectedInvestment(inv);
               setDetailsDialogOpen(true);
             }}>
@@ -766,7 +766,7 @@ const CopyTrading: React.FC = () => {
                     <span className="text-[9px] sm:text-[10px] bg-gradient-to-r from-sky-500 to-blue-600 text-white px-1.5 py-0.5 rounded font-semibold tracking-wide shadow-sm">AI Prediction</span>
                   </div>
                   <span className="text-success font-semibold">
-                    {selectedPlan.profit_type === 'fixed' ? `${selectedPlan.fixed_profit_percentage}% - ${(selectedPlan.fixed_profit_percentage + 1)}%` : `${selectedPlan.random_profit_min}% - ${selectedPlan.random_profit_max}%`}
+                    {selectedPlan.profit_type === 'fixed' ? `${selectedPlan.fixed_profit_percentage}% - ${selectedPlan.fixed_profit_percentage + 1}%` : `${selectedPlan.random_profit_min}% - ${selectedPlan.random_profit_max}%`}
                   </span>
                 </div>
                 {selectedPlan.allow_loss && <div className="flex justify-between">
@@ -777,7 +777,7 @@ const CopyTrading: React.FC = () => {
 
               <div className="space-y-2">
                 <Label>Copy Trade Amount ({isDemo ? 'Demo' : 'Real'})</Label>
-                <Input type="number" value={investAmount} onChange={e => setInvestAmount(e.target.value)} min={selectedPlan.min_investment} max={selectedPlan.max_investment} />
+                <Input type="number" value={investAmount} onChange={(e) => setInvestAmount(e.target.value)} min={selectedPlan.min_investment} max={selectedPlan.max_investment} />
                 <p className="text-sm text-muted-foreground">
                   Min: ${selectedPlan.min_investment} • Max: ${selectedPlan.max_investment}
                 </p>
