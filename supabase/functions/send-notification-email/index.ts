@@ -112,8 +112,22 @@ ${buttonHtml}
 <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(99,102,241,0.2),transparent);"></div>
 </td></tr>
 
+<!-- Social Links -->
+<tr><td style="padding:24px 40px 0;text-align:center;">
+<p style="margin:0 0 14px;color:#6b6b80;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Join Our Community</p>
+<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
+<tr>
+<td style="padding:0 6px;">
+<a href="https://t.me/BitoriaOption" style="display:inline-block;width:40px;height:40px;background:#1a1a28;border:1px solid rgba(99,102,241,0.2);border-radius:10px;text-align:center;line-height:40px;text-decoration:none;" title="Telegram">
+<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" style="width:20px;height:20px;vertical-align:middle;filter:brightness(0) invert(0.7);" />
+</a>
+</td>
+</tr>
+</table>
+</td></tr>
+
 <!-- Footer -->
-<tr><td style="padding:24px 40px 28px;text-align:center;">
+<tr><td style="padding:20px 40px 28px;text-align:center;">
 <p style="margin:0;color:#4a4a5e;font-size:12px;line-height:1.6;">© ${year} ${siteName}. All rights reserved.</p>
 <p style="margin:6px 0 0;color:#35354a;font-size:11px;">This is an automated message. Please do not reply.</p>
 </td></tr>
