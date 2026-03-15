@@ -134,90 +134,92 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
     return result;
   };
 
-  const subject = replaceVars(template.subject);
   const heading = replaceVars(template.heading);
   const body = replaceVars(template.body).replace(/\n/g, '<br/>');
   const buttonText = replaceVars(template.buttonText);
 
   const logoHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="${siteName}" style="max-height:44px;" />`
-    : `<div style="display:inline-flex;align-items:center;gap:10px;">
-        <div style="width:40px;height:40px;background:linear-gradient(135deg,#6366f1,#a855f7);border-radius:10px;display:flex;align-items:center;justify-content:center;">
-          <span style="color:#fff;font-size:20px;font-weight:800;">${siteName.charAt(0)}</span>
-        </div>
-        <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:-0.3px;">${siteName}</span>
-      </div>`;
+    ? `<img src="${logoUrl}" alt="${siteName}" style="max-height:36px;" />`
+    : `<span style="color:#FCD535;font-size:20px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#08080d;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#08080d;padding:48px 16px;">
+<body style="margin:0;padding:0;background:#0b0e11;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0e11;padding:40px 16px;">
 <tr><td align="center">
+<table width="100%" style="max-width:600px;" cellpadding="0" cellspacing="0">
 
-<!-- Main Container -->
-<table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0">
-
-<!-- Logo Bar -->
-<tr><td style="padding:0 0 32px;text-align:center;">
-${logoHtml}
-</td></tr>
-
-<!-- Card -->
-<tr><td>
-<table width="100%" style="background:#111118;border-radius:20px;overflow:hidden;border:1px solid rgba(99,102,241,0.15);box-shadow:0 4px 40px rgba(0,0,0,0.4),0 0 80px rgba(99,102,241,0.06);" cellpadding="0" cellspacing="0">
-
-<!-- Accent Line -->
-<tr><td style="height:3px;background:linear-gradient(90deg,#6366f1 0%,#8b5cf6 40%,#a855f7 70%,#6366f1 100%);"></td></tr>
-
-<!-- Header -->
-<tr><td style="padding:40px 40px 0;text-align:center;">
-<h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;letter-spacing:-0.5px;line-height:1.3;">${heading}</h1>
-<div style="width:48px;height:3px;background:linear-gradient(90deg,#6366f1,#a855f7);margin:20px auto 0;border-radius:2px;"></div>
-</td></tr>
-
-<!-- Body -->
-<tr><td style="padding:28px 40px 36px;color:#c4c4d4;font-size:15px;line-height:1.8;">
-${body}
-${buttonText ? `
-<table cellpadding="0" cellspacing="0" style="margin:28px auto 4px;">
-<tr><td style="border-radius:12px;background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%);padding:2px;">
-<table cellpadding="0" cellspacing="0"><tr>
-<td style="border-radius:11px;background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a855f7 100%);padding:14px 40px;">
-<a href="#" style="color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;letter-spacing:0.3px;">${buttonText}</a>
-</td>
-</tr></table>
-</table>` : ''}
-</td></tr>
-
-<!-- Divider -->
-<tr><td style="padding:0 40px;">
-<div style="height:1px;background:linear-gradient(90deg,transparent,rgba(99,102,241,0.2),transparent);"></div>
-</td></tr>
-
-<!-- Social Links -->
-<tr><td style="padding:28px 40px 0;text-align:center;">
-<p style="margin:0 0 6px;color:#8b8ba0;font-size:13px;font-weight:600;letter-spacing:0.5px;">Join Our Community</p>
-<p style="margin:0 0 18px;color:#4a4a5e;font-size:11px;">Stay updated with the latest news and signals</p>
-<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
+<!-- Top Bar -->
+<tr><td style="padding:0 0 24px;">
+<table width="100%" cellpadding="0" cellspacing="0">
 <tr>
-<td style="padding:0 6px;">
-<a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;" title="Join Telegram Group">
-<table cellpadding="0" cellspacing="0" style="border-radius:12px;background:linear-gradient(135deg,#0088cc,#00aaee);overflow:hidden;">
-<tr>
-<td style="padding:12px 24px;vertical-align:middle;">
-<table cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:middle;padding-right:10px;">
-<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" style="width:24px;height:24px;" fill="true" stroke="false"><![endif]-->
-<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Telegram_logo.svg/240px-Telegram_logo.svg.png" alt="Telegram" width="22" height="22" style="display:block;width:22px;height:22px;" />
-<!--[if mso]></v:roundrect><![endif]-->
-</td>
-<td style="vertical-align:middle;">
-<span style="color:#ffffff;font-size:13px;font-weight:600;letter-spacing:0.3px;">Join Telegram</span>
-</td>
-</tr></table>
+<td style="padding:16px 0;">${logoHtml}</td>
+<td style="text-align:right;padding:16px 0;">
+<span style="color:#848e9c;font-size:12px;">${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
 </td>
 </tr>
 </table>
+<div style="height:1px;background:#1e2329;"></div>
+</td></tr>
+
+<!-- Main Card -->
+<tr><td style="background:#181a20;border-radius:12px;border:1px solid #2b3139;overflow:hidden;">
+<table width="100%" cellpadding="0" cellspacing="0">
+
+<!-- Yellow Accent -->
+<tr><td style="height:3px;background:linear-gradient(90deg,#FCD535,#F0B90B);"></td></tr>
+
+<!-- Heading -->
+<tr><td style="padding:36px 36px 0;">
+<h1 style="margin:0;color:#eaecef;font-size:22px;font-weight:700;line-height:1.4;">${heading}</h1>
+</td></tr>
+
+<!-- Body -->
+<tr><td style="padding:20px 36px 32px;color:#b7bdc6;font-size:14px;line-height:1.75;">
+${body}
+${buttonText ? `
+<table cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
+<tr><td style="background:#FCD535;border-radius:8px;padding:12px 32px;">
+<a href="#" style="color:#181a20;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:0.2px;">${buttonText}</a>
+</td></tr></table>` : ''}
+</td></tr>
+
+<!-- Security Notice -->
+<tr><td style="padding:0 36px 24px;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#1e2329;border-radius:8px;border:1px solid #2b3139;">
+<tr><td style="padding:14px 18px;">
+<table cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:top;padding-right:10px;padding-top:2px;">
+<div style="width:16px;height:16px;background:#FCD535;border-radius:50%;text-align:center;line-height:16px;font-size:10px;font-weight:900;color:#181a20;">!</div>
+</td>
+<td style="color:#848e9c;font-size:12px;line-height:1.5;">
+<strong style="color:#eaecef;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.
+</td>
+</tr></table>
+</td></tr></table>
+</td></tr>
+
+</table>
+</td></tr>
+
+<!-- Telegram Section -->
+<tr><td style="padding:28px 0 0;text-align:center;">
+<p style="margin:0 0 14px;color:#848e9c;font-size:12px;font-weight:500;">Stay connected with our community</p>
+<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
+<tr>
+<td style="padding:0 6px;">
+<a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;">
+<table cellpadding="0" cellspacing="0" style="border-radius:8px;background:#1e2329;border:1px solid #2b3139;">
+<tr><td style="padding:10px 20px;vertical-align:middle;">
+<table cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:middle;padding-right:8px;">
+<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Telegram_logo.svg/240px-Telegram_logo.svg.png" alt="Telegram" width="18" height="18" style="display:block;width:18px;height:18px;" />
+</td>
+<td style="vertical-align:middle;">
+<span style="color:#eaecef;font-size:12px;font-weight:600;">Join Telegram</span>
+</td>
+</tr></table>
+</td></tr></table>
 </a>
 </td>
 </tr>
@@ -225,18 +227,10 @@ ${buttonText ? `
 </td></tr>
 
 <!-- Footer -->
-<tr><td style="padding:24px 40px 20px;text-align:center;">
-<div style="height:1px;background:linear-gradient(90deg,transparent,rgba(99,102,241,0.1),transparent);margin-bottom:20px;"></div>
-<p style="margin:0;color:#4a4a5e;font-size:12px;line-height:1.6;">© ${new Date().getFullYear()} ${siteName}. All rights reserved.</p>
-<p style="margin:6px 0 0;color:#35354a;font-size:11px;">This is an automated message. Please do not reply.</p>
-</td></tr>
-
-</table>
-</td></tr>
-
-<!-- Sub-footer -->
-<tr><td style="padding:20px 0 0;text-align:center;">
-<p style="margin:0;color:#2a2a3d;font-size:11px;">Powered by ${siteName}</p>
+<tr><td style="padding:28px 0 0;text-align:center;">
+<div style="height:1px;background:#1e2329;margin-bottom:24px;"></div>
+<p style="margin:0;color:#474d57;font-size:11px;line-height:1.6;">© ${new Date().getFullYear()} ${siteName}. All rights reserved.</p>
+<p style="margin:4px 0 0;color:#363b44;font-size:10px;">This is an automated notification. Do not reply to this email.</p>
 </td></tr>
 
 </table>
