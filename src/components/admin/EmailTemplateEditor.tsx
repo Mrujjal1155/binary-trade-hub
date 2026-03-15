@@ -423,7 +423,7 @@ const EmailTemplateEditor: React.FC = () => {
           <iframe
             srcDoc={previewHtml}
             className="w-full border-0"
-            style={{ height: '600px', background: '#0f0f14' }}
+            style={{ height: '650px', background: '#0b0e11' }}
             title="Email Preview"
             sandbox="allow-same-origin"
           />
