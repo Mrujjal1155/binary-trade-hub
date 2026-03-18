@@ -968,6 +968,7 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
 
                   {/* NowPayBD Row */}
+                  {!deletedGateways.has('nowpaybd') && dbPaymentSettings && (
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
