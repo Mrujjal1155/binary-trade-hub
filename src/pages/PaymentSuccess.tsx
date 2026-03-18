@@ -16,6 +16,7 @@ const PaymentSuccess: React.FC = () => {
   const [status, setStatus] = useState<PaymentStatus>('verifying');
   const [message, setMessage] = useState('Verifying your payment...');
   const [amount, setAmount] = useState<number | null>(null);
+  const hasVerified = React.useRef(false);
 
   useEffect(() => {
     const verifyPayment = async () => {
