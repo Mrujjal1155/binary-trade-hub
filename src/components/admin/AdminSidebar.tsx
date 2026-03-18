@@ -71,6 +71,17 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
       return count || 0;
     },
   });
+  const { data: pendingKYC } = useQuery({
+    queryKey: ['admin-pending-kyc-count'],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('kyc_submissions')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+      return count || 0;
+    },
+    refetchInterval: 30000,
+  });
 
   const pendingDepositCount = deposits?.filter(d => d.status === 'pending').length || 0;
   const pendingWithdrawalCount = withdrawals?.filter(w => w.status === 'pending').length || 0;
