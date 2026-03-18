@@ -112,10 +112,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNowPayBDDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') {
-      toast.error('Please complete KYC verification before making deposits');
-      return;
-    }
+    
     const amount = parseFloat(depositAmount);
     const minDeposit = paymentSettings?.min_deposit || 10;
     const maxDeposit = paymentSettings?.max_deposit || 10000;
