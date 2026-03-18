@@ -264,7 +264,7 @@ const Referral: React.FC = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 {depositSettings?.is_enabled && (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="font-medium text-sm">Deposit Commission</span>
                       <Badge variant="default">Active</Badge>
@@ -275,6 +275,12 @@ const Referral: React.FC = () => {
                           Level {level.level}: {level.percentage}%
                         </Badge>
                       ))}
+                    </div>
+                    <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                      <Gift className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        <span className="font-semibold text-amber-500">First deposit only</span> — You earn commission on your referral's very first deposit. Subsequent deposits do not generate additional commission.
+                      </p>
                     </div>
                   </div>
                 )}
