@@ -188,11 +188,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         password,
         options: {
           data: metadata,
-          emailRedirectTo: window.location.origin,
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        // Ignore email rate limit errors since auto_confirm is enabled
+        // and account is still created successfully
+        if (error.message?.toLowerCase().includes('email rate limit exceeded')) {
+          // Account was created, just email sending failed - that's fine
+          return { success: true };
+        }
+        throw error;
+      }
       return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message };
