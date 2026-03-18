@@ -20,11 +20,12 @@ import { toast } from 'sonner';
 const AdminDashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const { soundEnabled, toggleSound, playDepositSound, playWithdrawalSound } = useAdminNotificationSound();
+  const { soundEnabled, toggleSound, playDepositSound, playWithdrawalSound, playNotificationSound } = useAdminNotificationSound();
 
   // Track previous counts for change detection
   const prevDepositCountRef = useRef<number | null>(null);
   const prevWithdrawalCountRef = useRef<number | null>(null);
+  const prevKYCCountRef = useRef<number | null>(null);
 
   const { data: stats, isLoading: statsLoading } = useAdminStats();
   const { data: users, isLoading: usersLoading } = useAdminUsers();
