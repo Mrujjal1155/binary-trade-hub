@@ -76,6 +76,9 @@ interface AjkerPaySettings {
   max_deposit: number;
   currency: string;
   icon_url?: string;
+  api_key?: string;
+  secret_key?: string;
+  brand_key?: string;
 }
 
 const defaultPaymentSettings: PaymentSettings = {
