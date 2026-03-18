@@ -30,6 +30,8 @@ interface ReferralCommission {
   commission_percentage: number;
   commission_amount: number;
   created_at: string;
+  from_user_name?: string;
+  from_user_email?: string;
 }
 
 interface ReferredUser {
