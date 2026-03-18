@@ -29,7 +29,7 @@ interface CustomTemplate {
   buttonUrl: string;
 }
 
-type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected" | "copy_trade_commission" | "copy_trade_completed";
+type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected" | "copy_trade_commission" | "copy_trade_completed" | "deposit_commission" | "trade_commission";
 
 function replaceVars(text: string, vars: Record<string, string>): string {
   let result = text;
