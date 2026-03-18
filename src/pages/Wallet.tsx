@@ -742,7 +742,7 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : '(USD)'}</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : depositMethod === 'ajkerpay' ? `(${ajkerPaySettings?.currency || 'BDT'})` : '(USD)'}</Label>
                   <Input
                     type="number"
                     value={depositAmount}
@@ -755,6 +755,8 @@ const WalletPage: React.FC = () => {
                         ? (nowPaymentsSettings?.min_deposit || 10)
                         : depositMethod === 'muliwalletpay'
                         ? (blinkPaySettings?.min_deposit || 10)
+                        : depositMethod === 'ajkerpay'
+                        ? (ajkerPaySettings?.min_deposit || 10)
                         : (paymentSettings?.min_deposit || 10)
                     }
                     max={
@@ -764,6 +766,8 @@ const WalletPage: React.FC = () => {
                         ? (nowPaymentsSettings?.max_deposit || 10000)
                         : depositMethod === 'muliwalletpay'
                         ? (blinkPaySettings?.max_deposit || 10000)
+                        : depositMethod === 'ajkerpay'
+                        ? (ajkerPaySettings?.max_deposit || 50000)
                         : (paymentSettings?.max_deposit || 10000)
                     }
                     className="mt-1 rounded-xl"
@@ -775,6 +779,8 @@ const WalletPage: React.FC = () => {
                       ? `Min: $${nowPaymentsSettings?.min_deposit || 10} • Max: $${nowPaymentsSettings?.max_deposit || 10000}`
                       : depositMethod === 'muliwalletpay'
                       ? `Min: $${blinkPaySettings?.min_deposit || 10} • Max: $${blinkPaySettings?.max_deposit || 10000}`
+                      : depositMethod === 'ajkerpay'
+                      ? `Min: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.min_deposit || 10} • Max: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.max_deposit || 50000}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>
