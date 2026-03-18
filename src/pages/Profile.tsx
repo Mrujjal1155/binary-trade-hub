@@ -301,8 +301,29 @@ const Profile: React.FC = () => {
                 <Mail className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Email
               </Label>
-              <Input id="email" value={formData.email} disabled className="bg-muted/15 rounded-xl border-border/10" />
-              <p className="text-[10px] text-muted-foreground/50">Email cannot be changed</p>
+              <div className="flex gap-2">
+                <Input id="email" value={formData.email} disabled className="bg-muted/15 rounded-xl border-border/10 flex-1" />
+                {emailVerified ? (
+                  <Badge className="bg-chart-up/10 text-chart-up border-chart-up/20 h-10 px-3 flex items-center gap-1.5 shrink-0">
+                    <CheckCircle className="w-3.5 h-3.5" /> Verified
+                  </Badge>
+                ) : (
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-10 rounded-xl border-primary/30 text-primary hover:bg-primary/10 shrink-0"
+                    onClick={handleSendVerifyOtp}
+                    disabled={isSendingOtp}
+                  >
+                    {isSendingOtp ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Send className="w-3.5 h-3.5 mr-1.5" />}
+                    Verify
+                  </Button>
+                )}
+              </div>
+              <p className="text-[10px] text-muted-foreground/50">
+                {emailVerified ? 'Your email is verified' : 'Verify your email to submit KYC'}
+              </p>
             </div>
 
             <div className="space-y-2">
