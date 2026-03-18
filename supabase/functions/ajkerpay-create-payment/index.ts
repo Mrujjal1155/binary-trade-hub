@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
       .eq('key', 'ajkerpay_gateway')
       .maybeSingle()
 
-    const gatewaySettings = settings?.value as { enabled?: boolean; min_deposit?: number; max_deposit?: number; currency?: string } | null
+    const gatewaySettings = settings?.value as { enabled?: boolean; min_deposit?: number; max_deposit?: number; currency?: string; api_key?: string; secret_key?: string; brand_key?: string } | null
     
     if (!gatewaySettings?.enabled) {
       logger.warn('AjkerPay gateway disabled');
@@ -142,9 +142,9 @@ Deno.serve(async (req) => {
 
     const reqOrigin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
     
-    const apiKey = Deno.env.get('AJKERPAY_API_KEY')
-    const secretKey = Deno.env.get('AJKERPAY_SECRET_KEY')
-    const brandKey = Deno.env.get('AJKERPAY_BRAND_KEY')
+    const apiKey = gatewaySettings?.api_key || Deno.env.get('AJKERPAY_API_KEY')
+    const secretKey = gatewaySettings?.secret_key || Deno.env.get('AJKERPAY_SECRET_KEY')
+    const brandKey = gatewaySettings?.brand_key || Deno.env.get('AJKERPAY_BRAND_KEY')
 
     if (!apiKey || !secretKey || !brandKey) {
       logger.error('AjkerPay API keys not configured');
