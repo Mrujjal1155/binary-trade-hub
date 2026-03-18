@@ -570,9 +570,9 @@ const WalletPage: React.FC = () => {
                   <Shield className="w-6 h-6 text-yellow-500" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-foreground mb-1">KYC Verification Required</h3>
+                  <h3 className="font-semibold text-foreground mb-1">KYC Required for Withdrawals</h3>
                   <p className="text-sm text-muted-foreground mb-3">
-                    You need to complete KYC verification before you can make deposits or withdrawals. This helps keep your account secure.
+                    You can make deposits without KYC, but withdrawals require KYC verification. Complete it now to enable withdrawals.
                   </p>
                   <Button size="sm" onClick={() => navigate('/kyc')} className="gap-2">
                     <Shield className="w-4 h-4" /> Complete KYC Now
