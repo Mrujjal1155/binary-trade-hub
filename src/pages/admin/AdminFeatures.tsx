@@ -148,6 +148,7 @@ const AdminFeatures: React.FC = () => {
     { key: 'trades' as const, label: 'Trades', description: 'Trade history and open positions' },
     { key: 'tournaments_enabled' as const, label: 'Tournaments', description: 'Trading tournaments and competitions' },
     { key: 'copy_trading_enabled' as const, label: 'Copy Trading', description: 'Copy professional traders' },
+    { key: 'kyc_enabled' as const, label: 'KYC Verification', description: 'User identity verification system' },
   ];
 
   const settingsFeatureItems = [

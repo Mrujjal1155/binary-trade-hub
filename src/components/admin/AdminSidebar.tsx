@@ -89,7 +89,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/admin', badge: 0 },
     { icon: Users, label: 'Users', path: '/admin/users', badge: 0 },
-    { icon: FileCheck, label: 'KYC', path: '/admin/kyc', badge: 0 },
+    { icon: FileCheck, label: 'KYC', path: '/admin/kyc', badge: pendingKYC || 0 },
     { icon: ArrowUpRight, label: 'Deposits', path: '/admin/deposits', badge: pendingDepositCount },
     { icon: ArrowDownLeft, label: 'Withdrawals', path: '/admin/withdrawals', badge: pendingWithdrawalCount },
     { icon: CreditCard, label: 'Payments', path: '/admin/payment-settings', badge: 0 },

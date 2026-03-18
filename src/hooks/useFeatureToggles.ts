@@ -23,6 +23,8 @@ interface FeatureToggles {
   // Tournament & Copy Trading
   tournaments_enabled: boolean;
   copy_trading_enabled: boolean;
+  // KYC
+  kyc_enabled: boolean;
 }
 
 const defaultToggles: FeatureToggles = {
@@ -47,6 +49,8 @@ const defaultToggles: FeatureToggles = {
   // Tournament & Copy Trading
   tournaments_enabled: true,
   copy_trading_enabled: true,
+  // KYC
+  kyc_enabled: true,
 };
 
 export const useFeatureToggles = () => {
