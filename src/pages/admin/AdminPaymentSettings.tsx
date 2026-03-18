@@ -1058,6 +1058,47 @@ const AdminPaymentSettings: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+
+                  {/* AjkerPay Row */}
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {ajkerPaySettings.icon_url ? (
+                          <img src={ajkerPaySettings.icon_url} alt="AjkerPay" className="w-7 h-7 rounded object-contain" />
+                        ) : (
+                          <CreditCard className="w-4 h-4 text-teal-500" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">AjkerPay</p>
+                        <p className="text-[10px] text-muted-foreground">BDT Payment Gateway</p>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[10px] text-muted-foreground">৳{ajkerPaySettings.min_deposit} - ৳{ajkerPaySettings.max_deposit}</p>
+                    </div>
+                    <div className="flex justify-center">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        ajkerPaySettings.enabled
+                          ? 'bg-success/10 text-success border-success/30'
+                          : 'bg-warning/10 text-warning border-warning/30'
+                      }`}>
+                        {ajkerPaySettings.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('ajkerpay')}>
+                        <Pencil className="w-3 h-3" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className={`h-8 gap-1 text-xs ${ajkerPaySettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled })}
+                      >
+                        {ajkerPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1070,6 +1111,7 @@ const AdminPaymentSettings: React.FC = () => {
                       {editAutoGateway === 'nagad' && 'Edit Nagad Settings'}
                       {editAutoGateway === 'nowpayments' && 'Edit NOWPayments Settings'}
                       {editAutoGateway === 'blinkpay' && 'Edit BlinkPay Settings'}
+                      {editAutoGateway === 'ajkerpay' && 'Edit AjkerPay Settings'}
                     </DialogTitle>
                   </DialogHeader>
 
