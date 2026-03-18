@@ -605,7 +605,7 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('nowpaybd'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'nowpaybd' && !selectedManualGateway
-                            ? 'bg-primary/8' 
+                            ? 'bg-primary/15 ring-2 ring-primary shadow-[0_0_12px_hsl(var(--primary)/0.15)]' 
                             : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
@@ -620,7 +620,11 @@ const WalletPage: React.FC = () => {
                           <p className="text-sm font-semibold text-foreground truncate">NowPayBD</p>
                           <p className="text-[11px] text-muted-foreground">Min. ${paymentSettings?.min_deposit || 10}.00</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        {depositMethod === 'nowpaybd' && !selectedManualGateway ? (
+                          <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
                       </button>
                     )}
                     {nagadSettings?.enabled && (
@@ -628,7 +632,7 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('nagad'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'nagad' && !selectedManualGateway
-                            ? 'bg-primary/8' 
+                            ? 'bg-primary/15 ring-2 ring-primary shadow-[0_0_12px_hsl(var(--primary)/0.15)]' 
                             : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
@@ -643,7 +647,11 @@ const WalletPage: React.FC = () => {
                           <p className="text-sm font-semibold text-foreground truncate">Nagad</p>
                           <p className="text-[11px] text-muted-foreground">Min. ৳{nagadSettings?.min_deposit || 100}.00</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        {depositMethod === 'nagad' && !selectedManualGateway ? (
+                          <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
                       </button>
                     )}
                     {nowPaymentsSettings?.enabled && (
@@ -651,7 +659,7 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('nowpayments'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'nowpayments' && !selectedManualGateway
-                            ? 'bg-primary/8' 
+                            ? 'bg-primary/15 ring-2 ring-primary shadow-[0_0_12px_hsl(var(--primary)/0.15)]' 
                             : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
@@ -666,7 +674,11 @@ const WalletPage: React.FC = () => {
                           <p className="text-sm font-semibold text-foreground truncate">NOWPayments</p>
                           <p className="text-[11px] text-muted-foreground">Min. ${nowPaymentsSettings?.min_deposit || 10}.00</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        {depositMethod === 'nowpayments' && !selectedManualGateway ? (
+                          <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
                       </button>
                     )}
                     {blinkPaySettings?.enabled && (
@@ -674,7 +686,7 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'muliwalletpay' && !selectedManualGateway
-                            ? 'bg-primary/8' 
+                            ? 'bg-primary/15 ring-2 ring-primary shadow-[0_0_12px_hsl(var(--primary)/0.15)]' 
                             : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
@@ -689,7 +701,11 @@ const WalletPage: React.FC = () => {
                           <p className="text-sm font-semibold text-foreground truncate">BlinkPay</p>
                           <p className="text-[11px] text-muted-foreground">Min. ${blinkPaySettings?.min_deposit || 10}.00</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        {depositMethod === 'muliwalletpay' && !selectedManualGateway ? (
+                          <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
                       </button>
                     )}
                     {ajkerPaySettings?.enabled && (
@@ -697,7 +713,7 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('ajkerpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'ajkerpay' && !selectedManualGateway
-                            ? 'bg-primary/8' 
+                            ? 'bg-primary/15 ring-2 ring-primary shadow-[0_0_12px_hsl(var(--primary)/0.15)]' 
                             : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
@@ -712,7 +728,11 @@ const WalletPage: React.FC = () => {
                           <p className="text-sm font-semibold text-foreground truncate">AjkerPay</p>
                           <p className="text-[11px] text-muted-foreground">Min. ${ajkerPaySettings?.min_deposit || 10}</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        {depositMethod === 'ajkerpay' && !selectedManualGateway ? (
+                          <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
                       </button>
                     )}
                     {/* Manual/Custom Gateways from Admin */}
@@ -722,7 +742,7 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('manual'); setSelectedManualGateway(gw.id); setNetwork(gw.network); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           selectedManualGateway === gw.id
-                            ? 'bg-primary/8' 
+                            ? 'bg-primary/15 ring-2 ring-primary shadow-[0_0_12px_hsl(var(--primary)/0.15)]' 
                             : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
@@ -737,7 +757,11 @@ const WalletPage: React.FC = () => {
                           <p className="text-sm font-semibold text-foreground truncate">{gw.name}</p>
                           <p className="text-[11px] text-muted-foreground">Min. ${gw.min_deposit.toFixed(2)}</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        {selectedManualGateway === gw.id ? (
+                          <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
                       </button>
                     ))}
                   </div>
