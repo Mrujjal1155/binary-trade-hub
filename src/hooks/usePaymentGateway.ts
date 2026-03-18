@@ -157,6 +157,43 @@ export function useBlinkPayGatewaySettings() {
   });
 }
 
+export interface AjkerPayGatewaySettings {
+  enabled: boolean;
+  min_deposit: number;
+  max_deposit: number;
+  currency: string;
+  icon_url?: string;
+}
+
+export function useAjkerPayGatewaySettings() {
+  return useQuery({
+    queryKey: ['ajkerpay-gateway-settings'],
+    queryFn: async (): Promise<AjkerPayGatewaySettings> => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'ajkerpay_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+
+      const defaults: AjkerPayGatewaySettings = {
+        enabled: false,
+        min_deposit: 10,
+        max_deposit: 50000,
+        currency: 'BDT',
+      };
+
+      if (!data?.value) return defaults;
+
+      return {
+        ...defaults,
+        ...(data.value as Partial<AjkerPayGatewaySettings>),
+      };
+    },
+  });
+}
+
 // Backward compatibility alias
 export const useMuliWalletPayGatewaySettings = useBlinkPayGatewaySettings;
 export type MuliWalletPayGatewaySettings = BlinkPayGatewaySettings;
