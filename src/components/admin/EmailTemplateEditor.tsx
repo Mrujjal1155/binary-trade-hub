@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy, TrendingUp } from 'lucide-react';
+import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy, TrendingUp, DollarSign, BarChart3 } from 'lucide-react';
 
 interface EmailTemplate {
   subject: string;
