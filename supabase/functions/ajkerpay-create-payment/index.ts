@@ -109,15 +109,18 @@ Deno.serve(async (req) => {
 
     const minDeposit = gatewaySettings.min_deposit || 10
     const maxDeposit = gatewaySettings.max_deposit || 50000
-    const currency = gatewaySettings.currency || 'BDT'
+    const serverRate = gatewaySettings.usd_to_bdt_rate || 128
 
     if (amount < minDeposit || amount > maxDeposit) {
       logger.warn('Amount outside limits', { amount, min: minDeposit, max: maxDeposit });
       return new Response(
-        JSON.stringify({ error: `Amount must be between ${minDeposit} and ${maxDeposit} ${currency}` }),
+        JSON.stringify({ error: `Amount must be between $${minDeposit} and $${maxDeposit}` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    // Convert USD to BDT using server-side rate (don't trust client rate)
+    const bdtAmount = Math.round(amount * serverRate)
 
     const { data: transaction, error: txError } = await adminClient
       .from('transactions')
