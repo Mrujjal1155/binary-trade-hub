@@ -241,10 +241,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleCryptoDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') {
-      toast.error('Please complete KYC verification before making deposits');
-      return;
-    }
+    
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount < 10) {
       toast.error('Minimum deposit is $10');
