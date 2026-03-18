@@ -258,6 +258,9 @@ const AdminReferral: React.FC = () => {
                 <p className="text-sm text-gray-400">
                   Commission calculated on total deposit amount when referred user deposits.
                 </p>
+                <span className="inline-block text-xs font-medium bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">
+                  First deposit only
+                </span>
 
                 {/* Level Configuration */}
                 <div className="space-y-3">
