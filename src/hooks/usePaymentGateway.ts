@@ -162,6 +162,7 @@ export interface AjkerPayGatewaySettings {
   min_deposit: number;
   max_deposit: number;
   currency: string;
+  usd_to_bdt_rate: number;
   icon_url?: string;
 }
 
@@ -182,6 +183,7 @@ export function useAjkerPayGatewaySettings() {
         min_deposit: 10,
         max_deposit: 50000,
         currency: 'BDT',
+        usd_to_bdt_rate: 128,
       };
 
       if (!data?.value) return defaults;

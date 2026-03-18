@@ -413,22 +413,24 @@ const WalletPage: React.FC = () => {
     const amount = parseFloat(depositAmount);
     const minDeposit = ajkerPaySettings?.min_deposit || 10;
     const maxDeposit = ajkerPaySettings?.max_deposit || 50000;
-    const currency = ajkerPaySettings?.currency || 'BDT';
+    const usdToBdtRate = ajkerPaySettings?.usd_to_bdt_rate || 128;
 
     if (isNaN(amount) || amount < minDeposit) {
-      toast.error(`Minimum deposit is ${currency} ${minDeposit}`);
+      toast.error(`Minimum deposit is $${minDeposit}`);
       return;
     }
 
     if (amount > maxDeposit) {
-      toast.error(`Maximum deposit is ${currency} ${maxDeposit}`);
+      toast.error(`Maximum deposit is $${maxDeposit}`);
       return;
     }
+
+    const bdtAmount = Math.round(amount * usdToBdtRate);
 
     setSubmitting(true);
     try {
       const { data, error } = await supabase.functions.invoke('ajkerpay-create-payment', {
-        body: { amount },
+        body: { amount, bdt_amount: bdtAmount, usd_to_bdt_rate: usdToBdtRate },
       });
 
       if (error) throw error;
@@ -708,7 +710,7 @@ const WalletPage: React.FC = () => {
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">AjkerPay</p>
-                          <p className="text-[11px] text-muted-foreground">Min. {ajkerPaySettings?.currency || 'BDT'} {ajkerPaySettings?.min_deposit || 10}</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${ajkerPaySettings?.min_deposit || 10}</p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
@@ -742,7 +744,7 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : depositMethod === 'ajkerpay' ? `(${ajkerPaySettings?.currency || 'BDT'})` : '(USD)'}</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : '(USD)'}</Label>
                   <Input
                     type="number"
                     value={depositAmount}
@@ -780,7 +782,7 @@ const WalletPage: React.FC = () => {
                       : depositMethod === 'muliwalletpay'
                       ? `Min: $${blinkPaySettings?.min_deposit || 10} • Max: $${blinkPaySettings?.max_deposit || 10000}`
                       : depositMethod === 'ajkerpay'
-                      ? `Min: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.min_deposit || 10} • Max: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.max_deposit || 50000}`
+                      ? `Min: $${ajkerPaySettings?.min_deposit || 10} • Max: $${ajkerPaySettings?.max_deposit || 50000}${depositAmount && !isNaN(parseFloat(depositAmount)) ? ` • ≈ ৳${Math.round(parseFloat(depositAmount) * (ajkerPaySettings?.usd_to_bdt_rate || 128))} BDT` : ''}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>

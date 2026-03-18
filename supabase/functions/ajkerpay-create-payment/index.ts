@@ -11,6 +11,8 @@ import {
 
 interface PaymentRequest {
   amount: number;
+  bdt_amount?: number;
+  usd_to_bdt_rate?: number;
 }
 
 Deno.serve(async (req) => {
@@ -72,7 +74,7 @@ Deno.serve(async (req) => {
       .eq('id', userId)
       .maybeSingle()
 
-    const { amount }: PaymentRequest = await req.json()
+    const { amount, bdt_amount, usd_to_bdt_rate }: PaymentRequest = await req.json()
 
     logger.info('Payment request received', { amount });
 
@@ -95,7 +97,7 @@ Deno.serve(async (req) => {
       .eq('key', 'ajkerpay_gateway')
       .maybeSingle()
 
-    const gatewaySettings = settings?.value as { enabled?: boolean; min_deposit?: number; max_deposit?: number; currency?: string; api_key?: string; secret_key?: string; brand_key?: string } | null
+    const gatewaySettings = settings?.value as { enabled?: boolean; min_deposit?: number; max_deposit?: number; currency?: string; usd_to_bdt_rate?: number; api_key?: string; secret_key?: string; brand_key?: string } | null
     
     if (!gatewaySettings?.enabled) {
       logger.warn('AjkerPay gateway disabled');
@@ -107,15 +109,18 @@ Deno.serve(async (req) => {
 
     const minDeposit = gatewaySettings.min_deposit || 10
     const maxDeposit = gatewaySettings.max_deposit || 50000
-    const currency = gatewaySettings.currency || 'BDT'
+    const serverRate = gatewaySettings.usd_to_bdt_rate || 128
 
     if (amount < minDeposit || amount > maxDeposit) {
       logger.warn('Amount outside limits', { amount, min: minDeposit, max: maxDeposit });
       return new Response(
-        JSON.stringify({ error: `Amount must be between ${minDeposit} and ${maxDeposit} ${currency}` }),
+        JSON.stringify({ error: `Amount must be between $${minDeposit} and $${maxDeposit}` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    // Convert USD to BDT using server-side rate (don't trust client rate)
+    const bdtAmount = Math.round(amount * serverRate)
 
     const { data: transaction, error: txError } = await adminClient
       .from('transactions')
@@ -154,7 +159,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    logger.info('Creating AjkerPay payment', { amount, transaction_id: transaction.id });
+    logger.info('Creating AjkerPay payment', { amount_usd: amount, amount_bdt: bdtAmount, rate: serverRate, transaction_id: transaction.id });
 
     const paymentResponse = await fetch('https://pay.ajkerpay.xyz/api/payment/create', {
       method: 'POST',
@@ -167,7 +172,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         cus_name: profile?.full_name || 'User',
         cus_email: userEmail,
-        amount: amount.toString(),
+        amount: bdtAmount.toString(),
         success_url: `${reqOrigin}/payment/success?gateway=ajkerpay&txId=${transaction.id}`,
         cancel_url: `${reqOrigin}/payment/cancel?transactionId=${transaction.id}`,
         meta_data: JSON.stringify({

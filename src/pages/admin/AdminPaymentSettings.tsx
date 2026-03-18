@@ -78,6 +78,7 @@ interface AjkerPaySettings {
   min_deposit: number;
   max_deposit: number;
   currency: string;
+  usd_to_bdt_rate: number;
   icon_url?: string;
   api_key?: string;
   secret_key?: string;
@@ -127,6 +128,7 @@ const defaultAjkerPaySettings: AjkerPaySettings = {
   min_deposit: 10,
   max_deposit: 50000,
   currency: 'BDT',
+  usd_to_bdt_rate: 128,
   icon_url: '',
   api_key: '',
   secret_key: '',
@@ -899,7 +901,7 @@ const AdminPaymentSettings: React.FC = () => {
                     { key: 'nagad' as const, name: 'Nagad', desc: 'Mobile Wallet (BDT)', icon: <Smartphone className="w-4 h-4 text-orange-500" />, iconBg: 'bg-orange-500/10', iconUrl: nagadSettings.icon_url, enabled: nagadSettings.enabled, limits: `৳${nagadSettings.min_deposit} - ৳${nagadSettings.max_deposit}`, onToggle: () => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled }) },
                     { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', iconUrl: nowPaymentsSettings.icon_url, enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
                     { key: 'blinkpay' as const, name: 'BlinkPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', iconUrl: blinkPaySettings.icon_url, enabled: blinkPaySettings.enabled, limits: `$${blinkPaySettings.min_deposit} - $${blinkPaySettings.max_deposit}`, onToggle: () => setBlinkPaySettings({ ...blinkPaySettings, enabled: !blinkPaySettings.enabled }) },
-                    { key: 'ajkerpay' as const, name: 'AjkerPay', desc: 'BDT Payment Gateway', icon: <CreditCard className="w-4 h-4 text-teal-500" />, iconBg: 'bg-teal-500/10', iconUrl: ajkerPaySettings.icon_url, enabled: ajkerPaySettings.enabled, limits: `৳${ajkerPaySettings.min_deposit} - ৳${ajkerPaySettings.max_deposit}`, onToggle: () => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled }) },
+                    { key: 'ajkerpay' as const, name: 'AjkerPay', desc: 'BDT Payment Gateway', icon: <CreditCard className="w-4 h-4 text-teal-500" />, iconBg: 'bg-teal-500/10', iconUrl: ajkerPaySettings.icon_url, enabled: ajkerPaySettings.enabled, limits: `$${ajkerPaySettings.min_deposit} - $${ajkerPaySettings.max_deposit} (Rate: ৳${ajkerPaySettings.usd_to_bdt_rate}/USD)`, onToggle: () => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled }) },
                   ].filter((gw) => !deletedGateways.has(gw.key) && (
                     (gw.key === 'nowpaybd' && dbPaymentSettings) ||
                     (gw.key === 'nagad' && dbNagadSettings) ||
@@ -1188,7 +1190,7 @@ const AdminPaymentSettings: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-center">
-                      <p className="text-[10px] text-muted-foreground">৳{ajkerPaySettings.min_deposit} - ৳{ajkerPaySettings.max_deposit}</p>
+                      <p className="text-[10px] text-muted-foreground">${ajkerPaySettings.min_deposit} - ${ajkerPaySettings.max_deposit} (৳{ajkerPaySettings.usd_to_bdt_rate}/USD)</p>
                     </div>
                     <div className="flex justify-center">
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
@@ -1571,7 +1573,12 @@ const AdminPaymentSettings: React.FC = () => {
                             <SelectItem value="BDT">BDT (Bangladeshi Taka)</SelectItem>
                             <SelectItem value="USD">USD (US Dollar)</SelectItem>
                           </SelectContent>
-                        </Select>
+                      </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>USD to BDT Rate</Label>
+                        <Input type="number" value={ajkerPaySettings.usd_to_bdt_rate} onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, usd_to_bdt_rate: parseFloat(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" placeholder="128" />
+                        <p className="text-[10px] text-muted-foreground">User enters USD amount, it will be converted to BDT using this rate (e.g., 1 USD = 128 BDT)</p>
                       </div>
                       <div className="space-y-2">
                         <Label>Gateway Icon URL</Label>
