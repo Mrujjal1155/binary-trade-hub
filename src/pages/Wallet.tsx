@@ -465,6 +465,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleBlinkPayDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
     const amount = parseFloat(depositAmount);
     const minDeposit = blinkPaySettings?.min_deposit || 10;
     const maxDeposit = blinkPaySettings?.max_deposit || 10000;
