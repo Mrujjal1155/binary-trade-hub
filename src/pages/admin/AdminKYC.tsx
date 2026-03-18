@@ -27,6 +27,7 @@ interface KYCSubmission {
   full_name: string;
   date_of_birth: string | null;
   address: string | null;
+  country: string | null;
   status: string;
   admin_note: string | null;
   reviewed_by: string | null;
