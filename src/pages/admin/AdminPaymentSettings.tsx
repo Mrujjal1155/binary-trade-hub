@@ -1117,6 +1117,7 @@ const AdminPaymentSettings: React.FC = () => {
                         <Trash2 className="w-3 h-3" />
                       </Button>
                     </div>
+                  </div>
                   )}
 
                   {/* BlinkPay Row */}
