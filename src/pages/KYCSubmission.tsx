@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { countries } from '@/data/countries';
+import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 
 interface KYCSubmissionData {
   id: string;
