@@ -782,7 +782,7 @@ const WalletPage: React.FC = () => {
                       : depositMethod === 'muliwalletpay'
                       ? `Min: $${blinkPaySettings?.min_deposit || 10} • Max: $${blinkPaySettings?.max_deposit || 10000}`
                       : depositMethod === 'ajkerpay'
-                      ? `Min: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.min_deposit || 10} • Max: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.max_deposit || 50000}`
+                      ? `Min: $${ajkerPaySettings?.min_deposit || 10} • Max: $${ajkerPaySettings?.max_deposit || 50000}${depositAmount && !isNaN(parseFloat(depositAmount)) ? ` • ≈ ৳${Math.round(parseFloat(depositAmount) * (ajkerPaySettings?.usd_to_bdt_rate || 128))} BDT` : ''}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>
