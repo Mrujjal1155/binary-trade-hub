@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
       .eq('key', 'ajkerpay_gateway')
       .maybeSingle()
 
-    const gatewaySettings = settings?.value as { enabled?: boolean; min_deposit?: number; max_deposit?: number; currency?: string } | null
+    const gatewaySettings = settings?.value as { enabled?: boolean; min_deposit?: number; max_deposit?: number; currency?: string; api_key?: string; secret_key?: string; brand_key?: string } | null
     
     if (!gatewaySettings?.enabled) {
       logger.warn('AjkerPay gateway disabled');
