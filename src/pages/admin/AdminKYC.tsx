@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { countries } from '@/data/countries';
 import { useAuth } from '@/contexts/AuthContext';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import KYCImageViewer from '@/components/admin/KYCImageViewer';
@@ -27,6 +28,7 @@ interface KYCSubmission {
   full_name: string;
   date_of_birth: string | null;
   address: string | null;
+  country: string | null;
   status: string;
   admin_note: string | null;
   reviewed_by: string | null;
@@ -306,6 +308,10 @@ const AdminKYC: React.FC = () => {
                 <div>
                   <p className="text-sm text-muted-foreground">Date of Birth</p>
                   <p className="font-medium">{selectedSubmission.date_of_birth || '-'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Country</p>
+                  <p className="font-medium">{selectedSubmission.country ? countries.find(c => c.code === selectedSubmission.country)?.name || selectedSubmission.country : '-'}</p>
                 </div>
                 {selectedSubmission.address && (
                   <div className="col-span-2">

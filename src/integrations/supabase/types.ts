@@ -388,6 +388,7 @@ export type Database = {
           address: string | null
           admin_note: string | null
           back_image_url: string | null
+          country: string | null
           created_at: string
           date_of_birth: string | null
           document_number: string
@@ -406,6 +407,7 @@ export type Database = {
           address?: string | null
           admin_note?: string | null
           back_image_url?: string | null
+          country?: string | null
           created_at?: string
           date_of_birth?: string | null
           document_number: string
@@ -424,6 +426,7 @@ export type Database = {
           address?: string | null
           admin_note?: string | null
           back_image_url?: string | null
+          country?: string | null
           created_at?: string
           date_of_birth?: string | null
           document_number?: string

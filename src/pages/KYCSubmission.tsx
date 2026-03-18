@@ -14,6 +14,7 @@ import AppSidebar from '@/components/dashboard/AppSidebar';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { countries } from '@/data/countries';
 
 interface KYCSubmissionData {
   id: string;
@@ -25,6 +26,7 @@ interface KYCSubmissionData {
   full_name: string;
   date_of_birth: string | null;
   address: string | null;
+  country: string | null;
   status: string;
   admin_note: string | null;
   created_at: string;
@@ -48,6 +50,7 @@ const KYCSubmission: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [address, setAddress] = useState('');
+  const [country, setCountry] = useState('');
   const [frontImage, setFrontImage] = useState<File | null>(null);
   const [backImage, setBackImage] = useState<File | null>(null);
   const [selfieImage, setSelfieImage] = useState<File | null>(null);
@@ -113,8 +116,9 @@ const KYCSubmission: React.FC = () => {
         selfie_url: selfieUrl,
         full_name: fullName,
         date_of_birth: dateOfBirth || null,
-        address: address || null
-      });
+        address: address || null,
+        country: country || null
+      } as any);
       if (error) throw error;
       toast.success('KYC submitted successfully! You will be notified after review.');
       queryClient.invalidateQueries({ queryKey: ['kyc-submission'] });
@@ -307,6 +311,20 @@ const KYCSubmission: React.FC = () => {
                 <div className="space-y-2">
                   <Label htmlFor="dob" className="text-sm font-medium">Date of Birth</Label>
                   <Input id="dob" type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="h-11" />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Country</Label>
+                  <Select value={country} onValueChange={setCountry}>
+                    <SelectTrigger className="h-11">
+                      <SelectValue placeholder="Select your country" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countries.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
