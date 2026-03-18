@@ -1156,8 +1156,41 @@ const AdminPaymentSettings: React.FC = () => {
                         </div>
                         <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon (PNG, SVG recommended)</p>
                       </div>
-                      <div className="p-3 rounded-lg bg-success/10 border border-success/20">
-                        <p className="text-xs text-success font-medium">✓ API keys configured</p>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> API Key</Label>
+                        <Input 
+                          type="password"
+                          value={paymentSettings.api_key || ''} 
+                          onChange={(e) => setPaymentSettings({ ...paymentSettings, api_key: e.target.value })} 
+                          placeholder="Enter NowPayBD API Key" 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> Secret Key</Label>
+                        <Input 
+                          type="password"
+                          value={paymentSettings.secret_key || ''} 
+                          onChange={(e) => setPaymentSettings({ ...paymentSettings, secret_key: e.target.value })} 
+                          placeholder="Enter NowPayBD Secret Key" 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5" /> Brand Key</Label>
+                        <Input 
+                          type="password"
+                          value={paymentSettings.brand_key || ''} 
+                          onChange={(e) => setPaymentSettings({ ...paymentSettings, brand_key: e.target.value })} 
+                          placeholder="Enter NowPayBD Brand Key" 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">Get your API Keys from the <a href="https://pay.nowpaybd.com" target="_blank" rel="noopener noreferrer" className="text-primary underline">NowPayBD Dashboard</a>. Keys set here override environment variables.</p>
+                      <div className={`p-3 rounded-lg ${paymentSettings.api_key && paymentSettings.secret_key && paymentSettings.brand_key ? 'bg-success/10 border border-success/20' : 'bg-amber-500/10 border border-amber-500/20'}`}>
+                        <p className={`text-xs font-medium ${paymentSettings.api_key && paymentSettings.secret_key && paymentSettings.brand_key ? 'text-success' : 'text-amber-500'}`}>
+                          {paymentSettings.api_key && paymentSettings.secret_key && paymentSettings.brand_key ? '✓ API keys configured' : '⚠ Set API keys above or via environment variables'}
+                        </p>
                       </div>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
