@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
 
     logger.info('Transaction created', { transaction_id: transaction.id });
 
-    const reqOrigin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
+    const reqOrigin = req.headers.get('origin') || 'https://bitoria.net'
     
     const apiKey = gatewaySettings?.api_key || Deno.env.get('AJKERPAY_API_KEY')
     const secretKey = gatewaySettings?.secret_key || Deno.env.get('AJKERPAY_SECRET_KEY')

@@ -9,7 +9,7 @@ const isAllowedOrigin = (origin: string | null | undefined): boolean => {
 };
 
 export const getCorsHeaders = (origin?: string | null): Record<string, string> => {
-  const allowedOrigin = origin && isAllowedOrigin(origin) ? origin : 'https://binarytrade26.lovable.app';
+  const allowedOrigin = origin && isAllowedOrigin(origin) ? origin : 'https://bitoria.net';
   
   return {
     'Access-Control-Allow-Origin': allowedOrigin,

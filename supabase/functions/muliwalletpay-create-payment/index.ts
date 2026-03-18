@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
     const callbackUrl = Deno.env.get('MULIWALLETPAY_CALLBACK_URL') 
       || `${supabaseUrl}/functions/v1/muliwalletpay-webhook`
 
-    const requestOrigin = req.headers.get('origin') || 'https://binarytrade26.lovable.app'
+    const requestOrigin = req.headers.get('origin') || 'https://bitoria.net'
     const returnUrl = `${requestOrigin}/crypto-status?gateway=muliwalletpay&transactionId=${transaction.id}`
 
     // Create payment via BlinkPay API (per official docs: blinkpay.cc/docs)
