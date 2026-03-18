@@ -710,7 +710,7 @@ const WalletPage: React.FC = () => {
                         </div>
                         <div className="flex-1 text-left min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">AjkerPay</p>
-                          <p className="text-[11px] text-muted-foreground">Min. {ajkerPaySettings?.currency || 'BDT'} {ajkerPaySettings?.min_deposit || 10}</p>
+                          <p className="text-[11px] text-muted-foreground">Min. ${ajkerPaySettings?.min_deposit || 10}</p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
