@@ -670,6 +670,122 @@ const Referral: React.FC = () => {
               </CardContent>
             </Card>
           </div>
+
+          {/* Commission History - Desktop */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="w-5 h-5" />
+                Commission History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {commissions.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Gift className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                  <p>No commissions yet</p>
+                  <p className="text-sm">Share your referral link to start earning!</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {displayedCommissions.map((commission) => (
+                    <div 
+                      key={commission.id}
+                      className="flex items-center justify-between p-3 rounded-lg bg-secondary/30"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                          commission.commission_type === 'deposit' 
+                            ? 'bg-warning/20 text-warning' 
+                            : commission.commission_type === 'copy_trade'
+                              ? 'bg-emerald-500/20 text-emerald-500'
+                              : 'bg-accent/20 text-accent-foreground'
+                        }`}>
+                          {commission.commission_type === 'deposit' 
+                            ? <Wallet className="w-4 h-4" /> 
+                            : commission.commission_type === 'copy_trade'
+                              ? <Copy className="w-4 h-4" />
+                              : <TrendingUp className="w-4 h-4" />
+                          }
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm">
+                            {commission.commission_type === 'deposit' ? 'Deposit' : commission.commission_type === 'copy_trade' ? 'Copy Trade' : 'Trade'} Commission
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            From: {commission.from_user_name || commission.from_user_email || `User #${commission.from_user_id.slice(0, 8)}...`}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Level {commission.level} • {commission.commission_percentage}% of ${formatSmartAmount(Number(commission.reference_amount))}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-medium text-success">+${formatSmartAmount(Number(commission.commission_amount))}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(commission.created_at), 'MMM d, yyyy')}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+
+                  {commissions.length > 5 && (
+                    <Button
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => setShowAllCommissions(!showAllCommissions)}
+                    >
+                      {showAllCommissions ? (
+                        <>
+                          <ChevronUp className="w-4 h-4 mr-1" />
+                          Show Less
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="w-4 h-4 mr-1" />
+                          Show All ({commissions.length})
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Referred Users - Desktop */}
+          {referredUsers.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Referred Users ({referredUsers.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {referredUsers.slice(0, 10).map((user, index) => (
+                    <div 
+                      key={user.id}
+                      className="flex items-center justify-between p-3 rounded-lg bg-secondary/30"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-medium">
+                          {index + 1}
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm">User #{user.referred_id.slice(0, 8)}...</p>
+                          <p className="text-xs text-muted-foreground">
+                            Joined {format(new Date(user.created_at), 'MMM d, yyyy')}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>
