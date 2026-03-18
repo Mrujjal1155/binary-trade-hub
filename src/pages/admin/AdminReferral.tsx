@@ -516,13 +516,13 @@ const AdminReferral: React.FC = () => {
                             Level {commission.level}
                           </TableCell>
                           <TableCell className="text-gray-300">
-                            ${Number(commission.reference_amount).toFixed(2)}
+                            ${formatSmartAmount(Number(commission.reference_amount))}
                           </TableCell>
                           <TableCell className="text-gray-300">
                             {commission.commission_percentage}%
                           </TableCell>
                           <TableCell className="text-emerald-400 font-medium">
-                            +${Number(commission.commission_amount).toFixed(2)}
+                            +${formatSmartAmount(Number(commission.commission_amount))}
                           </TableCell>
                         </TableRow>
                       ))}
