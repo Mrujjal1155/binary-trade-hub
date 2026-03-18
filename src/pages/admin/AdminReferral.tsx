@@ -180,7 +180,7 @@ const AdminReferral: React.FC = () => {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
             <Card className="bg-[#12122a] border-violet-500/20">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
