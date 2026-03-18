@@ -70,6 +70,14 @@ interface BlinkPaySettings {
   secret_key?: string;
 }
 
+interface AjkerPaySettings {
+  enabled: boolean;
+  min_deposit: number;
+  max_deposit: number;
+  currency: string;
+  icon_url?: string;
+}
+
 const defaultPaymentSettings: PaymentSettings = {
   nowpaybd_enabled: true,
   min_deposit: 10,
