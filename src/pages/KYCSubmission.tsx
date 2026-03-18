@@ -314,6 +314,20 @@ const KYCSubmission: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
+                  <Label className="text-sm font-medium">Country</Label>
+                  <Select value={country} onValueChange={setCountry}>
+                    <SelectTrigger className="h-11">
+                      <SelectValue placeholder="Select your country" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countries.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="address" className="text-sm font-medium">Address</Label>
                   <Textarea id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Enter your full address" rows={3} />
                 </div>
