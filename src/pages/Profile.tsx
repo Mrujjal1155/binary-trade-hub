@@ -395,6 +395,38 @@ const Profile: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Email OTP Verification Dialog */}
+      <Dialog open={showOtpDialog} onOpenChange={setShowOtpDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-center">Verify Your Email</DialogTitle>
+            <DialogDescription className="text-center">
+              A verification code has been sent to <strong>{formData.email}</strong>. Enter it below.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <Input
+              placeholder="Enter 6-digit code"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              maxLength={6}
+              className="text-center text-lg tracking-widest h-12"
+            />
+            <Button 
+              onClick={handleVerifyOtp} 
+              disabled={isVerifyingOtp || otpCode.length < 6} 
+              className="w-full h-11"
+            >
+              {isVerifyingOtp ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+              Verify Email
+            </Button>
+            <Button variant="ghost" className="w-full text-muted-foreground text-sm" onClick={handleSendVerifyOtp} disabled={isSendingOtp}>
+              {isSendingOtp ? 'Sending...' : 'Resend Code'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
