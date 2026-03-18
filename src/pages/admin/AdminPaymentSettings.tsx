@@ -726,8 +726,8 @@ const AdminPaymentSettings: React.FC = () => {
     }
   };
 
-  const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingBlinkPay;
-  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveBlinkPayMutation.isPending || saveManualGatewaysMutation.isPending || saveWithdrawalMethodsMutation.isPending;
+  const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingBlinkPay || loadingAjkerPay;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveBlinkPayMutation.isPending || saveAjkerPayMutation.isPending || saveManualGatewaysMutation.isPending || saveWithdrawalMethodsMutation.isPending;
 
   return (
     <div className="min-h-screen admin-layout">
