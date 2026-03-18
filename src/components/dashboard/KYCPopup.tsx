@@ -32,9 +32,13 @@ const KYCPopup: React.FC = () => {
               <ShieldCheck className="w-8 h-8 text-primary" />
             </div>
           </div>
-          <DialogTitle className="text-center text-xl">Verify Your Identity</DialogTitle>
+          <DialogTitle className="text-center text-xl">
+            {isRejected ? 'KYC Verification Rejected' : 'Verify Your Identity'}
+          </DialogTitle>
           <DialogDescription className="text-center">
-            Complete KYC verification to unlock full trading features, deposits, and withdrawals.
+            {isRejected 
+              ? 'Your KYC was rejected. Please resubmit with correct documents to access all features.'
+              : 'Complete KYC verification to unlock full trading features, deposits, and withdrawals.'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 pt-2">
