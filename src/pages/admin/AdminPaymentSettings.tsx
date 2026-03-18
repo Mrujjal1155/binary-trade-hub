@@ -78,6 +78,7 @@ interface AjkerPaySettings {
   min_deposit: number;
   max_deposit: number;
   currency: string;
+  usd_to_bdt_rate: number;
   icon_url?: string;
   api_key?: string;
   secret_key?: string;
