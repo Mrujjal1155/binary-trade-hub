@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
       .eq('key', 'ajkerpay_gateway')
       .maybeSingle()
 
-    const gwSettings = gatewaySettingsData?.value as { api_key?: string; secret_key?: string; brand_key?: string } | null
+    const gwSettings = gatewaySettingsData?.value as { api_key?: string; secret_key?: string; brand_key?: string; usd_to_bdt_rate?: number } | null
 
     const apiKey = gwSettings?.api_key || Deno.env.get('AJKERPAY_API_KEY')
     const secretKey = gwSettings?.secret_key || Deno.env.get('AJKERPAY_SECRET_KEY')
