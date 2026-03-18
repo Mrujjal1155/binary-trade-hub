@@ -849,6 +849,23 @@ const WalletPage: React.FC = () => {
                   </>
                 )}
 
+                {depositMethod === 'ajkerpay' && (
+                  <>
+                    <div className="p-4 rounded-xl bg-teal-500/5 border border-teal-500/15">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CreditCard className="w-5 h-5 text-teal-500" />
+                        <span className="text-sm font-medium text-foreground">Pay with AjkerPay</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Pay securely with bKash, Nagad, Rocket, and other Bangladeshi payment methods via AjkerPay.
+                      </p>
+                    </div>
+                    <Button onClick={handleAjkerPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20" disabled={submitting}>
+                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with AjkerPay<ExternalLink className="w-4 h-4" /></>}
+                    </Button>
+                  </>
+                )}
+
 
                 {depositMethod === 'manual' && selectedManualGateway && (() => {
                   const gw = manualGateways?.find(g => g.id === selectedManualGateway);
