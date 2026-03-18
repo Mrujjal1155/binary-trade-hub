@@ -178,7 +178,8 @@ const PaymentSuccess: React.FC = () => {
       }
     };
 
-    if (!authLoading && isAuthenticated && session) {
+    if (!authLoading && isAuthenticated && session && !hasVerified.current) {
+      hasVerified.current = true;
       verifyPayment();
     }
   }, [searchParams, authLoading, isAuthenticated, session, refreshWallet]);
