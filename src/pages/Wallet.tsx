@@ -31,7 +31,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useBlinkPayGatewaySettings } from '@/hooks/usePaymentGateway';
+import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useBlinkPayGatewaySettings, useAjkerPayGatewaySettings } from '@/hooks/usePaymentGateway';
 import { useManualGateways } from '@/hooks/useManualGateways';
 import { useWithdrawalMethods } from '@/hooks/useWithdrawalMethods';
 import { Smartphone, Coins, Zap, ChevronRight } from 'lucide-react';
