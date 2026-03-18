@@ -16,6 +16,7 @@ const PaymentSuccess: React.FC = () => {
   const [status, setStatus] = useState<PaymentStatus>('verifying');
   const [message, setMessage] = useState('Verifying your payment...');
   const [amount, setAmount] = useState<number | null>(null);
+  const hasVerified = React.useRef(false);
 
   useEffect(() => {
     const verifyPayment = async () => {
@@ -59,7 +60,15 @@ const PaymentSuccess: React.FC = () => {
               setAmount(data.amount);
               setMessage(`BDT ${data.amount?.toFixed(2) || 0} has been added to your balance!`);
               await refreshWallet();
-              toast.success('Payment successful!');
+              toast.success('Payment successful!', {
+                description: `$${data.amount?.toFixed(2) || 0} has been added to your balance.`,
+                duration: 5000,
+                style: {
+                  background: 'hsl(var(--card))',
+                  border: '1px solid hsl(var(--success) / 0.3)',
+                  color: 'hsl(var(--foreground))',
+                },
+              });
             } else {
               setStatus('pending');
               setMessage('Your payment is being processed. This may take a few minutes.');
@@ -113,7 +122,15 @@ const PaymentSuccess: React.FC = () => {
             setAmount(data.amount);
             setMessage(`$${data.amount?.toFixed(2) || 0} has been added to your balance!`);
             await refreshWallet();
-            toast.success('Payment successful!');
+            toast.success('Payment successful!', {
+              description: `$${data.amount?.toFixed(2) || 0} has been added to your balance.`,
+              duration: 5000,
+              style: {
+                background: 'hsl(var(--card))',
+                border: '1px solid hsl(var(--success) / 0.3)',
+                color: 'hsl(var(--foreground))',
+              },
+            });
           } else if (data.status === 'pending') {
             setStatus('pending');
             setMessage('Your payment is being processed. This may take a few minutes.');
@@ -160,7 +177,15 @@ const PaymentSuccess: React.FC = () => {
             setAmount(data.amount);
             setMessage(`$${data.amount.toFixed(2)} has been added to your balance!`);
             await refreshWallet();
-            toast.success('Payment successful!');
+            toast.success('Payment successful!', {
+              description: `$${data.amount?.toFixed(2) || 0} has been added to your balance.`,
+              duration: 5000,
+              style: {
+                background: 'hsl(var(--card))',
+                border: '1px solid hsl(var(--success) / 0.3)',
+                color: 'hsl(var(--foreground))',
+              },
+            });
           } else if (data.status === 'pending') {
             setStatus('pending');
             setMessage('Your payment is being processed. This may take a few minutes.');
@@ -177,7 +202,8 @@ const PaymentSuccess: React.FC = () => {
       }
     };
 
-    if (!authLoading && isAuthenticated && session) {
+    if (!authLoading && isAuthenticated && session && !hasVerified.current) {
+      hasVerified.current = true;
       verifyPayment();
     }
   }, [searchParams, authLoading, isAuthenticated, session, refreshWallet]);
