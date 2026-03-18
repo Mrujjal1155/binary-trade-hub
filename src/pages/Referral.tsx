@@ -376,12 +376,12 @@ const Referral: React.FC = () => {
                             From: {commission.from_user_name || commission.from_user_email || `User #${commission.from_user_id.slice(0, 8)}...`}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            Level {commission.level} • {commission.commission_percentage}% of ${Number(commission.reference_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Number(commission.reference_amount) < 1 ? 6 : 2 })}
+                            Level {commission.level} • {commission.commission_percentage}% of ${formatSmartAmount(Number(commission.reference_amount))}
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium text-success">+${Number(commission.commission_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Number(commission.commission_amount) > 0 && Number(commission.commission_amount) < 0.01 ? 6 : 2 })}</p>
+                        <p className="font-medium text-success">+${formatSmartAmount(Number(commission.commission_amount))}</p>
                         <p className="text-xs text-muted-foreground">
                           {format(new Date(commission.created_at), 'MMM d, yyyy')}
                         </p>
