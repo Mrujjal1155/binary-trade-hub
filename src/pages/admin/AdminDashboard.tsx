@@ -16,6 +16,8 @@ import { useAdminStats, useAdminUsers, useAdminTransactions, useAdminTrades } fr
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminNotificationSound } from '@/hooks/useAdminNotificationSound';
 import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 const AdminDashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
