@@ -154,6 +154,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNagadDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
     const amount = parseFloat(depositAmount);
     const minDeposit = nagadSettings?.min_deposit || 100;
     const maxDeposit = nagadSettings?.max_deposit || 50000;
