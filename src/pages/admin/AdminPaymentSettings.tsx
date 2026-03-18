@@ -266,6 +266,12 @@ const AdminPaymentSettings: React.FC = () => {
   }, [dbBlinkPaySettings]);
 
   useEffect(() => {
+    if (dbAjkerPaySettings) {
+      setAjkerPaySettings({ ...defaultAjkerPaySettings, ...dbAjkerPaySettings });
+    }
+  }, [dbAjkerPaySettings]);
+
+  useEffect(() => {
     if (dbManualGateways) {
       setManualGateways(dbManualGateways);
     }
