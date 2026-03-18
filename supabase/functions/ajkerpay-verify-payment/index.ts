@@ -67,11 +67,13 @@ Deno.serve(async (req) => {
     }
 
     const userId = claimsData.claims.sub as string
-    const { transactionId, ajkerpayTransactionId }: VerifyRequest = JSON.parse(rawBody)
+    const body: VerifyRequest = JSON.parse(rawBody)
+    const transactionId = body.transactionId
+    const ajkerpayTransactionId = body.ajkerpayTransactionId || ''
 
-    if (!transactionId || !ajkerpayTransactionId) {
+    if (!transactionId) {
       return new Response(
-        JSON.stringify({ error: 'Missing transaction IDs' }),
+        JSON.stringify({ error: 'Missing transaction ID' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
@@ -91,13 +93,36 @@ Deno.serve(async (req) => {
       )
     }
 
-    if (transaction.status !== 'pending') {
+    if (transaction.status === 'approved') {
       return new Response(
         JSON.stringify({ 
           success: true, 
-          status: transaction.status,
+          status: 'approved',
           amount: transaction.amount,
-          message: 'Transaction already processed' 
+          message: 'Payment already credited' 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (transaction.status !== 'pending') {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          status: transaction.status,
+          message: 'Transaction was ' + transaction.status 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // If no ajkerpay transaction ID provided, return pending
+    if (!ajkerpayTransactionId) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          status: 'pending',
+          message: 'Payment is being processed. Please wait.',
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )

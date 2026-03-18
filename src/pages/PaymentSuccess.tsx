@@ -111,7 +111,7 @@ const PaymentSuccess: React.FC = () => {
           if (data.status === 'approved') {
             setStatus('success');
             setAmount(data.amount);
-            setMessage(`BDT ${data.amount?.toFixed(2) || 0} has been added to your balance!`);
+            setMessage(`$${data.amount?.toFixed(2) || 0} has been added to your balance!`);
             await refreshWallet();
             toast.success('Payment successful!');
           } else if (data.status === 'pending') {
