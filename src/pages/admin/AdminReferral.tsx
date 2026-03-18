@@ -210,14 +210,14 @@ const AdminReferral: React.FC = () => {
             </Card>
 
             <Card className="bg-[#12122a] border-violet-500/20">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5 text-purple-400" />
+              <CardContent className="p-3 lg:p-4">
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-purple-500/20 flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-4 h-4 lg:w-5 lg:h-5 text-purple-400" />
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold text-white">${stats.totalTradeCommission.toFixed(2)}</p>
-                    <p className="text-xs text-gray-400">Trade Commission</p>
+                  <div className="min-w-0">
+                    <p className="text-lg lg:text-2xl font-bold text-white truncate">${stats.totalTradeCommission.toFixed(2)}</p>
+                    <p className="text-[10px] lg:text-xs text-gray-400">Trade Commission</p>
                   </div>
                 </div>
               </CardContent>
