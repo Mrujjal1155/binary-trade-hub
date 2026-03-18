@@ -4,9 +4,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, ArrowRight, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 
 const KYCPopup: React.FC = () => {
   const { profile } = useAuth();
+  const { data: featureToggles } = useFeatureToggles();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
