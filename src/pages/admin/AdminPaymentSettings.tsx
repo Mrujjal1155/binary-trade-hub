@@ -125,6 +125,9 @@ const defaultAjkerPaySettings: AjkerPaySettings = {
   max_deposit: 50000,
   currency: 'BDT',
   icon_url: '',
+  api_key: '',
+  secret_key: '',
+  brand_key: '',
 };
 
 const AdminPaymentSettings: React.FC = () => {
