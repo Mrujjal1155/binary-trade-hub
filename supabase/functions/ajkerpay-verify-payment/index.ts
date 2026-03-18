@@ -22,9 +22,18 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
 
-    const apiKey = Deno.env.get('AJKERPAY_API_KEY')
-    const secretKey = Deno.env.get('AJKERPAY_SECRET_KEY')
-    const brandKey = Deno.env.get('AJKERPAY_BRAND_KEY')
+    // Load API keys from platform_settings first, fallback to env vars
+    const { data: gatewaySettingsData } = await supabaseAdmin
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'ajkerpay_gateway')
+      .maybeSingle()
+
+    const gwSettings = gatewaySettingsData?.value as { api_key?: string; secret_key?: string; brand_key?: string } | null
+
+    const apiKey = gwSettings?.api_key || Deno.env.get('AJKERPAY_API_KEY')
+    const secretKey = gwSettings?.secret_key || Deno.env.get('AJKERPAY_SECRET_KEY')
+    const brandKey = gwSettings?.brand_key || Deno.env.get('AJKERPAY_BRAND_KEY')
 
     if (!apiKey || !secretKey || !brandKey) {
       return new Response(

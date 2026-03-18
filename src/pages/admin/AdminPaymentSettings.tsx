@@ -1439,6 +1439,39 @@ const AdminPaymentSettings: React.FC = () => {
                         </div>
                         <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
                       </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5 text-muted-foreground" /> API Key</Label>
+                        <Input 
+                          type="password"
+                          value={ajkerPaySettings.api_key || ''} 
+                          onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, api_key: e.target.value })} 
+                          placeholder="Enter AjkerPay API Key" 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5 text-muted-foreground" /> Secret Key</Label>
+                        <Input 
+                          type="password"
+                          value={ajkerPaySettings.secret_key || ''} 
+                          onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, secret_key: e.target.value })} 
+                          placeholder="Enter AjkerPay Secret Key" 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5"><Key className="w-3.5 h-3.5 text-muted-foreground" /> Brand Key</Label>
+                        <Input 
+                          type="password"
+                          value={ajkerPaySettings.brand_key || ''} 
+                          onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, brand_key: e.target.value })} 
+                          placeholder="Enter AjkerPay Brand Key" 
+                          className="bg-secondary/50 border-border/50 font-mono text-xs" 
+                        />
+                      </div>
+                      <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                        <p className="text-[11px] text-muted-foreground">আপনার API Keys পেতে <a href="https://ajkerpay.xyz/developers" target="_blank" rel="noopener noreferrer" className="text-primary underline">AjkerPay Developer Dashboard</a> এ যান।</p>
+                      </div>
                       <div className="p-3 rounded-lg bg-success/10 border border-success/20">
                         <p className="text-xs text-success font-medium">✓ Powered by AjkerPay (ajkerpay.xyz)</p>
                         <p className="text-[10px] text-success/70 mt-0.5">Supports bKash, Nagad, Rocket, and other BDT payment methods</p>
