@@ -47,6 +47,7 @@ function buildEmailHtml(
   heading: string,
   body: string,
   buttonText: string,
+  buttonUrl: string,
   branding: BrandingSettings
 ): string {
   const siteName = branding.siteName || "Bitoria Option";
