@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
       .eq('key', 'ajkerpay_gateway')
       .maybeSingle()
 
-    const gwSettings = gatewaySettingsData?.value as { api_key?: string; secret_key?: string; brand_key?: string } | null
+    const gwSettings = gatewaySettingsData?.value as { api_key?: string; secret_key?: string; brand_key?: string; usd_to_bdt_rate?: number } | null
 
     const apiKey = gwSettings?.api_key || Deno.env.get('AJKERPAY_API_KEY')
     const secretKey = gwSettings?.secret_key || Deno.env.get('AJKERPAY_SECRET_KEY')
@@ -159,17 +159,22 @@ Deno.serve(async (req) => {
     console.log('AjkerPay verify response:', verifyData)
 
     if (verifyData.status === 'COMPLETED') {
-      // Verify amount matches
+      // AjkerPay returns BDT amount, but transaction stores USD amount
+      // Convert transaction USD amount to BDT for comparison
+      const usdToBdtRate = gwSettings?.usd_to_bdt_rate || 128
+      const expectedBdtAmount = transaction.amount * usdToBdtRate
       const verifiedAmount = parseFloat(verifyData.amount)
-      if (verifiedAmount && Math.abs(verifiedAmount - transaction.amount) > 0.01) {
-        console.error('Amount mismatch', { expected: transaction.amount, got: verifiedAmount });
+      
+      // Allow 1 BDT tolerance for rounding
+      if (verifiedAmount && Math.abs(verifiedAmount - expectedBdtAmount) > 1) {
+        console.error('Amount mismatch', { expectedUsd: transaction.amount, expectedBdt: expectedBdtAmount, gotBdt: verifiedAmount, rate: usdToBdtRate });
         await supabaseAdmin
           .from('transactions')
           .update({
             status: 'rejected',
             external_transaction_id: ajkerpayTransactionId,
             processed_at: new Date().toISOString(),
-            admin_note: `AjkerPay amount mismatch. Expected: ${transaction.amount}, Got: ${verifiedAmount}`,
+            admin_note: `AjkerPay amount mismatch. Expected BDT: ${expectedBdtAmount}, Got BDT: ${verifiedAmount}`,
           })
           .eq('id', transactionId)
 
