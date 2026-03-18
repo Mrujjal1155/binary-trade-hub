@@ -1165,9 +1165,10 @@ const AdminPaymentSettings: React.FC = () => {
                         <Trash2 className="w-3 h-3" />
                       </Button>
                     </div>
-                  </div>
+                  )}
 
                   {/* AjkerPay Row */}
+                  {!deletedGateways.has('ajkerpay') && dbAjkerPaySettings && (
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
