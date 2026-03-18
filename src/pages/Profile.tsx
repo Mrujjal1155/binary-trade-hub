@@ -49,8 +49,51 @@ const Profile: React.FC = () => {
         country_code: profile.country_code || ''
       });
       setAvatarUrl(profile.avatar_url);
+      setEmailVerified(!!(profile as any).email_verified);
     }
   }, [profile, user]);
+
+  const handleSendVerifyOtp = async () => {
+    if (!user?.email) return;
+    setIsSendingOtp(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: user.email,
+        options: { shouldCreateUser: false },
+      });
+      if (error) throw error;
+      setShowOtpDialog(true);
+      toast.success('Verification code sent to your email!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to send verification code');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!user?.email || !otpCode.trim()) return;
+    setIsVerifyingOtp(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: user.email,
+        token: otpCode.trim(),
+        type: 'email',
+      });
+      if (error) throw error;
+      
+      // Mark email as verified in profile
+      await supabase.from('profiles').update({ email_verified: true } as any).eq('id', user.id);
+      setEmailVerified(true);
+      setShowOtpDialog(false);
+      setOtpCode('');
+      toast.success('Email verified successfully!');
+    } catch (error: any) {
+      toast.error(error.message || 'Invalid verification code');
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
 
   if (isLoading) {
     return (
