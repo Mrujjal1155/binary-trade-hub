@@ -31,7 +31,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useBlinkPayGatewaySettings } from '@/hooks/usePaymentGateway';
+import { usePaymentGatewaySettings, useNagadGatewaySettings, useNowPaymentsGatewaySettings, useBlinkPayGatewaySettings, useAjkerPayGatewaySettings } from '@/hooks/usePaymentGateway';
 import { useManualGateways } from '@/hooks/useManualGateways';
 import { useWithdrawalMethods } from '@/hooks/useWithdrawalMethods';
 import { Smartphone, Coins, Zap, ChevronRight } from 'lucide-react';
@@ -77,6 +77,7 @@ const WalletPage: React.FC = () => {
   const { data: nagadSettings } = useNagadGatewaySettings();
   const { data: nowPaymentsSettings } = useNowPaymentsGatewaySettings();
   const { data: blinkPaySettings } = useBlinkPayGatewaySettings();
+  const { data: ajkerPaySettings } = useAjkerPayGatewaySettings();
   const { data: manualGateways } = useManualGateways();
   const { data: withdrawalMethods } = useWithdrawalMethods();
   const [selectedManualGateway, setSelectedManualGateway] = useState<string | null>(null);
@@ -402,8 +403,47 @@ const WalletPage: React.FC = () => {
       case 'nagad': return 'Nagad';
       case 'nowpayments': return 'NOWPayments';
       case 'muliwalletpay': return 'BlinkPay';
+      case 'ajkerpay': return 'AjkerPay';
       case 'crypto': return 'Crypto';
       default: return method;
+    }
+  };
+
+  const handleAjkerPayDeposit = async () => {
+    const amount = parseFloat(depositAmount);
+    const minDeposit = ajkerPaySettings?.min_deposit || 10;
+    const maxDeposit = ajkerPaySettings?.max_deposit || 50000;
+    const currency = ajkerPaySettings?.currency || 'BDT';
+
+    if (isNaN(amount) || amount < minDeposit) {
+      toast.error(`Minimum deposit is ${currency} ${minDeposit}`);
+      return;
+    }
+
+    if (amount > maxDeposit) {
+      toast.error(`Maximum deposit is ${currency} ${maxDeposit}`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('ajkerpay-create-payment', {
+        body: { amount },
+      });
+
+      if (error) throw error;
+
+      if (data.payment_url) {
+        toast.success('Redirecting to AjkerPay...');
+        window.location.href = data.payment_url;
+      } else {
+        throw new Error('No payment URL received');
+      }
+    } catch (error: any) {
+      console.error('AjkerPay payment error:', error);
+      toast.error(error.message || 'Failed to create payment');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -650,6 +690,29 @@ const WalletPage: React.FC = () => {
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
+                    {ajkerPaySettings?.enabled && (
+                      <button
+                        onClick={() => { setDepositMethod('ajkerpay'); setSelectedManualGateway(null); }}
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                          depositMethod === 'ajkerpay' && !selectedManualGateway
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                        }`}
+                      >
+                        <div className="w-10 h-10 rounded-lg bg-teal-500/15 flex items-center justify-center shrink-0 overflow-hidden">
+                          {ajkerPaySettings?.icon_url ? (
+                            <img src={ajkerPaySettings.icon_url} alt="AjkerPay" className="w-7 h-7 rounded object-contain" />
+                          ) : (
+                            <CreditCard className="w-5 h-5 text-teal-400" />
+                          )}
+                        </div>
+                        <div className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">AjkerPay</p>
+                          <p className="text-[11px] text-muted-foreground">Min. {ajkerPaySettings?.currency || 'BDT'} {ajkerPaySettings?.min_deposit || 10}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                      </button>
+                    )}
                     {/* Manual/Custom Gateways from Admin */}
                     {manualGateways?.map((gw) => (
                       <button
@@ -679,7 +742,7 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : '(USD)'}</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : depositMethod === 'ajkerpay' ? `(${ajkerPaySettings?.currency || 'BDT'})` : '(USD)'}</Label>
                   <Input
                     type="number"
                     value={depositAmount}
@@ -692,6 +755,8 @@ const WalletPage: React.FC = () => {
                         ? (nowPaymentsSettings?.min_deposit || 10)
                         : depositMethod === 'muliwalletpay'
                         ? (blinkPaySettings?.min_deposit || 10)
+                        : depositMethod === 'ajkerpay'
+                        ? (ajkerPaySettings?.min_deposit || 10)
                         : (paymentSettings?.min_deposit || 10)
                     }
                     max={
@@ -701,6 +766,8 @@ const WalletPage: React.FC = () => {
                         ? (nowPaymentsSettings?.max_deposit || 10000)
                         : depositMethod === 'muliwalletpay'
                         ? (blinkPaySettings?.max_deposit || 10000)
+                        : depositMethod === 'ajkerpay'
+                        ? (ajkerPaySettings?.max_deposit || 50000)
                         : (paymentSettings?.max_deposit || 10000)
                     }
                     className="mt-1 rounded-xl"
@@ -712,6 +779,8 @@ const WalletPage: React.FC = () => {
                       ? `Min: $${nowPaymentsSettings?.min_deposit || 10} • Max: $${nowPaymentsSettings?.max_deposit || 10000}`
                       : depositMethod === 'muliwalletpay'
                       ? `Min: $${blinkPaySettings?.min_deposit || 10} • Max: $${blinkPaySettings?.max_deposit || 10000}`
+                      : depositMethod === 'ajkerpay'
+                      ? `Min: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.min_deposit || 10} • Max: ${ajkerPaySettings?.currency || 'BDT'} ${ajkerPaySettings?.max_deposit || 50000}`
                       : `Min: $${paymentSettings?.min_deposit || 10} • Max: $${paymentSettings?.max_deposit || 10000}`
                     }
                   </p>
@@ -782,6 +851,23 @@ const WalletPage: React.FC = () => {
                     </div>
                     <Button onClick={handleBlinkPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-violet-500 hover:bg-violet-600 shadow-lg shadow-violet-500/20" disabled={submitting}>
                       {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with BlinkPay<ExternalLink className="w-4 h-4" /></>}
+                    </Button>
+                  </>
+                )}
+
+                {depositMethod === 'ajkerpay' && (
+                  <>
+                    <div className="p-4 rounded-xl bg-teal-500/5 border border-teal-500/15">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CreditCard className="w-5 h-5 text-teal-500" />
+                        <span className="text-sm font-medium text-foreground">Pay with AjkerPay</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Pay securely with bKash, Nagad, Rocket, and other Bangladeshi payment methods via AjkerPay.
+                      </p>
+                    </div>
+                    <Button onClick={handleAjkerPayDeposit} className="w-full gap-2 rounded-xl h-11 bg-teal-500 hover:bg-teal-600 shadow-lg shadow-teal-500/20" disabled={submitting}>
+                      {submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Processing...</> : <>Pay with AjkerPay<ExternalLink className="w-4 h-4" /></>}
                     </Button>
                   </>
                 )}

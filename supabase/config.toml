@@ -1,5 +1,11 @@
 project_id = "xfmywfqghiekgmzihutq"
 
+[functions.ajkerpay-create-payment]
+verify_jwt = false
+
+[functions.ajkerpay-verify-payment]
+verify_jwt = false
+
 [functions.nowpaybd-create-payment]
 verify_jwt = false
 

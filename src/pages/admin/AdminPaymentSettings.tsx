@@ -70,6 +70,14 @@ interface BlinkPaySettings {
   secret_key?: string;
 }
 
+interface AjkerPaySettings {
+  enabled: boolean;
+  min_deposit: number;
+  max_deposit: number;
+  currency: string;
+  icon_url?: string;
+}
+
 const defaultPaymentSettings: PaymentSettings = {
   nowpaybd_enabled: true,
   min_deposit: 10,
@@ -108,6 +116,14 @@ const defaultBlinkPaySettings: BlinkPaySettings = {
   secret_key: '',
 };
 
+const defaultAjkerPaySettings: AjkerPaySettings = {
+  enabled: false,
+  min_deposit: 10,
+  max_deposit: 50000,
+  currency: 'BDT',
+  icon_url: '',
+};
+
 const AdminPaymentSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -115,11 +131,12 @@ const AdminPaymentSettings: React.FC = () => {
   const [nagadSettings, setNagadSettings] = useState<NagadSettings>(defaultNagadSettings);
   const [nowPaymentsSettings, setNowPaymentsSettings] = useState<NowPaymentsSettings>(defaultNowPaymentsSettings);
   const [blinkPaySettings, setBlinkPaySettings] = useState<BlinkPaySettings>(defaultBlinkPaySettings);
+  const [ajkerPaySettings, setAjkerPaySettings] = useState<AjkerPaySettings>(defaultAjkerPaySettings);
   const [manualGateways, setManualGateways] = useState<ManualGateway[]>([]);
   const [editingGateway, setEditingGateway] = useState<ManualGateway | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual' | 'withdrawal'>('automatic');
-  const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'blinkpay' | null>(null);
+  const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'blinkpay' | 'ajkerpay' | null>(null);
   const [withdrawalMethods, setWithdrawalMethods] = useState<WithdrawalMethod[]>([]);
   const [editingWithdrawalMethod, setEditingWithdrawalMethod] = useState<WithdrawalMethod | null>(null);
   const [withdrawalEditDialogOpen, setWithdrawalEditDialogOpen] = useState(false);
@@ -204,6 +221,25 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Fetch AjkerPay settings
+  const { data: dbAjkerPaySettings, isLoading: loadingAjkerPay } = useQuery({
+    queryKey: ['admin-ajkerpay-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'ajkerpay_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+      
+      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+        return data.value as unknown as AjkerPaySettings;
+      }
+      return null;
+    },
+  });
+
   // Update settings when loaded
   useEffect(() => {
     if (dbPaymentSettings) {
@@ -228,6 +264,12 @@ const AdminPaymentSettings: React.FC = () => {
       setBlinkPaySettings({ ...defaultBlinkPaySettings, ...dbBlinkPaySettings });
     }
   }, [dbBlinkPaySettings]);
+
+  useEffect(() => {
+    if (dbAjkerPaySettings) {
+      setAjkerPaySettings({ ...defaultAjkerPaySettings, ...dbAjkerPaySettings });
+    }
+  }, [dbAjkerPaySettings]);
 
   useEffect(() => {
     if (dbManualGateways) {
@@ -373,6 +415,40 @@ const AdminPaymentSettings: React.FC = () => {
     onError: (error) => {
       console.error('Error saving BlinkPay settings:', error);
       toast.error('Failed to save BlinkPay settings');
+    },
+  });
+
+  // Save AjkerPay mutation
+  const saveAjkerPayMutation = useMutation({
+    mutationFn: async (newSettings: AjkerPaySettings) => {
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'ajkerpay_gateway')
+        .maybeSingle();
+
+      const jsonValue = JSON.parse(JSON.stringify(newSettings));
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({ value: jsonValue, is_public: true, updated_at: new Date().toISOString() })
+          .eq('key', 'ajkerpay_gateway');
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{ key: 'ajkerpay_gateway', value: jsonValue, is_public: true }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-ajkerpay-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['ajkerpay-gateway-settings'] });
+    },
+    onError: (error) => {
+      console.error('Error saving AjkerPay settings:', error);
+      toast.error('Failed to save AjkerPay settings');
     },
   });
 
@@ -641,6 +717,7 @@ const AdminPaymentSettings: React.FC = () => {
         saveNagadMutation.mutateAsync(nagadSettings),
         saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
         saveBlinkPayMutation.mutateAsync(blinkPaySettings),
+        saveAjkerPayMutation.mutateAsync(ajkerPaySettings),
         saveManualGatewaysMutation.mutateAsync(manualGateways),
         saveWithdrawalMethodsMutation.mutateAsync(withdrawalMethods),
       ]);
@@ -650,8 +727,8 @@ const AdminPaymentSettings: React.FC = () => {
     }
   };
 
-  const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingBlinkPay;
-  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveBlinkPayMutation.isPending || saveManualGatewaysMutation.isPending || saveWithdrawalMethodsMutation.isPending;
+  const isLoading = loadingPayment || loadingNagad || loadingNowPayments || loadingBlinkPay || loadingAjkerPay;
+  const isSaving = savePaymentMutation.isPending || saveNagadMutation.isPending || saveNowPaymentsMutation.isPending || saveBlinkPayMutation.isPending || saveAjkerPayMutation.isPending || saveManualGatewaysMutation.isPending || saveWithdrawalMethodsMutation.isPending;
 
   return (
     <div className="min-h-screen admin-layout">
@@ -764,6 +841,7 @@ const AdminPaymentSettings: React.FC = () => {
                     { key: 'nagad' as const, name: 'Nagad', desc: 'Mobile Wallet (BDT)', icon: <Smartphone className="w-4 h-4 text-orange-500" />, iconBg: 'bg-orange-500/10', iconUrl: nagadSettings.icon_url, enabled: nagadSettings.enabled, limits: `৳${nagadSettings.min_deposit} - ৳${nagadSettings.max_deposit}`, onToggle: () => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled }) },
                     { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', iconUrl: nowPaymentsSettings.icon_url, enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
                     { key: 'blinkpay' as const, name: 'BlinkPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', iconUrl: blinkPaySettings.icon_url, enabled: blinkPaySettings.enabled, limits: `$${blinkPaySettings.min_deposit} - $${blinkPaySettings.max_deposit}`, onToggle: () => setBlinkPaySettings({ ...blinkPaySettings, enabled: !blinkPaySettings.enabled }) },
+                    { key: 'ajkerpay' as const, name: 'AjkerPay', desc: 'BDT Payment Gateway', icon: <CreditCard className="w-4 h-4 text-teal-500" />, iconBg: 'bg-teal-500/10', iconUrl: ajkerPaySettings.icon_url, enabled: ajkerPaySettings.enabled, limits: `৳${ajkerPaySettings.min_deposit} - ৳${ajkerPaySettings.max_deposit}`, onToggle: () => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled }) },
                   ].map((gw) => (
                     <div key={gw.key} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
                       <div className="flex items-center justify-between">
@@ -980,6 +1058,47 @@ const AdminPaymentSettings: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+
+                  {/* AjkerPay Row */}
+                  <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {ajkerPaySettings.icon_url ? (
+                          <img src={ajkerPaySettings.icon_url} alt="AjkerPay" className="w-7 h-7 rounded object-contain" />
+                        ) : (
+                          <CreditCard className="w-4 h-4 text-teal-500" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">AjkerPay</p>
+                        <p className="text-[10px] text-muted-foreground">BDT Payment Gateway</p>
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[10px] text-muted-foreground">৳{ajkerPaySettings.min_deposit} - ৳{ajkerPaySettings.max_deposit}</p>
+                    </div>
+                    <div className="flex justify-center">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                        ajkerPaySettings.enabled
+                          ? 'bg-success/10 text-success border-success/30'
+                          : 'bg-warning/10 text-warning border-warning/30'
+                      }`}>
+                        {ajkerPaySettings.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 justify-end">
+                      <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => setEditAutoGateway('ajkerpay')}>
+                        <Pencil className="w-3 h-3" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className={`h-8 gap-1 text-xs ${ajkerPaySettings.enabled ? 'text-warning border-warning/30 hover:bg-warning/10' : 'text-success border-success/30 hover:bg-success/10'}`}
+                        onClick={() => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled })}
+                      >
+                        {ajkerPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -992,6 +1111,7 @@ const AdminPaymentSettings: React.FC = () => {
                       {editAutoGateway === 'nagad' && 'Edit Nagad Settings'}
                       {editAutoGateway === 'nowpayments' && 'Edit NOWPayments Settings'}
                       {editAutoGateway === 'blinkpay' && 'Edit BlinkPay Settings'}
+                      {editAutoGateway === 'ajkerpay' && 'Edit AjkerPay Settings'}
                     </DialogTitle>
                   </DialogHeader>
 
@@ -1264,6 +1384,58 @@ const AdminPaymentSettings: React.FC = () => {
                       <div className="p-3 rounded-lg bg-success/10 border border-success/20">
                         <p className="text-xs text-success font-medium">✓ Powered by BlinkPay API (blinkpay.cc)</p>
                         <p className="text-[10px] text-success/70 mt-0.5">Keys are securely stored and used for payment processing</p>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* AjkerPay Edit Form */}
+                  {editAutoGateway === 'ajkerpay' && (
+                    <div className="space-y-4 pt-2">
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                        <span className="text-sm font-medium">Enable AjkerPay</span>
+                        <Switch checked={ajkerPaySettings.enabled} onCheckedChange={(v) => setAjkerPaySettings({ ...ajkerPaySettings, enabled: v })} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Min Deposit</Label>
+                          <Input type="number" value={ajkerPaySettings.min_deposit} onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Max Deposit</Label>
+                          <Input type="number" value={ajkerPaySettings.max_deposit} onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Currency</Label>
+                        <Select value={ajkerPaySettings.currency} onValueChange={(v) => setAjkerPaySettings({ ...ajkerPaySettings, currency: v })}>
+                          <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="BDT">BDT (Bangladeshi Taka)</SelectItem>
+                            <SelectItem value="USD">USD (US Dollar)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Gateway Icon URL</Label>
+                        <div className="flex gap-2 items-center">
+                          {ajkerPaySettings.icon_url && (
+                            <img src={ajkerPaySettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
+                          )}
+                          <Input 
+                            value={ajkerPaySettings.icon_url || ''} 
+                            onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, icon_url: e.target.value })} 
+                            placeholder="https://example.com/icon.png" 
+                            className="bg-secondary/50 border-border/50 flex-1" 
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-success/10 border border-success/20">
+                        <p className="text-xs text-success font-medium">✓ Powered by AjkerPay (ajkerpay.xyz)</p>
+                        <p className="text-[10px] text-success/70 mt-0.5">Supports bKash, Nagad, Rocket, and other BDT payment methods</p>
                       </div>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
