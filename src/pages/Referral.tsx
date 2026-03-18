@@ -366,7 +366,10 @@ const Referral: React.FC = () => {
                             {commission.commission_type === 'deposit' ? 'Deposit' : commission.commission_type === 'copy_trade' ? 'Copy Trade' : 'Trade'} Commission
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            Level {commission.level} • {commission.commission_percentage}% of ${commission.reference_amount.toFixed(2)}
+                            From: {commission.from_user_name || commission.from_user_email || `User #${commission.from_user_id.slice(0, 8)}...`}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Level {commission.level} • {commission.commission_percentage}% of ${Number(commission.reference_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Number(commission.reference_amount) < 1 ? 6 : 2 })}
                           </p>
                         </div>
                       </div>
