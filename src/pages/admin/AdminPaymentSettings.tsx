@@ -38,6 +38,9 @@ interface PaymentSettings {
   max_deposit: number;
   default_method: string;
   icon_url?: string;
+  api_key?: string;
+  secret_key?: string;
+  brand_key?: string;
 }
 
 interface NagadSettings {
