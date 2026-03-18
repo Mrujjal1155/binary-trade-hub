@@ -744,7 +744,7 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : depositMethod === 'ajkerpay' ? `(${ajkerPaySettings?.currency || 'BDT'})` : '(USD)'}</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount {depositMethod === 'nagad' ? '(BDT)' : '(USD)'}</Label>
                   <Input
                     type="number"
                     value={depositAmount}
