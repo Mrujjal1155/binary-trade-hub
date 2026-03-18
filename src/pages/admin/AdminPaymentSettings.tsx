@@ -146,6 +146,7 @@ const AdminPaymentSettings: React.FC = () => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual' | 'withdrawal'>('automatic');
   const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'blinkpay' | 'ajkerpay' | null>(null);
+  const [deletedGateways, setDeletedGateways] = useState<Set<string>>(new Set());
   const [withdrawalMethods, setWithdrawalMethods] = useState<WithdrawalMethod[]>([]);
   const [editingWithdrawalMethod, setEditingWithdrawalMethod] = useState<WithdrawalMethod | null>(null);
   const [withdrawalEditDialogOpen, setWithdrawalEditDialogOpen] = useState(false);
@@ -498,6 +499,8 @@ const AdminPaymentSettings: React.FC = () => {
         ajkerpay: 'ajkerpay_gateway',
       };
       deleteGatewayMutation.mutate(keyMap[gatewayKey]);
+      // Hide from UI immediately
+      setDeletedGateways(prev => new Set(prev).add(gatewayKey));
       // Reset local state
       if (gatewayKey === 'nowpaybd') setPaymentSettings(defaultPaymentSettings);
       if (gatewayKey === 'nagad') setNagadSettings(defaultNagadSettings);
@@ -897,7 +900,13 @@ const AdminPaymentSettings: React.FC = () => {
                     { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', iconUrl: nowPaymentsSettings.icon_url, enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
                     { key: 'blinkpay' as const, name: 'BlinkPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', iconUrl: blinkPaySettings.icon_url, enabled: blinkPaySettings.enabled, limits: `$${blinkPaySettings.min_deposit} - $${blinkPaySettings.max_deposit}`, onToggle: () => setBlinkPaySettings({ ...blinkPaySettings, enabled: !blinkPaySettings.enabled }) },
                     { key: 'ajkerpay' as const, name: 'AjkerPay', desc: 'BDT Payment Gateway', icon: <CreditCard className="w-4 h-4 text-teal-500" />, iconBg: 'bg-teal-500/10', iconUrl: ajkerPaySettings.icon_url, enabled: ajkerPaySettings.enabled, limits: `৳${ajkerPaySettings.min_deposit} - ৳${ajkerPaySettings.max_deposit}`, onToggle: () => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled }) },
-                  ].map((gw) => (
+                  ].filter((gw) => !deletedGateways.has(gw.key) && (
+                    (gw.key === 'nowpaybd' && dbPaymentSettings) ||
+                    (gw.key === 'nagad' && dbNagadSettings) ||
+                    (gw.key === 'nowpayments' && dbNowPaymentsSettings) ||
+                    (gw.key === 'blinkpay' && dbBlinkPaySettings) ||
+                    (gw.key === 'ajkerpay' && dbAjkerPaySettings)
+                  )).map((gw) => (
                     <div key={gw.key} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -959,6 +968,7 @@ const AdminPaymentSettings: React.FC = () => {
                   </div>
 
                   {/* NowPayBD Row */}
+                  {!deletedGateways.has('nowpaybd') && dbPaymentSettings && (
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -1006,8 +1016,10 @@ const AdminPaymentSettings: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+                  )}
 
                   {/* Nagad Row */}
+                  {!deletedGateways.has('nagad') && dbNagadSettings && (
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -1055,8 +1067,10 @@ const AdminPaymentSettings: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+                  )}
 
                   {/* NOWPayments Row */}
+                  {!deletedGateways.has('nowpayments') && dbNowPaymentsSettings && (
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -1104,8 +1118,10 @@ const AdminPaymentSettings: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+                  )}
 
                   {/* BlinkPay Row */}
+                  {!deletedGateways.has('blinkpay') && dbBlinkPaySettings && (
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -1153,8 +1169,10 @@ const AdminPaymentSettings: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+                  )}
 
                   {/* AjkerPay Row */}
+                  {!deletedGateways.has('ajkerpay') && dbAjkerPaySettings && (
                   <div className="grid grid-cols-[1fr_120px_120px_auto] items-center gap-2 px-4 py-3 border-t border-border/30 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -1202,6 +1220,7 @@ const AdminPaymentSettings: React.FC = () => {
                       </Button>
                     </div>
                   </div>
+                  )}
                 </div>
               </div>
 
