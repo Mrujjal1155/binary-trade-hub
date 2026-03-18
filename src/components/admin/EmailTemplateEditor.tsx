@@ -17,7 +17,7 @@ interface EmailTemplate {
   buttonUrl: string;
 }
 
-type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission' | 'copy_trade_completed';
+type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission' | 'copy_trade_completed' | 'deposit_commission' | 'trade_commission';
 
 const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode; color: string }> = {
   registration: { label: 'Registration', icon: <UserPlus className="w-4 h-4" />, color: '#6366f1' },
@@ -27,6 +27,8 @@ const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode;
   withdrawal_rejected: { label: 'Withdrawal Rejected', icon: <ArrowDownCircle className="w-4 h-4" />, color: '#ef4444' },
   kyc_approved: { label: 'KYC Approved', icon: <ShieldCheck className="w-4 h-4" />, color: '#22c55e' },
   kyc_rejected: { label: 'KYC Rejected', icon: <ShieldX className="w-4 h-4" />, color: '#ef4444' },
+  deposit_commission: { label: 'Deposit Commission', icon: <DollarSign className="w-4 h-4" />, color: '#f59e0b' },
+  trade_commission: { label: 'Trade Commission', icon: <BarChart3 className="w-4 h-4" />, color: '#8b5cf6' },
   copy_trade_commission: { label: 'Copy Trade Commission', icon: <Copy className="w-4 h-4" />, color: '#10b981' },
   copy_trade_completed: { label: 'Copy Trade Completed', icon: <TrendingUp className="w-4 h-4" />, color: '#3b82f6' },
 };
