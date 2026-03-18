@@ -413,22 +413,24 @@ const WalletPage: React.FC = () => {
     const amount = parseFloat(depositAmount);
     const minDeposit = ajkerPaySettings?.min_deposit || 10;
     const maxDeposit = ajkerPaySettings?.max_deposit || 50000;
-    const currency = ajkerPaySettings?.currency || 'BDT';
+    const usdToBdtRate = ajkerPaySettings?.usd_to_bdt_rate || 128;
 
     if (isNaN(amount) || amount < minDeposit) {
-      toast.error(`Minimum deposit is ${currency} ${minDeposit}`);
+      toast.error(`Minimum deposit is $${minDeposit}`);
       return;
     }
 
     if (amount > maxDeposit) {
-      toast.error(`Maximum deposit is ${currency} ${maxDeposit}`);
+      toast.error(`Maximum deposit is $${maxDeposit}`);
       return;
     }
+
+    const bdtAmount = Math.round(amount * usdToBdtRate);
 
     setSubmitting(true);
     try {
       const { data, error } = await supabase.functions.invoke('ajkerpay-create-payment', {
-        body: { amount },
+        body: { amount, bdt_amount: bdtAmount, usd_to_bdt_rate: usdToBdtRate },
       });
 
       if (error) throw error;
