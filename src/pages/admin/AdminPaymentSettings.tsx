@@ -1190,7 +1190,7 @@ const AdminPaymentSettings: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-center">
-                      <p className="text-[10px] text-muted-foreground">৳{ajkerPaySettings.min_deposit} - ৳{ajkerPaySettings.max_deposit}</p>
+                      <p className="text-[10px] text-muted-foreground">${ajkerPaySettings.min_deposit} - ${ajkerPaySettings.max_deposit} (৳{ajkerPaySettings.usd_to_bdt_rate}/USD)</p>
                     </div>
                     <div className="flex justify-center">
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
