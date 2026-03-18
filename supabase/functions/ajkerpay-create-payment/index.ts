@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       .eq('id', userId)
       .maybeSingle()
 
-    const { amount }: PaymentRequest = await req.json()
+    const { amount, bdt_amount, usd_to_bdt_rate }: PaymentRequest = await req.json()
 
     logger.info('Payment request received', { amount });
 
