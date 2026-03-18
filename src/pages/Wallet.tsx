@@ -690,6 +690,29 @@ const WalletPage: React.FC = () => {
                         <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                       </button>
                     )}
+                    {ajkerPaySettings?.enabled && (
+                      <button
+                        onClick={() => { setDepositMethod('ajkerpay'); setSelectedManualGateway(null); }}
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                          depositMethod === 'ajkerpay' && !selectedManualGateway
+                            ? 'bg-primary/8 border-primary/25' 
+                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                        }`}
+                      >
+                        <div className="w-10 h-10 rounded-lg bg-teal-500/15 flex items-center justify-center shrink-0 overflow-hidden">
+                          {ajkerPaySettings?.icon_url ? (
+                            <img src={ajkerPaySettings.icon_url} alt="AjkerPay" className="w-7 h-7 rounded object-contain" />
+                          ) : (
+                            <CreditCard className="w-5 h-5 text-teal-400" />
+                          )}
+                        </div>
+                        <div className="flex-1 text-left min-w-0">
+                          <p className="text-sm font-semibold text-foreground truncate">AjkerPay</p>
+                          <p className="text-[11px] text-muted-foreground">Min. {ajkerPaySettings?.currency || 'BDT'} {ajkerPaySettings?.min_deposit || 10}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                      </button>
+                    )}
                     {/* Manual/Custom Gateways from Admin */}
                     {manualGateways?.map((gw) => (
                       <button
