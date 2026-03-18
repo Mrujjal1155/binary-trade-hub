@@ -116,6 +116,14 @@ const defaultBlinkPaySettings: BlinkPaySettings = {
   secret_key: '',
 };
 
+const defaultAjkerPaySettings: AjkerPaySettings = {
+  enabled: false,
+  min_deposit: 10,
+  max_deposit: 50000,
+  currency: 'BDT',
+  icon_url: '',
+};
+
 const AdminPaymentSettings: React.FC = () => {
   const { isAuthenticated, isAdmin } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
