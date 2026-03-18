@@ -58,6 +58,10 @@ const KYCSubmission: React.FC = () => {
   const [selfieImage, setSelfieImage] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Check profile completeness
+  const isProfileComplete = !!(profile?.full_name && (profile as any).phone_number && profile.country_code);
+  const isEmailVerified = !!(profile as any)?.email_verified;
+
   const { data: existingSubmission, isLoading: isLoadingSubmission } = useQuery({
     queryKey: ['kyc-submission', user?.id],
     queryFn: async () => {
