@@ -1390,6 +1390,58 @@ const AdminPaymentSettings: React.FC = () => {
                       </div>
                     </div>
                   )}
+
+                  {/* AjkerPay Edit Form */}
+                  {editAutoGateway === 'ajkerpay' && (
+                    <div className="space-y-4 pt-2">
+                      <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                        <span className="text-sm font-medium">Enable AjkerPay</span>
+                        <Switch checked={ajkerPaySettings.enabled} onCheckedChange={(v) => setAjkerPaySettings({ ...ajkerPaySettings, enabled: v })} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <Label>Min Deposit</Label>
+                          <Input type="number" value={ajkerPaySettings.min_deposit} onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, min_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Max Deposit</Label>
+                          <Input type="number" value={ajkerPaySettings.max_deposit} onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, max_deposit: parseInt(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Currency</Label>
+                        <Select value={ajkerPaySettings.currency} onValueChange={(v) => setAjkerPaySettings({ ...ajkerPaySettings, currency: v })}>
+                          <SelectTrigger className="bg-secondary/50 border-border/50"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="BDT">BDT (Bangladeshi Taka)</SelectItem>
+                            <SelectItem value="USD">USD (US Dollar)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Gateway Icon URL</Label>
+                        <div className="flex gap-2 items-center">
+                          {ajkerPaySettings.icon_url && (
+                            <img src={ajkerPaySettings.icon_url} alt="icon" className="w-8 h-8 rounded-lg object-contain bg-muted/30 border border-border/30" />
+                          )}
+                          <Input 
+                            value={ajkerPaySettings.icon_url || ''} 
+                            onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, icon_url: e.target.value })} 
+                            placeholder="https://example.com/icon.png" 
+                            className="bg-secondary/50 border-border/50 flex-1" 
+                          />
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">Paste an image URL for the gateway icon</p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-success/10 border border-success/20">
+                        <p className="text-xs text-success font-medium">✓ Powered by AjkerPay (ajkerpay.xyz)</p>
+                        <p className="text-[10px] text-success/70 mt-0.5">Supports bKash, Nagad, Rocket, and other BDT payment methods</p>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setEditAutoGateway(null)}>Close</Button>
+                      </div>
+                    </div>
+                  )}
                 </DialogContent>
               </Dialog>
               </>
