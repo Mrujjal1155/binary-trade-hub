@@ -56,7 +56,14 @@ function buildEmailHtml(
   const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
   const logoHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="${siteName}" width="48" height="48" style="width:48px;height:48px;border-radius:12px;object-fit:contain;display:block;border:0;outline:none;text-decoration:none;" />`
+    ? `<table cellpadding="0" cellspacing="0"><tr>
+        <td style="vertical-align:middle;padding-right:10px;">
+          <img src="${logoUrl}" alt="${siteName}" width="40" height="40" style="width:40px;height:40px;border-radius:10px;object-fit:contain;display:block;border:0;outline:none;text-decoration:none;" />
+        </td>
+        <td style="vertical-align:middle;">
+          <span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.3px;">${siteName}</span>
+        </td>
+      </tr></table>`
     : `<span style="color:#FCD535;font-size:20px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
 
   const buttonHtml = buttonText
@@ -289,6 +296,16 @@ serve(async (req) => {
       .maybeSingle();
 
     const branding = (brandingRow?.value as unknown as BrandingSettings) || {};
+    
+    // Ensure logoUrl is a full public URL
+    if (branding.logoUrl && !branding.logoUrl.startsWith('http')) {
+      // It's a storage path - construct full public URL
+      const { data: publicUrlData } = supabase.storage
+        .from('branding')
+        .getPublicUrl(branding.logoUrl.replace(/^branding\//, ''));
+      branding.logoUrl = publicUrlData?.publicUrl || branding.logoUrl;
+      console.log("Resolved logo URL:", branding.logoUrl);
+    }
 
     // Get custom templates
     const { data: templatesRow } = await supabase
