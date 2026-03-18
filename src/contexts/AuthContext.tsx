@@ -11,6 +11,7 @@ export interface Profile {
   kyc_status: 'none' | 'pending' | 'verified' | 'rejected';
   is_blocked: boolean;
   country_code: string | null;
+  email_verified: boolean;
   created_at: string;
   updated_at: string;
 }
