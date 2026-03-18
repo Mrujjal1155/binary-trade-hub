@@ -152,10 +152,13 @@ Deno.serve(async (req) => {
     // Get base URL for callbacks
     const origin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
     
-    // Call NowPayBD API to create payment
-    const apiKey = Deno.env.get('NOWPAYBD_API_KEY')
-    const secretKey = Deno.env.get('NOWPAYBD_SECRET_KEY')
-    const brandKey = Deno.env.get('NOWPAYBD_BRAND_KEY')
+    // Call NowPayBD API to create payment - prefer DB settings over env vars
+    const dbApiKey = (gatewaySettings as any)?.api_key;
+    const dbSecretKey = (gatewaySettings as any)?.secret_key;
+    const dbBrandKey = (gatewaySettings as any)?.brand_key;
+    const apiKey = dbApiKey || Deno.env.get('NOWPAYBD_API_KEY')
+    const secretKey = dbSecretKey || Deno.env.get('NOWPAYBD_SECRET_KEY')
+    const brandKey = dbBrandKey || Deno.env.get('NOWPAYBD_BRAND_KEY')
 
     if (!apiKey || !secretKey || !brandKey) {
       logger.error('NowPayBD API keys not configured');
