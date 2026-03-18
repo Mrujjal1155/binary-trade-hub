@@ -424,6 +424,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleAjkerPayDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
     const amount = parseFloat(depositAmount);
     const minDeposit = ajkerPaySettings?.min_deposit || 10;
     const maxDeposit = ajkerPaySettings?.max_deposit || 50000;
