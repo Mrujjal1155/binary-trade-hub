@@ -58,6 +58,10 @@ const KYCSubmission: React.FC = () => {
   const [selfieImage, setSelfieImage] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Check profile completeness
+  const isProfileComplete = !!(profile?.full_name && (profile as any).phone_number && profile.country_code);
+  const isEmailVerified = !!(profile as any)?.email_verified;
+
   const { data: existingSubmission, isLoading: isLoadingSubmission } = useQuery({
     queryKey: ['kyc-submission', user?.id],
     queryFn: async () => {
@@ -238,8 +242,61 @@ const KYCSubmission: React.FC = () => {
         </div>
       )}
 
+      {/* Pre-requisite Checks */}
+      {canSubmit && (!isProfileComplete || !isEmailVerified) && (
+        <div className="rounded-xl bg-card border border-border/50 p-5 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-yellow-500/10 flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5 text-yellow-500" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">Complete These Steps First</h3>
+              <p className="text-xs text-muted-foreground">You need to complete your profile and verify your email before submitting KYC.</p>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <div className={`flex items-center gap-3 p-3 rounded-lg border ${isProfileComplete ? 'border-chart-up/20 bg-chart-up/5' : 'border-border/50 bg-muted/10'}`}>
+              {isProfileComplete ? (
+                <CheckCircle className="w-5 h-5 text-chart-up shrink-0" />
+              ) : (
+                <div className="w-5 h-5 rounded-full border-2 border-muted-foreground/30 shrink-0" />
+              )}
+              <div className="flex-1">
+                <p className={`text-sm font-medium ${isProfileComplete ? 'text-chart-up' : 'text-foreground'}`}>
+                  Complete Profile Information
+                </p>
+                <p className="text-xs text-muted-foreground">Name, phone number, and country required</p>
+              </div>
+              {!isProfileComplete && (
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('/profile')}>
+                  Go to Profile
+                </Button>
+              )}
+            </div>
+            <div className={`flex items-center gap-3 p-3 rounded-lg border ${isEmailVerified ? 'border-chart-up/20 bg-chart-up/5' : 'border-border/50 bg-muted/10'}`}>
+              {isEmailVerified ? (
+                <CheckCircle className="w-5 h-5 text-chart-up shrink-0" />
+              ) : (
+                <div className="w-5 h-5 rounded-full border-2 border-muted-foreground/30 shrink-0" />
+              )}
+              <div className="flex-1">
+                <p className={`text-sm font-medium ${isEmailVerified ? 'text-chart-up' : 'text-foreground'}`}>
+                  Verify Email Address
+                </p>
+                <p className="text-xs text-muted-foreground">Go to profile and click verify button next to email</p>
+              </div>
+              {!isEmailVerified && (
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate('/profile')}>
+                  Verify Email
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Form */}
-      {canSubmit ? (
+      {canSubmit && isProfileComplete && isEmailVerified ? (
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Step Progress */}
           <div className="rounded-xl bg-card border border-border/50 p-5">

@@ -690,6 +690,7 @@ export type Database = {
           country_code: string | null
           created_at: string | null
           email: string | null
+          email_verified: boolean | null
           full_name: string | null
           id: string
           is_blocked: boolean | null
@@ -704,6 +705,7 @@ export type Database = {
           country_code?: string | null
           created_at?: string | null
           email?: string | null
+          email_verified?: boolean | null
           full_name?: string | null
           id: string
           is_blocked?: boolean | null
@@ -718,6 +720,7 @@ export type Database = {
           country_code?: string | null
           created_at?: string | null
           email?: string | null
+          email_verified?: boolean | null
           full_name?: string | null
           id?: string
           is_blocked?: boolean | null

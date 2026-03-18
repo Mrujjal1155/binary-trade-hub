@@ -60,7 +60,7 @@ interface Transaction {
 }
 
 const WalletPage: React.FC = () => {
-  const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet, updateBalance } = useAuth();
+  const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet, updateBalance, profile } = useAuth();
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
@@ -112,6 +112,10 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNowPayBDDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') {
+      toast.error('Please complete KYC verification before making deposits');
+      return;
+    }
     const amount = parseFloat(depositAmount);
     const minDeposit = paymentSettings?.min_deposit || 10;
     const maxDeposit = paymentSettings?.max_deposit || 10000;
@@ -150,6 +154,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNagadDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
     const amount = parseFloat(depositAmount);
     const minDeposit = nagadSettings?.min_deposit || 100;
     const maxDeposit = nagadSettings?.max_deposit || 50000;
@@ -188,6 +193,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNowPaymentsDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
     const amount = parseFloat(depositAmount);
     const minDeposit = nowPaymentsSettings?.min_deposit || 10;
     const maxDeposit = nowPaymentsSettings?.max_deposit || 10000;
@@ -238,6 +244,10 @@ const WalletPage: React.FC = () => {
   };
 
   const handleCryptoDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') {
+      toast.error('Please complete KYC verification before making deposits');
+      return;
+    }
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount < 10) {
       toast.error('Minimum deposit is $10');
@@ -276,6 +286,10 @@ const WalletPage: React.FC = () => {
   };
 
   const handleWithdraw = async () => {
+    if (profile?.kyc_status !== 'verified') {
+      toast.error('Please complete KYC verification before making withdrawals');
+      return;
+    }
     const amount = parseFloat(withdrawAmount);
     
     const selectedMethod = withdrawalMethods?.find(m => m.id === selectedWithdrawMethod);
@@ -410,6 +424,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleAjkerPayDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
     const amount = parseFloat(depositAmount);
     const minDeposit = ajkerPaySettings?.min_deposit || 10;
     const maxDeposit = ajkerPaySettings?.max_deposit || 50000;
@@ -450,6 +465,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleBlinkPayDeposit = async () => {
+    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
     const amount = parseFloat(depositAmount);
     const minDeposit = blinkPaySettings?.min_deposit || 10;
     const maxDeposit = blinkPaySettings?.max_deposit || 10000;
@@ -551,6 +567,26 @@ const WalletPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* KYC Requirement Gate */}
+          {profile && profile.kyc_status !== 'verified' && (
+            <div className="rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-5">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-xl bg-yellow-500/10 flex items-center justify-center shrink-0">
+                  <Shield className="w-6 h-6 text-yellow-500" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-foreground mb-1">KYC Verification Required</h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    You need to complete KYC verification before you can make deposits or withdrawals. This helps keep your account secure.
+                  </p>
+                  <Button size="sm" onClick={() => navigate('/kyc')} className="gap-2">
+                    <Shield className="w-4 h-4" /> Complete KYC Now
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Risk Warning */}
           <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/5 border border-destructive/10">

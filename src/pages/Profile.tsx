@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2, Globe, Hash } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Shield, Save, Camera, Loader2, Globe, Hash, CheckCircle, Send } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -22,6 +23,11 @@ const Profile: React.FC = () => {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [showOtpDialog, setShowOtpDialog] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   
   const [formData, setFormData] = useState({
     full_name: '',
@@ -43,8 +49,51 @@ const Profile: React.FC = () => {
         country_code: profile.country_code || ''
       });
       setAvatarUrl(profile.avatar_url);
+      setEmailVerified(!!(profile as any).email_verified);
     }
   }, [profile, user]);
+
+  const handleSendVerifyOtp = async () => {
+    if (!user?.email) return;
+    setIsSendingOtp(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: user.email,
+        options: { shouldCreateUser: false },
+      });
+      if (error) throw error;
+      setShowOtpDialog(true);
+      toast.success('Verification code sent to your email!');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to send verification code');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!user?.email || !otpCode.trim()) return;
+    setIsVerifyingOtp(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: user.email,
+        token: otpCode.trim(),
+        type: 'email',
+      });
+      if (error) throw error;
+      
+      // Mark email as verified in profile
+      await supabase.from('profiles').update({ email_verified: true } as any).eq('id', user.id);
+      setEmailVerified(true);
+      setShowOtpDialog(false);
+      setOtpCode('');
+      toast.success('Email verified successfully!');
+    } catch (error: any) {
+      toast.error(error.message || 'Invalid verification code');
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -252,8 +301,29 @@ const Profile: React.FC = () => {
                 <Mail className="w-3.5 h-3.5 text-muted-foreground/50" />
                 Email
               </Label>
-              <Input id="email" value={formData.email} disabled className="bg-muted/15 rounded-xl border-border/10" />
-              <p className="text-[10px] text-muted-foreground/50">Email cannot be changed</p>
+              <div className="flex gap-2">
+                <Input id="email" value={formData.email} disabled className="bg-muted/15 rounded-xl border-border/10 flex-1" />
+                {emailVerified ? (
+                  <Badge className="bg-chart-up/10 text-chart-up border-chart-up/20 h-10 px-3 flex items-center gap-1.5 shrink-0">
+                    <CheckCircle className="w-3.5 h-3.5" /> Verified
+                  </Badge>
+                ) : (
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-10 rounded-xl border-primary/30 text-primary hover:bg-primary/10 shrink-0"
+                    onClick={handleSendVerifyOtp}
+                    disabled={isSendingOtp}
+                  >
+                    {isSendingOtp ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Send className="w-3.5 h-3.5 mr-1.5" />}
+                    Verify
+                  </Button>
+                )}
+              </div>
+              <p className="text-[10px] text-muted-foreground/50">
+                {emailVerified ? 'Your email is verified' : 'Verify your email to submit KYC'}
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -325,6 +395,38 @@ const Profile: React.FC = () => {
           </div>
         </main>
       </div>
+
+      {/* Email OTP Verification Dialog */}
+      <Dialog open={showOtpDialog} onOpenChange={setShowOtpDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-center">Verify Your Email</DialogTitle>
+            <DialogDescription className="text-center">
+              A verification code has been sent to <strong>{formData.email}</strong>. Enter it below.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <Input
+              placeholder="Enter 6-digit code"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              maxLength={6}
+              className="text-center text-lg tracking-widest h-12"
+            />
+            <Button 
+              onClick={handleVerifyOtp} 
+              disabled={isVerifyingOtp || otpCode.length < 6} 
+              className="w-full h-11"
+            >
+              {isVerifyingOtp ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+              Verify Email
+            </Button>
+            <Button variant="ghost" className="w-full text-muted-foreground text-sm" onClick={handleSendVerifyOtp} disabled={isSendingOtp}>
+              {isSendingOtp ? 'Sending...' : 'Resend Code'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
