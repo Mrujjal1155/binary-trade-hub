@@ -60,7 +60,15 @@ const PaymentSuccess: React.FC = () => {
               setAmount(data.amount);
               setMessage(`BDT ${data.amount?.toFixed(2) || 0} has been added to your balance!`);
               await refreshWallet();
-              toast.success('Payment successful!');
+              toast.success('Payment successful!', {
+                description: `$${data.amount?.toFixed(2) || 0} has been added to your balance.`,
+                duration: 5000,
+                style: {
+                  background: 'hsl(var(--card))',
+                  border: '1px solid hsl(var(--success) / 0.3)',
+                  color: 'hsl(var(--foreground))',
+                },
+              });
             } else {
               setStatus('pending');
               setMessage('Your payment is being processed. This may take a few minutes.');
