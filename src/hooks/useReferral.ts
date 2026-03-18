@@ -107,20 +107,16 @@ export function useReferral() {
     }
   }, [user]);
 
-  // Fetch commission history
+  // Fetch commission history with from_user info
   const fetchCommissions = useCallback(async () => {
     if (!user) return;
 
     try {
       const { data, error } = await supabase
-        .from('referral_commissions')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(50);
+        .rpc('get_my_referral_commissions', { p_user_id: user.id, p_limit: 50 });
 
       if (error) throw error;
-      setCommissions(data || []);
+      setCommissions((data || []) as ReferralCommission[]);
     } catch (error) {
       console.error('Error fetching commissions:', error);
     }
