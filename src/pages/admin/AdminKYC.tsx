@@ -309,6 +309,10 @@ const AdminKYC: React.FC = () => {
                   <p className="text-sm text-muted-foreground">Date of Birth</p>
                   <p className="font-medium">{selectedSubmission.date_of_birth || '-'}</p>
                 </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Country</p>
+                  <p className="font-medium">{selectedSubmission.country ? countries.find(c => c.code === selectedSubmission.country)?.name || selectedSubmission.country : '-'}</p>
+                </div>
                 {selectedSubmission.address && (
                   <div className="col-span-2">
                     <p className="text-sm text-muted-foreground">Address</p>
