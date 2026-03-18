@@ -349,7 +349,8 @@ serve(async (req) => {
     const heading = replaceVars(template.heading, vars);
     const body = replaceVars(template.body, vars);
     const buttonText = replaceVars(template.buttonText, vars);
-    const html = buildEmailHtml(heading, body, buttonText, branding);
+    const buttonUrl = replaceVars(template.buttonUrl, vars);
+    const html = buildEmailHtml(heading, body, buttonText, buttonUrl, branding);
 
     // Send email
     const { SMTPClient } = await import("https://deno.land/x/denomailer@1.6.0/mod.ts");
