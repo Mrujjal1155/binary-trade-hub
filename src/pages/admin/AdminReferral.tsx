@@ -239,7 +239,7 @@ const AdminReferral: React.FC = () => {
           </div>
 
           {/* Settings Grid */}
-          <div className="grid lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
             {/* Deposit Commission Settings */}
             <Card className="bg-[#12122a] border-violet-500/20">
               <CardHeader>
