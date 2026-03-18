@@ -28,6 +28,13 @@ import {
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
+const formatSmartAmount = (amount: number): string => {
+  if (amount === 0) return '0.00';
+  if (Math.abs(amount) >= 0.01) return amount.toFixed(2);
+  if (Math.abs(amount) >= 0.001) return amount.toFixed(4);
+  return amount.toFixed(6);
+};
+
 const Referral: React.FC = () => {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
