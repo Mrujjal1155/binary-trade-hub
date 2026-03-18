@@ -403,8 +403,47 @@ const WalletPage: React.FC = () => {
       case 'nagad': return 'Nagad';
       case 'nowpayments': return 'NOWPayments';
       case 'muliwalletpay': return 'BlinkPay';
+      case 'ajkerpay': return 'AjkerPay';
       case 'crypto': return 'Crypto';
       default: return method;
+    }
+  };
+
+  const handleAjkerPayDeposit = async () => {
+    const amount = parseFloat(depositAmount);
+    const minDeposit = ajkerPaySettings?.min_deposit || 10;
+    const maxDeposit = ajkerPaySettings?.max_deposit || 50000;
+    const currency = ajkerPaySettings?.currency || 'BDT';
+
+    if (isNaN(amount) || amount < minDeposit) {
+      toast.error(`Minimum deposit is ${currency} ${minDeposit}`);
+      return;
+    }
+
+    if (amount > maxDeposit) {
+      toast.error(`Maximum deposit is ${currency} ${maxDeposit}`);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('ajkerpay-create-payment', {
+        body: { amount },
+      });
+
+      if (error) throw error;
+
+      if (data.payment_url) {
+        toast.success('Redirecting to AjkerPay...');
+        window.location.href = data.payment_url;
+      } else {
+        throw new Error('No payment URL received');
+      }
+    } catch (error: any) {
+      console.error('AjkerPay payment error:', error);
+      toast.error(error.message || 'Failed to create payment');
+    } finally {
+      setSubmitting(false);
     }
   };
 
