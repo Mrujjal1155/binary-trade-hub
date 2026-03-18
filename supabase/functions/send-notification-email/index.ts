@@ -56,7 +56,7 @@ function buildEmailHtml(
   const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 
   const logoHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="${siteName}" style="max-height:36px;" />`
+    ? `<img src="${logoUrl}" alt="${siteName}" width="120" height="36" style="max-height:36px;width:auto;height:36px;display:block;border:0;outline:none;text-decoration:none;" />`
     : `<span style="color:#FCD535;font-size:20px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
 
   const buttonHtml = buttonText
