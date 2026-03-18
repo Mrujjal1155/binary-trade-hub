@@ -31,6 +31,14 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 
+// Smart amount formatter that shows enough decimals for micro-amounts
+const formatSmartAmount = (amount: number): string => {
+  if (amount === 0) return '0.00';
+  if (Math.abs(amount) >= 0.01) return amount.toFixed(2);
+  if (Math.abs(amount) >= 0.001) return amount.toFixed(4);
+  return amount.toFixed(6);
+};
+
 interface LevelConfig {
   level: number;
   percentage: number;
@@ -516,13 +524,13 @@ const AdminReferral: React.FC = () => {
                             Level {commission.level}
                           </TableCell>
                           <TableCell className="text-gray-300">
-                            ${Number(commission.reference_amount).toFixed(2)}
+                            ${formatSmartAmount(Number(commission.reference_amount))}
                           </TableCell>
                           <TableCell className="text-gray-300">
                             {commission.commission_percentage}%
                           </TableCell>
                           <TableCell className="text-emerald-400 font-medium">
-                            +${Number(commission.commission_amount).toFixed(2)}
+                            +${formatSmartAmount(Number(commission.commission_amount))}
                           </TableCell>
                         </TableRow>
                       ))}
