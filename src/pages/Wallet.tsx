@@ -280,6 +280,10 @@ const WalletPage: React.FC = () => {
   };
 
   const handleWithdraw = async () => {
+    if (profile?.kyc_status !== 'verified') {
+      toast.error('Please complete KYC verification before making withdrawals');
+      return;
+    }
     const amount = parseFloat(withdrawAmount);
     
     const selectedMethod = withdrawalMethods?.find(m => m.id === selectedWithdrawMethod);
