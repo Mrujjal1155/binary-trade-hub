@@ -50,7 +50,7 @@ export function usePaymentGatewaySettings() {
       if (error) throw error;
 
       const defaults: PaymentGatewaySettings = {
-        nowpaybd_enabled: true,
+        nowpaybd_enabled: false,
         min_deposit: 10,
         max_deposit: 10000,
         default_method: 'nowpaybd',
