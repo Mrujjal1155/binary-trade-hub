@@ -29,7 +29,7 @@ interface CustomTemplate {
   buttonUrl: string;
 }
 
-type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected" | "copy_trade_commission" | "copy_trade_completed";
+type NotificationType = "registration" | "deposit_approved" | "deposit_rejected" | "withdrawal_approved" | "withdrawal_rejected" | "kyc_approved" | "kyc_rejected" | "copy_trade_commission" | "copy_trade_completed" | "deposit_commission" | "trade_commission";
 
 function replaceVars(text: string, vars: Record<string, string>): string {
   let result = text;
@@ -256,6 +256,20 @@ const fallbackTemplates: Record<string, CustomTemplate> = {
     heading: "Copy Trade Completed",
     body: 'Dear <strong>{{name}}</strong>,\n\nYour copy trade has been completed. Please find the summary below.\n\n<strong>Trade Summary</strong>\nTrader: <strong>{{trader_name}}</strong>\nInvestment Amount: <strong>${{amount}}</strong>\nDuration: {{duration}}\n\n<strong>Result</strong>\n<strong style="color:{{profit_color}};">{{profit_sign}}${{profit}} USD</strong> ({{profit_percentage}}%)\n\n<strong>Trading Activity</strong>\nTotal Trades: {{total_trades}} | Win Rate: {{win_rate}}%\nWins: <strong style="color:#22c55e;">{{winning_trades}}</strong> | Losses: <strong style="color:#ef4444;">{{losing_trades}}</strong>\n\nYour account balance has been updated accordingly.',
     buttonText: "View Copy Trades",
+    buttonUrl: "{{loginUrl}}",
+  },
+  deposit_commission: {
+    subject: "Referral Commission Earned - ${{amount}}",
+    heading: "Deposit Commission Earned",
+    body: 'Dear <strong>{{name}}</strong>,\n\nGreat news! You have earned a referral commission from a deposit made by one of your referrals.\n\n<strong>Commission Details</strong>\nCommission Amount: <strong style="color:#22c55e;">${{amount}}</strong>\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nDeposit Amount: ${{reference_amount}}\n\nThe commission has been credited to your referral wallet.',
+    buttonText: "View Referral Wallet",
+    buttonUrl: "{{loginUrl}}",
+  },
+  trade_commission: {
+    subject: "Trade Commission Earned - ${{amount}}",
+    heading: "Trade Commission Earned",
+    body: 'Dear <strong>{{name}}</strong>,\n\nYou have earned a referral commission from a profitable trade made by one of your referrals.\n\n<strong>Commission Details</strong>\nCommission Amount: <strong style="color:#22c55e;">${{amount}}</strong>\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nTrade Profit: ${{reference_amount}}\n\nThe commission has been credited to your referral wallet.',
+    buttonText: "View Referral Wallet",
     buttonUrl: "{{loginUrl}}",
   },
 };
