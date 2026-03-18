@@ -499,6 +499,8 @@ const AdminPaymentSettings: React.FC = () => {
         ajkerpay: 'ajkerpay_gateway',
       };
       deleteGatewayMutation.mutate(keyMap[gatewayKey]);
+      // Hide from UI immediately
+      setDeletedGateways(prev => new Set(prev).add(gatewayKey));
       // Reset local state
       if (gatewayKey === 'nowpaybd') setPaymentSettings(defaultPaymentSettings);
       if (gatewayKey === 'nagad') setNagadSettings(defaultNagadSettings);
