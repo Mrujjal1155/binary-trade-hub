@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
     logger.info('Transaction created', { transaction_id: transaction.id });
 
     // Get base URL for callbacks
-    const originUrl = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
+    const originUrl = req.headers.get('origin') || 'https://bitoria.net'
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     
     // Get NOWPayments API key

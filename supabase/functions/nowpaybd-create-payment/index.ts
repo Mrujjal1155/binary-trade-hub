@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
     logger.info('Transaction created', { transaction_id: transaction.id });
 
     // Get base URL for callbacks
-    const origin = req.headers.get('origin') || 'https://id-preview--62c7ece5-4529-4cd5-836f-ab07adf0a7ba.lovable.app'
+    const origin = req.headers.get('origin') || 'https://bitoria.net'
     
     // Call NowPayBD API to create payment - prefer DB settings over env vars
     const dbApiKey = (gatewaySettings as any)?.api_key;
