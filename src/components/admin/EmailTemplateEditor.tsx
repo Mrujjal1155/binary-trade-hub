@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy, TrendingUp } from 'lucide-react';
+import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy, TrendingUp, DollarSign, BarChart3 } from 'lucide-react';
 
 interface EmailTemplate {
   subject: string;
@@ -17,7 +17,7 @@ interface EmailTemplate {
   buttonUrl: string;
 }
 
-type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission' | 'copy_trade_completed';
+type TemplateType = 'registration' | 'deposit_approved' | 'deposit_rejected' | 'withdrawal_approved' | 'withdrawal_rejected' | 'kyc_approved' | 'kyc_rejected' | 'copy_trade_commission' | 'copy_trade_completed' | 'deposit_commission' | 'trade_commission';
 
 const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode; color: string }> = {
   registration: { label: 'Registration', icon: <UserPlus className="w-4 h-4" />, color: '#6366f1' },
@@ -27,6 +27,8 @@ const templateMeta: Record<TemplateType, { label: string; icon: React.ReactNode;
   withdrawal_rejected: { label: 'Withdrawal Rejected', icon: <ArrowDownCircle className="w-4 h-4" />, color: '#ef4444' },
   kyc_approved: { label: 'KYC Approved', icon: <ShieldCheck className="w-4 h-4" />, color: '#22c55e' },
   kyc_rejected: { label: 'KYC Rejected', icon: <ShieldX className="w-4 h-4" />, color: '#ef4444' },
+  deposit_commission: { label: 'Deposit Commission', icon: <DollarSign className="w-4 h-4" />, color: '#f59e0b' },
+  trade_commission: { label: 'Trade Commission', icon: <BarChart3 className="w-4 h-4" />, color: '#8b5cf6' },
   copy_trade_commission: { label: 'Copy Trade Commission', icon: <Copy className="w-4 h-4" />, color: '#10b981' },
   copy_trade_completed: { label: 'Copy Trade Completed', icon: <TrendingUp className="w-4 h-4" />, color: '#3b82f6' },
 };
@@ -93,6 +95,20 @@ const defaultTemplates: Record<TemplateType, EmailTemplate> = {
     heading: 'Copy Trade Completed',
     body: 'Dear <strong>{{name}}</strong>,\n\nYour copy trade has been completed. Please find the summary below.\n\n<strong>Trade Summary</strong>\nTrader: <strong>{{trader_name}}</strong>\nInvestment Amount: <strong>${{amount}}</strong>\nDuration: {{duration}}\n\n<strong>Result</strong>\n<strong style="color:{{profit_color}};">{{profit_sign}}${{profit}} USD</strong> ({{profit_percentage}}%)\n\n<strong>Trading Activity</strong>\nTotal Trades: {{total_trades}} | Win Rate: {{win_rate}}%\nWins: <strong style="color:#22c55e;">{{winning_trades}}</strong> | Losses: <strong style="color:#ef4444;">{{losing_trades}}</strong>\n\nYour account balance has been updated accordingly.',
     buttonText: 'View Copy Trades',
+    buttonUrl: '{{loginUrl}}',
+  },
+  deposit_commission: {
+    subject: 'Referral Commission Earned - ${{amount}}',
+    heading: 'Deposit Commission Earned',
+    body: 'Dear <strong>{{name}}</strong>,\n\nGreat news! You have earned a referral commission from a deposit made by one of your referrals.\n\n<strong>Commission Details</strong>\nCommission Amount: <strong style="color:#22c55e;">${{amount}}</strong>\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nDeposit Amount: ${{reference_amount}}\n\nThe commission has been credited to your referral wallet.',
+    buttonText: 'View Referral Wallet',
+    buttonUrl: '{{loginUrl}}',
+  },
+  trade_commission: {
+    subject: 'Trade Commission Earned - ${{amount}}',
+    heading: 'Trade Commission Earned',
+    body: 'Dear <strong>{{name}}</strong>,\n\nYou have earned a referral commission from a profitable trade made by one of your referrals.\n\n<strong>Commission Details</strong>\nCommission Amount: <strong style="color:#22c55e;">${{amount}}</strong>\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nTrade Profit: ${{reference_amount}}\n\nThe commission has been credited to your referral wallet.',
+    buttonText: 'View Referral Wallet',
     buttonUrl: '{{loginUrl}}',
   },
 };
