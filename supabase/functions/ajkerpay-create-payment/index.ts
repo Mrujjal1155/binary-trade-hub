@@ -130,7 +130,6 @@ Deno.serve(async (req) => {
         amount: amount,
         status: 'pending',
         payment_method: 'ajkerpay',
-        network: 'AjkerPay',
       })
       .select()
       .single()
