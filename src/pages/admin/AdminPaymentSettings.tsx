@@ -1470,7 +1470,7 @@ const AdminPaymentSettings: React.FC = () => {
                         />
                       </div>
                       <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                        <p className="text-[11px] text-muted-foreground">আপনার API Keys পেতে <a href="https://ajkerpay.xyz/developers" target="_blank" rel="noopener noreferrer" className="text-primary underline">AjkerPay Developer Dashboard</a> এ যান।</p>
+                        <p className="text-[11px] text-muted-foreground">Get your API Keys from the <a href="https://ajkerpay.xyz/developers" target="_blank" rel="noopener noreferrer" className="text-primary underline">AjkerPay Developer Dashboard</a>.</p>
                       </div>
                       <div className="p-3 rounded-lg bg-success/10 border border-success/20">
                         <p className="text-xs text-success font-medium">✓ Powered by AjkerPay (ajkerpay.xyz)</p>
