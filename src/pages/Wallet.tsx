@@ -60,7 +60,7 @@ interface Transaction {
 }
 
 const WalletPage: React.FC = () => {
-  const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet, updateBalance } = useAuth();
+  const { isAuthenticated, isAdmin, wallet, user, isLoading, refreshWallet, updateBalance, profile } = useAuth();
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
