@@ -1015,18 +1015,18 @@ const WalletPage: React.FC = () => {
                         <button
                           key={method.id}
                           onClick={() => { setSelectedWithdrawMethod(method.id); setWithdrawFormData({}); }}
-                          className="group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border bg-muted/20 border-border/30 hover:border-primary/30 hover:bg-primary/5 text-left"
+                          className="group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 bg-background/30 hover:bg-primary/15 hover:ring-2 hover:ring-primary hover:shadow-[0_0_12px_hsl(var(--primary)/0.15)] text-left"
                         >
                           {method.icon_url ? (
-                            <img src={method.icon_url} alt={method.name} className="w-8 h-8 rounded-lg object-contain bg-muted/30" />
+                            <img src={method.icon_url} alt={method.name} className="w-10 h-10 rounded-lg object-contain bg-muted/30" />
                           ) : (
-                            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                              <ArrowUpRight className="w-4 h-4 text-primary" />
+                            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                              <ArrowUpRight className="w-5 h-5 text-primary" />
                             </div>
                           )}
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-foreground truncate">{method.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{method.currency} • {method.min_amount} - {method.max_amount}</p>
+                            <p className="text-sm font-semibold text-foreground truncate">{method.name}</p>
+                            <p className="text-[11px] text-muted-foreground">{method.currency} • {method.min_amount} - {method.max_amount}</p>
                           </div>
                           <ChevronRight className="w-4 h-4 text-muted-foreground" />
                         </button>
