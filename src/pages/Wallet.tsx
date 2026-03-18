@@ -605,7 +605,7 @@ const WalletPage: React.FC = () => {
                         onClick={() => { setDepositMethod('nowpaybd'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'nowpaybd' && !selectedManualGateway
-                            ? 'bg-primary/8' 
+                            ? 'bg-primary/15 ring-2 ring-primary shadow-[0_0_12px_hsl(var(--primary)/0.15)]' 
                             : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
@@ -620,7 +620,11 @@ const WalletPage: React.FC = () => {
                           <p className="text-sm font-semibold text-foreground truncate">NowPayBD</p>
                           <p className="text-[11px] text-muted-foreground">Min. ${paymentSettings?.min_deposit || 10}.00</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        {depositMethod === 'nowpaybd' && !selectedManualGateway ? (
+                          <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
                       </button>
                     )}
                     {nagadSettings?.enabled && (
