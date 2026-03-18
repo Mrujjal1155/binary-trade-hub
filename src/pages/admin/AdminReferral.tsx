@@ -165,8 +165,8 @@ const AdminReferral: React.FC = () => {
                 <Users className="w-6 h-6 text-admin-primary" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold admin-gradient-text">Referral Management</h1>
-                <p className="text-admin-muted-foreground text-sm">Configure multi-level referral commissions</p>
+                <h1 className="text-xl lg:text-2xl font-bold admin-gradient-text">Referral Management</h1>
+                <p className="text-admin-muted-foreground text-xs lg:text-sm">Configure multi-level referral commissions</p>
               </div>
             </div>
             <Button 
