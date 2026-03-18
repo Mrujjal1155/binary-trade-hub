@@ -296,6 +296,16 @@ serve(async (req) => {
       .maybeSingle();
 
     const branding = (brandingRow?.value as unknown as BrandingSettings) || {};
+    
+    // Ensure logoUrl is a full public URL
+    if (branding.logoUrl && !branding.logoUrl.startsWith('http')) {
+      // It's a storage path - construct full public URL
+      const { data: publicUrlData } = supabase.storage
+        .from('branding')
+        .getPublicUrl(branding.logoUrl.replace(/^branding\//, ''));
+      branding.logoUrl = publicUrlData?.publicUrl || branding.logoUrl;
+      console.log("Resolved logo URL:", branding.logoUrl);
+    }
 
     // Get custom templates
     const { data: templatesRow } = await supabase
