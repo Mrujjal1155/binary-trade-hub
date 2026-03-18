@@ -221,6 +221,25 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Fetch AjkerPay settings
+  const { data: dbAjkerPaySettings, isLoading: loadingAjkerPay } = useQuery({
+    queryKey: ['admin-ajkerpay-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('platform_settings')
+        .select('value')
+        .eq('key', 'ajkerpay_gateway')
+        .maybeSingle();
+
+      if (error) throw error;
+      
+      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+        return data.value as unknown as AjkerPaySettings;
+      }
+      return null;
+    },
+  });
+
   // Update settings when loaded
   useEffect(() => {
     if (dbPaymentSettings) {
