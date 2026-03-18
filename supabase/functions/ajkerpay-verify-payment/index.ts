@@ -93,13 +93,36 @@ Deno.serve(async (req) => {
       )
     }
 
-    if (transaction.status !== 'pending') {
+    if (transaction.status === 'approved') {
       return new Response(
         JSON.stringify({ 
           success: true, 
-          status: transaction.status,
+          status: 'approved',
           amount: transaction.amount,
-          message: 'Transaction already processed' 
+          message: 'Payment already credited' 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (transaction.status !== 'pending') {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          status: transaction.status,
+          message: 'Transaction was ' + transaction.status 
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // If no ajkerpay transaction ID provided, return pending
+    if (!ajkerpayTransactionId) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          status: 'pending',
+          message: 'Payment is being processed. Please wait.',
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
