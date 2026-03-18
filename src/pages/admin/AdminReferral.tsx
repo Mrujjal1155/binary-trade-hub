@@ -31,6 +31,14 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 
+// Smart amount formatter that shows enough decimals for micro-amounts
+const formatSmartAmount = (amount: number): string => {
+  if (amount === 0) return '0.00';
+  if (Math.abs(amount) >= 0.01) return amount.toFixed(2);
+  if (Math.abs(amount) >= 0.001) return amount.toFixed(4);
+  return amount.toFixed(6);
+};
+
 interface LevelConfig {
   level: number;
   percentage: number;
