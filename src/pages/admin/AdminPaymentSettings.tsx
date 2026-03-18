@@ -146,6 +146,7 @@ const AdminPaymentSettings: React.FC = () => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [gatewayTab, setGatewayTab] = useState<'automatic' | 'manual' | 'withdrawal'>('automatic');
   const [editAutoGateway, setEditAutoGateway] = useState<'nowpaybd' | 'nagad' | 'nowpayments' | 'blinkpay' | 'ajkerpay' | null>(null);
+  const [deletedGateways, setDeletedGateways] = useState<Set<string>>(new Set());
   const [withdrawalMethods, setWithdrawalMethods] = useState<WithdrawalMethod[]>([]);
   const [editingWithdrawalMethod, setEditingWithdrawalMethod] = useState<WithdrawalMethod | null>(null);
   const [withdrawalEditDialogOpen, setWithdrawalEditDialogOpen] = useState(false);
