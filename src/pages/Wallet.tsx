@@ -552,6 +552,26 @@ const WalletPage: React.FC = () => {
             </div>
           </div>
 
+          {/* KYC Requirement Gate */}
+          {profile && profile.kyc_status !== 'verified' && (
+            <div className="rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-5">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-xl bg-yellow-500/10 flex items-center justify-center shrink-0">
+                  <Shield className="w-6 h-6 text-yellow-500" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-foreground mb-1">KYC Verification Required</h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    You need to complete KYC verification before you can make deposits or withdrawals. This helps keep your account secure.
+                  </p>
+                  <Button size="sm" onClick={() => navigate('/kyc')} className="gap-2">
+                    <Shield className="w-4 h-4" /> Complete KYC Now
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Risk Warning */}
           <div className="flex items-start gap-3 p-3 rounded-xl bg-destructive/5 border border-destructive/10">
             <div className="w-8 h-8 rounded-xl bg-destructive/8 flex items-center justify-center flex-shrink-0">
