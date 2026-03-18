@@ -97,6 +97,20 @@ const defaultTemplates: Record<TemplateType, EmailTemplate> = {
     buttonText: 'View Copy Trades',
     buttonUrl: '{{loginUrl}}',
   },
+  deposit_commission: {
+    subject: 'Referral Commission Earned - ${{amount}}',
+    heading: 'Deposit Commission Earned',
+    body: 'Dear <strong>{{name}}</strong>,\n\nGreat news! You have earned a referral commission from a deposit made by one of your referrals.\n\n<strong>Commission Details</strong>\nCommission Amount: <strong style="color:#22c55e;">${{amount}}</strong>\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nDeposit Amount: ${{reference_amount}}\n\nThe commission has been credited to your referral wallet.',
+    buttonText: 'View Referral Wallet',
+    buttonUrl: '{{loginUrl}}',
+  },
+  trade_commission: {
+    subject: 'Trade Commission Earned - ${{amount}}',
+    heading: 'Trade Commission Earned',
+    body: 'Dear <strong>{{name}}</strong>,\n\nYou have earned a referral commission from a profitable trade made by one of your referrals.\n\n<strong>Commission Details</strong>\nCommission Amount: <strong style="color:#22c55e;">${{amount}}</strong>\nLevel: {{level}}\nCommission Rate: {{percentage}}%\nTrade Profit: ${{reference_amount}}\n\nThe commission has been credited to your referral wallet.',
+    buttonText: 'View Referral Wallet',
+    buttonUrl: '{{loginUrl}}',
+  },
 };
 
 const sampleData: Record<string, string> = {
