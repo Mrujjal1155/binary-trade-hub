@@ -159,14 +159,14 @@ const AdminReferral: React.FC = () => {
       <div className={`flex-1 overflow-auto transition-all duration-300 pt-16 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <div className="p-4 lg:p-6 space-y-6">
           {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 rounded-xl bg-admin-primary/20 flex items-center justify-center">
                 <Users className="w-6 h-6 text-admin-primary" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold admin-gradient-text">Referral Management</h1>
-                <p className="text-admin-muted-foreground text-sm">Configure multi-level referral commissions</p>
+                <h1 className="text-xl lg:text-2xl font-bold admin-gradient-text">Referral Management</h1>
+                <p className="text-admin-muted-foreground text-xs lg:text-sm">Configure multi-level referral commissions</p>
               </div>
             </div>
             <Button 
@@ -180,58 +180,58 @@ const AdminReferral: React.FC = () => {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
             <Card className="bg-[#12122a] border-violet-500/20">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-                    <Users className="w-5 h-5 text-blue-400" />
+              <CardContent className="p-3 lg:p-4">
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0">
+                    <Users className="w-4 h-4 lg:w-5 lg:h-5 text-blue-400" />
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold text-white">{stats.totalReferrals}</p>
-                    <p className="text-xs text-gray-400">Total Referrals</p>
+                  <div className="min-w-0">
+                    <p className="text-lg lg:text-2xl font-bold text-white truncate">{stats.totalReferrals}</p>
+                    <p className="text-[10px] lg:text-xs text-gray-400">Total Referrals</p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
             <Card className="bg-[#12122a] border-violet-500/20">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center">
-                    <Wallet className="w-5 h-5 text-amber-400" />
+              <CardContent className="p-3 lg:p-4">
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
+                    <Wallet className="w-4 h-4 lg:w-5 lg:h-5 text-amber-400" />
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold text-white">${stats.totalDepositCommission.toFixed(2)}</p>
-                    <p className="text-xs text-gray-400">Deposit Commission</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-[#12122a] border-violet-500/20">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5 text-purple-400" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-white">${stats.totalTradeCommission.toFixed(2)}</p>
-                    <p className="text-xs text-gray-400">Trade Commission</p>
+                  <div className="min-w-0">
+                    <p className="text-lg lg:text-2xl font-bold text-white truncate">${stats.totalDepositCommission.toFixed(2)}</p>
+                    <p className="text-[10px] lg:text-xs text-gray-400">Deposit Commission</p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
             <Card className="bg-[#12122a] border-violet-500/20">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-                    <Copy className="w-5 h-5 text-emerald-400" />
+              <CardContent className="p-3 lg:p-4">
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-purple-500/20 flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-4 h-4 lg:w-5 lg:h-5 text-purple-400" />
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold text-white">${stats.totalCopyTradeCommission.toFixed(2)}</p>
-                    <p className="text-xs text-gray-400">Copy Trade Commission</p>
+                  <div className="min-w-0">
+                    <p className="text-lg lg:text-2xl font-bold text-white truncate">${stats.totalTradeCommission.toFixed(2)}</p>
+                    <p className="text-[10px] lg:text-xs text-gray-400">Trade Commission</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-[#12122a] border-violet-500/20">
+              <CardContent className="p-3 lg:p-4">
+                <div className="flex items-center gap-2 lg:gap-3">
+                  <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center shrink-0">
+                    <Copy className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-lg lg:text-2xl font-bold text-white truncate">${stats.totalCopyTradeCommission.toFixed(2)}</p>
+                    <p className="text-[10px] lg:text-xs text-gray-400">Copy Trade Commission</p>
                   </div>
                 </div>
               </CardContent>
@@ -239,7 +239,7 @@ const AdminReferral: React.FC = () => {
           </div>
 
           {/* Settings Grid */}
-          <div className="grid lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
             {/* Deposit Commission Settings */}
             <Card className="bg-[#12122a] border-violet-500/20">
               <CardHeader>
