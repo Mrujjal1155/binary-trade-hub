@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    logger.info('Creating AjkerPay payment', { amount, transaction_id: transaction.id });
+    logger.info('Creating AjkerPay payment', { amount_usd: amount, amount_bdt: bdtAmount, rate: serverRate, transaction_id: transaction.id });
 
     const paymentResponse = await fetch('https://pay.ajkerpay.xyz/api/payment/create', {
       method: 'POST',
