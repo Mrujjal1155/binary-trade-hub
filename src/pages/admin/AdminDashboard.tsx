@@ -16,21 +16,35 @@ import { useAdminStats, useAdminUsers, useAdminTransactions, useAdminTrades } fr
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminNotificationSound } from '@/hooks/useAdminNotificationSound';
 import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 const AdminDashboard: React.FC = () => {
   const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const { soundEnabled, toggleSound, playDepositSound, playWithdrawalSound } = useAdminNotificationSound();
+  const { soundEnabled, toggleSound, playDepositSound, playWithdrawalSound, playNotificationSound } = useAdminNotificationSound();
 
   // Track previous counts for change detection
   const prevDepositCountRef = useRef<number | null>(null);
   const prevWithdrawalCountRef = useRef<number | null>(null);
+  const prevKYCCountRef = useRef<number | null>(null);
 
   const { data: stats, isLoading: statsLoading } = useAdminStats();
   const { data: users, isLoading: usersLoading } = useAdminUsers();
   const { data: deposits } = useAdminTransactions('deposit');
   const { data: withdrawals } = useAdminTransactions('withdrawal');
   const { data: trades } = useAdminTrades();
+  const { data: pendingKYCCount } = useQuery({
+    queryKey: ['admin-pending-kyc-count'],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('kyc_submissions')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+      return count || 0;
+    },
+    refetchInterval: 30000,
+  });
 
   const pendingDepositCount = deposits?.filter(d => d.status === 'pending').length || 0;
   const pendingWithdrawalCount = withdrawals?.filter(w => w.status === 'pending').length || 0;
@@ -80,6 +94,27 @@ const AdminDashboard: React.FC = () => {
 
     prevWithdrawalCountRef.current = pendingWithdrawalCount;
   }, [pendingWithdrawalCount, playWithdrawalSound]);
+
+  // KYC notification
+  useEffect(() => {
+    if (prevKYCCountRef.current === null) {
+      prevKYCCountRef.current = pendingKYCCount || 0;
+      return;
+    }
+
+    if ((pendingKYCCount || 0) > prevKYCCountRef.current) {
+      playNotificationSound();
+      toast.info('New KYC submission received!', {
+        description: `${pendingKYCCount} pending verifications`,
+        action: {
+          label: 'Review',
+          onClick: () => window.location.href = '/admin/kyc'
+        }
+      });
+    }
+
+    prevKYCCountRef.current = pendingKYCCount || 0;
+  }, [pendingKYCCount, playNotificationSound]);
 
   if (authLoading) {
     return (

@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { countries } from '@/data/countries';
+import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 
 interface KYCSubmissionData {
   id: string;
@@ -44,6 +45,7 @@ const KYCSubmission: React.FC = () => {
   const queryClient = useQueryClient();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
+  const { data: featureToggles } = useFeatureToggles();
 
   const [documentType, setDocumentType] = useState('nid');
   const [documentNumber, setDocumentNumber] = useState('');
@@ -86,6 +88,25 @@ const KYCSubmission: React.FC = () => {
   }
 
   if (!isAuthenticated) return <Navigate to="/login" />;
+
+  if (featureToggles && !featureToggles.kyc_enabled) {
+    return (
+      <div className="min-h-screen bg-background">
+        <AppSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
+        <div className={`transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'} pt-16 lg:pt-0`}>
+          <main className="p-6 flex items-center justify-center min-h-screen">
+            <div className="text-center max-w-md">
+              <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
+                <Shield className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h2 className="text-xl font-semibold text-foreground mb-2">KYC Verification Unavailable</h2>
+              <p className="text-sm text-muted-foreground">KYC verification is currently disabled. Please try again later.</p>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   const uploadFile = async (file: File, folder: string): Promise<string> => {
     const fileExt = file.name.split('.').pop();

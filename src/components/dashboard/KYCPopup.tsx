@@ -4,20 +4,22 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, ArrowRight, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFeatureToggles } from '@/hooks/useFeatureToggles';
 
 const KYCPopup: React.FC = () => {
   const { profile } = useAuth();
+  const { data: featureToggles } = useFeatureToggles();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (featureToggles?.kyc_enabled === false) return;
     if (profile && (!profile.kyc_status || profile.kyc_status === 'none' || profile.kyc_status === 'rejected')) {
-      // Show popup after a short delay
       const timer = setTimeout(() => setOpen(true), 1000);
       return () => clearTimeout(timer);
     }
-  }, [profile]);
+  }, [profile, featureToggles]);
 
-  if (!profile || (profile.kyc_status && profile.kyc_status !== 'none' && profile.kyc_status !== 'rejected')) {
+  if (!profile || (profile.kyc_status && profile.kyc_status !== 'none' && profile.kyc_status !== 'rejected') || featureToggles?.kyc_enabled === false) {
     return null;
   }
 

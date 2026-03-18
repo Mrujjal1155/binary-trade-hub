@@ -23,19 +23,17 @@ interface FeatureToggles {
   bonus_enabled: boolean;
   bonus_text: string;
   bonus_percentage: number;
-  // Settings page features
   notifications_enabled: boolean;
   language_enabled: boolean;
   security_enabled: boolean;
   help_center_enabled: boolean;
   terms_enabled: boolean;
   privacy_enabled: boolean;
-  // Refund settings
   refund_enabled: boolean;
   refund_percentage: number;
-  // Tournament & Copy Trading
   tournaments_enabled: boolean;
   copy_trading_enabled: boolean;
+  kyc_enabled: boolean;
 }
 
 const defaultToggles: FeatureToggles = {
@@ -50,19 +48,17 @@ const defaultToggles: FeatureToggles = {
   bonus_enabled: true,
   bonus_text: "Get a 70% bonus on your first deposit!",
   bonus_percentage: 70,
-  // Settings page features
   notifications_enabled: true,
   language_enabled: true,
   security_enabled: true,
   help_center_enabled: true,
   terms_enabled: true,
   privacy_enabled: true,
-  // Refund settings
   refund_enabled: true,
   refund_percentage: 100,
-  // Tournament & Copy Trading
   tournaments_enabled: true,
   copy_trading_enabled: true,
+  kyc_enabled: true,
 };
 
 const AdminFeatures: React.FC = () => {
@@ -152,6 +148,7 @@ const AdminFeatures: React.FC = () => {
     { key: 'trades' as const, label: 'Trades', description: 'Trade history and open positions' },
     { key: 'tournaments_enabled' as const, label: 'Tournaments', description: 'Trading tournaments and competitions' },
     { key: 'copy_trading_enabled' as const, label: 'Copy Trading', description: 'Copy professional traders' },
+    { key: 'kyc_enabled' as const, label: 'KYC Verification', description: 'User identity verification system' },
   ];
 
   const settingsFeatureItems = [
