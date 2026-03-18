@@ -331,7 +331,7 @@ serve(async (req) => {
       level: data?.level ? `Level ${data.level}` : "Level 1",
       percentage: data?.percentage ? String(data.percentage) : "0",
       reference_amount: data?.reference_amount ? Number(data.reference_amount).toFixed(2) : "0.00",
-      loginUrl: Deno.env.get("SITE_URL") || `${supabaseUrl.replace('.supabase.co', '.lovable.app')}`,
+      loginUrl: Deno.env.get("SITE_URL") || "https://binarytrade26.lovable.app",
       trader_name: data?.trader_name || "Trader",
       duration: data?.duration || "N/A",
       profit: data?.profit ? Math.abs(Number(data.profit)).toFixed(2) : "0.00",
