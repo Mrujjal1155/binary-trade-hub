@@ -900,7 +900,13 @@ const AdminPaymentSettings: React.FC = () => {
                     { key: 'nowpayments' as const, name: 'NOWPayments', desc: 'Crypto Gateway', icon: <Bitcoin className="w-4 h-4 text-amber-500" />, iconBg: 'bg-amber-500/10', iconUrl: nowPaymentsSettings.icon_url, enabled: nowPaymentsSettings.enabled, limits: `$${nowPaymentsSettings.min_deposit} - $${nowPaymentsSettings.max_deposit}`, onToggle: () => setNowPaymentsSettings({ ...nowPaymentsSettings, enabled: !nowPaymentsSettings.enabled }) },
                     { key: 'blinkpay' as const, name: 'BlinkPay', desc: 'Crypto Gateway', icon: <Zap className="w-4 h-4 text-violet-500" />, iconBg: 'bg-violet-500/10', iconUrl: blinkPaySettings.icon_url, enabled: blinkPaySettings.enabled, limits: `$${blinkPaySettings.min_deposit} - $${blinkPaySettings.max_deposit}`, onToggle: () => setBlinkPaySettings({ ...blinkPaySettings, enabled: !blinkPaySettings.enabled }) },
                     { key: 'ajkerpay' as const, name: 'AjkerPay', desc: 'BDT Payment Gateway', icon: <CreditCard className="w-4 h-4 text-teal-500" />, iconBg: 'bg-teal-500/10', iconUrl: ajkerPaySettings.icon_url, enabled: ajkerPaySettings.enabled, limits: `৳${ajkerPaySettings.min_deposit} - ৳${ajkerPaySettings.max_deposit}`, onToggle: () => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled }) },
-                  ].map((gw) => (
+                  ].filter((gw) => !deletedGateways.has(gw.key) && (
+                    (gw.key === 'nowpaybd' && dbPaymentSettings) ||
+                    (gw.key === 'nagad' && dbNagadSettings) ||
+                    (gw.key === 'nowpayments' && dbNowPaymentsSettings) ||
+                    (gw.key === 'blinkpay' && dbBlinkPaySettings) ||
+                    (gw.key === 'ajkerpay' && dbAjkerPaySettings)
+                  )).map((gw) => (
                     <div key={gw.key} className="p-4 rounded-xl bg-card border border-border/50 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
