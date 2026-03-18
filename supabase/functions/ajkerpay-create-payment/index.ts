@@ -11,6 +11,8 @@ import {
 
 interface PaymentRequest {
   amount: number;
+  bdt_amount?: number;
+  usd_to_bdt_rate?: number;
 }
 
 Deno.serve(async (req) => {
