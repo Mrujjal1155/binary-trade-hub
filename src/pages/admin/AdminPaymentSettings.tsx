@@ -1573,7 +1573,12 @@ const AdminPaymentSettings: React.FC = () => {
                             <SelectItem value="BDT">BDT (Bangladeshi Taka)</SelectItem>
                             <SelectItem value="USD">USD (US Dollar)</SelectItem>
                           </SelectContent>
-                        </Select>
+                      </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>USD to BDT Rate</Label>
+                        <Input type="number" value={ajkerPaySettings.usd_to_bdt_rate} onChange={(e) => setAjkerPaySettings({ ...ajkerPaySettings, usd_to_bdt_rate: parseFloat(e.target.value) || 0 })} className="bg-secondary/50 border-border/50" placeholder="128" />
+                        <p className="text-[10px] text-muted-foreground">User enters USD amount, it will be converted to BDT using this rate (e.g., 1 USD = 128 BDT)</p>
                       </div>
                       <div className="space-y-2">
                         <Label>Gateway Icon URL</Label>
