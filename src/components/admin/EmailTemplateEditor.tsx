@@ -139,7 +139,14 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
   const buttonText = replaceVars(template.buttonText);
 
   const logoHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="${siteName}" style="max-height:36px;" />`
+    ? `<table cellpadding="0" cellspacing="0"><tr>
+        <td style="vertical-align:middle;padding-right:10px;">
+          <img src="${logoUrl}" alt="${siteName}" width="40" height="40" style="width:40px;height:40px;border-radius:10px;object-fit:contain;display:block;border:0;" />
+        </td>
+        <td style="vertical-align:middle;">
+          <span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.3px;">${siteName}</span>
+        </td>
+      </tr></table>`
     : `<span style="color:#FCD535;font-size:20px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
 
   return `<!DOCTYPE html>
