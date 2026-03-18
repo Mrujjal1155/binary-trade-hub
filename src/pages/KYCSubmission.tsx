@@ -317,11 +317,23 @@ const KYCSubmission: React.FC = () => {
                   <Label className="text-sm font-medium">Country</Label>
                   <Select value={country} onValueChange={setCountry}>
                     <SelectTrigger className="h-11">
-                      <SelectValue placeholder="Select your country" />
+                      <SelectValue placeholder="Select your country">
+                        {country && (
+                          <span className="flex items-center gap-2">
+                            <img src={`https://flagcdn.com/20x15/${country}.png`} alt="" className="w-5 h-4 object-cover rounded-sm" />
+                            {countries.find(c => c.code === country)?.name}
+                          </span>
+                        )}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {countries.map((c) => (
-                        <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                        <SelectItem key={c.code} value={c.code}>
+                          <span className="flex items-center gap-2">
+                            <img src={`https://flagcdn.com/20x15/${c.code}.png`} alt="" className="w-5 h-4 object-cover rounded-sm" />
+                            {c.name}
+                          </span>
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
