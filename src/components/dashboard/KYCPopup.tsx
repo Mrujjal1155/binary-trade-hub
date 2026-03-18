@@ -12,12 +12,12 @@ const KYCPopup: React.FC = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (featureToggles?.kyc_enabled === false) return;
     if (profile && (!profile.kyc_status || profile.kyc_status === 'none' || profile.kyc_status === 'rejected')) {
-      // Show popup after a short delay
       const timer = setTimeout(() => setOpen(true), 1000);
       return () => clearTimeout(timer);
     }
-  }, [profile]);
+  }, [profile, featureToggles]);
 
   if (!profile || (profile.kyc_status && profile.kyc_status !== 'none' && profile.kyc_status !== 'rejected')) {
     return null;
