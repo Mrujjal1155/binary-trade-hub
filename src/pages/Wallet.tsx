@@ -112,10 +112,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNowPayBDDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') {
-      toast.error('Please complete KYC verification before making deposits');
-      return;
-    }
+    
     const amount = parseFloat(depositAmount);
     const minDeposit = paymentSettings?.min_deposit || 10;
     const maxDeposit = paymentSettings?.max_deposit || 10000;
@@ -154,7 +151,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNagadDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
+    
     const amount = parseFloat(depositAmount);
     const minDeposit = nagadSettings?.min_deposit || 100;
     const maxDeposit = nagadSettings?.max_deposit || 50000;
@@ -193,7 +190,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNowPaymentsDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
+    
     const amount = parseFloat(depositAmount);
     const minDeposit = nowPaymentsSettings?.min_deposit || 10;
     const maxDeposit = nowPaymentsSettings?.max_deposit || 10000;
@@ -244,10 +241,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleCryptoDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') {
-      toast.error('Please complete KYC verification before making deposits');
-      return;
-    }
+    
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount < 10) {
       toast.error('Minimum deposit is $10');
@@ -424,7 +418,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleAjkerPayDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
+    
     const amount = parseFloat(depositAmount);
     const minDeposit = ajkerPaySettings?.min_deposit || 10;
     const maxDeposit = ajkerPaySettings?.max_deposit || 50000;
@@ -465,7 +459,7 @@ const WalletPage: React.FC = () => {
   };
 
   const handleBlinkPayDeposit = async () => {
-    if (profile?.kyc_status !== 'verified') { toast.error('Please complete KYC verification before making deposits'); return; }
+    
     const amount = parseFloat(depositAmount);
     const minDeposit = blinkPaySettings?.min_deposit || 10;
     const maxDeposit = blinkPaySettings?.max_deposit || 10000;
@@ -576,9 +570,9 @@ const WalletPage: React.FC = () => {
                   <Shield className="w-6 h-6 text-yellow-500" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-foreground mb-1">KYC Verification Required</h3>
+                  <h3 className="font-semibold text-foreground mb-1">KYC Required for Withdrawals</h3>
                   <p className="text-sm text-muted-foreground mb-3">
-                    You need to complete KYC verification before you can make deposits or withdrawals. This helps keep your account secure.
+                    You can make deposits without KYC, but withdrawals require KYC verification. Complete it now to enable withdrawals.
                   </p>
                   <Button size="sm" onClick={() => navigate('/kyc')} className="gap-2">
                     <Shield className="w-4 h-4" /> Complete KYC Now
