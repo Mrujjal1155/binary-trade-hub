@@ -45,6 +45,7 @@ const KYCSubmission: React.FC = () => {
   const queryClient = useQueryClient();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
+  const { data: featureToggles } = useFeatureToggles();
 
   const [documentType, setDocumentType] = useState('nid');
   const [documentNumber, setDocumentNumber] = useState('');
