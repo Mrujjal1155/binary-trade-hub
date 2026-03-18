@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
         cus_name: profile?.full_name || 'User',
         cus_email: userEmail,
         amount: amount.toString(),
-        success_url: `${reqOrigin}/payment/success?gateway=ajkerpay&transactionId=${transaction.id}`,
+        success_url: `${reqOrigin}/payment/success?gateway=ajkerpay&txId=${transaction.id}`,
         cancel_url: `${reqOrigin}/payment/cancel?transactionId=${transaction.id}`,
         meta_data: JSON.stringify({
           transaction_id: transaction.id,

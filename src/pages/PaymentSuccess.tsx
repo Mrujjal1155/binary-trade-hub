@@ -77,8 +77,58 @@ const PaymentSuccess: React.FC = () => {
           setStatus('pending');
           setMessage('Your payment is being processed.');
         }
+      } else if (gateway === 'ajkerpay') {
+        // Handle AjkerPay payment verification
+        const internalTxId = searchParams.get('txId') || transactionId;
+        const ajkerpayTxId = searchParams.get('transactionId') || '';
+
+        if (!internalTxId || !session?.access_token) {
+          setStatus('failed');
+          setMessage('Invalid payment session');
+          return;
+        }
+
+        if (paymentStatus === 'failed' || paymentStatus === 'cancelled') {
+          setStatus('failed');
+          setMessage('Payment was not completed');
+          return;
+        }
+
+        try {
+          const response = await supabase.functions.invoke('ajkerpay-verify-payment', {
+            body: {
+              transactionId: internalTxId,
+              ajkerpayTransactionId: ajkerpayTxId,
+            },
+          });
+
+          if (response.error) {
+            throw new Error(response.error.message);
+          }
+
+          const data = response.data;
+
+          if (data.status === 'approved') {
+            setStatus('success');
+            setAmount(data.amount);
+            setMessage(`BDT ${data.amount?.toFixed(2) || 0} has been added to your balance!`);
+            await refreshWallet();
+            toast.success('Payment successful!');
+          } else if (data.status === 'pending') {
+            setStatus('pending');
+            setMessage('Your payment is being processed. This may take a few minutes.');
+          } else {
+            setStatus('failed');
+            setMessage(data.message || 'Payment verification failed');
+          }
+        } catch (error: unknown) {
+          console.error('AjkerPay verification error:', error);
+          const errorMessage = error instanceof Error ? error.message : 'Failed to verify payment';
+          setStatus('failed');
+          setMessage(errorMessage);
+        }
       } else {
-        // Handle NowPayBD payment verification (original logic)
+        // Handle NowPayBD payment verification (default)
         if (!transactionId || !session?.access_token) {
           setStatus('failed');
           setMessage('Invalid payment session');
