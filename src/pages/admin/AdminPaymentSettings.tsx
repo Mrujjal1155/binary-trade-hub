@@ -418,6 +418,40 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Save AjkerPay mutation
+  const saveAjkerPayMutation = useMutation({
+    mutationFn: async (newSettings: AjkerPaySettings) => {
+      const { data: existing } = await supabase
+        .from('platform_settings')
+        .select('id')
+        .eq('key', 'ajkerpay_gateway')
+        .maybeSingle();
+
+      const jsonValue = JSON.parse(JSON.stringify(newSettings));
+
+      if (existing) {
+        const { error } = await supabase
+          .from('platform_settings')
+          .update({ value: jsonValue, is_public: true, updated_at: new Date().toISOString() })
+          .eq('key', 'ajkerpay_gateway');
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('platform_settings')
+          .insert([{ key: 'ajkerpay_gateway', value: jsonValue, is_public: true }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-ajkerpay-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['ajkerpay-gateway-settings'] });
+    },
+    onError: (error) => {
+      console.error('Error saving AjkerPay settings:', error);
+      toast.error('Failed to save AjkerPay settings');
+    },
+  });
+
   // Save manual gateways
   const saveManualGatewaysMutation = useMutation({
     mutationFn: async (gateways: ManualGateway[]) => {
