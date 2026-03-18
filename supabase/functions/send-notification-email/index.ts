@@ -70,7 +70,7 @@ function buildEmailHtml(
   const buttonHtml = buttonText
     ? `<table cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
        <tr><td style="background:#FCD535;border-radius:8px;padding:12px 32px;">
-       <a href="#" style="color:#181a20;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:0.2px;">${buttonText}</a>
+       <a href="${buttonUrl || '#'}" style="color:#181a20;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:0.2px;">${buttonText}</a>
        </td></tr></table>`
     : '';
 
