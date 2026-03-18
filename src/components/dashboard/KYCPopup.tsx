@@ -19,7 +19,7 @@ const KYCPopup: React.FC = () => {
     }
   }, [profile, featureToggles]);
 
-  if (!profile || (profile.kyc_status && profile.kyc_status !== 'none' && profile.kyc_status !== 'rejected')) {
+  if (!profile || (profile.kyc_status && profile.kyc_status !== 'none' && profile.kyc_status !== 'rejected') || featureToggles?.kyc_enabled === false) {
     return null;
   }
 
