@@ -717,6 +717,7 @@ const AdminPaymentSettings: React.FC = () => {
         saveNagadMutation.mutateAsync(nagadSettings),
         saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
         saveBlinkPayMutation.mutateAsync(blinkPaySettings),
+        saveAjkerPayMutation.mutateAsync(ajkerPaySettings),
         saveManualGatewaysMutation.mutateAsync(manualGateways),
         saveWithdrawalMethodsMutation.mutateAsync(withdrawalMethods),
       ]);
