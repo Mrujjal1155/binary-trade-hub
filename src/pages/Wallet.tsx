@@ -77,6 +77,7 @@ const WalletPage: React.FC = () => {
   const { data: nagadSettings } = useNagadGatewaySettings();
   const { data: nowPaymentsSettings } = useNowPaymentsGatewaySettings();
   const { data: blinkPaySettings } = useBlinkPayGatewaySettings();
+  const { data: ajkerPaySettings } = useAjkerPayGatewaySettings();
   const { data: manualGateways } = useManualGateways();
   const { data: withdrawalMethods } = useWithdrawalMethods();
   const [selectedManualGateway, setSelectedManualGateway] = useState<string | null>(null);
