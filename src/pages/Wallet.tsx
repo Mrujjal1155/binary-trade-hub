@@ -603,10 +603,10 @@ const WalletPage: React.FC = () => {
                     {paymentSettings?.nowpaybd_enabled && (
                       <button
                         onClick={() => { setDepositMethod('nowpaybd'); setSelectedManualGateway(null); }}
-                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'nowpaybd' && !selectedManualGateway
-                            ? 'bg-primary/8 border-primary/25' 
-                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                            ? 'bg-primary/8' 
+                            : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -626,10 +626,10 @@ const WalletPage: React.FC = () => {
                     {nagadSettings?.enabled && (
                       <button
                         onClick={() => { setDepositMethod('nagad'); setSelectedManualGateway(null); }}
-                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'nagad' && !selectedManualGateway
-                            ? 'bg-primary/8 border-primary/25' 
-                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                            ? 'bg-primary/8' 
+                            : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -649,10 +649,10 @@ const WalletPage: React.FC = () => {
                     {nowPaymentsSettings?.enabled && (
                       <button
                         onClick={() => { setDepositMethod('nowpayments'); setSelectedManualGateway(null); }}
-                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'nowpayments' && !selectedManualGateway
-                            ? 'bg-primary/8 border-primary/25' 
-                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                            ? 'bg-primary/8' 
+                            : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -672,10 +672,10 @@ const WalletPage: React.FC = () => {
                     {blinkPaySettings?.enabled && (
                       <button
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
-                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'muliwalletpay' && !selectedManualGateway
-                            ? 'bg-primary/8 border-primary/25' 
-                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                            ? 'bg-primary/8' 
+                            : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -695,10 +695,10 @@ const WalletPage: React.FC = () => {
                     {ajkerPaySettings?.enabled && (
                       <button
                         onClick={() => { setDepositMethod('ajkerpay'); setSelectedManualGateway(null); }}
-                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           depositMethod === 'ajkerpay' && !selectedManualGateway
-                            ? 'bg-primary/8 border-primary/25' 
-                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                            ? 'bg-primary/8' 
+                            : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-teal-500/15 flex items-center justify-center shrink-0 overflow-hidden">
@@ -720,10 +720,10 @@ const WalletPage: React.FC = () => {
                       <button
                         key={gw.id}
                         onClick={() => { setDepositMethod('manual'); setSelectedManualGateway(gw.id); setNetwork(gw.network); }}
-                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 border ${
+                        className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
                           selectedManualGateway === gw.id
-                            ? 'bg-primary/8 border-primary/25' 
-                            : 'bg-background/30 border-border/10 hover:border-border/20 hover:bg-muted/15'
+                            ? 'bg-primary/8' 
+                            : 'bg-background/30 hover:bg-muted/15'
                         }`}
                       >
                         <div className="w-10 h-10 rounded-lg bg-muted/60 flex items-center justify-center shrink-0 overflow-hidden">
