@@ -67,11 +67,13 @@ Deno.serve(async (req) => {
     }
 
     const userId = claimsData.claims.sub as string
-    const { transactionId, ajkerpayTransactionId }: VerifyRequest = JSON.parse(rawBody)
+    const body: VerifyRequest = JSON.parse(rawBody)
+    const transactionId = body.transactionId
+    const ajkerpayTransactionId = body.ajkerpayTransactionId || ''
 
-    if (!transactionId || !ajkerpayTransactionId) {
+    if (!transactionId) {
       return new Response(
-        JSON.stringify({ error: 'Missing transaction IDs' }),
+        JSON.stringify({ error: 'Missing transaction ID' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
