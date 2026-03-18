@@ -10,16 +10,18 @@ const KYCPopup: React.FC = () => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (profile && (!profile.kyc_status || profile.kyc_status === 'none')) {
+    if (profile && (!profile.kyc_status || profile.kyc_status === 'none' || profile.kyc_status === 'rejected')) {
       // Show popup after a short delay
       const timer = setTimeout(() => setOpen(true), 1000);
       return () => clearTimeout(timer);
     }
   }, [profile]);
 
-  if (!profile || (profile.kyc_status && profile.kyc_status !== 'none')) {
+  if (!profile || (profile.kyc_status && profile.kyc_status !== 'none' && profile.kyc_status !== 'rejected')) {
     return null;
   }
+
+  const isRejected = profile.kyc_status === 'rejected';
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -30,9 +32,13 @@ const KYCPopup: React.FC = () => {
               <ShieldCheck className="w-8 h-8 text-primary" />
             </div>
           </div>
-          <DialogTitle className="text-center text-xl">Verify Your Identity</DialogTitle>
+          <DialogTitle className="text-center text-xl">
+            {isRejected ? 'KYC Verification Rejected' : 'Verify Your Identity'}
+          </DialogTitle>
           <DialogDescription className="text-center">
-            Complete KYC verification to unlock full trading features, deposits, and withdrawals.
+            {isRejected 
+              ? 'Your KYC was rejected. Please resubmit with correct documents to access all features.'
+              : 'Complete KYC verification to unlock full trading features, deposits, and withdrawals.'}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 pt-2">
@@ -53,7 +59,7 @@ const KYCPopup: React.FC = () => {
           <div className="flex flex-col gap-2 pt-2">
             <Button asChild className="w-full">
               <Link to="/kyc" onClick={() => setOpen(false)}>
-                Verify Now <ArrowRight className="w-4 h-4 ml-2" />
+                {isRejected ? 'Resubmit KYC' : 'Verify Now'} <ArrowRight className="w-4 h-4 ml-2" />
               </Link>
             </Button>
             <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setOpen(false)}>
