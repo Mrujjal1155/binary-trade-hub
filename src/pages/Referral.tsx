@@ -371,7 +371,7 @@ const Referral: React.FC = () => {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium text-success">+${commission.commission_amount.toFixed(2)}</p>
+                        <p className="font-medium text-success">+${Number(commission.commission_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Number(commission.commission_amount) > 0 && Number(commission.commission_amount) < 0.01 ? 6 : 2 })}</p>
                         <p className="text-xs text-muted-foreground">
                           {format(new Date(commission.created_at), 'MMM d, yyyy')}
                         </p>
