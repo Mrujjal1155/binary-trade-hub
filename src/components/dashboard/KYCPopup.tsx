@@ -59,7 +59,7 @@ const KYCPopup: React.FC = () => {
           <div className="flex flex-col gap-2 pt-2">
             <Button asChild className="w-full">
               <Link to="/kyc" onClick={() => setOpen(false)}>
-                Verify Now <ArrowRight className="w-4 h-4 ml-2" />
+                {isRejected ? 'Resubmit KYC' : 'Verify Now'} <ArrowRight className="w-4 h-4 ml-2" />
               </Link>
             </Button>
             <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setOpen(false)}>
