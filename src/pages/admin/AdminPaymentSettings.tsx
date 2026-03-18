@@ -1045,6 +1045,14 @@ const AdminPaymentSettings: React.FC = () => {
                       >
                         {nagadSettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className="h-8 w-8 p-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+                        onClick={() => handleDeleteGateway('nagad', 'Nagad')}
+                        disabled={deleteGatewayMutation.isPending}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
                     </div>
                   </div>
 
