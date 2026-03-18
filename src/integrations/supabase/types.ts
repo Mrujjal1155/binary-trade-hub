@@ -1618,6 +1618,21 @@ export type Database = {
         Args: { p_period?: string; p_user_id: string }
         Returns: Json
       }
+      get_my_referral_commissions: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          commission_amount: number
+          commission_percentage: number
+          commission_type: string
+          created_at: string
+          from_user_email: string
+          from_user_id: string
+          from_user_name: string
+          id: string
+          level: number
+          reference_amount: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
