@@ -116,8 +116,9 @@ const KYCSubmission: React.FC = () => {
         selfie_url: selfieUrl,
         full_name: fullName,
         date_of_birth: dateOfBirth || null,
-        address: address || null
-      });
+        address: address || null,
+        country: country || null
+      } as any);
       if (error) throw error;
       toast.success('KYC submitted successfully! You will be notified after review.');
       queryClient.invalidateQueries({ queryKey: ['kyc-submission'] });
