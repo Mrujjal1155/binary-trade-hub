@@ -461,6 +461,52 @@ const AdminPaymentSettings: React.FC = () => {
     },
   });
 
+  // Delete gateway mutation
+  const deleteGatewayMutation = useMutation({
+    mutationFn: async (gatewayKey: string) => {
+      const { error } = await supabase
+        .from('platform_settings')
+        .delete()
+        .eq('key', gatewayKey);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-payment-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-nagad-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-nowpayments-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-blinkpay-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-ajkerpay-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-gateway-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['nagad-gateway-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['nowpayments-gateway-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['blinkpay-gateway-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['ajkerpay-gateway-settings'] });
+      toast.success('Gateway deleted successfully');
+    },
+    onError: () => {
+      toast.error('Failed to delete gateway');
+    },
+  });
+
+  const handleDeleteGateway = (gatewayKey: string, gatewayName: string) => {
+    if (window.confirm(`Are you sure you want to delete ${gatewayName}? This will remove all its settings.`)) {
+      const keyMap: Record<string, string> = {
+        nowpaybd: 'payment_gateway',
+        nagad: 'nagad_gateway',
+        nowpayments: 'nowpayments_gateway',
+        blinkpay: 'muliwalletpay_gateway',
+        ajkerpay: 'ajkerpay_gateway',
+      };
+      deleteGatewayMutation.mutate(keyMap[gatewayKey]);
+      // Reset local state
+      if (gatewayKey === 'nowpaybd') setPaymentSettings(defaultPaymentSettings);
+      if (gatewayKey === 'nagad') setNagadSettings(defaultNagadSettings);
+      if (gatewayKey === 'nowpayments') setNowPaymentsSettings(defaultNowPaymentsSettings);
+      if (gatewayKey === 'blinkpay') setBlinkPaySettings(defaultBlinkPaySettings);
+      if (gatewayKey === 'ajkerpay') setAjkerPaySettings(defaultAjkerPaySettings);
+    }
+  };
+
   // Save manual gateways
   const saveManualGatewaysMutation = useMutation({
     mutationFn: async (gateways: ManualGateway[]) => {
@@ -888,6 +934,14 @@ const AdminPaymentSettings: React.FC = () => {
                           >
                             {gw.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                           </Button>
+                          <Button
+                            variant="outline" size="sm"
+                            className="h-8 w-8 p-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+                            onClick={() => handleDeleteGateway(gw.key, gw.name)}
+                            disabled={deleteGatewayMutation.isPending}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -942,6 +996,14 @@ const AdminPaymentSettings: React.FC = () => {
                       >
                         {paymentSettings.nowpaybd_enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className="h-8 w-8 p-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+                        onClick={() => handleDeleteGateway('nowpaybd', 'NowPayBD')}
+                        disabled={deleteGatewayMutation.isPending}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
                     </div>
                   </div>
 
@@ -982,6 +1044,14 @@ const AdminPaymentSettings: React.FC = () => {
                         onClick={() => setNagadSettings({ ...nagadSettings, enabled: !nagadSettings.enabled })}
                       >
                         {nagadSettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className="h-8 w-8 p-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+                        onClick={() => handleDeleteGateway('nagad', 'Nagad')}
+                        disabled={deleteGatewayMutation.isPending}
+                      >
+                        <Trash2 className="w-3 h-3" />
                       </Button>
                     </div>
                   </div>
@@ -1024,6 +1094,14 @@ const AdminPaymentSettings: React.FC = () => {
                       >
                         {nowPaymentsSettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className="h-8 w-8 p-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+                        onClick={() => handleDeleteGateway('nowpayments', 'NOWPayments')}
+                        disabled={deleteGatewayMutation.isPending}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
                     </div>
                   </div>
 
@@ -1065,6 +1143,14 @@ const AdminPaymentSettings: React.FC = () => {
                       >
                         {blinkPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                       </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className="h-8 w-8 p-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+                        onClick={() => handleDeleteGateway('blinkpay', 'BlinkPay')}
+                        disabled={deleteGatewayMutation.isPending}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
                     </div>
                   </div>
 
@@ -1105,6 +1191,14 @@ const AdminPaymentSettings: React.FC = () => {
                         onClick={() => setAjkerPaySettings({ ...ajkerPaySettings, enabled: !ajkerPaySettings.enabled })}
                       >
                         {ajkerPaySettings.enabled ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      </Button>
+                      <Button
+                        variant="outline" size="sm"
+                        className="h-8 w-8 p-0 text-destructive border-destructive/30 hover:bg-destructive/10"
+                        onClick={() => handleDeleteGateway('ajkerpay', 'AjkerPay')}
+                        disabled={deleteGatewayMutation.isPending}
+                      >
+                        <Trash2 className="w-3 h-3" />
                       </Button>
                     </div>
                   </div>
