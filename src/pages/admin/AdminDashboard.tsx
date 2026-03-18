@@ -93,6 +93,27 @@ const AdminDashboard: React.FC = () => {
     prevWithdrawalCountRef.current = pendingWithdrawalCount;
   }, [pendingWithdrawalCount, playWithdrawalSound]);
 
+  // KYC notification
+  useEffect(() => {
+    if (prevKYCCountRef.current === null) {
+      prevKYCCountRef.current = pendingKYCCount || 0;
+      return;
+    }
+
+    if ((pendingKYCCount || 0) > prevKYCCountRef.current) {
+      playNotificationSound();
+      toast.info('New KYC submission received!', {
+        description: `${pendingKYCCount} pending verifications`,
+        action: {
+          label: 'Review',
+          onClick: () => window.location.href = '/admin/kyc'
+        }
+      });
+    }
+
+    prevKYCCountRef.current = pendingKYCCount || 0;
+  }, [pendingKYCCount, playNotificationSound]);
+
   if (authLoading) {
     return (
       <div className="min-h-screen admin-layout flex items-center justify-center">
