@@ -76,6 +76,17 @@ function getStatusIcon(heading: string): string {
   return lines.join('\n');
 }
 
+function getHeadingColor(heading: string): string {
+  const h = heading.toLowerCase();
+  if (h.includes('approved') || h.includes('welcome') || h.includes('earned'))
+    return '#22c55e';
+  if (h.includes('rejected'))
+    return '#ef4444';
+  if (h.includes('completed'))
+    return '#3b82f6';
+  return '#FFFFFF';
+}
+
 function buildEmailHtml(
   heading: string,
   body: string,
@@ -92,6 +103,7 @@ function buildEmailHtml(
   });
 
   const statusIcon = getStatusIcon(heading);
+  const headingColor = getHeadingColor(heading);
   const iconPad = statusIcon ? '8px' : '40px';
   const iconAlign = statusIcon ? 'center' : 'left';
 
