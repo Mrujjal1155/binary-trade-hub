@@ -51,11 +51,11 @@ function getStatusIcon(heading: string): string {
   let symbol = '';
 
   if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) {
-    color = '#22c55e'; bgColor = '#0a2618'; borderColor = '#22c55e44'; symbol = '&#10003;';
+    color = '#16a34a'; bgColor = '#f0fdf4'; borderColor = '#bbf7d0'; symbol = '&#10003;';
   } else if (h.includes('rejected')) {
-    color = '#ef4444'; bgColor = '#2a0f0f'; borderColor = '#ef444444'; symbol = '&#10007;';
+    color = '#dc2626'; bgColor = '#fef2f2'; borderColor = '#fecaca'; symbol = '&#10007;';
   } else if (h.includes('completed')) {
-    color = '#3b82f6'; bgColor = '#0f1a2e'; borderColor = '#3b82f644'; symbol = '&#9733;';
+    color = '#2563eb'; bgColor = '#eff6ff'; borderColor = '#bfdbfe'; symbol = '&#9733;';
   } else {
     return '';
   }
@@ -80,12 +80,12 @@ function getStatusIcon(heading: string): string {
 function getHeadingColor(heading: string): string {
   const h = heading.toLowerCase();
   if (h.includes('approved') || h.includes('welcome') || h.includes('earned'))
-    return '#22c55e';
+    return '#16a34a';
   if (h.includes('rejected'))
-    return '#ef4444';
+    return '#dc2626';
   if (h.includes('completed'))
-    return '#3b82f6';
-  return '#FFFFFF';
+    return '#2563eb';
+  return '#1a1a2e';
 }
 
 function buildEmailHtml(
@@ -108,7 +108,6 @@ function buildEmailHtml(
   const iconPad = statusIcon ? '8px' : '40px';
   const iconAlign = statusIcon ? 'center' : 'left';
 
-  // Build HTML in short segments to avoid MIME encoding corruption
   const p: string[] = [];
 
   p.push('<!DOCTYPE html>');
@@ -136,14 +135,14 @@ function buildEmailHtml(
   p.push('</style>');
   p.push('</head>');
 
-  p.push('<body style="margin:0;padding:0;background:#080a0e;');
+  p.push('<body style="margin:0;padding:0;background:#f4f6f9;');
   p.push("font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',");
   p.push("Roboto,'Helvetica Neue',Arial,sans-serif;");
   p.push('-webkit-font-smoothing:antialiased;">');
 
   // Outer wrapper
   p.push('<table width="100%" cellpadding="0" cellspacing="0"');
-  p.push(' style="background:#080a0e;">');
+  p.push(' style="background:#f4f6f9;">');
   p.push('<tr><td align="center" class="outer-pad"');
   p.push(' style="padding:48px 16px;">');
   p.push('<table width="100%" style="max-width:580px;"');
@@ -165,13 +164,13 @@ function buildEmailHtml(
     p.push('object-fit:contain;display:block;border:0;" />');
     p.push('</td>');
     p.push('<td style="vertical-align:middle;">');
-    p.push('<span class="logo-name" style="color:#FFFFFF;');
+    p.push('<span class="logo-name" style="color:#1a1a2e;');
     p.push('font-size:20px;font-weight:800;');
     p.push('letter-spacing:-0.4px;">');
     p.push(`${siteName}</span>`);
     p.push('</td></tr></table>');
   } else {
-    p.push('<span class="logo-name" style="color:#FCD535;');
+    p.push('<span class="logo-name" style="color:#4f46e5;');
     p.push('font-size:22px;font-weight:800;');
     p.push('letter-spacing:-0.5px;">');
     p.push(`${siteName}</span>`);
@@ -180,7 +179,7 @@ function buildEmailHtml(
 
   // Date cell
   p.push('<td style="text-align:right;padding:20px 0;">');
-  p.push('<span style="color:#5a6070;font-size:11px;');
+  p.push('<span style="color:#9ca3af;font-size:11px;');
   p.push('font-weight:500;letter-spacing:0.3px;');
   p.push(`text-transform:uppercase;">${dateStr}</span>`);
   p.push('</td>');
@@ -188,16 +187,15 @@ function buildEmailHtml(
   p.push('</td></tr>');
 
   // Main Card
-  p.push('<tr><td style="background:linear-gradient(180deg,');
-  p.push('#13151b 0%,#0f1117 100%);border-radius:16px;');
-  p.push('border:1px solid #1f2330;overflow:hidden;');
-  p.push('box-shadow:0 8px 32px rgba(0,0,0,0.4);">');
+  p.push('<tr><td style="background:#ffffff;border-radius:16px;');
+  p.push('border:1px solid #e5e7ec;overflow:hidden;');
+  p.push('box-shadow:0 4px 16px rgba(0,0,0,0.06);">');
   p.push('<table width="100%" cellpadding="0" cellspacing="0">');
 
-  // Golden accent line
+  // Accent line
   p.push('<tr><td style="height:3px;');
   p.push('background:linear-gradient(90deg,');
-  p.push('#FCD535 0%,#F0B90B 50%,#FCD535 100%);');
+  p.push('#4f46e5 0%,#6366f1 50%,#4f46e5 100%);');
   p.push('"></td></tr>');
 
   // Status icon
@@ -221,14 +219,13 @@ function buildEmailHtml(
   p.push('<tr><td class="card-pad"');
   p.push(' style="padding:16px 40px 0;">');
   p.push('<div style="height:1px;');
-  p.push('background:linear-gradient(90deg,');
-  p.push('transparent,#1f2330,transparent);"></div>');
+  p.push('background:#e5e7ec;"></div>');
   p.push('</td></tr>');
 
   // Body content
   p.push('<tr><td class="card-pad card-body"');
   p.push(' style="padding:20px 40px 36px;');
-  p.push('color:#d1d5db;font-size:14px;line-height:1.85;');
+  p.push('color:#4b5563;font-size:14px;line-height:1.85;');
   p.push('letter-spacing:0.1px;">');
   p.push(bodyHtml);
 
@@ -238,10 +235,10 @@ function buildEmailHtml(
     p.push(' style="margin:28px 0 12px;">');
     p.push('<tr><td class="btn-cell"');
     p.push(' style="background:linear-gradient(135deg,');
-    p.push('#FCD535,#F0B90B);border-radius:10px;');
+    p.push('#4f46e5,#6366f1);border-radius:10px;');
     p.push('padding:14px 40px;');
-    p.push('box-shadow:0 4px 14px rgba(252,213,53,0.3);">');
-    p.push(`<a href="${buttonUrl || '#'}" style="color:#0b0e11;`);
+    p.push('box-shadow:0 4px 14px rgba(79,70,229,0.3);">');
+    p.push(`<a href="${buttonUrl || '#'}" style="color:#ffffff;`);
     p.push('text-decoration:none;font-weight:800;');
     p.push('font-size:14px;letter-spacing:0.3px;');
     p.push(`display:inline-block;">${buttonText}</a>`);
@@ -253,22 +250,22 @@ function buildEmailHtml(
   p.push('<tr><td class="card-pad"');
   p.push(' style="padding:0 40px 32px;">');
   p.push('<table width="100%" cellpadding="0" cellspacing="0"');
-  p.push(' style="background:#0b0d13;border-radius:12px;');
-  p.push('border:1px solid #1a1d28;">');
+  p.push(' style="background:#fefce8;border-radius:12px;');
+  p.push('border:1px solid #fde68a;">');
   p.push('<tr><td class="sec-tip"');
   p.push(' style="padding:16px 20px;">');
   p.push('<table cellpadding="0" cellspacing="0"><tr>');
   p.push('<td style="vertical-align:top;');
   p.push('padding-right:12px;padding-top:1px;">');
   p.push('<div style="width:20px;height:20px;');
-  p.push('background:linear-gradient(135deg,#FCD535,#F0B90B);');
+  p.push('background:#f59e0b;');
   p.push('border-radius:50%;text-align:center;');
   p.push('line-height:20px;font-size:11px;');
-  p.push('font-weight:900;color:#0b0e11;">!</div>');
+  p.push('font-weight:900;color:#ffffff;">!</div>');
   p.push('</td>');
-  p.push('<td style="color:#6b7080;font-size:12px;');
+  p.push('<td style="color:#92400e;font-size:12px;');
   p.push('line-height:1.6;">');
-  p.push('<strong style="color:#c8cbd2;">Security Tip:</strong>');
+  p.push('<strong style="color:#78350f;">Security Tip:</strong>');
   p.push(` Never share your password or 2FA codes. ${siteName}`);
   p.push(' will never ask for your credentials via email.');
   p.push('</td></tr></table>');
@@ -281,7 +278,7 @@ function buildEmailHtml(
 
   // Stay Connected
   p.push('<tr><td style="padding:32px 0 0;text-align:center;">');
-  p.push('<p style="margin:0 0 16px;color:#5a6070;');
+  p.push('<p style="margin:0 0 16px;color:#9ca3af;');
   p.push('font-size:11px;font-weight:600;');
   p.push('letter-spacing:1px;text-transform:uppercase;">');
   p.push('Stay Connected</p>');
@@ -291,18 +288,18 @@ function buildEmailHtml(
   p.push('<a href="https://t.me/BitoriaOption"');
   p.push(' style="display:inline-block;text-decoration:none;">');
   p.push('<table cellpadding="0" cellspacing="0"');
-  p.push(' style="border-radius:10px;background:#13151b;');
-  p.push('border:1px solid #1f2330;">');
+  p.push(' style="border-radius:10px;background:#ffffff;');
+  p.push('border:1px solid #e5e7ec;">');
   p.push('<tr><td style="padding:10px 22px;vertical-align:middle;">');
   p.push('<table cellpadding="0" cellspacing="0"><tr>');
   p.push('<td style="vertical-align:middle;padding-right:8px;">');
   p.push('<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png"');
   p.push(' alt="Telegram" width="16" height="16"');
   p.push(' style="display:block;width:16px;height:16px;');
-  p.push('opacity:0.85;" />');
+  p.push('opacity:0.7;" />');
   p.push('</td>');
   p.push('<td style="vertical-align:middle;">');
-  p.push('<span style="color:#c8cbd2;font-size:12px;');
+  p.push('<span style="color:#4b5563;font-size:12px;');
   p.push('font-weight:600;">Telegram</span>');
   p.push('</td></tr></table>');
   p.push('</td></tr></table>');
@@ -312,13 +309,12 @@ function buildEmailHtml(
   // Footer
   p.push('<tr><td style="padding:32px 0 8px;text-align:center;">');
   p.push('<div style="height:1px;');
-  p.push('background:linear-gradient(90deg,');
-  p.push('transparent,#1a1d28,transparent);');
+  p.push('background:#e5e7ec;');
   p.push('margin-bottom:24px;"></div>');
-  p.push('<p style="margin:0;color:#3a3f4d;font-size:11px;');
+  p.push('<p style="margin:0;color:#9ca3af;font-size:11px;');
   p.push('line-height:1.7;letter-spacing:0.2px;">');
   p.push(`&copy; ${year} ${siteName}. All rights reserved.</p>`);
-  p.push('<p style="margin:6px 0 0;color:#2a2e3a;font-size:10px;">');
+  p.push('<p style="margin:6px 0 0;color:#d1d5db;font-size:10px;">');
   p.push('This is an automated notification.');
   p.push(' Please do not reply.</p>');
   p.push('</td></tr>');
