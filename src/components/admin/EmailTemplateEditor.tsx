@@ -138,6 +138,32 @@ const sampleData: Record<string, string> = {
   '{{losing_trades}}': '4',
 };
 
+function getStatusIcon(heading: string): string {
+  const h = heading.toLowerCase();
+  let color = '', bgColor = '', borderColor = '', symbol = '';
+  if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) {
+    color = '#22c55e'; bgColor = '#0a2618'; borderColor = '#22c55e44'; symbol = '&#10003;';
+  } else if (h.includes('rejected')) {
+    color = '#ef4444'; bgColor = '#2a0f0f'; borderColor = '#ef444444'; symbol = '&#10007;';
+  } else if (h.includes('completed')) {
+    color = '#3b82f6'; bgColor = '#0f1a2e'; borderColor = '#3b82f644'; symbol = '&#9733;';
+  } else {
+    return '';
+  }
+  return `<table cellpadding="0" cellspacing="0" style="margin:0 auto 20px;">
+<tr><td align="center" valign="middle" class="icon-cell"
+ style="width:56px;height:56px;border-radius:28px;background:${bgColor};border:2px solid ${borderColor};text-align:center;font-size:28px;color:${color};line-height:56px;">
+${symbol}</td></tr></table>`;
+}
+
+function getHeadingColor(heading: string): string {
+  const h = heading.toLowerCase();
+  if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) return '#22c55e';
+  if (h.includes('rejected')) return '#ef4444';
+  if (h.includes('completed')) return '#3b82f6';
+  return '#FFFFFF';
+}
+
 function renderPreview(template: EmailTemplate, logoUrl: string, siteName: string): string {
   const replaceVars = (text: string) => {
     let result = text.replace(/\{\{siteName\}\}/g, siteName);
@@ -153,107 +179,129 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
   const heading = replaceVars(template.heading);
   const body = replaceVars(template.body).replace(/\n/g, '<br/>');
   const buttonText = replaceVars(template.buttonText);
+  const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const year = new Date().getFullYear();
+  const statusIcon = getStatusIcon(heading);
+  const headingColor = getHeadingColor(heading);
+  const iconPad = statusIcon ? '8px' : '40px';
+  const iconAlign = statusIcon ? 'center' : 'left';
 
   const logoHtml = logoUrl
     ? `<table cellpadding="0" cellspacing="0"><tr>
-        <td style="vertical-align:middle;padding-right:10px;">
-          <img src="${logoUrl}" alt="${siteName}" width="40" height="40" style="width:40px;height:40px;border-radius:10px;object-fit:contain;display:block;border:0;" />
+        <td style="vertical-align:middle;padding-right:12px;">
+          <img src="${logoUrl}" alt="${siteName}" width="44" height="44" style="width:44px;height:44px;border-radius:12px;object-fit:contain;display:block;border:0;" />
         </td>
         <td style="vertical-align:middle;">
-          <span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.3px;">${siteName}</span>
+          <span class="logo-name" style="color:#FFFFFF;font-size:20px;font-weight:800;letter-spacing:-0.4px;">${siteName}</span>
         </td>
       </tr></table>`
-    : `<span style="color:#FCD535;font-size:20px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
+    : `<span class="logo-name" style="color:#FCD535;font-size:22px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
+
+  const buttonHtml = buttonText ? `
+<table cellpadding="0" cellspacing="0" style="margin:28px 0 12px;">
+<tr><td class="btn-cell" style="background:linear-gradient(135deg,#FCD535,#F0B90B);border-radius:10px;padding:14px 40px;box-shadow:0 4px 14px rgba(252,213,53,0.3);">
+<a href="#" style="color:#0b0e11;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:0.3px;display:inline-block;">${buttonText}</a>
+</td></tr></table>` : '';
 
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#0b0e11;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0e11;padding:40px 16px;">
-<tr><td align="center">
-<table width="100%" style="max-width:600px;" cellpadding="0" cellspacing="0">
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style type="text/css">
+@media only screen and (max-width:620px){
+.outer-pad{padding:24px 8px !important}
+.card-pad{padding-left:20px !important;padding-right:20px !important}
+.card-heading{font-size:20px !important}
+.card-body{font-size:13px !important}
+.sec-tip{padding:12px 14px !important}
+.logo-name{font-size:17px !important}
+.btn-cell{padding:12px 28px !important}
+.icon-cell{width:48px !important;height:48px !important;font-size:24px !important;line-height:48px !important;border-radius:24px !important}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background:#080a0e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#080a0e;">
+<tr><td align="center" class="outer-pad" style="padding:48px 16px;">
+<table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0">
 
-<!-- Top Bar -->
-<tr><td style="padding:0 0 24px;">
+<!-- Header -->
+<tr><td style="padding:0 0 32px;">
 <table width="100%" cellpadding="0" cellspacing="0">
 <tr>
-<td style="padding:16px 0;">${logoHtml}</td>
-<td style="text-align:right;padding:16px 0;">
-<span style="color:#848e9c;font-size:12px;">${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+<td style="padding:20px 0;">${logoHtml}</td>
+<td style="text-align:right;padding:20px 0;">
+<span style="color:#5a6070;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
 </td>
-</tr>
-</table>
-<div style="height:1px;background:#1e2329;"></div>
+</tr></table>
 </td></tr>
 
 <!-- Main Card -->
-<tr><td style="background:#181a20;border-radius:12px;border:1px solid #2b3139;overflow:hidden;">
+<tr><td style="background:linear-gradient(180deg,#13151b 0%,#0f1117 100%);border-radius:16px;border:1px solid #1f2330;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.4);">
 <table width="100%" cellpadding="0" cellspacing="0">
 
-<!-- Yellow Accent -->
-<tr><td style="height:3px;background:linear-gradient(90deg,#FCD535,#F0B90B);"></td></tr>
+<!-- Gold Accent -->
+<tr><td style="height:3px;background:linear-gradient(90deg,#FCD535 0%,#F0B90B 50%,#FCD535 100%);"></td></tr>
+
+${statusIcon ? `<!-- Status Icon -->
+<tr><td class="card-pad" style="padding:40px 40px 0;text-align:center;">${statusIcon}</td></tr>` : ''}
 
 <!-- Heading -->
-<tr><td style="padding:36px 36px 0;">
-<h1 style="margin:0;color:#eaecef;font-size:22px;font-weight:700;line-height:1.4;">${heading}</h1>
+<tr><td class="card-pad" style="padding:${iconPad} 40px 0;text-align:${iconAlign};">
+<h1 class="card-heading" style="margin:0;color:${headingColor};font-size:24px;font-weight:800;line-height:1.35;">${heading}</h1>
+</td></tr>
+
+<!-- Divider -->
+<tr><td class="card-pad" style="padding:16px 40px 0;">
+<div style="height:1px;background:linear-gradient(90deg,transparent,#1f2330,transparent);"></div>
 </td></tr>
 
 <!-- Body -->
-<tr><td style="padding:20px 36px 32px;color:#b7bdc6;font-size:14px;line-height:1.75;">
+<tr><td class="card-pad card-body" style="padding:20px 40px 36px;color:#d1d5db;font-size:14px;line-height:1.85;letter-spacing:0.1px;">
 ${body}
-${buttonText ? `
-<table cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
-<tr><td style="background:#FCD535;border-radius:8px;padding:12px 32px;">
-<a href="#" style="color:#181a20;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:0.2px;">${buttonText}</a>
-</td></tr></table>` : ''}
+${buttonHtml}
 </td></tr>
 
 <!-- Security Notice -->
-<tr><td style="padding:0 36px 24px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#1e2329;border-radius:8px;border:1px solid #2b3139;">
-<tr><td style="padding:14px 18px;">
+<tr><td class="card-pad" style="padding:0 40px 32px;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0d13;border-radius:12px;border:1px solid #1a1d28;">
+<tr><td class="sec-tip" style="padding:16px 20px;">
 <table cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:top;padding-right:10px;padding-top:2px;">
-<div style="width:16px;height:16px;background:#FCD535;border-radius:50%;text-align:center;line-height:16px;font-size:10px;font-weight:900;color:#181a20;">!</div>
+<td style="vertical-align:top;padding-right:12px;padding-top:1px;">
+<div style="width:20px;height:20px;background:linear-gradient(135deg,#FCD535,#F0B90B);border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#0b0e11;">!</div>
 </td>
-<td style="color:#848e9c;font-size:12px;line-height:1.5;">
-<strong style="color:#eaecef;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.
-</td>
-</tr></table>
+<td style="color:#6b7080;font-size:12px;line-height:1.6;">
+<strong style="color:#c8cbd2;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.
+</td></tr></table>
 </td></tr></table>
 </td></tr>
 
 </table>
 </td></tr>
 
-<!-- Telegram Section -->
-<tr><td style="padding:28px 0 0;text-align:center;">
-<p style="margin:0 0 14px;color:#848e9c;font-size:12px;font-weight:500;">Stay connected with our community</p>
-<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
-<tr>
+<!-- Stay Connected -->
+<tr><td style="padding:32px 0 0;text-align:center;">
+<p style="margin:0 0 16px;color:#5a6070;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Stay Connected</p>
+<table cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>
 <td style="padding:0 6px;">
 <a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;">
-<table cellpadding="0" cellspacing="0" style="border-radius:8px;background:#1e2329;border:1px solid #2b3139;">
-<tr><td style="padding:10px 20px;vertical-align:middle;">
+<table cellpadding="0" cellspacing="0" style="border-radius:10px;background:#13151b;border:1px solid #1f2330;">
+<tr><td style="padding:10px 22px;vertical-align:middle;">
 <table cellpadding="0" cellspacing="0"><tr>
 <td style="vertical-align:middle;padding-right:8px;">
-<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="18" height="18" style="display:block;width:18px;height:18px;" />
+<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="16" height="16" style="display:block;width:16px;height:16px;opacity:0.85;" />
 </td>
 <td style="vertical-align:middle;">
-<span style="color:#eaecef;font-size:12px;font-weight:600;">Join Telegram</span>
-</td>
-</tr></table>
+<span style="color:#c8cbd2;font-size:12px;font-weight:600;">Telegram</span>
 </td></tr></table>
-</a>
-</td>
-</tr>
-</table>
+</td></tr></table>
+</a></td></tr></table>
 </td></tr>
 
 <!-- Footer -->
-<tr><td style="padding:28px 0 0;text-align:center;">
-<div style="height:1px;background:#1e2329;margin-bottom:24px;"></div>
-<p style="margin:0;color:#474d57;font-size:11px;line-height:1.6;">© ${new Date().getFullYear()} ${siteName}. All rights reserved.</p>
-<p style="margin:4px 0 0;color:#363b44;font-size:10px;">This is an automated notification. Do not reply to this email.</p>
+<tr><td style="padding:32px 0 8px;text-align:center;">
+<div style="height:1px;background:linear-gradient(90deg,transparent,#1a1d28,transparent);margin-bottom:24px;"></div>
+<p style="margin:0;color:#3a3f4d;font-size:11px;line-height:1.7;letter-spacing:0.2px;">&copy; ${year} ${siteName}. All rights reserved.</p>
+<p style="margin:6px 0 0;color:#2a2e3a;font-size:10px;">This is an automated notification. Please do not reply.</p>
 </td></tr>
 
 </table>
