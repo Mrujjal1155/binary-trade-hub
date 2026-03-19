@@ -55,6 +55,41 @@ interface EnhancedUserDetailsDialogProps {
   onClose: () => void;
 }
 
+const VerificationToggle: React.FC<{
+  label: string;
+  isVerified: boolean;
+  onToggle: (val: boolean) => Promise<void>;
+}> = ({ label, isVerified, onToggle }) => {
+  const [loading, setLoading] = React.useState(false);
+  const [checked, setChecked] = React.useState(isVerified);
+
+  React.useEffect(() => { setChecked(isVerified); }, [isVerified]);
+
+  const handleToggle = async () => {
+    setLoading(true);
+    const newVal = !checked;
+    await onToggle(newVal);
+    setChecked(newVal);
+    setLoading(false);
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-2 p-3 rounded-lg bg-background/50">
+      <span className="text-xs text-muted-foreground font-medium">{label}</span>
+      <Button
+        size="sm"
+        variant={checked ? 'default' : 'destructive'}
+        className="w-full text-xs h-8 gap-1"
+        disabled={loading}
+        onClick={handleToggle}
+      >
+        {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : checked ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+        {checked ? 'Verified' : 'Unverified'}
+      </Button>
+    </div>
+  );
+};
+
 const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ user, onClose }) => {
   const [demoBalance, setDemoBalance] = useState('0');
   const [realBalance, setRealBalance] = useState('0');
