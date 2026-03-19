@@ -64,6 +64,7 @@ function getStatusIcon(heading: string): string {
   lines.push('<table cellpadding="0" cellspacing="0"');
   lines.push(' style="margin:0 auto 20px;">');
   lines.push('<tr><td align="center" valign="middle"');
+  lines.push(' class="icon-cell"');
   lines.push(` style="width:56px;height:56px;`);
   lines.push(`border-radius:28px;`);
   lines.push(`background:${bgColor};`);
@@ -112,8 +113,29 @@ function buildEmailHtml(
 
   p.push('<!DOCTYPE html>');
   p.push('<html><head><meta charset="utf-8">');
-  p.push('<meta name="viewport" content="width=device-width,initial-scale=1">');
-  p.push(`<title>${heading}</title></head>`);
+  p.push('<meta name="viewport"');
+  p.push(' content="width=device-width,initial-scale=1">');
+  p.push(`<title>${heading}</title>`);
+
+  // Responsive styles
+  p.push('<style type="text/css">');
+  p.push('@media only screen and (max-width:620px){');
+  p.push('.outer-pad{padding:24px 8px !important}');
+  p.push('.card-pad{padding-left:20px !important;');
+  p.push('padding-right:20px !important}');
+  p.push('.card-heading{font-size:20px !important}');
+  p.push('.card-body{font-size:13px !important}');
+  p.push('.sec-tip{padding:12px 14px !important}');
+  p.push('.logo-name{font-size:17px !important}');
+  p.push('.btn-cell{padding:12px 28px !important}');
+  p.push('.icon-cell{width:48px !important;');
+  p.push('height:48px !important;font-size:24px !important;');
+  p.push('line-height:48px !important;');
+  p.push('border-radius:24px !important}');
+  p.push('}');
+  p.push('</style>');
+  p.push('</head>');
+
   p.push('<body style="margin:0;padding:0;background:#080a0e;');
   p.push("font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',");
   p.push("Roboto,'Helvetica Neue',Arial,sans-serif;");
@@ -121,8 +143,9 @@ function buildEmailHtml(
 
   // Outer wrapper
   p.push('<table width="100%" cellpadding="0" cellspacing="0"');
-  p.push(' style="background:#080a0e;padding:48px 16px;">');
-  p.push('<tr><td align="center">');
+  p.push(' style="background:#080a0e;">');
+  p.push('<tr><td align="center" class="outer-pad"');
+  p.push(' style="padding:48px 16px;">');
   p.push('<table width="100%" style="max-width:580px;"');
   p.push(' cellpadding="0" cellspacing="0">');
 
@@ -142,13 +165,15 @@ function buildEmailHtml(
     p.push('object-fit:contain;display:block;border:0;" />');
     p.push('</td>');
     p.push('<td style="vertical-align:middle;">');
-    p.push('<span style="color:#FFFFFF;font-size:20px;');
-    p.push('font-weight:800;letter-spacing:-0.4px;">');
+    p.push('<span class="logo-name" style="color:#FFFFFF;');
+    p.push('font-size:20px;font-weight:800;');
+    p.push('letter-spacing:-0.4px;">');
     p.push(`${siteName}</span>`);
     p.push('</td></tr></table>');
   } else {
-    p.push('<span style="color:#FCD535;font-size:22px;');
-    p.push('font-weight:800;letter-spacing:-0.5px;">');
+    p.push('<span class="logo-name" style="color:#FCD535;');
+    p.push('font-size:22px;font-weight:800;');
+    p.push('letter-spacing:-0.5px;">');
     p.push(`${siteName}</span>`);
   }
   p.push('</td>');
@@ -177,27 +202,32 @@ function buildEmailHtml(
 
   // Status icon
   if (statusIcon) {
-    p.push('<tr><td style="padding:40px 40px 0;');
+    p.push('<tr><td class="card-pad"');
+    p.push(' style="padding:40px 40px 0;');
     p.push(`text-align:center;">${statusIcon}</td></tr>`);
   }
 
   // Heading
-  p.push(`<tr><td style="padding:${iconPad} 40px 0;`);
+  p.push(`<tr><td class="card-pad"`);
+  p.push(` style="padding:${iconPad} 40px 0;`);
   p.push(`text-align:${iconAlign};">`);
-  p.push(`<h1 style="margin:0;color:${headingColor};`);
+  p.push(`<h1 class="card-heading" style="margin:0;`);
+  p.push(`color:${headingColor};`);
   p.push('font-size:24px;font-weight:800;');
   p.push(`line-height:1.35;">${heading}</h1>`);
   p.push('</td></tr>');
 
   // Divider
-  p.push('<tr><td style="padding:16px 40px 0;">');
+  p.push('<tr><td class="card-pad"');
+  p.push(' style="padding:16px 40px 0;">');
   p.push('<div style="height:1px;');
   p.push('background:linear-gradient(90deg,');
   p.push('transparent,#1f2330,transparent);"></div>');
   p.push('</td></tr>');
 
   // Body content
-  p.push('<tr><td style="padding:20px 40px 36px;');
+  p.push('<tr><td class="card-pad card-body"');
+  p.push(' style="padding:20px 40px 36px;');
   p.push('color:#d1d5db;font-size:14px;line-height:1.85;');
   p.push('letter-spacing:0.1px;">');
   p.push(bodyHtml);
@@ -206,7 +236,8 @@ function buildEmailHtml(
   if (buttonText) {
     p.push('<table cellpadding="0" cellspacing="0"');
     p.push(' style="margin:28px 0 12px;">');
-    p.push('<tr><td style="background:linear-gradient(135deg,');
+    p.push('<tr><td class="btn-cell"');
+    p.push(' style="background:linear-gradient(135deg,');
     p.push('#FCD535,#F0B90B);border-radius:10px;');
     p.push('padding:14px 40px;');
     p.push('box-shadow:0 4px 14px rgba(252,213,53,0.3);">');
@@ -219,11 +250,13 @@ function buildEmailHtml(
   p.push('</td></tr>');
 
   // Security notice
-  p.push('<tr><td style="padding:0 40px 32px;">');
+  p.push('<tr><td class="card-pad"');
+  p.push(' style="padding:0 40px 32px;">');
   p.push('<table width="100%" cellpadding="0" cellspacing="0"');
   p.push(' style="background:#0b0d13;border-radius:12px;');
   p.push('border:1px solid #1a1d28;">');
-  p.push('<tr><td style="padding:16px 20px;">');
+  p.push('<tr><td class="sec-tip"');
+  p.push(' style="padding:16px 20px;">');
   p.push('<table cellpadding="0" cellspacing="0"><tr>');
   p.push('<td style="vertical-align:top;');
   p.push('padding-right:12px;padding-top:1px;">');
