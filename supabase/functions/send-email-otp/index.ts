@@ -83,12 +83,37 @@ serve(async (req) => {
       const branding = brandingRow?.value as any || {};
       const siteName = branding?.site_name || "Trading Platform";
 
-      // Build email HTML
+      // Get logo URL from branding storage
+      let logoUrl = "";
+      if (branding?.logo_url) {
+        // If it's a relative path, construct full URL
+        logoUrl = branding.logo_url.startsWith("http") 
+          ? branding.logo_url 
+          : `${supabaseUrl}/storage/v1/object/public/branding/${branding.logo_url}`;
+      } else {
+        // Try default branding bucket logo
+        logoUrl = `${supabaseUrl}/storage/v1/object/public/branding/logo.png`;
+      }
+
+      // Build email HTML with logo
+      const logoHtml = logoUrl ? `
+        <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto 12px;">
+          <tr>
+            <td style="vertical-align: middle; padding-right: 12px;">
+              <img src="${logoUrl}" alt="${siteName}" width="48" height="48" style="display: block; border-radius: 8px;" />
+            </td>
+            <td style="vertical-align: middle;">
+              <h2 style="color: #22d3ee; margin: 0; font-size: 22px; white-space: nowrap;">${siteName}</h2>
+            </td>
+          </tr>
+        </table>
+      ` : `<h2 style="color: #22d3ee; margin: 0 0 8px; font-size: 22px;">${siteName}</h2>`;
+
       const html = `
       <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-radius: 16px; overflow: hidden;">
         <div style="padding: 32px; text-align: center;">
-          <h2 style="color: #22d3ee; margin: 0 0 8px; font-size: 22px;">${siteName}</h2>
-          <p style="color: #94a3b8; margin: 0; font-size: 14px;">Email Verification</p>
+          ${logoHtml}
+          <p style="color: #94a3b8; margin: 8px 0 0; font-size: 14px;">Email Verification</p>
         </div>
         <div style="background: rgba(30, 41, 59, 0.8); padding: 32px; text-align: center;">
           <p style="color: #e2e8f0; font-size: 15px; margin: 0 0 24px;">Your verification code is:</p>
