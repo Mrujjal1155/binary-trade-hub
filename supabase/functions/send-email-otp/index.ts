@@ -85,48 +85,49 @@ serve(async (req) => {
 
       // Get logo URL from branding storage
       let logoUrl = "";
-      if (branding?.logo_url) {
-        // If it's a relative path, construct full URL
-        logoUrl = branding.logo_url.startsWith("http") 
-          ? branding.logo_url 
-          : `${supabaseUrl}/storage/v1/object/public/branding/${branding.logo_url}`;
-      } else {
-        // Try default branding bucket logo
-        logoUrl = `${supabaseUrl}/storage/v1/object/public/branding/logo.png`;
+      if (branding?.logo_url || branding?.logoUrl) {
+        const rawUrl = branding?.logoUrl || branding?.logo_url;
+        logoUrl = rawUrl.startsWith("http") 
+          ? rawUrl 
+          : `${supabaseUrl}/storage/v1/object/public/branding/${rawUrl}`;
       }
 
-      // Build email HTML with logo
-      const logoHtml = logoUrl ? `
-        <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto 12px;">
-          <tr>
-            <td style="vertical-align: middle; padding-right: 12px;">
-              <img src="${logoUrl}" alt="${siteName}" width="48" height="48" style="display: block; border-radius: 8px;" />
-            </td>
-            <td style="vertical-align: middle;">
-              <h2 style="color: #22d3ee; margin: 0; font-size: 22px; white-space: nowrap;">${siteName}</h2>
-            </td>
-          </tr>
-        </table>
-      ` : `<h2 style="color: #22d3ee; margin: 0 0 8px; font-size: 22px;">${siteName}</h2>`;
+      // Build email HTML - keep lines short to avoid quoted-printable =20 artifacts
+      const parts: string[] = [];
+      parts.push('<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;');
+      parts.push('background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:16px;overflow:hidden;">');
+      parts.push('<div style="padding:32px;text-align:center;">');
+      
+      if (logoUrl) {
+        parts.push('<table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 12px;">');
+        parts.push('<tr>');
+        parts.push('<td style="vertical-align:middle;padding-right:12px;">');
+        parts.push(`<img src="${logoUrl}" alt="${siteName}" width="48" height="48" style="display:block;border-radius:8px;" />`);
+        parts.push('</td>');
+        parts.push('<td style="vertical-align:middle;">');
+        parts.push(`<h2 style="color:#22d3ee;margin:0;font-size:22px;white-space:nowrap;">${siteName}</h2>`);
+        parts.push('</td></tr></table>');
+      } else {
+        parts.push(`<h2 style="color:#22d3ee;margin:0 0 8px;font-size:22px;">${siteName}</h2>`);
+      }
+      
+      parts.push('<p style="color:#94a3b8;margin:8px 0 0;font-size:14px;">Email Verification</p>');
+      parts.push('</div>');
+      parts.push('<div style="background:rgba(30,41,59,0.8);padding:32px;text-align:center;">');
+      parts.push('<p style="color:#e2e8f0;font-size:15px;margin:0 0 24px;">Your verification code is:</p>');
+      parts.push('<div style="background:rgba(0,0,0,0.3);border:1px solid rgba(34,211,238,0.3);');
+      parts.push('border-radius:12px;padding:20px;display:inline-block;">');
+      parts.push(`<span style="font-size:36px;font-weight:bold;letter-spacing:8px;color:#22d3ee;font-family:monospace;">${otp}</span>`);
+      parts.push('</div>');
+      parts.push('<p style="color:#94a3b8;font-size:13px;margin:24px 0 0;">');
+      parts.push('This code expires in <strong style="color:#e2e8f0;">10 minutes</strong></p>');
+      parts.push('</div>');
+      parts.push('<div style="padding:20px;text-align:center;">');
+      parts.push('<p style="color:#64748b;font-size:12px;margin:0;">');
+      parts.push('If you didn\'t request this, please ignore this email.</p>');
+      parts.push('</div></div>');
 
-      const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-radius: 16px; overflow: hidden;">
-        <div style="padding: 32px; text-align: center;">
-          ${logoHtml}
-          <p style="color: #94a3b8; margin: 8px 0 0; font-size: 14px;">Email Verification</p>
-        </div>
-        <div style="background: rgba(30, 41, 59, 0.8); padding: 32px; text-align: center;">
-          <p style="color: #e2e8f0; font-size: 15px; margin: 0 0 24px;">Your verification code is:</p>
-          <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(34, 211, 238, 0.3); border-radius: 12px; padding: 20px; display: inline-block;">
-            <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #22d3ee; font-family: 'Courier New', monospace;">${otp}</span>
-          </div>
-          <p style="color: #94a3b8; font-size: 13px; margin: 24px 0 0;">This code expires in <strong style="color: #e2e8f0;">10 minutes</strong></p>
-        </div>
-        <div style="padding: 20px; text-align: center;">
-          <p style="color: #64748b; font-size: 12px; margin: 0;">If you didn't request this, please ignore this email.</p>
-        </div>
-      </div>
-      `;
+      const html = parts.join('\n');
 
       // DNS check
       try {
