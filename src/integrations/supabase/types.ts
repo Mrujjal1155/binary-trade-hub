@@ -727,6 +727,8 @@ export type Database = {
           kyc_status: Database["public"]["Enums"]["kyc_status"] | null
           nickname: string | null
           phone_number: string | null
+          phone_verified: boolean | null
+          two_fa_enabled: boolean | null
           updated_at: string | null
         }
         Insert: {
@@ -742,6 +744,8 @@ export type Database = {
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           nickname?: string | null
           phone_number?: string | null
+          phone_verified?: boolean | null
+          two_fa_enabled?: boolean | null
           updated_at?: string | null
         }
         Update: {
@@ -757,6 +761,8 @@ export type Database = {
           kyc_status?: Database["public"]["Enums"]["kyc_status"] | null
           nickname?: string | null
           phone_number?: string | null
+          phone_verified?: boolean | null
+          two_fa_enabled?: boolean | null
           updated_at?: string | null
         }
         Relationships: []

@@ -55,6 +55,41 @@ interface EnhancedUserDetailsDialogProps {
   onClose: () => void;
 }
 
+const VerificationToggle: React.FC<{
+  label: string;
+  isVerified: boolean;
+  onToggle: (val: boolean) => Promise<void>;
+}> = ({ label, isVerified, onToggle }) => {
+  const [loading, setLoading] = React.useState(false);
+  const [checked, setChecked] = React.useState(isVerified);
+
+  React.useEffect(() => { setChecked(isVerified); }, [isVerified]);
+
+  const handleToggle = async () => {
+    setLoading(true);
+    const newVal = !checked;
+    await onToggle(newVal);
+    setChecked(newVal);
+    setLoading(false);
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-2 p-3 rounded-lg bg-background/50">
+      <span className="text-xs text-muted-foreground font-medium">{label}</span>
+      <Button
+        size="sm"
+        variant={checked ? 'default' : 'destructive'}
+        className="w-full text-xs h-8 gap-1"
+        disabled={loading}
+        onClick={handleToggle}
+      >
+        {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : checked ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+        {checked ? 'Verified' : 'Unverified'}
+      </Button>
+    </div>
+  );
+};
+
 const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ user, onClose }) => {
   const [demoBalance, setDemoBalance] = useState('0');
   const [realBalance, setRealBalance] = useState('0');
@@ -381,24 +416,60 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                 </div>
               </div>
 
-              {/* Security Info */}
+              {/* Verification Controls */}
               <div className="p-4 rounded-lg bg-secondary/50">
                 <h4 className="font-semibold mb-4 flex items-center gap-2">
                   <Shield className="w-4 h-4 text-primary" />
-                  Security Information
+                  Verification Controls
                 </h4>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-background/50">
-                    <span className="text-sm text-muted-foreground">Email Verified</span>
-                    <Badge className="bg-success/10 text-success border-success/20">Yes</Badge>
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-background/50">
-                    <span className="text-sm text-muted-foreground">KYC Status</span>
-                    {getKycBadge(user.kyc_status)}
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-background/50">
-                    <span className="text-sm text-muted-foreground">Risk Flag</span>
-                    <Badge variant="secondary">Normal</Badge>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  <VerificationToggle
+                    label="Email Verification"
+                    isVerified={!!user.email_verified}
+                    onToggle={async (val) => {
+                      const { error } = await supabase.from('profiles').update({ email_verified: val }).eq('id', user.id);
+                      if (error) { toast.error('Failed to update'); return; }
+                      toast.success(`Email verification ${val ? 'enabled' : 'disabled'}`);
+                    }}
+                  />
+                  <VerificationToggle
+                    label="Mobile Verification"
+                    isVerified={!!user.phone_verified}
+                    onToggle={async (val) => {
+                      const { error } = await supabase.from('profiles').update({ phone_verified: val } as any).eq('id', user.id);
+                      if (error) { toast.error('Failed to update'); return; }
+                      toast.success(`Mobile verification ${val ? 'enabled' : 'disabled'}`);
+                    }}
+                  />
+                  <VerificationToggle
+                    label="2FA Verification"
+                    isVerified={!!user.two_fa_enabled}
+                    onToggle={async (val) => {
+                      const { error } = await supabase.from('profiles').update({ two_fa_enabled: val } as any).eq('id', user.id);
+                      if (error) { toast.error('Failed to update'); return; }
+                      toast.success(`2FA ${val ? 'enabled' : 'disabled'}`);
+                    }}
+                  />
+                  <div className="flex flex-col items-center gap-2 p-3 rounded-lg bg-background/50">
+                    <span className="text-xs text-muted-foreground font-medium">KYC</span>
+                    <Select
+                      value={user.kyc_status || 'none'}
+                      onValueChange={async (val) => {
+                        const { error } = await supabase.from('profiles').update({ kyc_status: val as any }).eq('id', user.id);
+                        if (error) { toast.error('Failed to update KYC'); return; }
+                        toast.success(`KYC status updated to ${val}`);
+                      }}
+                    >
+                      <SelectTrigger className="h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="verified">Verified</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               </div>
