@@ -192,15 +192,15 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
           <img src="${logoUrl}" alt="${siteName}" width="44" height="44" style="width:44px;height:44px;border-radius:12px;object-fit:contain;display:block;border:0;" />
         </td>
         <td style="vertical-align:middle;">
-          <span class="logo-name" style="color:#FFFFFF;font-size:20px;font-weight:800;letter-spacing:-0.4px;">${siteName}</span>
+          <span class="logo-name" style="color:#1a1a2e;font-size:20px;font-weight:800;letter-spacing:-0.4px;">${siteName}</span>
         </td>
       </tr></table>`
-    : `<span class="logo-name" style="color:#FCD535;font-size:22px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
+    : `<span class="logo-name" style="color:#4f46e5;font-size:22px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
 
   const buttonHtml = buttonText ? `
 <table cellpadding="0" cellspacing="0" style="margin:28px 0 12px;">
-<tr><td class="btn-cell" style="background:linear-gradient(135deg,#FCD535,#F0B90B);border-radius:10px;padding:14px 40px;box-shadow:0 4px 14px rgba(252,213,53,0.3);">
-<a href="#" style="color:#0b0e11;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:0.3px;display:inline-block;">${buttonText}</a>
+<tr><td class="btn-cell" style="background:linear-gradient(135deg,#4f46e5,#6366f1);border-radius:10px;padding:14px 40px;box-shadow:0 4px 14px rgba(79,70,229,0.3);">
+<a href="#" style="color:#ffffff;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:0.3px;display:inline-block;">${buttonText}</a>
 </td></tr></table>` : '';
 
   return `<!DOCTYPE html>
@@ -219,8 +219,8 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#080a0e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#080a0e;">
+<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;">
 <tr><td align="center" class="outer-pad" style="padding:48px 16px;">
 <table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0">
 
@@ -230,17 +230,17 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
 <tr>
 <td style="padding:20px 0;">${logoHtml}</td>
 <td style="text-align:right;padding:20px 0;">
-<span style="color:#5a6070;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
+<span style="color:#9ca3af;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
 </td>
 </tr></table>
 </td></tr>
 
 <!-- Main Card -->
-<tr><td style="background:linear-gradient(180deg,#13151b 0%,#0f1117 100%);border-radius:16px;border:1px solid #1f2330;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.4);">
+<tr><td style="background:#ffffff;border-radius:16px;border:1px solid #e5e7ec;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
 <table width="100%" cellpadding="0" cellspacing="0">
 
-<!-- Gold Accent -->
-<tr><td style="height:3px;background:linear-gradient(90deg,#FCD535 0%,#F0B90B 50%,#FCD535 100%);"></td></tr>
+<!-- Accent -->
+<tr><td style="height:3px;background:linear-gradient(90deg,#4f46e5 0%,#6366f1 50%,#4f46e5 100%);"></td></tr>
 
 ${statusIcon ? `<!-- Status Icon -->
 <tr><td class="card-pad" style="padding:40px 40px 0;text-align:center;">${statusIcon}</td></tr>` : ''}
@@ -252,25 +252,25 @@ ${statusIcon ? `<!-- Status Icon -->
 
 <!-- Divider -->
 <tr><td class="card-pad" style="padding:16px 40px 0;">
-<div style="height:1px;background:linear-gradient(90deg,transparent,#1f2330,transparent);"></div>
+<div style="height:1px;background:#e5e7ec;"></div>
 </td></tr>
 
 <!-- Body -->
-<tr><td class="card-pad card-body" style="padding:20px 40px 36px;color:#d1d5db;font-size:14px;line-height:1.85;letter-spacing:0.1px;">
+<tr><td class="card-pad card-body" style="padding:20px 40px 36px;color:#4b5563;font-size:14px;line-height:1.85;letter-spacing:0.1px;">
 ${body}
 ${buttonHtml}
 </td></tr>
 
 <!-- Security Notice -->
 <tr><td class="card-pad" style="padding:0 40px 32px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0d13;border-radius:12px;border:1px solid #1a1d28;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#fefce8;border-radius:12px;border:1px solid #fde68a;">
 <tr><td class="sec-tip" style="padding:16px 20px;">
 <table cellpadding="0" cellspacing="0"><tr>
 <td style="vertical-align:top;padding-right:12px;padding-top:1px;">
-<div style="width:20px;height:20px;background:linear-gradient(135deg,#FCD535,#F0B90B);border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#0b0e11;">!</div>
+<div style="width:20px;height:20px;background:#f59e0b;border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#ffffff;">!</div>
 </td>
-<td style="color:#6b7080;font-size:12px;line-height:1.6;">
-<strong style="color:#c8cbd2;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.
+<td style="color:#92400e;font-size:12px;line-height:1.6;">
+<strong style="color:#78350f;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.
 </td></tr></table>
 </td></tr></table>
 </td></tr>
@@ -280,18 +280,18 @@ ${buttonHtml}
 
 <!-- Stay Connected -->
 <tr><td style="padding:32px 0 0;text-align:center;">
-<p style="margin:0 0 16px;color:#5a6070;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Stay Connected</p>
+<p style="margin:0 0 16px;color:#9ca3af;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Stay Connected</p>
 <table cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>
 <td style="padding:0 6px;">
 <a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;">
-<table cellpadding="0" cellspacing="0" style="border-radius:10px;background:#13151b;border:1px solid #1f2330;">
+<table cellpadding="0" cellspacing="0" style="border-radius:10px;background:#ffffff;border:1px solid #e5e7ec;">
 <tr><td style="padding:10px 22px;vertical-align:middle;">
 <table cellpadding="0" cellspacing="0"><tr>
 <td style="vertical-align:middle;padding-right:8px;">
-<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="16" height="16" style="display:block;width:16px;height:16px;opacity:0.85;" />
+<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="16" height="16" style="display:block;width:16px;height:16px;opacity:0.7;" />
 </td>
 <td style="vertical-align:middle;">
-<span style="color:#c8cbd2;font-size:12px;font-weight:600;">Telegram</span>
+<span style="color:#4b5563;font-size:12px;font-weight:600;">Telegram</span>
 </td></tr></table>
 </td></tr></table>
 </a></td></tr></table>
@@ -299,9 +299,9 @@ ${buttonHtml}
 
 <!-- Footer -->
 <tr><td style="padding:32px 0 8px;text-align:center;">
-<div style="height:1px;background:linear-gradient(90deg,transparent,#1a1d28,transparent);margin-bottom:24px;"></div>
-<p style="margin:0;color:#3a3f4d;font-size:11px;line-height:1.7;letter-spacing:0.2px;">&copy; ${year} ${siteName}. All rights reserved.</p>
-<p style="margin:6px 0 0;color:#2a2e3a;font-size:10px;">This is an automated notification. Please do not reply.</p>
+<div style="height:1px;background:#e5e7ec;margin-bottom:24px;"></div>
+<p style="margin:0;color:#9ca3af;font-size:11px;line-height:1.7;letter-spacing:0.2px;">&copy; ${year} ${siteName}. All rights reserved.</p>
+<p style="margin:6px 0 0;color:#d1d5db;font-size:10px;">This is an automated notification. Please do not reply.</p>
 </td></tr>
 
 </table>
