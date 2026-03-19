@@ -46,16 +46,16 @@ function replaceVars(text: string, vars: Record<string, string>): string {
 function getStatusIcon(heading: string): string {
   const h = heading.toLowerCase();
   let color = '';
-  let bgLight = '';
-  let border = '';
+  let bgColor = '';
+  let borderColor = '';
   let symbol = '';
 
   if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) {
-    color = '#22c55e'; bgLight = '#16a34a'; border = '#22c55e33'; symbol = '&#10003;';
+    color = '#22c55e'; bgColor = '#0a2618'; borderColor = '#22c55e44'; symbol = '&#10003;';
   } else if (h.includes('rejected')) {
-    color = '#ef4444'; bgLight = '#ef4444'; border = '#ef444433'; symbol = '&#10007;';
+    color = '#ef4444'; bgColor = '#2a0f0f'; borderColor = '#ef444444'; symbol = '&#10007;';
   } else if (h.includes('completed')) {
-    color = '#3b82f6'; bgLight = '#3b82f6'; border = '#3b82f633'; symbol = '&#9733;';
+    color = '#3b82f6'; bgColor = '#0f1a2e'; borderColor = '#3b82f644'; symbol = '&#9733;';
   } else {
     return '';
   }
@@ -64,12 +64,11 @@ function getStatusIcon(heading: string): string {
   lines.push('<table cellpadding="0" cellspacing="0"');
   lines.push(' style="margin:0 auto 20px;">');
   lines.push('<tr><td align="center" valign="middle"');
-  lines.push(' style="width:56px;height:56px;');
-  lines.push('border-radius:50%;');
-  lines.push(`background-color:${bgLight};`);
-  lines.push('opacity:0.15;');
-  lines.push(`border:2px solid ${border};`);
-  lines.push('text-align:center;');
+  lines.push(` style="width:56px;height:56px;`);
+  lines.push(`border-radius:28px;`);
+  lines.push(`background:${bgColor};`);
+  lines.push(`border:2px solid ${borderColor};`);
+  lines.push(`text-align:center;`);
   lines.push(`font-size:28px;color:${color};`);
   lines.push(`line-height:56px;">`);
   lines.push(symbol);
