@@ -76,6 +76,17 @@ function getStatusIcon(heading: string): string {
   return lines.join('\n');
 }
 
+function getHeadingColor(heading: string): string {
+  const h = heading.toLowerCase();
+  if (h.includes('approved') || h.includes('welcome') || h.includes('earned'))
+    return '#22c55e';
+  if (h.includes('rejected'))
+    return '#ef4444';
+  if (h.includes('completed'))
+    return '#3b82f6';
+  return '#FFFFFF';
+}
+
 function buildEmailHtml(
   heading: string,
   body: string,
@@ -92,6 +103,7 @@ function buildEmailHtml(
   });
 
   const statusIcon = getStatusIcon(heading);
+  const headingColor = getHeadingColor(heading);
   const iconPad = statusIcon ? '8px' : '40px';
   const iconAlign = statusIcon ? 'center' : 'left';
 
@@ -172,9 +184,9 @@ function buildEmailHtml(
   // Heading
   p.push(`<tr><td style="padding:${iconPad} 40px 0;`);
   p.push(`text-align:${iconAlign};">`);
-  p.push('<h1 style="margin:0;color:#f0f1f3;font-size:24px;');
-  p.push('font-weight:800;line-height:1.35;');
-  p.push(`letter-spacing:-0.3px;">${heading}</h1>`);
+  p.push(`<h1 style="margin:0;color:${headingColor};`);
+  p.push('font-size:24px;font-weight:800;');
+  p.push(`line-height:1.35;">${heading}</h1>`);
   p.push('</td></tr>');
 
   // Divider
@@ -186,7 +198,7 @@ function buildEmailHtml(
 
   // Body content
   p.push('<tr><td style="padding:20px 40px 36px;');
-  p.push('color:#a0a6b4;font-size:14px;line-height:1.85;');
+  p.push('color:#d1d5db;font-size:14px;line-height:1.85;');
   p.push('letter-spacing:0.1px;">');
   p.push(bodyHtml);
 
