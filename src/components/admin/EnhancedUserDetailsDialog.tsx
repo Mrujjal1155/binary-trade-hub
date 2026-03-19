@@ -97,6 +97,7 @@ const VerificationToggle: React.FC<{
 };
 
 const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ user, onClose }) => {
+  const queryClient = useQueryClient();
   const [demoBalance, setDemoBalance] = useState('0');
   const [realBalance, setRealBalance] = useState('0');
   const [countryCode, setCountryCode] = useState('');
