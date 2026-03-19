@@ -184,9 +184,9 @@ function buildEmailHtml(
   // Heading
   p.push(`<tr><td style="padding:${iconPad} 40px 0;`);
   p.push(`text-align:${iconAlign};">`);
-  p.push('<h1 style="margin:0;color:#f0f1f3;font-size:24px;');
-  p.push('font-weight:800;line-height:1.35;');
-  p.push(`letter-spacing:-0.3px;">${heading}</h1>`);
+  p.push(`<h1 style="margin:0;color:${headingColor};`);
+  p.push('font-size:24px;font-weight:800;');
+  p.push(`line-height:1.35;">${heading}</h1>`);
   p.push('</td></tr>');
 
   // Divider
