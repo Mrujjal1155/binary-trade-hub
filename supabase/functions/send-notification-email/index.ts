@@ -71,126 +71,203 @@ function buildEmailHtml(
   const logoUrl = branding.logoUrl || "";
   const year = new Date().getFullYear();
   const bodyHtml = body.replace(/\n/g, '<br/>');
-  const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-
-  const logoHtml = logoUrl
-    ? `<table cellpadding="0" cellspacing="0"><tr>
-        <td style="vertical-align:middle;padding-right:12px;">
-          <img src="${logoUrl}" alt="${siteName}" width="44" height="44" style="width:44px;height:44px;border-radius:12px;object-fit:contain;display:block;border:0;" />
-        </td>
-        <td style="vertical-align:middle;">
-          <span style="color:#FFFFFF;font-size:20px;font-weight:800;letter-spacing:-0.4px;">${siteName}</span>
-        </td>
-      </tr></table>`
-    : `<span style="color:#FCD535;font-size:22px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
-
-  const buttonHtml = buttonText
-    ? `<table cellpadding="0" cellspacing="0" style="margin:28px 0 12px;">
-       <tr><td style="background:linear-gradient(135deg,#FCD535,#F0B90B);border-radius:10px;padding:14px 40px;box-shadow:0 4px 14px rgba(252,213,53,0.3);">
-       <a href="${buttonUrl || '#'}" style="color:#0b0e11;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:0.3px;display:inline-block;">${buttonText}</a>
-       </td></tr></table>`
-    : '';
+  const dateStr = new Date().toLocaleDateString('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric'
+  });
 
   const statusIcon = getStatusIcon(heading);
+  const iconPad = statusIcon ? '8px' : '40px';
+  const iconAlign = statusIcon ? 'center' : 'left';
 
-  return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${heading}</title></head>
-<body style="margin:0;padding:0;background:#080a0e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#080a0e;padding:48px 16px;">
-<tr><td align="center">
-<table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0">
+  // Build HTML in short segments to avoid MIME encoding corruption
+  const p: string[] = [];
 
-<!-- Header -->
-<tr><td style="padding:0 0 32px;">
-<table width="100%" cellpadding="0" cellspacing="0">
-<tr>
-<td style="padding:20px 0;">${logoHtml}</td>
-<td style="text-align:right;padding:20px 0;">
-<span style="color:#5a6070;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
-</td>
-</tr>
-</table>
-</td></tr>
+  p.push('<!DOCTYPE html>');
+  p.push('<html><head><meta charset="utf-8">');
+  p.push('<meta name="viewport" content="width=device-width,initial-scale=1">');
+  p.push(`<title>${heading}</title></head>`);
+  p.push('<body style="margin:0;padding:0;background:#080a0e;');
+  p.push("font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',");
+  p.push("Roboto,'Helvetica Neue',Arial,sans-serif;");
+  p.push('-webkit-font-smoothing:antialiased;">');
 
-<!-- Main Card -->
-<tr><td style="background:linear-gradient(180deg,#13151b 0%,#0f1117 100%);border-radius:16px;border:1px solid #1f2330;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.4);">
-<table width="100%" cellpadding="0" cellspacing="0">
+  // Outer wrapper
+  p.push('<table width="100%" cellpadding="0" cellspacing="0"');
+  p.push(' style="background:#080a0e;padding:48px 16px;">');
+  p.push('<tr><td align="center">');
+  p.push('<table width="100%" style="max-width:580px;"');
+  p.push(' cellpadding="0" cellspacing="0">');
 
-<!-- Golden Accent Line -->
-<tr><td style="height:3px;background:linear-gradient(90deg,#FCD535 0%,#F0B90B 50%,#FCD535 100%);"></td></tr>
+  // Header row
+  p.push('<tr><td style="padding:0 0 32px;">');
+  p.push('<table width="100%" cellpadding="0" cellspacing="0">');
+  p.push('<tr>');
 
-<!-- Status Icon -->
-${statusIcon ? `<tr><td style="padding:40px 40px 0;text-align:center;">${statusIcon}</td></tr>` : ''}
+  // Logo cell
+  p.push('<td style="padding:20px 0;">');
+  if (logoUrl) {
+    p.push('<table cellpadding="0" cellspacing="0"><tr>');
+    p.push('<td style="vertical-align:middle;padding-right:12px;">');
+    p.push(`<img src="${logoUrl}"`);
+    p.push(` alt="${siteName}" width="44" height="44"`);
+    p.push(' style="width:44px;height:44px;border-radius:12px;');
+    p.push('object-fit:contain;display:block;border:0;" />');
+    p.push('</td>');
+    p.push('<td style="vertical-align:middle;">');
+    p.push('<span style="color:#FFFFFF;font-size:20px;');
+    p.push('font-weight:800;letter-spacing:-0.4px;">');
+    p.push(`${siteName}</span>`);
+    p.push('</td></tr></table>');
+  } else {
+    p.push('<span style="color:#FCD535;font-size:22px;');
+    p.push('font-weight:800;letter-spacing:-0.5px;">');
+    p.push(`${siteName}</span>`);
+  }
+  p.push('</td>');
 
-<!-- Heading -->
-<tr><td style="padding:${statusIcon ? '8px' : '40px'} 40px 0;text-align:${statusIcon ? 'center' : 'left'};">
-<h1 style="margin:0;color:#f0f1f3;font-size:24px;font-weight:800;line-height:1.35;letter-spacing:-0.3px;">${heading}</h1>
-</td></tr>
+  // Date cell
+  p.push('<td style="text-align:right;padding:20px 0;">');
+  p.push('<span style="color:#5a6070;font-size:11px;');
+  p.push('font-weight:500;letter-spacing:0.3px;');
+  p.push(`text-transform:uppercase;">${dateStr}</span>`);
+  p.push('</td>');
+  p.push('</tr></table>');
+  p.push('</td></tr>');
 
-<!-- Divider -->
-<tr><td style="padding:16px 40px 0;">
-<div style="height:1px;background:linear-gradient(90deg,transparent,#1f2330,transparent);"></div>
-</td></tr>
+  // Main Card
+  p.push('<tr><td style="background:linear-gradient(180deg,');
+  p.push('#13151b 0%,#0f1117 100%);border-radius:16px;');
+  p.push('border:1px solid #1f2330;overflow:hidden;');
+  p.push('box-shadow:0 8px 32px rgba(0,0,0,0.4);">');
+  p.push('<table width="100%" cellpadding="0" cellspacing="0">');
 
-<!-- Body -->
-<tr><td style="padding:20px 40px 36px;color:#a0a6b4;font-size:14px;line-height:1.85;letter-spacing:0.1px;">
-${bodyHtml}
-${buttonHtml}
-</td></tr>
+  // Golden accent line
+  p.push('<tr><td style="height:3px;');
+  p.push('background:linear-gradient(90deg,');
+  p.push('#FCD535 0%,#F0B90B 50%,#FCD535 100%);');
+  p.push('"></td></tr>');
 
-<!-- Security Notice -->
-<tr><td style="padding:0 40px 32px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0d13;border-radius:12px;border:1px solid #1a1d28;">
-<tr><td style="padding:16px 20px;">
-<table cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:top;padding-right:12px;padding-top:1px;">
-<div style="width:20px;height:20px;background:linear-gradient(135deg,#FCD535,#F0B90B);border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#0b0e11;">!</div>
-</td>
-<td style="color:#6b7080;font-size:12px;line-height:1.6;">
-<strong style="color:#c8cbd2;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.
-</td>
-</tr></table>
-</td></tr></table>
-</td></tr>
+  // Status icon
+  if (statusIcon) {
+    p.push('<tr><td style="padding:40px 40px 0;');
+    p.push(`text-align:center;">${statusIcon}</td></tr>`);
+  }
 
-</table>
-</td></tr>
+  // Heading
+  p.push(`<tr><td style="padding:${iconPad} 40px 0;`);
+  p.push(`text-align:${iconAlign};">`);
+  p.push('<h1 style="margin:0;color:#f0f1f3;font-size:24px;');
+  p.push('font-weight:800;line-height:1.35;');
+  p.push(`letter-spacing:-0.3px;">${heading}</h1>`);
+  p.push('</td></tr>');
 
-<!-- Social Section -->
-<tr><td style="padding:32px 0 0;text-align:center;">
-<p style="margin:0 0 16px;color:#5a6070;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Stay Connected</p>
-<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
-<tr>
-<td style="padding:0 6px;">
-<a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;">
-<table cellpadding="0" cellspacing="0" style="border-radius:10px;background:#13151b;border:1px solid #1f2330;">
-<tr><td style="padding:10px 22px;vertical-align:middle;">
-<table cellpadding="0" cellspacing="0"><tr>
-<td style="vertical-align:middle;padding-right:8px;">
-<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="16" height="16" style="display:block;width:16px;height:16px;opacity:0.85;" />
-</td>
-<td style="vertical-align:middle;">
-<span style="color:#c8cbd2;font-size:12px;font-weight:600;">Telegram</span>
-</td>
-</tr></table>
-</td></tr></table>
-</a>
-</td>
-</tr>
-</table>
-</td></tr>
+  // Divider
+  p.push('<tr><td style="padding:16px 40px 0;">');
+  p.push('<div style="height:1px;');
+  p.push('background:linear-gradient(90deg,');
+  p.push('transparent,#1f2330,transparent);"></div>');
+  p.push('</td></tr>');
 
-<!-- Footer -->
-<tr><td style="padding:32px 0 8px;text-align:center;">
-<div style="height:1px;background:linear-gradient(90deg,transparent,#1a1d28,transparent);margin-bottom:24px;"></div>
-<p style="margin:0;color:#3a3f4d;font-size:11px;line-height:1.7;letter-spacing:0.2px;">&copy; ${year} ${siteName}. All rights reserved.</p>
-<p style="margin:6px 0 0;color:#2a2e3a;font-size:10px;">This is an automated notification. Please do not reply.</p>
-</td></tr>
+  // Body content
+  p.push('<tr><td style="padding:20px 40px 36px;');
+  p.push('color:#a0a6b4;font-size:14px;line-height:1.85;');
+  p.push('letter-spacing:0.1px;">');
+  p.push(bodyHtml);
 
-</table>
-</td></tr></table>
-</body></html>`;
+  // Button
+  if (buttonText) {
+    p.push('<table cellpadding="0" cellspacing="0"');
+    p.push(' style="margin:28px 0 12px;">');
+    p.push('<tr><td style="background:linear-gradient(135deg,');
+    p.push('#FCD535,#F0B90B);border-radius:10px;');
+    p.push('padding:14px 40px;');
+    p.push('box-shadow:0 4px 14px rgba(252,213,53,0.3);">');
+    p.push(`<a href="${buttonUrl || '#'}" style="color:#0b0e11;`);
+    p.push('text-decoration:none;font-weight:800;');
+    p.push('font-size:14px;letter-spacing:0.3px;');
+    p.push(`display:inline-block;">${buttonText}</a>`);
+    p.push('</td></tr></table>');
+  }
+  p.push('</td></tr>');
+
+  // Security notice
+  p.push('<tr><td style="padding:0 40px 32px;">');
+  p.push('<table width="100%" cellpadding="0" cellspacing="0"');
+  p.push(' style="background:#0b0d13;border-radius:12px;');
+  p.push('border:1px solid #1a1d28;">');
+  p.push('<tr><td style="padding:16px 20px;">');
+  p.push('<table cellpadding="0" cellspacing="0"><tr>');
+  p.push('<td style="vertical-align:top;');
+  p.push('padding-right:12px;padding-top:1px;">');
+  p.push('<div style="width:20px;height:20px;');
+  p.push('background:linear-gradient(135deg,#FCD535,#F0B90B);');
+  p.push('border-radius:50%;text-align:center;');
+  p.push('line-height:20px;font-size:11px;');
+  p.push('font-weight:900;color:#0b0e11;">!</div>');
+  p.push('</td>');
+  p.push('<td style="color:#6b7080;font-size:12px;');
+  p.push('line-height:1.6;">');
+  p.push('<strong style="color:#c8cbd2;">Security Tip:</strong>');
+  p.push(` Never share your password or 2FA codes. ${siteName}`);
+  p.push(' will never ask for your credentials via email.');
+  p.push('</td></tr></table>');
+  p.push('</td></tr></table>');
+  p.push('</td></tr>');
+
+  // End main card
+  p.push('</table>');
+  p.push('</td></tr>');
+
+  // Stay Connected
+  p.push('<tr><td style="padding:32px 0 0;text-align:center;">');
+  p.push('<p style="margin:0 0 16px;color:#5a6070;');
+  p.push('font-size:11px;font-weight:600;');
+  p.push('letter-spacing:1px;text-transform:uppercase;">');
+  p.push('Stay Connected</p>');
+  p.push('<table cellpadding="0" cellspacing="0"');
+  p.push(' style="margin:0 auto;"><tr>');
+  p.push('<td style="padding:0 6px;">');
+  p.push('<a href="https://t.me/BitoriaOption"');
+  p.push(' style="display:inline-block;text-decoration:none;">');
+  p.push('<table cellpadding="0" cellspacing="0"');
+  p.push(' style="border-radius:10px;background:#13151b;');
+  p.push('border:1px solid #1f2330;">');
+  p.push('<tr><td style="padding:10px 22px;vertical-align:middle;">');
+  p.push('<table cellpadding="0" cellspacing="0"><tr>');
+  p.push('<td style="vertical-align:middle;padding-right:8px;">');
+  p.push('<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png"');
+  p.push(' alt="Telegram" width="16" height="16"');
+  p.push(' style="display:block;width:16px;height:16px;');
+  p.push('opacity:0.85;" />');
+  p.push('</td>');
+  p.push('<td style="vertical-align:middle;">');
+  p.push('<span style="color:#c8cbd2;font-size:12px;');
+  p.push('font-weight:600;">Telegram</span>');
+  p.push('</td></tr></table>');
+  p.push('</td></tr></table>');
+  p.push('</a></td></tr></table>');
+  p.push('</td></tr>');
+
+  // Footer
+  p.push('<tr><td style="padding:32px 0 8px;text-align:center;">');
+  p.push('<div style="height:1px;');
+  p.push('background:linear-gradient(90deg,');
+  p.push('transparent,#1a1d28,transparent);');
+  p.push('margin-bottom:24px;"></div>');
+  p.push('<p style="margin:0;color:#3a3f4d;font-size:11px;');
+  p.push('line-height:1.7;letter-spacing:0.2px;">');
+  p.push(`&copy; ${year} ${siteName}. All rights reserved.</p>`);
+  p.push('<p style="margin:6px 0 0;color:#2a2e3a;font-size:10px;">');
+  p.push('This is an automated notification.');
+  p.push(' Please do not reply.</p>');
+  p.push('</td></tr>');
+
+  // Close outer tables
+  p.push('</table>');
+  p.push('</td></tr></table>');
+  p.push('</body></html>');
+
+  return p.join('\n');
 }
 
 // Fallback default templates (used if no custom templates saved)
