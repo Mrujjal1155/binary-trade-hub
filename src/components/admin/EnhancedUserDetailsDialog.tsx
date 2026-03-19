@@ -467,6 +467,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                       onValueChange={async (val) => {
                         const { error } = await supabase.from('profiles').update({ kyc_status: val as any }).eq('id', user.id);
                         if (error) { toast.error('Failed to update KYC'); return; }
+                        queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                         toast.success(`KYC status updated to ${val}`);
                       }}
                     >
