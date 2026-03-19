@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -68,9 +69,14 @@ const VerificationToggle: React.FC<{
   const handleToggle = async () => {
     setLoading(true);
     const newVal = !checked;
-    await onToggle(newVal);
-    setChecked(newVal);
-    setLoading(false);
+    try {
+      await onToggle(newVal);
+      setChecked(newVal);
+    } catch (e) {
+      console.error('Toggle failed:', e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -91,6 +97,7 @@ const VerificationToggle: React.FC<{
 };
 
 const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ user, onClose }) => {
+  const queryClient = useQueryClient();
   const [demoBalance, setDemoBalance] = useState('0');
   const [realBalance, setRealBalance] = useState('0');
   const [countryCode, setCountryCode] = useState('');
@@ -428,7 +435,8 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     isVerified={!!user.email_verified}
                     onToggle={async (val) => {
                       const { error } = await supabase.from('profiles').update({ email_verified: val }).eq('id', user.id);
-                      if (error) { toast.error('Failed to update'); return; }
+                      if (error) { console.error('Email verify error:', error); toast.error('Failed to update email verification'); throw error; }
+                      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                       toast.success(`Email verification ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
@@ -436,8 +444,9 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     label="Mobile Verification"
                     isVerified={!!user.phone_verified}
                     onToggle={async (val) => {
-                      const { error } = await supabase.from('profiles').update({ phone_verified: val } as any).eq('id', user.id);
-                      if (error) { toast.error('Failed to update'); return; }
+                      const { error } = await supabase.from('profiles').update({ phone_verified: val }).eq('id', user.id);
+                      if (error) { console.error('Mobile verify error:', error); toast.error('Failed to update mobile verification'); throw error; }
+                      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                       toast.success(`Mobile verification ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
@@ -445,8 +454,9 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     label="2FA Verification"
                     isVerified={!!user.two_fa_enabled}
                     onToggle={async (val) => {
-                      const { error } = await supabase.from('profiles').update({ two_fa_enabled: val } as any).eq('id', user.id);
-                      if (error) { toast.error('Failed to update'); return; }
+                      const { error } = await supabase.from('profiles').update({ two_fa_enabled: val }).eq('id', user.id);
+                      if (error) { console.error('2FA verify error:', error); toast.error('Failed to update 2FA'); throw error; }
+                      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                       toast.success(`2FA ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
@@ -457,6 +467,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                       onValueChange={async (val) => {
                         const { error } = await supabase.from('profiles').update({ kyc_status: val as any }).eq('id', user.id);
                         if (error) { toast.error('Failed to update KYC'); return; }
+                        queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                         toast.success(`KYC status updated to ${val}`);
                       }}
                     >
