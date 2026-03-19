@@ -57,11 +57,11 @@ const Profile: React.FC = () => {
     if (!user?.email) return;
     setIsSendingOtp(true);
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: user.email,
-        options: { shouldCreateUser: false },
+      const { data, error } = await supabase.functions.invoke('send-email-otp', {
+        body: { action: 'send', email: user.email },
       });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       setShowOtpDialog(true);
       toast.success('Verification code sent to your email!');
     } catch (error: any) {
@@ -75,15 +75,12 @@ const Profile: React.FC = () => {
     if (!user?.email || !otpCode.trim()) return;
     setIsVerifyingOtp(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({
-        email: user.email,
-        token: otpCode.trim(),
-        type: 'email',
+      const { data, error } = await supabase.functions.invoke('send-email-otp', {
+        body: { action: 'verify', otp_code: otpCode.trim() },
       });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       
-      // Mark email as verified in profile
-      await supabase.from('profiles').update({ email_verified: true } as any).eq('id', user.id);
       setEmailVerified(true);
       setShowOtpDialog(false);
       setOtpCode('');
