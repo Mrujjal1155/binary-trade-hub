@@ -435,7 +435,8 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     isVerified={!!user.email_verified}
                     onToggle={async (val) => {
                       const { error } = await supabase.from('profiles').update({ email_verified: val }).eq('id', user.id);
-                      if (error) { toast.error('Failed to update email verification'); throw error; }
+                      if (error) { console.error('Email verify error:', error); toast.error('Failed to update email verification'); throw error; }
+                      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                       toast.success(`Email verification ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
@@ -443,8 +444,9 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     label="Mobile Verification"
                     isVerified={!!user.phone_verified}
                     onToggle={async (val) => {
-                      const { error } = await supabase.from('profiles').update({ phone_verified: val } as any).eq('id', user.id);
-                      if (error) { toast.error('Failed to update mobile verification'); throw error; }
+                      const { error } = await supabase.from('profiles').update({ phone_verified: val }).eq('id', user.id);
+                      if (error) { console.error('Mobile verify error:', error); toast.error('Failed to update mobile verification'); throw error; }
+                      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                       toast.success(`Mobile verification ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
@@ -452,8 +454,9 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     label="2FA Verification"
                     isVerified={!!user.two_fa_enabled}
                     onToggle={async (val) => {
-                      const { error } = await supabase.from('profiles').update({ two_fa_enabled: val } as any).eq('id', user.id);
-                      if (error) { toast.error('Failed to update 2FA'); throw error; }
+                      const { error } = await supabase.from('profiles').update({ two_fa_enabled: val }).eq('id', user.id);
+                      if (error) { console.error('2FA verify error:', error); toast.error('Failed to update 2FA'); throw error; }
+                      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
                       toast.success(`2FA ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
