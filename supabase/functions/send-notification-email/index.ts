@@ -64,6 +64,7 @@ function getStatusIcon(heading: string): string {
   lines.push('<table cellpadding="0" cellspacing="0"');
   lines.push(' style="margin:0 auto 20px;">');
   lines.push('<tr><td align="center" valign="middle"');
+  lines.push(' class="icon-cell"');
   lines.push(` style="width:56px;height:56px;`);
   lines.push(`border-radius:28px;`);
   lines.push(`background:${bgColor};`);
