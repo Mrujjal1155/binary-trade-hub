@@ -68,9 +68,14 @@ const VerificationToggle: React.FC<{
   const handleToggle = async () => {
     setLoading(true);
     const newVal = !checked;
-    await onToggle(newVal);
-    setChecked(newVal);
-    setLoading(false);
+    try {
+      await onToggle(newVal);
+      setChecked(newVal);
+    } catch (e) {
+      console.error('Toggle failed:', e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
