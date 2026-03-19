@@ -433,7 +433,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     isVerified={!!user.email_verified}
                     onToggle={async (val) => {
                       const { error } = await supabase.from('profiles').update({ email_verified: val }).eq('id', user.id);
-                      if (error) { toast.error('Failed to update'); return; }
+                      if (error) { toast.error('Failed to update email verification'); throw error; }
                       toast.success(`Email verification ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
@@ -442,7 +442,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     isVerified={!!user.phone_verified}
                     onToggle={async (val) => {
                       const { error } = await supabase.from('profiles').update({ phone_verified: val } as any).eq('id', user.id);
-                      if (error) { toast.error('Failed to update'); return; }
+                      if (error) { toast.error('Failed to update mobile verification'); throw error; }
                       toast.success(`Mobile verification ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
@@ -451,7 +451,7 @@ const EnhancedUserDetailsDialog: React.FC<EnhancedUserDetailsDialogProps> = ({ u
                     isVerified={!!user.two_fa_enabled}
                     onToggle={async (val) => {
                       const { error } = await supabase.from('profiles').update({ two_fa_enabled: val } as any).eq('id', user.id);
-                      if (error) { toast.error('Failed to update'); return; }
+                      if (error) { toast.error('Failed to update 2FA'); throw error; }
                       toast.success(`2FA ${val ? 'enabled' : 'disabled'}`);
                     }}
                   />
