@@ -45,19 +45,35 @@ function replaceVars(text: string, vars: Record<string, string>): string {
 
 function getStatusIcon(heading: string): string {
   const h = heading.toLowerCase();
-  if (h.includes('approved') || h.includes('welcome') || h.includes('earned'))
-    return `<div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#16a34a22,#16a34a11);border:2px solid #22c55e33;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
-      <div style="width:56px;height:56px;line-height:56px;text-align:center;font-size:28px;color:#22c55e;">&#10003;</div>
-    </div>`;
-  if (h.includes('rejected'))
-    return `<div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#ef444422,#ef444411);border:2px solid #ef444433;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
-      <div style="width:56px;height:56px;line-height:56px;text-align:center;font-size:28px;color:#ef4444;">&#10007;</div>
-    </div>`;
-  if (h.includes('completed'))
-    return `<div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#3b82f622,#3b82f611);border:2px solid #3b82f633;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
-      <div style="width:56px;height:56px;line-height:56px;text-align:center;font-size:26px;color:#3b82f6;">&#9733;</div>
-    </div>`;
-  return '';
+  let color = '';
+  let bgColor = '';
+  let borderColor = '';
+  let symbol = '';
+
+  if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) {
+    color = '#22c55e'; bgColor = '#0a2618'; borderColor = '#22c55e44'; symbol = '&#10003;';
+  } else if (h.includes('rejected')) {
+    color = '#ef4444'; bgColor = '#2a0f0f'; borderColor = '#ef444444'; symbol = '&#10007;';
+  } else if (h.includes('completed')) {
+    color = '#3b82f6'; bgColor = '#0f1a2e'; borderColor = '#3b82f644'; symbol = '&#9733;';
+  } else {
+    return '';
+  }
+
+  const lines: string[] = [];
+  lines.push('<table cellpadding="0" cellspacing="0"');
+  lines.push(' style="margin:0 auto 20px;">');
+  lines.push('<tr><td align="center" valign="middle"');
+  lines.push(` style="width:56px;height:56px;`);
+  lines.push(`border-radius:28px;`);
+  lines.push(`background:${bgColor};`);
+  lines.push(`border:2px solid ${borderColor};`);
+  lines.push(`text-align:center;`);
+  lines.push(`font-size:28px;color:${color};`);
+  lines.push(`line-height:56px;">`);
+  lines.push(symbol);
+  lines.push('</td></tr></table>');
+  return lines.join('\n');
 }
 
 function buildEmailHtml(
