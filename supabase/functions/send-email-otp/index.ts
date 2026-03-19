@@ -141,17 +141,39 @@ serve(async (req) => {
     } else if (action === "verify") {
       if (!otp_code) throw new Error("OTP code required");
 
-      // Find valid OTP
-      const { data: otpRow, error: otpError } = await supabase
+      const trimmedCode = String(otp_code).trim();
+      console.log(`Verifying OTP for user ${user.id}, code: ${trimmedCode}`);
+
+      // Find valid OTP - use separate queries for better debugging
+      const { data: allOtps, error: otpError } = await supabase
         .from("email_verification_otps")
         .select("*")
         .eq("user_id", user.id)
-        .eq("otp_code", otp_code)
         .eq("used", false)
-        .gt("expires_at", new Date().toISOString())
-        .maybeSingle();
+        .order("created_at", { ascending: false })
+        .limit(1);
 
-      if (otpError || !otpRow) throw new Error("Invalid or expired verification code");
+      if (otpError) {
+        console.error("OTP query error:", otpError);
+        throw new Error("Failed to verify code");
+      }
+
+      if (!allOtps || allOtps.length === 0) {
+        throw new Error("No verification code found. Please request a new one.");
+      }
+
+      const otpRow = allOtps[0];
+      console.log(`Found OTP: ${otpRow.otp_code}, expires: ${otpRow.expires_at}, now: ${new Date().toISOString()}`);
+
+      // Check code match
+      if (otpRow.otp_code !== trimmedCode) {
+        throw new Error("Incorrect verification code. Please check and try again.");
+      }
+
+      // Check expiry
+      if (new Date(otpRow.expires_at) < new Date()) {
+        throw new Error("Verification code has expired. Please request a new one.");
+      }
 
       // Mark OTP as used
       await supabase
