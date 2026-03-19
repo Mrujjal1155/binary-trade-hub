@@ -198,7 +198,7 @@ function buildEmailHtml(
 
   // Body content
   p.push('<tr><td style="padding:20px 40px 36px;');
-  p.push('color:#a0a6b4;font-size:14px;line-height:1.85;');
+  p.push('color:#d1d5db;font-size:14px;line-height:1.85;');
   p.push('letter-spacing:0.1px;">');
   p.push(bodyHtml);
 
