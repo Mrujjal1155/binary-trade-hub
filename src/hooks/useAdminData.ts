@@ -12,6 +12,10 @@ export interface AdminUser {
   kyc_status: 'none' | 'pending' | 'verified' | 'rejected' | null;
   country_code: string | null;
   created_at: string | null;
+  email_verified: boolean | null;
+  phone_number: string | null;
+  phone_verified: boolean | null;
+  two_fa_enabled: boolean | null;
   wallet?: {
     demo_balance: number | null;
     real_balance: number | null;
