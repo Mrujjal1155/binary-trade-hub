@@ -92,42 +92,110 @@ serve(async (req) => {
           : `${supabaseUrl}/storage/v1/object/public/branding/${rawUrl}`;
       }
 
-      // Build email HTML - keep lines short to avoid quoted-printable =20 artifacts
-      const parts: string[] = [];
-      parts.push('<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;');
-      parts.push('background:linear-gradient(135deg,#0f172a,#1e293b);border-radius:16px;overflow:hidden;">');
-      parts.push('<div style="padding:32px;text-align:center;">');
-      
-      if (logoUrl) {
-        parts.push('<table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 12px;">');
-        parts.push('<tr>');
-        parts.push('<td style="vertical-align:middle;padding-right:12px;">');
-        parts.push(`<img src="${logoUrl}" alt="${siteName}" width="48" height="48" style="display:block;border-radius:8px;" />`);
-        parts.push('</td>');
-        parts.push('<td style="vertical-align:middle;">');
-        parts.push(`<h2 style="color:#22d3ee;margin:0;font-size:22px;white-space:nowrap;">${siteName}</h2>`);
-        parts.push('</td></tr></table>');
-      } else {
-        parts.push(`<h2 style="color:#22d3ee;margin:0 0 8px;font-size:22px;">${siteName}</h2>`);
-      }
-      
-      parts.push('<p style="color:#94a3b8;margin:8px 0 0;font-size:14px;">Email Verification</p>');
-      parts.push('</div>');
-      parts.push('<div style="background:rgba(30,41,59,0.8);padding:32px;text-align:center;">');
-      parts.push('<p style="color:#e2e8f0;font-size:15px;margin:0 0 24px;">Your verification code is:</p>');
-      parts.push('<div style="background:rgba(0,0,0,0.3);border:1px solid rgba(34,211,238,0.3);');
-      parts.push('border-radius:12px;padding:20px;display:inline-block;">');
-      parts.push(`<span style="font-size:36px;font-weight:bold;letter-spacing:8px;color:#22d3ee;font-family:monospace;">${otp}</span>`);
-      parts.push('</div>');
-      parts.push('<p style="color:#94a3b8;font-size:13px;margin:24px 0 0;">');
-      parts.push('This code expires in <strong style="color:#e2e8f0;">10 minutes</strong></p>');
-      parts.push('</div>');
-      parts.push('<div style="padding:20px;text-align:center;">');
-      parts.push('<p style="color:#64748b;font-size:12px;margin:0;">');
-      parts.push('If you didn\'t request this, please ignore this email.</p>');
-      parts.push('</div></div>');
+      // Build Binance-style email HTML
+      const year = new Date().getFullYear();
+      const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
-      const html = parts.join('\n');
+      const logoHtml = logoUrl
+        ? `<table cellpadding="0" cellspacing="0"><tr>`
+          + `<td style="vertical-align:middle;padding-right:12px;">`
+          + `<img src="${logoUrl}" alt="${siteName}" width="44" height="44" style="width:44px;height:44px;border-radius:12px;object-fit:contain;display:block;border:0;" />`
+          + `</td><td style="vertical-align:middle;">`
+          + `<span style="color:#FFFFFF;font-size:20px;font-weight:800;letter-spacing:-0.4px;">${siteName}</span>`
+          + `</td></tr></table>`
+        : `<span style="color:#FCD535;font-size:22px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`;
+
+      const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email Verification</title></head>
+<body style="margin:0;padding:0;background:#080a0e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#080a0e;padding:48px 16px;">
+<tr><td align="center">
+<table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0">
+
+<!-- Header -->
+<tr><td style="padding:0 0 32px;">
+<table width="100%" cellpadding="0" cellspacing="0">
+<tr>
+<td style="padding:20px 0;">${logoHtml}</td>
+<td style="text-align:right;padding:20px 0;">
+<span style="color:#5a6070;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
+</td>
+</tr>
+</table>
+</td></tr>
+
+<!-- Main Card -->
+<tr><td style="background:linear-gradient(180deg,#13151b 0%,#0f1117 100%);border-radius:16px;border:1px solid #1f2330;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.4);">
+<table width="100%" cellpadding="0" cellspacing="0">
+
+<!-- Golden Accent Line -->
+<tr><td style="height:3px;background:linear-gradient(90deg,#FCD535 0%,#F0B90B 50%,#FCD535 100%);"></td></tr>
+
+<!-- Lock Icon -->
+<tr><td style="padding:40px 40px 0;text-align:center;">
+<div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#FCD53522,#F0B90B11);border:2px solid #FCD53533;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+<div style="width:56px;height:56px;line-height:56px;text-align:center;font-size:28px;color:#FCD535;">&#128274;</div>
+</div>
+</td></tr>
+
+<!-- Heading -->
+<tr><td style="padding:8px 40px 0;text-align:center;">
+<h1 style="margin:0;color:#f0f1f3;font-size:24px;font-weight:800;line-height:1.35;letter-spacing:-0.3px;">Email Verification Code</h1>
+</td></tr>
+
+<!-- Divider -->
+<tr><td style="padding:16px 40px 0;">
+<div style="height:1px;background:linear-gradient(90deg,transparent,#1f2330,transparent);"></div>
+</td></tr>
+
+<!-- Body -->
+<tr><td style="padding:20px 40px 0;color:#a0a6b4;font-size:14px;line-height:1.85;text-align:center;">
+Your verification code is:
+</td></tr>
+
+<!-- OTP Code Box -->
+<tr><td style="padding:20px 40px 0;text-align:center;">
+<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
+<tr><td style="background:#0b0d13;border:2px solid #FCD53544;border-radius:12px;padding:20px 40px;">
+<span style="font-size:36px;font-weight:900;letter-spacing:10px;color:#FCD535;font-family:'Courier New',monospace;">${otp}</span>
+</td></tr>
+</table>
+</td></tr>
+
+<!-- Expiry Note -->
+<tr><td style="padding:16px 40px 36px;text-align:center;color:#6b7080;font-size:13px;">
+This code expires in <strong style="color:#f0f1f3;">10 minutes</strong>
+</td></tr>
+
+<!-- Security Notice -->
+<tr><td style="padding:0 40px 32px;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#0b0d13;border-radius:12px;border:1px solid #1a1d28;">
+<tr><td style="padding:16px 20px;">
+<table cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:top;padding-right:12px;padding-top:1px;">
+<div style="width:20px;height:20px;background:linear-gradient(135deg,#FCD535,#F0B90B);border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#0b0e11;">!</div>
+</td>
+<td style="color:#6b7080;font-size:12px;line-height:1.6;">
+<strong style="color:#c8cbd2;">Security Tip:</strong> Never share this code with anyone. ${siteName} will never ask for your verification code via phone or chat.
+</td>
+</tr></table>
+</td></tr></table>
+</td></tr>
+
+</table>
+</td></tr>
+
+<!-- Footer -->
+<tr><td style="padding:32px 0 8px;text-align:center;">
+<div style="height:1px;background:linear-gradient(90deg,transparent,#1a1d28,transparent);margin-bottom:24px;"></div>
+<p style="margin:0;color:#3a3f4d;font-size:11px;line-height:1.7;">&copy; ${year} ${siteName}. All rights reserved.</p>
+<p style="margin:6px 0 0;color:#2a2e3a;font-size:10px;">If you didn't request this, please ignore this email.</p>
+</td></tr>
+
+</table>
+</td></tr></table>
+</body></html>`;
 
       // DNS check
       try {
