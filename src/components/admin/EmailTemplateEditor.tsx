@@ -142,11 +142,11 @@ function getStatusIcon(heading: string): string {
   const h = heading.toLowerCase();
   let color = '', bgColor = '', borderColor = '', symbol = '';
   if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) {
-    color = '#22c55e'; bgColor = '#0a2618'; borderColor = '#22c55e44'; symbol = '&#10003;';
+    color = '#16a34a'; bgColor = '#f0fdf4'; borderColor = '#bbf7d0'; symbol = '&#10003;';
   } else if (h.includes('rejected')) {
-    color = '#ef4444'; bgColor = '#2a0f0f'; borderColor = '#ef444444'; symbol = '&#10007;';
+    color = '#dc2626'; bgColor = '#fef2f2'; borderColor = '#fecaca'; symbol = '&#10007;';
   } else if (h.includes('completed')) {
-    color = '#3b82f6'; bgColor = '#0f1a2e'; borderColor = '#3b82f644'; symbol = '&#9733;';
+    color = '#2563eb'; bgColor = '#eff6ff'; borderColor = '#bfdbfe'; symbol = '&#9733;';
   } else {
     return '';
   }
@@ -158,10 +158,10 @@ ${symbol}</td></tr></table>`;
 
 function getHeadingColor(heading: string): string {
   const h = heading.toLowerCase();
-  if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) return '#22c55e';
-  if (h.includes('rejected')) return '#ef4444';
-  if (h.includes('completed')) return '#3b82f6';
-  return '#FFFFFF';
+  if (h.includes('approved') || h.includes('welcome') || h.includes('earned')) return '#16a34a';
+  if (h.includes('rejected')) return '#dc2626';
+  if (h.includes('completed')) return '#2563eb';
+  return '#1a1a2e';
 }
 
 function renderPreview(template: EmailTemplate, logoUrl: string, siteName: string): string {
