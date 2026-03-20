@@ -12,7 +12,6 @@ const StatsCards: React.FC = () => {
   const { getOpenTrades } = useTrading();
   const { isDemo } = useDemoMode();
 
-  // Query accurate stats from database
   const { data: tradeStats } = useQuery({
     queryKey: ['trade-stats', user?.id, isDemo],
     queryFn: async () => {
@@ -77,9 +76,9 @@ const StatsCards: React.FC = () => {
       value: `$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
       change: isDemo ? 'Practice mode' : 'Live trading',
       changeType: 'neutral' as const,
-      accent: 'from-blue-500/20 to-cyan-500/10',
-      accentBorder: 'border-blue-500/15',
+      iconBg: 'bg-blue-500/12',
       iconColor: 'text-blue-400',
+      borderGlow: 'hover:border-blue-500/25 hover:shadow-blue-500/5',
     },
     {
       icon: TrendingUp,
@@ -87,9 +86,9 @@ const StatsCards: React.FC = () => {
       value: `${totalProfit >= 0 ? '+' : ''}$${Math.abs(totalProfit).toFixed(2)}`,
       change: `${wonCount} winning trades`,
       changeType: totalProfit >= 0 ? 'positive' as const : 'negative' as const,
-      accent: totalProfit >= 0 ? 'from-emerald-500/20 to-green-500/10' : 'from-red-500/20 to-rose-500/10',
-      accentBorder: totalProfit >= 0 ? 'border-emerald-500/15' : 'border-red-500/15',
+      iconBg: totalProfit >= 0 ? 'bg-emerald-500/12' : 'bg-red-500/12',
       iconColor: totalProfit >= 0 ? 'text-emerald-400' : 'text-red-400',
+      borderGlow: totalProfit >= 0 ? 'hover:border-emerald-500/25 hover:shadow-emerald-500/5' : 'hover:border-red-500/25 hover:shadow-red-500/5',
     },
     {
       icon: BarChart3,
@@ -97,9 +96,9 @@ const StatsCards: React.FC = () => {
       value: `${winRate.toFixed(1)}%`,
       change: `${totalCount} total trades`,
       changeType: winRate >= 50 ? 'positive' as const : 'neutral' as const,
-      accent: 'from-amber-500/20 to-yellow-500/10',
-      accentBorder: 'border-amber-500/15',
+      iconBg: 'bg-amber-500/12',
       iconColor: 'text-amber-400',
+      borderGlow: 'hover:border-amber-500/25 hover:shadow-amber-500/5',
     },
     {
       icon: Clock,
@@ -107,9 +106,9 @@ const StatsCards: React.FC = () => {
       value: openTradesCount.toString(),
       change: 'Active positions',
       changeType: 'neutral' as const,
-      accent: 'from-purple-500/20 to-violet-500/10',
-      accentBorder: 'border-purple-500/15',
+      iconBg: 'bg-purple-500/12',
       iconColor: 'text-purple-400',
+      borderGlow: 'hover:border-purple-500/25 hover:shadow-purple-500/5',
     },
   ];
 
@@ -129,32 +128,32 @@ const StatsCards: React.FC = () => {
         {stats.map((stat, index) => (
           <div
             key={index}
-            className={`group relative overflow-hidden rounded-2xl border ${stat.accentBorder} bg-card/60 backdrop-blur-sm p-3.5 lg:p-5 transition-all duration-300 hover:translate-y-[-2px] hover:shadow-lg hover:shadow-primary/5`}
+            className={`group relative overflow-hidden rounded-2xl border border-border/10 bg-card/50 backdrop-blur-sm p-3.5 lg:p-5 transition-all duration-300 hover:translate-y-[-2px] hover:shadow-xl ${stat.borderGlow}`}
           >
-            {/* Subtle gradient overlay */}
-            <div className={`absolute inset-0 bg-gradient-to-br ${stat.accent} opacity-60 pointer-events-none`} />
+            {/* Top shine line */}
+            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/5 to-transparent" />
             
             <div className="relative">
-              <div className="flex items-center justify-between mb-3">
-                <div className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-background/40 border border-border/20 flex items-center justify-center`}>
+              <div className="flex items-center justify-between mb-3 lg:mb-4">
+                <div className={`w-9 h-9 lg:w-11 lg:h-11 rounded-xl ${stat.iconBg} flex items-center justify-center transition-transform duration-300 group-hover:scale-110`}>
                   <stat.icon className={`w-4 h-4 lg:w-5 lg:h-5 ${stat.iconColor}`} />
                 </div>
                 {stat.changeType === 'positive' && (
-                  <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-500/10">
+                  <div className="flex items-center gap-0.5 px-2 py-1 rounded-lg bg-emerald-500/8 border border-emerald-500/15">
                     <ArrowUpRight className="w-3 h-3 text-emerald-400" />
                   </div>
                 )}
                 {stat.changeType === 'negative' && (
-                  <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-red-500/10">
+                  <div className="flex items-center gap-0.5 px-2 py-1 rounded-lg bg-red-500/8 border border-red-500/15">
                     <ArrowDownRight className="w-3 h-3 text-red-400" />
                   </div>
                 )}
               </div>
-              <p className="text-[15px] lg:text-xl font-bold text-foreground font-mono tracking-tight leading-tight">{stat.value}</p>
-              <p className="text-[10px] lg:text-xs text-muted-foreground mt-0.5 font-medium">{stat.label}</p>
-              <p className={`text-[9px] lg:text-[10px] mt-1.5 font-medium ${
+              <p className="text-[17px] lg:text-2xl font-bold text-foreground font-mono tracking-tight leading-none">{stat.value}</p>
+              <p className="text-[10px] lg:text-xs text-muted-foreground mt-1 font-medium">{stat.label}</p>
+              <p className={`text-[9px] lg:text-[10px] mt-2 font-medium ${
                 stat.changeType === 'positive' ? 'text-emerald-400' : 
-                stat.changeType === 'negative' ? 'text-red-400' : 'text-muted-foreground/60'
+                stat.changeType === 'negative' ? 'text-red-400' : 'text-muted-foreground/50'
               }`}>
                 {stat.change}
               </p>
