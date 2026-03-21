@@ -399,26 +399,23 @@ const EmailTemplateEditor: React.FC = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Template Type Selector - horizontal scroll on mobile */}
-      <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
-        <div className="flex gap-2 min-w-max sm:flex-wrap sm:min-w-0">
-          {(Object.keys(templateMeta) as TemplateType[]).map((type) => {
-            const meta = templateMeta[type];
-            return (
-              <Button
-                key={type}
-                variant={activeType === type ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setActiveType(type)}
-                className="gap-1.5 text-xs sm:text-sm whitespace-nowrap"
-              >
-                {meta.icon}
-                <span className="hidden sm:inline">{meta.label}</span>
-                <span className="sm:hidden">{meta.label.split(' ').slice(0, 2).join(' ')}</span>
-              </Button>
-            );
-          })}
-        </div>
+      {/* Template Type Selector */}
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(templateMeta) as TemplateType[]).map((type) => {
+          const meta = templateMeta[type];
+          return (
+            <Button
+              key={type}
+              variant={activeType === type ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveType(type)}
+              className="gap-1.5 text-xs whitespace-nowrap"
+            >
+              {meta.icon}
+              {meta.label}
+            </Button>
+          );
+        })}
       </div>
 
       {/* Mode Toggle */}
