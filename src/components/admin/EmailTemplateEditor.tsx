@@ -204,9 +204,23 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
 </td></tr></table>` : '';
 
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <style type="text/css">
+:root{color-scheme:light only;}
+[data-ogsc] body,[data-ogsb] body{background:#f4f6f9 !important;color:#1a1a2e !important}
+[data-ogsc] .email-card,[data-ogsb] .email-card{background:#ffffff !important}
+[data-ogsc] .body-text,[data-ogsb] .body-text{color:#4b5563 !important}
+@media (prefers-color-scheme:dark){
+body,table,td,div,p,span,h1{background-color:#f4f6f9 !important}
+.email-card,.email-card td{background-color:#ffffff !important}
+.body-text{color:#4b5563 !important}
+.footer-text{color:#9ca3af !important}
+.sec-tip-box{background-color:#fefce8 !important}
+.sec-tip-text{color:#92400e !important}
+}
 @media only screen and (max-width:620px){
 .outer-pad{padding:24px 8px !important}
 .card-pad{padding-left:20px !important;padding-right:20px !important}
@@ -219,25 +233,25 @@ function renderPreview(template: EmailTemplate, logoUrl: string, siteName: strin
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;">
+<body style="margin:0;padding:0;background-color:#f4f6f9;color:#1a1a2e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f4f6f9;">
 <tr><td align="center" class="outer-pad" style="padding:48px 16px;">
-<table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0">
+<table width="100%" style="max-width:580px;" cellpadding="0" cellspacing="0" role="presentation">
 
 <!-- Header -->
 <tr><td style="padding:0 0 32px;">
-<table width="100%" cellpadding="0" cellspacing="0">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td style="padding:20px 0;">${logoHtml}</td>
 <td style="text-align:right;padding:20px 0;">
-<span style="color:#9ca3af;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
+<span class="footer-text" style="color:#9ca3af;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
 </td>
 </tr></table>
 </td></tr>
 
 <!-- Main Card -->
-<tr><td style="background:#ffffff;border-radius:16px;border:1px solid #e5e7ec;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
-<table width="100%" cellpadding="0" cellspacing="0">
+<tr><td class="email-card" style="background-color:#ffffff;border-radius:16px;border:1px solid #e5e7ec;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
 
 <!-- Accent -->
 <tr><td style="height:3px;background:linear-gradient(90deg,#4f46e5 0%,#6366f1 50%,#4f46e5 100%);"></td></tr>
@@ -247,29 +261,29 @@ ${statusIcon ? `<!-- Status Icon -->
 
 <!-- Heading -->
 <tr><td class="card-pad" style="padding:${iconPad} 40px 0;text-align:${iconAlign};">
-<h1 class="card-heading" style="margin:0;color:${headingColor};font-size:24px;font-weight:800;line-height:1.35;">${heading}</h1>
+<h1 class="card-heading heading-text" style="margin:0;color:${headingColor};font-size:24px;font-weight:800;line-height:1.35;">${heading}</h1>
 </td></tr>
 
 <!-- Divider -->
 <tr><td class="card-pad" style="padding:16px 40px 0;">
-<div style="height:1px;background:#e5e7ec;"></div>
+<div style="height:1px;background-color:#e5e7ec;"></div>
 </td></tr>
 
 <!-- Body -->
-<tr><td class="card-pad card-body" style="padding:20px 40px 36px;color:#4b5563;font-size:14px;line-height:1.85;letter-spacing:0.1px;">
+<tr><td class="card-pad card-body body-text" style="padding:20px 40px 36px;color:#4b5563;font-size:14px;line-height:1.85;letter-spacing:0.1px;">
 ${body}
 ${buttonHtml}
 </td></tr>
 
 <!-- Security Notice -->
 <tr><td class="card-pad" style="padding:0 40px 32px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#fefce8;border-radius:12px;border:1px solid #fde68a;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="sec-tip-box" style="background-color:#fefce8;border-radius:12px;border:1px solid #fde68a;">
 <tr><td class="sec-tip" style="padding:16px 20px;">
-<table cellpadding="0" cellspacing="0"><tr>
+<table cellpadding="0" cellspacing="0" role="presentation"><tr>
 <td style="vertical-align:top;padding-right:12px;padding-top:1px;">
-<div style="width:20px;height:20px;background:#f59e0b;border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#ffffff;">!</div>
+<div style="width:20px;height:20px;background-color:#f59e0b;border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#ffffff;">!</div>
 </td>
-<td style="color:#92400e;font-size:12px;line-height:1.6;">
+<td class="sec-tip-text" style="color:#92400e;font-size:12px;line-height:1.6;">
 <strong style="color:#78350f;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.
 </td></tr></table>
 </td></tr></table>
@@ -280,13 +294,13 @@ ${buttonHtml}
 
 <!-- Stay Connected -->
 <tr><td style="padding:32px 0 0;text-align:center;">
-<p style="margin:0 0 16px;color:#9ca3af;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Stay Connected</p>
-<table cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>
+<p class="footer-text" style="margin:0 0 16px;color:#9ca3af;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Stay Connected</p>
+<table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto;"><tr>
 <td style="padding:0 6px;">
 <a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;">
-<table cellpadding="0" cellspacing="0" style="border-radius:10px;background:#ffffff;border:1px solid #e5e7ec;">
+<table cellpadding="0" cellspacing="0" role="presentation" style="border-radius:10px;background-color:#ffffff;border:1px solid #e5e7ec;">
 <tr><td style="padding:10px 22px;vertical-align:middle;">
-<table cellpadding="0" cellspacing="0"><tr>
+<table cellpadding="0" cellspacing="0" role="presentation"><tr>
 <td style="vertical-align:middle;padding-right:8px;">
 <img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="16" height="16" style="display:block;width:16px;height:16px;opacity:0.7;" />
 </td>
@@ -299,9 +313,9 @@ ${buttonHtml}
 
 <!-- Footer -->
 <tr><td style="padding:32px 0 8px;text-align:center;">
-<div style="height:1px;background:#e5e7ec;margin-bottom:24px;"></div>
-<p style="margin:0;color:#9ca3af;font-size:11px;line-height:1.7;letter-spacing:0.2px;">&copy; ${year} ${siteName}. All rights reserved.</p>
-<p style="margin:6px 0 0;color:#d1d5db;font-size:10px;">This is an automated notification. Please do not reply.</p>
+<div style="height:1px;background-color:#e5e7ec;margin-bottom:24px;"></div>
+<p class="footer-text" style="margin:0;color:#9ca3af;font-size:11px;line-height:1.7;letter-spacing:0.2px;">&copy; ${year} ${siteName}. All rights reserved.</p>
+<p class="footer-text" style="margin:6px 0 0;color:#d1d5db;font-size:10px;">This is an automated notification. Please do not reply.</p>
 </td></tr>
 
 </table>
@@ -385,26 +399,23 @@ const EmailTemplateEditor: React.FC = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Template Type Selector - horizontal scroll on mobile */}
-      <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
-        <div className="flex gap-2 min-w-max sm:flex-wrap sm:min-w-0">
-          {(Object.keys(templateMeta) as TemplateType[]).map((type) => {
-            const meta = templateMeta[type];
-            return (
-              <Button
-                key={type}
-                variant={activeType === type ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setActiveType(type)}
-                className="gap-1.5 text-xs sm:text-sm whitespace-nowrap"
-              >
-                {meta.icon}
-                <span className="hidden sm:inline">{meta.label}</span>
-                <span className="sm:hidden">{meta.label.split(' ').slice(0, 2).join(' ')}</span>
-              </Button>
-            );
-          })}
-        </div>
+      {/* Template Type Selector */}
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(templateMeta) as TemplateType[]).map((type) => {
+          const meta = templateMeta[type];
+          return (
+            <Button
+              key={type}
+              variant={activeType === type ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveType(type)}
+              className="gap-1.5 text-xs whitespace-nowrap"
+            >
+              {meta.icon}
+              {meta.label}
+            </Button>
+          );
+        })}
       </div>
 
       {/* Mode Toggle */}
