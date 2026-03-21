@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy, TrendingUp, DollarSign, BarChart3 } from 'lucide-react';
+import { Eye, Edit3, Save, Loader2, RotateCcw, UserPlus, ArrowDownCircle, ArrowUpCircle, XCircle, CheckCircle, ShieldCheck, ShieldX, Copy, TrendingUp, DollarSign, BarChart3, Monitor, Smartphone } from 'lucide-react';
 
 interface EmailTemplate {
   subject: string;
@@ -327,6 +327,7 @@ const EmailTemplateEditor: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeType, setActiveType] = useState<TemplateType>('registration');
   const [mode, setMode] = useState<'preview' | 'edit'>('preview');
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [templates, setTemplates] = useState<Record<TemplateType, EmailTemplate>>(defaultTemplates);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -499,23 +500,59 @@ const EmailTemplateEditor: React.FC = () => {
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border overflow-hidden">
-          <div className="p-2.5 sm:p-3 border-b border-border flex items-center gap-2 bg-muted/30">
-            <div className="flex gap-1.5">
-              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-red-500/70" />
-              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-yellow-500/70" />
-              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-green-500/70" />
+          <div className="p-2.5 sm:p-3 border-b border-border flex items-center justify-between bg-muted/30">
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1.5">
+                <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-red-500/70" />
+                <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-yellow-500/70" />
+                <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-green-500/70" />
+              </div>
+              <span className="text-[10px] sm:text-xs text-muted-foreground ml-1 sm:ml-2 truncate max-w-[200px]">
+                {currentTemplate.subject.replace(/\{\{(\w+)\}\}/g, (_, k) => sampleData[`{{${k}}}`] || k)}
+              </span>
             </div>
-            <span className="text-[10px] sm:text-xs text-muted-foreground ml-1 sm:ml-2 truncate">
-              {currentTemplate.subject.replace(/\{\{(\w+)\}\}/g, (_, k) => sampleData[`{{${k}}}`] || k)}
-            </span>
+            <div className="flex items-center gap-1 bg-muted rounded-lg p-0.5">
+              <Button
+                variant={previewDevice === 'desktop' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-7 w-7 p-0"
+                onClick={() => setPreviewDevice('desktop')}
+                title="Desktop Preview"
+              >
+                <Monitor className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                variant={previewDevice === 'mobile' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-7 w-7 p-0"
+                onClick={() => setPreviewDevice('mobile')}
+                title="Mobile Preview"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+              </Button>
+            </div>
           </div>
-          <iframe
-            srcDoc={previewHtml}
-            className="w-full border-0"
-            style={{ height: '600px', background: '#f4f6f9' }}
-            title="Email Preview"
-            sandbox="allow-same-origin"
-          />
+          <div className="flex justify-center bg-muted/10 p-4" style={{ minHeight: '620px' }}>
+            <div
+              className="transition-all duration-300 ease-in-out"
+              style={{
+                width: previewDevice === 'mobile' ? '375px' : '100%',
+                maxWidth: previewDevice === 'mobile' ? '375px' : '100%',
+                boxShadow: previewDevice === 'mobile' ? '0 0 40px rgba(0,0,0,0.15)' : 'none',
+                borderRadius: previewDevice === 'mobile' ? '24px' : '0',
+                overflow: 'hidden',
+                border: previewDevice === 'mobile' ? '8px solid hsl(var(--border))' : 'none',
+              }}
+            >
+              <iframe
+                srcDoc={previewHtml}
+                className="w-full border-0"
+                style={{ height: '600px', background: '#f4f6f9' }}
+                title="Email Preview"
+                sandbox="allow-same-origin"
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

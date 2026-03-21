@@ -112,10 +112,28 @@ serve(async (req) => {
           + `letter-spacing:-0.5px;">${siteName}</span>`;
 
       const html = `<!DOCTYPE html>
-<html><head><meta charset="utf-8">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <title>Email Verification</title>
 <style type="text/css">
+:root{color-scheme:light only;}
+[data-ogsc] body,[data-ogsb] body{background:#f4f6f9 !important;color:#1a1a2e !important}
+[data-ogsc] .email-card,[data-ogsb] .email-card{background:#ffffff !important}
+[data-ogsc] .body-text,[data-ogsb] .body-text{color:#64748b !important}
+[data-ogsc] .otp-code,[data-ogsb] .otp-code{color:#4f46e5 !important}
+@media (prefers-color-scheme:dark){
+body,table,td,div,p,span,h1{background-color:#f4f6f9 !important}
+.email-card,.email-card td{background-color:#ffffff !important}
+.body-text{color:#64748b !important}
+.heading-text{color:#1a1a2e !important}
+.otp-code{color:#4f46e5 !important}
+.otp-box-td{background-color:#f8fafc !important}
+.footer-text{color:#94a3b8 !important}
+.sec-tip-box{background-color:#fefce8 !important}
+.sec-tip-text{color:#854d0e !important}
+}
 @media only screen and (max-width:620px){
 .outer-pad{padding:20px 8px !important}
 .card-pad{padding-left:20px !important;padding-right:20px !important}
@@ -128,76 +146,76 @@ serve(async (req) => {
 }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+<body style="margin:0;padding:0;background-color:#f4f6f9;color:#1a1a2e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;">
 
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#f4f6f9;">
 <tr><td align="center" class="outer-pad" style="padding:48px 16px;">
-<table width="100%" style="max-width:560px;" cellpadding="0" cellspacing="0">
+<table width="100%" style="max-width:560px;" cellpadding="0" cellspacing="0" role="presentation">
 
 <!-- Header -->
 <tr><td style="padding:0 0 28px;">
-<table width="100%" cellpadding="0" cellspacing="0">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td style="padding:16px 0;">${logoHtml}</td>
 <td style="text-align:right;padding:16px 0;">
-<span style="color:#8c94a3;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
+<span class="footer-text" style="color:#8c94a3;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>
 </td>
 </tr></table>
 </td></tr>
 
 <!-- Main Card -->
-<tr><td style="background:#ffffff;border-radius:16px;border:1px solid #e5e7ec;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
-<table width="100%" cellpadding="0" cellspacing="0">
+<tr><td class="email-card" style="background-color:#ffffff;border-radius:16px;border:1px solid #e5e7ec;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.06);">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
 
 <!-- Top Accent -->
 <tr><td style="height:4px;background:linear-gradient(90deg,#4f46e5 0%,#7c3aed 50%,#4f46e5 100%);"></td></tr>
 
 <!-- Lock Icon -->
 <tr><td class="card-pad" style="padding:36px 40px 0;text-align:center;">
-<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
-<tr><td align="center" valign="middle" style="width:56px;height:56px;border-radius:28px;background:#eef2ff;border:2px solid #c7d2fe;text-align:center;font-size:26px;line-height:56px;">
+<table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto;">
+<tr><td align="center" valign="middle" style="width:56px;height:56px;border-radius:28px;background-color:#eef2ff;border:2px solid #c7d2fe;text-align:center;font-size:26px;line-height:56px;">
 &#128274;
 </td></tr></table>
 </td></tr>
 
 <!-- Heading -->
 <tr><td class="card-pad" style="padding:20px 40px 0;text-align:center;">
-<h1 class="card-heading" style="margin:0;color:#1a1a2e;font-size:24px;font-weight:800;line-height:1.35;">Email Verification Code</h1>
+<h1 class="card-heading heading-text" style="margin:0;color:#1a1a2e;font-size:24px;font-weight:800;line-height:1.35;">Email Verification Code</h1>
 </td></tr>
 
 <!-- Subtitle -->
-<tr><td class="card-pad card-body" style="padding:12px 40px 0;color:#64748b;font-size:14px;line-height:1.7;text-align:center;">
+<tr><td class="card-pad card-body body-text" style="padding:12px 40px 0;color:#64748b;font-size:14px;line-height:1.7;text-align:center;">
 Enter the code below to verify your email address.
 </td></tr>
 
 <!-- OTP Code Box -->
 <tr><td class="card-pad" style="padding:24px 40px 0;text-align:center;">
-<table cellpadding="0" cellspacing="0" style="margin:0 auto;">
-<tr><td class="otp-box" style="background:#f8fafc;border:2px solid #e2e8f0;border-radius:12px;padding:20px 40px;">
+<table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto;">
+<tr><td class="otp-box otp-box-td" style="background-color:#f8fafc;border:2px solid #e2e8f0;border-radius:12px;padding:20px 40px;">
 <span class="otp-code" style="font-size:36px;font-weight:900;letter-spacing:10px;color:#4f46e5;font-family:'Courier New',monospace;">${otp}</span>
 </td></tr>
 </table>
 </td></tr>
 
 <!-- Expiry Note -->
-<tr><td class="card-pad" style="padding:16px 40px 36px;text-align:center;color:#94a3b8;font-size:13px;">
+<tr><td class="card-pad body-text" style="padding:16px 40px 36px;text-align:center;color:#94a3b8;font-size:13px;">
 This code expires in <strong style="color:#1e293b;">10 minutes</strong>
 </td></tr>
 
 <!-- Divider -->
 <tr><td class="card-pad" style="padding:0 40px;">
-<div style="height:1px;background:#e5e7ec;"></div>
+<div style="height:1px;background-color:#e5e7ec;"></div>
 </td></tr>
 
 <!-- Security Notice -->
 <tr><td class="card-pad" style="padding:20px 40px 28px;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#fefce8;border-radius:10px;border:1px solid #fef08a;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="sec-tip-box" style="background-color:#fefce8;border-radius:10px;border:1px solid #fef08a;">
 <tr><td class="sec-tip" style="padding:14px 18px;">
-<table cellpadding="0" cellspacing="0"><tr>
+<table cellpadding="0" cellspacing="0" role="presentation"><tr>
 <td style="vertical-align:top;padding-right:10px;padding-top:2px;">
-<div style="width:20px;height:20px;background:#facc15;border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#422006;">!</div>
+<div style="width:20px;height:20px;background-color:#facc15;border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#422006;">!</div>
 </td>
-<td style="color:#854d0e;font-size:12px;line-height:1.6;">
+<td class="sec-tip-text" style="color:#854d0e;font-size:12px;line-height:1.6;">
 <strong style="color:#713f12;">Security Tip:</strong> Never share this code with anyone. ${siteName} will never ask for your verification code via phone or chat.
 </td></tr></table>
 </td></tr></table>
@@ -208,8 +226,8 @@ This code expires in <strong style="color:#1e293b;">10 minutes</strong>
 
 <!-- Footer -->
 <tr><td style="padding:28px 0 8px;text-align:center;">
-<p style="margin:0;color:#94a3b8;font-size:11px;line-height:1.7;">&copy; ${year} ${siteName}. All rights reserved.</p>
-<p style="margin:6px 0 0;color:#cbd5e1;font-size:10px;">If you didn't request this, please ignore this email.</p>
+<p class="footer-text" style="margin:0;color:#94a3b8;font-size:11px;line-height:1.7;">&copy; ${year} ${siteName}. All rights reserved.</p>
+<p class="footer-text" style="margin:6px 0 0;color:#cbd5e1;font-size:10px;">If you didn't request this, please ignore this email.</p>
 </td></tr>
 
 </table>
