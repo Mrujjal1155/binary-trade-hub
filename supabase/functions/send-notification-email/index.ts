@@ -111,163 +111,131 @@ function buildEmailHtml(
   const p: string[] = [];
 
   p.push('<!DOCTYPE html>');
-  p.push('<html><head><meta charset="utf-8">');
-  p.push('<meta name="viewport"');
-  p.push(' content="width=device-width,initial-scale=1">');
+  p.push('<html lang="en" xmlns="http://www.w3.org/1999/xhtml">');
+  p.push('<head><meta charset="utf-8">');
+  p.push('<meta name="viewport" content="width=device-width,initial-scale=1">');
+  p.push('<meta name="color-scheme" content="light only">');
+  p.push('<meta name="supported-color-schemes" content="light only">');
   p.push(`<title>${heading}</title>`);
 
-  // Responsive styles
+  // Force light mode styles
   p.push('<style type="text/css">');
+  p.push(':root{color-scheme:light only;}');
+  p.push('[data-ogsc] body,[data-ogsb] body{background:#f4f6f9 !important;color:#1a1a2e !important}');
+  p.push('[data-ogsc] .email-card,[data-ogsb] .email-card{background:#ffffff !important}');
+  p.push('[data-ogsc] .body-text,[data-ogsb] .body-text{color:#4b5563 !important}');
+  p.push('[data-ogsc] .heading-text,[data-ogsb] .heading-text{color:' + headingColor + ' !important}');
+  p.push('@media (prefers-color-scheme:dark){');
+  p.push('body,table,td,div,p,span,h1{background-color:#f4f6f9 !important}');
+  p.push('.email-card,.email-card td{background-color:#ffffff !important}');
+  p.push('.body-text{color:#4b5563 !important}');
+  p.push('.heading-text{color:' + headingColor + ' !important}');
+  p.push('.footer-text{color:#9ca3af !important}');
+  p.push('.sec-tip-box{background-color:#fefce8 !important}');
+  p.push('.sec-tip-text{color:#92400e !important}');
+  p.push('}');
   p.push('@media only screen and (max-width:620px){');
   p.push('.outer-pad{padding:24px 8px !important}');
-  p.push('.card-pad{padding-left:20px !important;');
-  p.push('padding-right:20px !important}');
+  p.push('.card-pad{padding-left:20px !important;padding-right:20px !important}');
   p.push('.card-heading{font-size:20px !important}');
   p.push('.card-body{font-size:13px !important}');
   p.push('.sec-tip{padding:12px 14px !important}');
   p.push('.logo-name{font-size:17px !important}');
   p.push('.btn-cell{padding:12px 28px !important}');
-  p.push('.icon-cell{width:48px !important;');
-  p.push('height:48px !important;font-size:24px !important;');
-  p.push('line-height:48px !important;');
-  p.push('border-radius:24px !important}');
+  p.push('.icon-cell{width:48px !important;height:48px !important;font-size:24px !important;line-height:48px !important;border-radius:24px !important}');
   p.push('}');
   p.push('</style>');
   p.push('</head>');
 
-  p.push('<body style="margin:0;padding:0;background:#f4f6f9;');
+  p.push('<body style="margin:0;padding:0;background-color:#f4f6f9;color:#1a1a2e;');
   p.push("font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',");
   p.push("Roboto,'Helvetica Neue',Arial,sans-serif;");
   p.push('-webkit-font-smoothing:antialiased;">');
 
   // Outer wrapper
-  p.push('<table width="100%" cellpadding="0" cellspacing="0"');
-  p.push(' style="background:#f4f6f9;">');
+  p.push('<table width="100%" cellpadding="0" cellspacing="0" role="presentation"');
+  p.push(' style="background-color:#f4f6f9;">');
   p.push('<tr><td align="center" class="outer-pad"');
   p.push(' style="padding:48px 16px;">');
   p.push('<table width="100%" style="max-width:580px;"');
-  p.push(' cellpadding="0" cellspacing="0">');
+  p.push(' cellpadding="0" cellspacing="0" role="presentation">');
 
   // Header row
   p.push('<tr><td style="padding:0 0 32px;">');
-  p.push('<table width="100%" cellpadding="0" cellspacing="0">');
+  p.push('<table width="100%" cellpadding="0" cellspacing="0" role="presentation">');
   p.push('<tr>');
 
   // Logo cell
   p.push('<td style="padding:20px 0;">');
   if (logoUrl) {
-    p.push('<table cellpadding="0" cellspacing="0"><tr>');
+    p.push('<table cellpadding="0" cellspacing="0" role="presentation"><tr>');
     p.push('<td style="vertical-align:middle;padding-right:12px;">');
     p.push(`<img src="${logoUrl}"`);
     p.push(` alt="${siteName}" width="44" height="44"`);
-    p.push(' style="width:44px;height:44px;border-radius:12px;');
-    p.push('object-fit:contain;display:block;border:0;" />');
+    p.push(' style="width:44px;height:44px;border-radius:12px;object-fit:contain;display:block;border:0;" />');
     p.push('</td>');
     p.push('<td style="vertical-align:middle;">');
-    p.push('<span class="logo-name" style="color:#1a1a2e;');
-    p.push('font-size:20px;font-weight:800;');
-    p.push('letter-spacing:-0.4px;">');
-    p.push(`${siteName}</span>`);
+    p.push(`<span class="logo-name" style="color:#1a1a2e;font-size:20px;font-weight:800;letter-spacing:-0.4px;">${siteName}</span>`);
     p.push('</td></tr></table>');
   } else {
-    p.push('<span class="logo-name" style="color:#4f46e5;');
-    p.push('font-size:22px;font-weight:800;');
-    p.push('letter-spacing:-0.5px;">');
-    p.push(`${siteName}</span>`);
+    p.push(`<span class="logo-name" style="color:#4f46e5;font-size:22px;font-weight:800;letter-spacing:-0.5px;">${siteName}</span>`);
   }
   p.push('</td>');
 
   // Date cell
   p.push('<td style="text-align:right;padding:20px 0;">');
-  p.push('<span style="color:#9ca3af;font-size:11px;');
-  p.push('font-weight:500;letter-spacing:0.3px;');
-  p.push(`text-transform:uppercase;">${dateStr}</span>`);
+  p.push(`<span class="footer-text" style="color:#9ca3af;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;">${dateStr}</span>`);
   p.push('</td>');
   p.push('</tr></table>');
   p.push('</td></tr>');
 
   // Main Card
-  p.push('<tr><td style="background:#ffffff;border-radius:16px;');
-  p.push('border:1px solid #e5e7ec;overflow:hidden;');
-  p.push('box-shadow:0 4px 16px rgba(0,0,0,0.06);">');
-  p.push('<table width="100%" cellpadding="0" cellspacing="0">');
+  p.push('<tr><td class="email-card" style="background-color:#ffffff;border-radius:16px;border:1px solid #e5e7ec;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.06);">');
+  p.push('<table width="100%" cellpadding="0" cellspacing="0" role="presentation">');
 
   // Accent line
-  p.push('<tr><td style="height:3px;');
-  p.push('background:linear-gradient(90deg,');
-  p.push('#4f46e5 0%,#6366f1 50%,#4f46e5 100%);');
-  p.push('"></td></tr>');
+  p.push('<tr><td style="height:3px;background:linear-gradient(90deg,#4f46e5 0%,#6366f1 50%,#4f46e5 100%);"></td></tr>');
 
   // Status icon
   if (statusIcon) {
-    p.push('<tr><td class="card-pad"');
-    p.push(' style="padding:40px 40px 0;');
-    p.push(`text-align:center;">${statusIcon}</td></tr>`);
+    p.push('<tr><td class="card-pad" style="padding:40px 40px 0;text-align:center;">');
+    p.push(statusIcon);
+    p.push('</td></tr>');
   }
 
   // Heading
-  p.push(`<tr><td class="card-pad"`);
-  p.push(` style="padding:${iconPad} 40px 0;`);
-  p.push(`text-align:${iconAlign};">`);
-  p.push(`<h1 class="card-heading" style="margin:0;`);
-  p.push(`color:${headingColor};`);
-  p.push('font-size:24px;font-weight:800;');
-  p.push(`line-height:1.35;">${heading}</h1>`);
+  p.push(`<tr><td class="card-pad" style="padding:${iconPad} 40px 0;text-align:${iconAlign};">`);
+  p.push(`<h1 class="card-heading heading-text" style="margin:0;color:${headingColor};font-size:24px;font-weight:800;line-height:1.35;">${heading}</h1>`);
   p.push('</td></tr>');
 
   // Divider
-  p.push('<tr><td class="card-pad"');
-  p.push(' style="padding:16px 40px 0;">');
-  p.push('<div style="height:1px;');
-  p.push('background:#e5e7ec;"></div>');
+  p.push('<tr><td class="card-pad" style="padding:16px 40px 0;">');
+  p.push('<div style="height:1px;background-color:#e5e7ec;"></div>');
   p.push('</td></tr>');
 
   // Body content
-  p.push('<tr><td class="card-pad card-body"');
-  p.push(' style="padding:20px 40px 36px;');
-  p.push('color:#4b5563;font-size:14px;line-height:1.85;');
-  p.push('letter-spacing:0.1px;">');
+  p.push('<tr><td class="card-pad card-body body-text" style="padding:20px 40px 36px;color:#4b5563;font-size:14px;line-height:1.85;letter-spacing:0.1px;">');
   p.push(bodyHtml);
 
   // Button
   if (buttonText) {
-    p.push('<table cellpadding="0" cellspacing="0"');
-    p.push(' style="margin:28px 0 12px;">');
-    p.push('<tr><td class="btn-cell"');
-    p.push(' style="background:linear-gradient(135deg,');
-    p.push('#4f46e5,#6366f1);border-radius:10px;');
-    p.push('padding:14px 40px;');
-    p.push('box-shadow:0 4px 14px rgba(79,70,229,0.3);">');
-    p.push(`<a href="${buttonUrl || '#'}" style="color:#ffffff;`);
-    p.push('text-decoration:none;font-weight:800;');
-    p.push('font-size:14px;letter-spacing:0.3px;');
-    p.push(`display:inline-block;">${buttonText}</a>`);
+    p.push('<table cellpadding="0" cellspacing="0" role="presentation" style="margin:28px 0 12px;">');
+    p.push('<tr><td class="btn-cell" style="background:linear-gradient(135deg,#4f46e5,#6366f1);border-radius:10px;padding:14px 40px;box-shadow:0 4px 14px rgba(79,70,229,0.3);">');
+    p.push(`<a href="${buttonUrl || '#'}" style="color:#ffffff;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:0.3px;display:inline-block;" target="_blank">${buttonText}</a>`);
     p.push('</td></tr></table>');
   }
   p.push('</td></tr>');
 
   // Security notice
-  p.push('<tr><td class="card-pad"');
-  p.push(' style="padding:0 40px 32px;">');
-  p.push('<table width="100%" cellpadding="0" cellspacing="0"');
-  p.push(' style="background:#fefce8;border-radius:12px;');
-  p.push('border:1px solid #fde68a;">');
-  p.push('<tr><td class="sec-tip"');
-  p.push(' style="padding:16px 20px;">');
-  p.push('<table cellpadding="0" cellspacing="0"><tr>');
-  p.push('<td style="vertical-align:top;');
-  p.push('padding-right:12px;padding-top:1px;">');
-  p.push('<div style="width:20px;height:20px;');
-  p.push('background:#f59e0b;');
-  p.push('border-radius:50%;text-align:center;');
-  p.push('line-height:20px;font-size:11px;');
-  p.push('font-weight:900;color:#ffffff;">!</div>');
+  p.push('<tr><td class="card-pad" style="padding:0 40px 32px;">');
+  p.push('<table width="100%" cellpadding="0" cellspacing="0" role="presentation" class="sec-tip-box" style="background-color:#fefce8;border-radius:12px;border:1px solid #fde68a;">');
+  p.push('<tr><td class="sec-tip" style="padding:16px 20px;">');
+  p.push('<table cellpadding="0" cellspacing="0" role="presentation"><tr>');
+  p.push('<td style="vertical-align:top;padding-right:12px;padding-top:1px;">');
+  p.push('<div style="width:20px;height:20px;background-color:#f59e0b;border-radius:50%;text-align:center;line-height:20px;font-size:11px;font-weight:900;color:#ffffff;">!</div>');
   p.push('</td>');
-  p.push('<td style="color:#92400e;font-size:12px;');
-  p.push('line-height:1.6;">');
-  p.push('<strong style="color:#78350f;">Security Tip:</strong>');
-  p.push(` Never share your password or 2FA codes. ${siteName}`);
-  p.push(' will never ask for your credentials via email.');
+  p.push('<td class="sec-tip-text" style="color:#92400e;font-size:12px;line-height:1.6;">');
+  p.push(`<strong style="color:#78350f;">Security Tip:</strong> Never share your password or 2FA codes. ${siteName} will never ask for your credentials via email.`);
   p.push('</td></tr></table>');
   p.push('</td></tr></table>');
   p.push('</td></tr>');
@@ -278,29 +246,18 @@ function buildEmailHtml(
 
   // Stay Connected
   p.push('<tr><td style="padding:32px 0 0;text-align:center;">');
-  p.push('<p style="margin:0 0 16px;color:#9ca3af;');
-  p.push('font-size:11px;font-weight:600;');
-  p.push('letter-spacing:1px;text-transform:uppercase;">');
-  p.push('Stay Connected</p>');
-  p.push('<table cellpadding="0" cellspacing="0"');
-  p.push(' style="margin:0 auto;"><tr>');
+  p.push('<p class="footer-text" style="margin:0 0 16px;color:#9ca3af;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Stay Connected</p>');
+  p.push('<table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 auto;"><tr>');
   p.push('<td style="padding:0 6px;">');
-  p.push('<a href="https://t.me/BitoriaOption"');
-  p.push(' style="display:inline-block;text-decoration:none;">');
-  p.push('<table cellpadding="0" cellspacing="0"');
-  p.push(' style="border-radius:10px;background:#ffffff;');
-  p.push('border:1px solid #e5e7ec;">');
+  p.push('<a href="https://t.me/BitoriaOption" style="display:inline-block;text-decoration:none;">');
+  p.push('<table cellpadding="0" cellspacing="0" role="presentation" style="border-radius:10px;background-color:#ffffff;border:1px solid #e5e7ec;">');
   p.push('<tr><td style="padding:10px 22px;vertical-align:middle;">');
-  p.push('<table cellpadding="0" cellspacing="0"><tr>');
+  p.push('<table cellpadding="0" cellspacing="0" role="presentation"><tr>');
   p.push('<td style="vertical-align:middle;padding-right:8px;">');
-  p.push('<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png"');
-  p.push(' alt="Telegram" width="16" height="16"');
-  p.push(' style="display:block;width:16px;height:16px;');
-  p.push('opacity:0.7;" />');
+  p.push('<img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" width="16" height="16" style="display:block;width:16px;height:16px;opacity:0.7;" />');
   p.push('</td>');
   p.push('<td style="vertical-align:middle;">');
-  p.push('<span style="color:#4b5563;font-size:12px;');
-  p.push('font-weight:600;">Telegram</span>');
+  p.push('<span style="color:#4b5563;font-size:12px;font-weight:600;">Telegram</span>');
   p.push('</td></tr></table>');
   p.push('</td></tr></table>');
   p.push('</a></td></tr></table>');
@@ -308,15 +265,9 @@ function buildEmailHtml(
 
   // Footer
   p.push('<tr><td style="padding:32px 0 8px;text-align:center;">');
-  p.push('<div style="height:1px;');
-  p.push('background:#e5e7ec;');
-  p.push('margin-bottom:24px;"></div>');
-  p.push('<p style="margin:0;color:#9ca3af;font-size:11px;');
-  p.push('line-height:1.7;letter-spacing:0.2px;">');
-  p.push(`&copy; ${year} ${siteName}. All rights reserved.</p>`);
-  p.push('<p style="margin:6px 0 0;color:#d1d5db;font-size:10px;">');
-  p.push('This is an automated notification.');
-  p.push(' Please do not reply.</p>');
+  p.push('<div style="height:1px;background-color:#e5e7ec;margin-bottom:24px;"></div>');
+  p.push(`<p class="footer-text" style="margin:0;color:#9ca3af;font-size:11px;line-height:1.7;letter-spacing:0.2px;">&copy; ${year} ${siteName}. All rights reserved.</p>`);
+  p.push('<p class="footer-text" style="margin:6px 0 0;color:#d1d5db;font-size:10px;">This is an automated notification. Please do not reply.</p>');
   p.push('</td></tr>');
 
   // Close outer tables
