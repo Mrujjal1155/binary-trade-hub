@@ -326,7 +326,16 @@ const WalletPage: React.FC = () => {
 
     setSubmitting(true);
     try {
-      // Deduct balance immediately (optimistic update)
+      // Deduct balance from DB immediately
+      const { error: deductError } = await supabase.rpc('deduct_trade_balance', {
+        p_user_id: user?.id,
+        p_amount: amount,
+        p_is_demo: false,
+      });
+
+      if (deductError) throw new Error(deductError.message);
+
+      // Update local state
       updateBalance(-amount, false);
 
       // Build wallet address from form data for compatibility
@@ -354,7 +363,12 @@ const WalletPage: React.FC = () => {
         });
 
       if (error) {
-        // Revert optimistic update on error
+        // Refund balance back on transaction insert error
+        await supabase.rpc('increment_wallet_balance', {
+          p_user_id: user?.id,
+          p_column: 'real_balance',
+          p_amount: amount,
+        });
         updateBalance(amount, false);
         throw error;
       }
