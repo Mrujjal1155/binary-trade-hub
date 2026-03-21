@@ -384,117 +384,124 @@ const EmailTemplateEditor: React.FC = () => {
   const previewHtml = renderPreview(currentTemplate, logoUrl, siteName);
 
   return (
-    <div className="space-y-6">
-      {/* Template Type Selector */}
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(templateMeta) as TemplateType[]).map((type) => {
-          const meta = templateMeta[type];
-          return (
-            <Button
-              key={type}
-              variant={activeType === type ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setActiveType(type)}
-              className="gap-2"
-            >
-              {meta.icon}
-              {meta.label}
-            </Button>
-          );
-        })}
+    <div className="space-y-4 sm:space-y-6">
+      {/* Template Type Selector - horizontal scroll on mobile */}
+      <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-2">
+        <div className="flex gap-2 min-w-max sm:flex-wrap sm:min-w-0">
+          {(Object.keys(templateMeta) as TemplateType[]).map((type) => {
+            const meta = templateMeta[type];
+            return (
+              <Button
+                key={type}
+                variant={activeType === type ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setActiveType(type)}
+                className="gap-1.5 text-xs sm:text-sm whitespace-nowrap"
+              >
+                {meta.icon}
+                <span className="hidden sm:inline">{meta.label}</span>
+                <span className="sm:hidden">{meta.label.split(' ').slice(0, 2).join(' ')}</span>
+              </Button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Mode Toggle */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <Tabs value={mode} onValueChange={(v) => setMode(v as 'preview' | 'edit')}>
           <TabsList>
-            <TabsTrigger value="preview" className="gap-2">
-              <Eye className="w-4 h-4" /> Preview
+            <TabsTrigger value="preview" className="gap-1.5 text-xs sm:text-sm">
+              <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Preview
             </TabsTrigger>
-            <TabsTrigger value="edit" className="gap-2">
-              <Edit3 className="w-4 h-4" /> Edit
+            <TabsTrigger value="edit" className="gap-1.5 text-xs sm:text-sm">
+              <Edit3 className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Edit
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleReset} className="gap-1">
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Button variant="outline" size="sm" onClick={handleReset} className="gap-1 flex-1 sm:flex-none text-xs sm:text-sm">
             <RotateCcw className="w-3 h-3" /> Reset
           </Button>
-          <Button size="sm" onClick={handleSave} disabled={isSaving} className="gap-1 admin-primary-btn">
+          <Button size="sm" onClick={handleSave} disabled={isSaving} className="gap-1 flex-1 sm:flex-none admin-primary-btn text-xs sm:text-sm">
             {isSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
-            Save Templates
+            Save
           </Button>
         </div>
       </div>
 
       {mode === 'edit' ? (
-        <div className="bg-card rounded-xl border border-border p-6 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-card rounded-xl border border-border p-4 sm:p-6 space-y-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
-              <Label className="font-semibold">Subject Line</Label>
+              <Label className="font-semibold text-sm">Subject Line</Label>
               <Input
                 value={currentTemplate.subject}
                 onChange={(e) => updateTemplate('subject', e.target.value)}
                 placeholder="Email subject..."
+                className="text-sm"
               />
             </div>
             <div className="space-y-2">
-              <Label className="font-semibold">Heading</Label>
+              <Label className="font-semibold text-sm">Heading</Label>
               <Input
                 value={currentTemplate.heading}
                 onChange={(e) => updateTemplate('heading', e.target.value)}
                 placeholder="Email heading..."
+                className="text-sm"
               />
             </div>
           </div>
           <div className="space-y-2">
-            <Label className="font-semibold">Body Content</Label>
+            <Label className="font-semibold text-sm">Body Content</Label>
             <Textarea
               value={currentTemplate.body}
               onChange={(e) => updateTemplate('body', e.target.value)}
               placeholder="Email body content..."
-              rows={8}
-              className="font-mono text-sm"
+              rows={6}
+              className="font-mono text-xs sm:text-sm"
             />
-            <p className="text-xs text-muted-foreground">
-              Variables: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> <code className="bg-muted px-1 rounded">{'{{email}}'}</code> <code className="bg-muted px-1 rounded">{'{{siteName}}'}</code> <code className="bg-muted px-1 rounded">{'{{amount}}'}</code> <code className="bg-muted px-1 rounded">{'{{method}}'}</code> <code className="bg-muted px-1 rounded">{'{{note}}'}</code> <code className="bg-muted px-1 rounded">{'{{document_type}}'}</code> <code className="bg-muted px-1 rounded">{'{{level}}'}</code> <code className="bg-muted px-1 rounded">{'{{percentage}}'}</code> <code className="bg-muted px-1 rounded">{'{{reference_amount}}'}</code> • Conditional: <code className="bg-muted px-1 rounded">{'{{#note}}...{{/note}}'}</code>
+            <p className="text-[10px] sm:text-xs text-muted-foreground leading-relaxed">
+              Variables: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> <code className="bg-muted px-1 rounded">{'{{amount}}'}</code> <code className="bg-muted px-1 rounded">{'{{method}}'}</code> <code className="bg-muted px-1 rounded">{'{{note}}'}</code> <code className="bg-muted px-1 rounded">{'{{siteName}}'}</code>
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
-              <Label className="font-semibold">Button Text</Label>
+              <Label className="font-semibold text-sm">Button Text</Label>
               <Input
                 value={currentTemplate.buttonText}
                 onChange={(e) => updateTemplate('buttonText', e.target.value)}
                 placeholder="Click here →"
+                className="text-sm"
               />
             </div>
             <div className="space-y-2">
-              <Label className="font-semibold">Button URL</Label>
+              <Label className="font-semibold text-sm">Button URL</Label>
               <Input
                 value={currentTemplate.buttonUrl}
                 onChange={(e) => updateTemplate('buttonUrl', e.target.value)}
                 placeholder="{{loginUrl}}"
+                className="text-sm"
               />
             </div>
           </div>
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border overflow-hidden">
-          <div className="p-3 border-b border-border flex items-center gap-2 bg-muted/30">
+          <div className="p-2.5 sm:p-3 border-b border-border flex items-center gap-2 bg-muted/30">
             <div className="flex gap-1.5">
-              <div className="w-3 h-3 rounded-full bg-red-500/70" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500/70" />
-              <div className="w-3 h-3 rounded-full bg-green-500/70" />
+              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-red-500/70" />
+              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-yellow-500/70" />
+              <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-green-500/70" />
             </div>
-            <span className="text-xs text-muted-foreground ml-2 truncate">
-              Subject: {currentTemplate.subject.replace(/\{\{(\w+)\}\}/g, (_, k) => sampleData[`{{${k}}}`] || k)}
+            <span className="text-[10px] sm:text-xs text-muted-foreground ml-1 sm:ml-2 truncate">
+              {currentTemplate.subject.replace(/\{\{(\w+)\}\}/g, (_, k) => sampleData[`{{${k}}}`] || k)}
             </span>
           </div>
           <iframe
             srcDoc={previewHtml}
             className="w-full border-0"
-            style={{ height: '650px', background: '#0b0e11' }}
+            style={{ height: '600px', background: '#f4f6f9' }}
             title="Email Preview"
             sandbox="allow-same-origin"
           />
