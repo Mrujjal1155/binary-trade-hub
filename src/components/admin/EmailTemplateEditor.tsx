@@ -327,6 +327,7 @@ const EmailTemplateEditor: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeType, setActiveType] = useState<TemplateType>('registration');
   const [mode, setMode] = useState<'preview' | 'edit'>('preview');
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [templates, setTemplates] = useState<Record<TemplateType, EmailTemplate>>(defaultTemplates);
   const [isSaving, setIsSaving] = useState(false);
 
