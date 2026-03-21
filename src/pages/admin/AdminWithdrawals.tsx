@@ -54,15 +54,6 @@ const AdminWithdrawals: React.FC = () => {
   const handleProcess = async () => {
     if (!selectedTransaction || !actionType) return;
 
-    // Check if user has sufficient balance for approval
-    if (actionType === 'approve') {
-      const userBalance = getUserBalance(selectedTransaction.user_id);
-      if (userBalance < selectedTransaction.amount) {
-        setAdminNote(`Insufficient balance. User has $${userBalance.toFixed(2)}`);
-        return;
-      }
-    }
-
     await processTransaction.mutateAsync({
       transactionId: selectedTransaction.id,
       status: actionType === 'approve' ? 'approved' : 'rejected',

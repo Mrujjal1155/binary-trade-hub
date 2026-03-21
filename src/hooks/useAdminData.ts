@@ -315,24 +315,22 @@ export function useProcessTransaction() {
 
       if (txError) throw txError;
 
-      // If approved, update wallet balance
-      if (status === 'approved') {
-        const { data: wallet } = await supabase
-          .from('wallets')
-          .select('real_balance')
-          .eq('user_id', userId)
-          .single();
-
-        const currentBalance = wallet?.real_balance || 0;
-        const newBalance = type === 'deposit' 
-          ? currentBalance + amount 
-          : currentBalance - amount;
-
-        const { error: walletError } = await supabase
-          .from('wallets')
-          .update({ real_balance: Math.max(0, newBalance) })
-          .eq('user_id', userId);
-
+      // Handle wallet balance updates
+      if (status === 'approved' && type === 'deposit') {
+        // For deposits: add balance on approval
+        const { error: walletError } = await supabase.rpc('increment_wallet_balance', {
+          p_user_id: userId,
+          p_column: 'real_balance',
+          p_amount: amount,
+        });
+        if (walletError) throw walletError;
+      } else if (status === 'rejected' && type === 'withdrawal') {
+        // For withdrawals: refund balance on rejection (was deducted at submission)
+        const { error: walletError } = await supabase.rpc('increment_wallet_balance', {
+          p_user_id: userId,
+          p_column: 'real_balance',
+          p_amount: amount,
+        });
         if (walletError) throw walletError;
       }
     },
