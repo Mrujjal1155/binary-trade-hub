@@ -180,7 +180,6 @@ const AdminWithdrawals: React.FC = () => {
                   ) : (
                     filteredWithdrawals.map((withdrawal) => {
                       const userBalance = getUserBalance(withdrawal.user_id);
-                      const hasSufficientBalance = userBalance >= withdrawal.amount;
 
                       return (
                         <tr key={withdrawal.id} className="border-b border-border/50 hover:bg-secondary/30">
@@ -201,12 +200,9 @@ const AdminWithdrawals: React.FC = () => {
                             <span className="font-mono font-bold text-destructive">-${withdrawal.amount.toLocaleString()}</span>
                           </td>
                           <td className="p-4">
-                            <span className={`font-mono ${hasSufficientBalance ? 'text-foreground' : 'text-destructive'}`}>
+                            <span className="font-mono text-foreground">
                               ${userBalance.toLocaleString()}
                             </span>
-                            {!hasSufficientBalance && withdrawal.status === 'pending' && (
-                              <p className="text-xs text-destructive">Insufficient</p>
-                            )}
                           </td>
                           <td className="p-4">
                             <Badge variant="secondary">{withdrawal.network || 'N/A'}</Badge>
