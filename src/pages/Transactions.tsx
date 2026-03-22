@@ -125,7 +125,7 @@ const Transactions: React.FC = () => {
         id: `ct-${ci.id}`,
         type: 'copy_trade' as const,
         amount: ci.amount,
-        status: ci.status === 'completed' ? 'approved' : ci.status === 'active' ? 'running' : ci.status,
+        status: ci.status === 'completed' ? 'completed' : ci.status === 'active' ? 'running' : ci.status,
         created_at: ci.created_at,
         label: (ci.copy_trading_plans as any)?.trader_name || 'Copy Trade',
         is_demo: ci.is_demo,
