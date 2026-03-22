@@ -1,45 +1,45 @@
 
 # Chart Drawing Tools — Feature Summary
 
-## ✅ সম্পন্ন Features
+## ✅ Completed Features
 
-### 1. Drawing Tools ফ্লোটিং পপআপ (Mobile)
-- Drawer বাদ দিয়ে Timeframe/Chart Type পপআপের মতো **ফ্লোটিং পপআপ** implement করা হয়েছে
-- পজিশন: `absolute left-12 top-[56px]`, Drawing বাটনের পাশে
-- `activeSubmenu === 'drawing'` দিয়ে টগল, টুল সিলেক্ট করলে পপআপ বন্ধ হয়
-- Outside click এ বন্ধ হয় না (complex analysis এর জন্য)
+### 1. Drawing Tools Floating Popup (Mobile)
+- Replaced Drawer with a **floating popup** similar to Timeframe/Chart Type popups
+- Position: `absolute left-12 top-[56px]`, next to the Drawing button
+- Toggled via `activeSubmenu === 'drawing'`, popup closes when a tool is selected
+- Does not close on outside click (for complex analysis workflows)
 
-### 2. Drawing Selection ও Hit Detection
-- **20px tolerance** দিয়ে hit-test — সহজে drawing select করা যায়
-- `ChartDrawingPrimitive.ts` এ `drawingHitTest(px, py, tolerance)` ফাংশন
+### 2. Drawing Selection & Hit Detection
+- **20px tolerance** hit-test — easy drawing selection
+- `ChartDrawingPrimitive.ts` has `drawingHitTest(px, py, tolerance)` function
 - Point-to-segment distance calculation (lines), bounding-box check (shapes)
-- Cursor mode (no active tool) এ click করলে নিকটতম drawing select হয়
+- In cursor mode (no active tool), clicking selects the nearest drawing
 
 ### 3. Style Editor
-- Selected drawing এর জন্য `DrawingStyleEditor` পপআপ ওপেন হয়
-- Color, line width, line style (solid/dashed/dotted) পরিবর্তন করা যায়
-- Empty area তে click করলে deselect হয়
+- `DrawingStyleEditor` popup opens for selected drawings
+- Color, line width, line style (solid/dashed/dotted) can be changed
+- Clicking empty area deselects the drawing
 
 ### 4. Drag-to-Move
-- Selected drawing কে drag করে reposition করা যায়
-- `useChartDrawings.ts` এ `moveDrawing(id, deltaPrice, deltaTimeMs)` ফাংশন
-- Drag চলাকালীন chart scroll/scale disable হয়, শেষে re-enable
-- Mouse ও touch উভয় event support করে
+- Selected drawings can be repositioned by dragging
+- `useChartDrawings.ts` has `moveDrawing(id, deltaPrice, deltaTimeMs)` function
+- Chart scroll/scale is disabled during drag, re-enabled after
+- Supports both mouse and touch events
 
 ### 5. Magnet/Snap to OHLC
-- Drawing points candle এর Open/High/Low/Close values এ snap করে
-- `LWChartCore.tsx` এ `snapToOHLC` helper — nearest candle খুঁজে nearest OHLC value এ snap
-- ChartDrawingTools toolbar এ Magnet toggle button (🧲)
-- ON/OFF toggle — OFF থাকলে freeform drawing
+- Drawing points snap to candle Open/High/Low/Close values
+- `LWChartCore.tsx` has `snapToOHLC` helper — finds nearest candle and snaps to nearest OHLC value
+- Magnet toggle button (🧲) in ChartDrawingTools toolbar
+- ON/OFF toggle — freeform drawing when OFF
 
 ### 6. Resize via Handle Drag
-- Selected drawing এর control points (corners) drag করে resize করা যায়
-- `ChartDrawingPrimitive.ts` এ `resizeHandleHitTest(px, py, tolerance)` — selected drawing এর points check করে
-- `useChartDrawings.ts` এ `resizeDrawingPoint(id, pointIndex, price, timeMs)` ফাংশন
-- Resize handle hit priority > move hit > deselect — সঠিক interaction hierarchy
-- Magnet snap resize এও কাজ করে
+- Selected drawing control points (corners) can be dragged to resize
+- `ChartDrawingPrimitive.ts` has `resizeHandleHitTest(px, py, tolerance)` — checks selected drawing points
+- `useChartDrawings.ts` has `resizeDrawingPoint(id, pointIndex, price, timeMs)` function
+- Resize handle hit priority > move hit > deselect — correct interaction hierarchy
+- Magnet snap also works during resize
 
-## আর্কিটেকচার
+## Architecture
 
 ```
 CandlestickChart.tsx          — State management, wiring
@@ -50,15 +50,15 @@ CandlestickChart.tsx          — State management, wiring
 └── useChartDrawings.ts        — Drawing CRUD, move, resize, style update hooks
 ```
 
-## ভবিষ্যৎ উন্নতি (Backlog)
+## Backlog
 - Drawing duplication
 - Drawing layer ordering (bring to front/send to back)
 
 ## ✅ Undo/Redo Multi-Step Stack
-- `useChartDrawings.ts` এ `undoStackRef` ও `redoStackRef` (max 50 history entries)
-- `undo()` / `redo()` ফাংশন — stack-based state restore
+- `useChartDrawings.ts` has `undoStackRef` and `redoStackRef` (max 50 history entries)
+- `undo()` / `redo()` functions — stack-based state restore
 - Keyboard shortcuts: `Ctrl+Z` (undo), `Ctrl+Y` / `Ctrl+Shift+Z` (redo)
-- `canUndo` / `canRedo` boolean flags UI তে disable/enable করতে
-- Redo button (Redo2 icon) ChartDrawingTools toolbar এ যুক্ত
-- Move/resize এ per-pixel history push হয় না (performance), শুধু discrete actions এ history push হয়
-- Market/timeframe পরিবর্তনে history reset হয়
+- `canUndo` / `canRedo` boolean flags for UI enable/disable
+- Redo button (Redo2 icon) added to ChartDrawingTools toolbar
+- No per-pixel history push during move/resize (performance), only discrete actions push to history
+- History resets on market/timeframe change
