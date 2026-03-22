@@ -127,7 +127,7 @@ export function useNowPaymentsGatewaySettings() {
 export function useBlinkPayGatewaySettings() {
   return useQuery({
     queryKey: ['blinkpay-gateway-settings'],
-    queryFn: async (): Promise<BlinkPayGatewaySettings> => {
+    queryFn: async (): Promise<BlinkPayGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -135,6 +135,7 @@ export function useBlinkPayGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: BlinkPayGatewaySettings = {
         enabled: false,
@@ -143,8 +144,6 @@ export function useBlinkPayGatewaySettings() {
         default_currency: 'USDT',
         default_network: 'tron',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
