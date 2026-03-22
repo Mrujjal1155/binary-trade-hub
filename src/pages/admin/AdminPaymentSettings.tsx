@@ -2180,8 +2180,8 @@ const AdminPaymentSettings: React.FC = () => {
                             <Input
                               type="number"
                               step="0.01"
-                              value={editingGateway.exchange_rate ?? 1}
-                              onChange={(e) => setEditingGateway({ ...editingGateway, exchange_rate: parseFloat(e.target.value) || 1 })}
+                              value={editingGateway.exchange_rate ?? ''}
+                              onChange={(e) => setEditingGateway({ ...editingGateway, exchange_rate: e.target.value === '' ? 0 : parseFloat(e.target.value) })}
                               className="bg-secondary/50 border-border/50 rounded-l-none rounded-r-none"
                             />
                             <span className="text-xs font-medium whitespace-nowrap bg-muted/50 px-2 py-2.5 rounded-r-md border border-l-0 border-border/50">{editingGateway.currency || 'USD'}</span>
