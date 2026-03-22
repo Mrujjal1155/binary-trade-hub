@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { QRCodeSVG } from 'qrcode.react';
 import { Navigate, useNavigate } from 'react-router-dom';
@@ -70,7 +70,7 @@ const WalletPage: React.FC = () => {
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [network, setNetwork] = useState('TRC20');
-  const [depositMethod, setDepositMethod] = useState<string>('nowpaybd');
+  const [depositMethod, setDepositMethod] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
 
   const { data: paymentSettings } = usePaymentGatewaySettings();
@@ -84,6 +84,43 @@ const WalletPage: React.FC = () => {
   const [selectedWithdrawMethod, setSelectedWithdrawMethod] = useState<string | null>(null);
   const [withdrawFormData, setWithdrawFormData] = useState<Record<string, string | boolean>>({});
   const [txHash, setTxHash] = useState('');
+
+  const availableAutoGateways = useMemo(() => {
+    const methods: string[] = [];
+    if (paymentSettings?.nowpaybd_enabled) methods.push('nowpaybd');
+    if (nagadSettings?.enabled) methods.push('nagad');
+    if (nowPaymentsSettings?.enabled) methods.push('nowpayments');
+    if (blinkPaySettings?.enabled) methods.push('muliwalletpay');
+    if (ajkerPaySettings?.enabled) methods.push('ajkerpay');
+    return methods;
+  }, [
+    paymentSettings?.nowpaybd_enabled,
+    nagadSettings?.enabled,
+    nowPaymentsSettings?.enabled,
+    blinkPaySettings?.enabled,
+    ajkerPaySettings?.enabled,
+  ]);
+
+  useEffect(() => {
+    if (selectedManualGateway) return;
+
+    if (availableAutoGateways.length === 0) {
+      if (depositMethod !== '') setDepositMethod('');
+      return;
+    }
+
+    if (!availableAutoGateways.includes(depositMethod)) {
+      setDepositMethod(availableAutoGateways[0]);
+    }
+  }, [availableAutoGateways, depositMethod, selectedManualGateway]);
+
+  useEffect(() => {
+    if (!selectedManualGateway) return;
+    if (!manualGateways?.some(gw => gw.id === selectedManualGateway)) {
+      setSelectedManualGateway(null);
+      setDepositMethod(availableAutoGateways[0] || '');
+    }
+  }, [manualGateways, selectedManualGateway, availableAutoGateways]);
 
   useEffect(() => {
     if (user) {
@@ -112,6 +149,11 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNowPayBDDeposit = async () => {
+    if (!paymentSettings?.nowpaybd_enabled) {
+      toast.error('NowPayBD gateway is not available right now');
+      return;
+    }
+
     
     const amount = parseFloat(depositAmount);
     const minDeposit = paymentSettings?.min_deposit || 10;
@@ -151,6 +193,11 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNagadDeposit = async () => {
+    if (!nagadSettings?.enabled) {
+      toast.error('Nagad gateway is not available right now');
+      return;
+    }
+
     
     const amount = parseFloat(depositAmount);
     const minDeposit = nagadSettings?.min_deposit || 100;
@@ -190,6 +237,11 @@ const WalletPage: React.FC = () => {
   };
 
   const handleNowPaymentsDeposit = async () => {
+    if (!nowPaymentsSettings?.enabled) {
+      toast.error('NOWPayments gateway is not available right now');
+      return;
+    }
+
     
     const amount = parseFloat(depositAmount);
     const minDeposit = nowPaymentsSettings?.min_deposit || 10;
@@ -432,6 +484,11 @@ const WalletPage: React.FC = () => {
   };
 
   const handleAjkerPayDeposit = async () => {
+    if (!ajkerPaySettings?.enabled) {
+      toast.error('AjkerPay gateway is not available right now');
+      return;
+    }
+
     
     const amount = parseFloat(depositAmount);
     const minDeposit = ajkerPaySettings?.min_deposit || 10;
@@ -473,6 +530,11 @@ const WalletPage: React.FC = () => {
   };
 
   const handleBlinkPayDeposit = async () => {
+    if (!blinkPaySettings?.enabled) {
+      toast.error('BlinkPay gateway is not available right now');
+      return;
+    }
+
     
     const amount = parseFloat(depositAmount);
     const minDeposit = blinkPaySettings?.min_deposit || 10;
@@ -809,6 +871,11 @@ const WalletPage: React.FC = () => {
                       </button>
                     ))}
                   </div>
+                  {availableAutoGateways.length === 0 && (!manualGateways || manualGateways.length === 0) && (
+                    <div className="mt-3 rounded-xl border border-border/40 bg-muted/25 p-3 text-xs text-muted-foreground">
+                      No active deposit gateway available right now.
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -856,7 +923,7 @@ const WalletPage: React.FC = () => {
                   </p>
                 </div>
 
-                {depositMethod === 'nowpaybd' && (
+                {depositMethod === 'nowpaybd' && paymentSettings?.nowpaybd_enabled && (
                   <>
                     <div className="p-4 rounded-xl bg-primary/5 border border-primary/15">
                       <div className="flex items-center gap-2 mb-2">
@@ -874,7 +941,7 @@ const WalletPage: React.FC = () => {
                   </>
                 )}
 
-                {depositMethod === 'nagad' && (
+                {depositMethod === 'nagad' && nagadSettings?.enabled && (
                   <>
                     <div className="p-4 rounded-xl bg-orange-500/5 border border-orange-500/15">
                       <div className="flex items-center gap-2 mb-2">
@@ -891,7 +958,7 @@ const WalletPage: React.FC = () => {
                   </>
                 )}
 
-                {depositMethod === 'nowpayments' && (
+                {depositMethod === 'nowpayments' && nowPaymentsSettings?.enabled && (
                   <>
                     <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/15">
                       <div className="flex items-center gap-2 mb-2">
@@ -908,7 +975,7 @@ const WalletPage: React.FC = () => {
                   </>
                 )}
 
-                {depositMethod === 'muliwalletpay' && (
+                {depositMethod === 'muliwalletpay' && blinkPaySettings?.enabled && (
                   <>
                     <div className="p-4 rounded-xl bg-violet-500/5 border border-violet-500/15">
                       <div className="flex items-center gap-2 mb-2">
@@ -925,7 +992,7 @@ const WalletPage: React.FC = () => {
                   </>
                 )}
 
-                {depositMethod === 'ajkerpay' && (
+                {depositMethod === 'ajkerpay' && ajkerPaySettings?.enabled && (
                   <>
                     <div className="p-4 rounded-xl bg-teal-500/5 border border-teal-500/15">
                       <div className="flex items-center gap-2 mb-2">

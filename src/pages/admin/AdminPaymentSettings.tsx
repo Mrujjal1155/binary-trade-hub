@@ -295,6 +295,12 @@ const AdminPaymentSettings: React.FC = () => {
     }
   }, [dbWithdrawalMethods]);
 
+  const shouldSaveNowPayBD = Boolean(dbPaymentSettings) && !deletedGateways.has('nowpaybd');
+  const shouldSaveNagad = Boolean(dbNagadSettings) && !deletedGateways.has('nagad');
+  const shouldSaveNowPayments = Boolean(dbNowPaymentsSettings) && !deletedGateways.has('nowpayments');
+  const shouldSaveBlinkPay = Boolean(dbBlinkPaySettings) && !deletedGateways.has('blinkpay');
+  const shouldSaveAjkerPay = Boolean(dbAjkerPaySettings) && !deletedGateways.has('ajkerpay');
+
   // Save NowPayBD mutation
   const savePaymentMutation = useMutation({
     mutationFn: async (newSettings: PaymentSettings) => {
@@ -466,14 +472,23 @@ const AdminPaymentSettings: React.FC = () => {
 
   // Delete gateway mutation
   const deleteGatewayMutation = useMutation({
-    mutationFn: async (gatewayKey: string) => {
+    mutationFn: async ({ dbKey }: { dbKey: string; uiKey: string }) => {
       const { error } = await supabase
         .from('platform_settings')
         .delete()
-        .eq('key', gatewayKey);
+        .eq('key', dbKey);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, { uiKey }) => {
+      setDeletedGateways(prev => new Set(prev).add(uiKey));
+
+      if (uiKey === 'nowpaybd') setPaymentSettings(defaultPaymentSettings);
+      if (uiKey === 'nagad') setNagadSettings(defaultNagadSettings);
+      if (uiKey === 'nowpayments') setNowPaymentsSettings(defaultNowPaymentsSettings);
+      if (uiKey === 'blinkpay') setBlinkPaySettings(defaultBlinkPaySettings);
+      if (uiKey === 'ajkerpay') setAjkerPaySettings(defaultAjkerPaySettings);
+      if (editAutoGateway === uiKey) setEditAutoGateway(null);
+
       queryClient.invalidateQueries({ queryKey: ['admin-payment-settings'] });
       queryClient.invalidateQueries({ queryKey: ['admin-nagad-settings'] });
       queryClient.invalidateQueries({ queryKey: ['admin-nowpayments-settings'] });
@@ -500,15 +515,11 @@ const AdminPaymentSettings: React.FC = () => {
         blinkpay: 'muliwalletpay_gateway',
         ajkerpay: 'ajkerpay_gateway',
       };
-      deleteGatewayMutation.mutate(keyMap[gatewayKey]);
-      // Hide from UI immediately
-      setDeletedGateways(prev => new Set(prev).add(gatewayKey));
-      // Reset local state
-      if (gatewayKey === 'nowpaybd') setPaymentSettings(defaultPaymentSettings);
-      if (gatewayKey === 'nagad') setNagadSettings(defaultNagadSettings);
-      if (gatewayKey === 'nowpayments') setNowPaymentsSettings(defaultNowPaymentsSettings);
-      if (gatewayKey === 'blinkpay') setBlinkPaySettings(defaultBlinkPaySettings);
-      if (gatewayKey === 'ajkerpay') setAjkerPaySettings(defaultAjkerPaySettings);
+
+      const dbKey = keyMap[gatewayKey];
+      if (!dbKey) return;
+
+      deleteGatewayMutation.mutate({ dbKey, uiKey: gatewayKey });
     }
   };
 
@@ -746,41 +757,44 @@ const AdminPaymentSettings: React.FC = () => {
   };
 
   const handleSaveAll = async () => {
-    if (paymentSettings.min_deposit <= 0) {
+    if (shouldSaveNowPayBD && paymentSettings.min_deposit <= 0) {
       toast.error('NowPayBD minimum deposit must be greater than 0');
       return;
     }
-    if (paymentSettings.max_deposit <= paymentSettings.min_deposit) {
+    if (shouldSaveNowPayBD && paymentSettings.max_deposit <= paymentSettings.min_deposit) {
       toast.error('NowPayBD maximum deposit must be greater than minimum');
       return;
     }
-    if (nagadSettings.min_deposit <= 0) {
+    if (shouldSaveNagad && nagadSettings.min_deposit <= 0) {
       toast.error('Nagad minimum deposit must be greater than 0');
       return;
     }
-    if (nagadSettings.max_deposit <= nagadSettings.min_deposit) {
+    if (shouldSaveNagad && nagadSettings.max_deposit <= nagadSettings.min_deposit) {
       toast.error('Nagad maximum deposit must be greater than minimum');
       return;
     }
-    if (nowPaymentsSettings.min_deposit <= 0) {
+    if (shouldSaveNowPayments && nowPaymentsSettings.min_deposit <= 0) {
       toast.error('NOWPayments minimum deposit must be greater than 0');
       return;
     }
-    if (nowPaymentsSettings.max_deposit <= nowPaymentsSettings.min_deposit) {
+    if (shouldSaveNowPayments && nowPaymentsSettings.max_deposit <= nowPaymentsSettings.min_deposit) {
       toast.error('NOWPayments maximum deposit must be greater than minimum');
       return;
     }
 
     try {
-      await Promise.all([
-        savePaymentMutation.mutateAsync(paymentSettings),
-        saveNagadMutation.mutateAsync(nagadSettings),
-        saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings),
-        saveBlinkPayMutation.mutateAsync(blinkPaySettings),
-        saveAjkerPayMutation.mutateAsync(ajkerPaySettings),
+      const saveTasks: Promise<unknown>[] = [
         saveManualGatewaysMutation.mutateAsync(manualGateways),
         saveWithdrawalMethodsMutation.mutateAsync(withdrawalMethods),
-      ]);
+      ];
+
+      if (shouldSaveNowPayBD) saveTasks.push(savePaymentMutation.mutateAsync(paymentSettings));
+      if (shouldSaveNagad) saveTasks.push(saveNagadMutation.mutateAsync(nagadSettings));
+      if (shouldSaveNowPayments) saveTasks.push(saveNowPaymentsMutation.mutateAsync(nowPaymentsSettings));
+      if (shouldSaveBlinkPay) saveTasks.push(saveBlinkPayMutation.mutateAsync(blinkPaySettings));
+      if (shouldSaveAjkerPay) saveTasks.push(saveAjkerPayMutation.mutateAsync(ajkerPaySettings));
+
+      await Promise.all(saveTasks);
       toast.success('Payment settings saved successfully');
     } catch {
       // Error handled in mutation
