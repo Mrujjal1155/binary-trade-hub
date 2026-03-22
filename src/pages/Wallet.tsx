@@ -698,7 +698,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {nowPaymentsSettings?.enabled && (
+                    {nowPaymentsSettings && nowPaymentsSettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('nowpayments'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
