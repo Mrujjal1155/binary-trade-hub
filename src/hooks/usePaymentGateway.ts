@@ -99,7 +99,7 @@ export function useNagadGatewaySettings() {
 export function useNowPaymentsGatewaySettings() {
   return useQuery({
     queryKey: ['nowpayments-gateway-settings'],
-    queryFn: async (): Promise<NowPaymentsGatewaySettings> => {
+    queryFn: async (): Promise<NowPaymentsGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -107,6 +107,7 @@ export function useNowPaymentsGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: NowPaymentsGatewaySettings = {
         enabled: false,
@@ -114,8 +115,6 @@ export function useNowPaymentsGatewaySettings() {
         max_deposit: 10000,
         default_currency: 'btc',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
