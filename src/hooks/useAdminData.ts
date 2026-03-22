@@ -34,6 +34,8 @@ export interface AdminTransaction {
   processed_by: string | null;
   processed_at: string | null;
   created_at: string | null;
+  payment_method: string | null;
+  external_transaction_id: string | null;
   user?: {
     email: string | null;
     full_name: string | null;
