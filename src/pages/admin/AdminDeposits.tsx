@@ -42,7 +42,7 @@ const AdminDeposits: React.FC = () => {
       deposit.user?.email?.toLowerCase().includes(search.toLowerCase()) ||
       deposit.user?.full_name?.toLowerCase().includes(search.toLowerCase()) ||
       deposit.wallet_address?.toLowerCase().includes(search.toLowerCase()) ||
-      (deposit as any).external_transaction_id?.toLowerCase().includes(search.toLowerCase());
+      deposit.external_transaction_id?.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'all' || deposit.status === statusFilter;
     return matchesSearch && matchesStatus;
   }) || [];
