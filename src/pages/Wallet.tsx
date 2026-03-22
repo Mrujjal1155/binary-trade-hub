@@ -752,7 +752,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {ajkerPaySettings?.enabled && (
+                    {ajkerPaySettings && ajkerPaySettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('ajkerpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
