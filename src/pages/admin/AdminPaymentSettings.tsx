@@ -2175,15 +2175,18 @@ const AdminPaymentSettings: React.FC = () => {
                         </div>
                         <div className="space-y-2">
                           <Label>Rate *</Label>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center">
                             <span className="text-xs text-muted-foreground whitespace-nowrap bg-muted/50 px-2 py-2.5 rounded-l-md border border-r-0 border-border/50">1 USD=</span>
-                            <Input
-                              type="number"
-                              step="0.01"
-                              value={editingGateway.exchange_rate ?? ''}
-                              onChange={(e) => setEditingGateway({ ...editingGateway, exchange_rate: e.target.value === '' ? 0 : parseFloat(e.target.value) })}
-                              className="bg-secondary/50 border-border/50 rounded-l-none rounded-r-none"
-                            />
+                            <div className="flex-1 min-w-[88px]">
+                              <Input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={editingGateway.exchange_rate ?? ''}
+                                onChange={(e) => setEditingGateway({ ...editingGateway, exchange_rate: e.target.value === '' ? 0 : parseFloat(e.target.value) })}
+                                className="bg-secondary/50 border-border/50 rounded-none"
+                              />
+                            </div>
                             <span className="text-xs font-medium whitespace-nowrap bg-muted/50 px-2 py-2.5 rounded-r-md border border-l-0 border-border/50">{editingGateway.currency || 'USD'}</span>
                           </div>
                         </div>
