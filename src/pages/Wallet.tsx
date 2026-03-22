@@ -1085,8 +1085,8 @@ const WalletPage: React.FC = () => {
                               className="flex-1 rounded-xl"
                               onClick={() => {
                                 navigator.clipboard.writeText(
-                                  gw.exchange_rate && gw.exchange_rate !== 1
-                                    ? ((parseFloat(depositAmount || '0') * gw.exchange_rate)).toFixed(2)
+                                  gw.exchange_rate && gw.exchange_rate > 0 && gw.exchange_rate !== 1
+                                    ? (parseFloat(depositAmount || '0') * gw.exchange_rate).toFixed(gw.exchange_rate < 0.01 ? 6 : 2)
                                     : (depositAmount || '0')
                                 );
                                 toast.success('Amount copied!');
