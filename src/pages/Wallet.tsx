@@ -725,7 +725,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {blinkPaySettings?.enabled && (
+                    {blinkPaySettings && blinkPaySettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
