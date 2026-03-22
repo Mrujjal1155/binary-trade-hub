@@ -13,6 +13,7 @@ export interface ManualGateway {
   id: string;
   name: string;
   currency: string;
+  exchange_rate: number;
   icon_url: string;
   min_deposit: number;
   max_deposit: number;
