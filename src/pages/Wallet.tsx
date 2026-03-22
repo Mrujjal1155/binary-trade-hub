@@ -671,7 +671,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {nagadSettings?.enabled && (
+                    {nagadSettings && nagadSettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('nagad'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
