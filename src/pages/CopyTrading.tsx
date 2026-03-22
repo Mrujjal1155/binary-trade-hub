@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ArrowLeft, Globe, Zap, Wallet, Trophy, Info } from 'lucide-react';
+import { ArrowLeft, Globe, Zap, Wallet, Trophy, Info, ArrowUp } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
@@ -814,6 +814,33 @@ const CopyTrading: React.FC = () => {
 
       {/* Copy Trade Details Dialog */}
       <CopyTradeDetailsDialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen} investment={selectedInvestment} />
+
+      {/* Back to Top Button */}
+      <BackToTopButton />
     </div>;
 };
+
+const BackToTopButton: React.FC = () => {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setVisible(window.scrollY > 400);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      className="fixed bottom-24 right-4 lg:bottom-8 lg:right-8 z-50 w-11 h-11 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 animate-in fade-in slide-in-from-bottom-4"
+    >
+      <ArrowUp className="w-5 h-5" />
+    </button>
+  );
+};
+
 export default CopyTrading;
