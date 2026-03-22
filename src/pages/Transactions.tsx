@@ -181,6 +181,8 @@ const Transactions: React.FC = () => {
     switch (status) {
       case 'approved':
         return <Badge className="bg-success/10 text-success border-success/20 text-[10px] px-2 py-0.5"><CheckCircle className="w-3 h-3 mr-1" />Approved</Badge>;
+      case 'completed':
+        return <Badge className="bg-success/10 text-success border-success/20 text-[10px] px-2 py-0.5"><CheckCircle className="w-3 h-3 mr-1" />Complete</Badge>;
       case 'rejected':
         return <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[10px] px-2 py-0.5"><XCircle className="w-3 h-3 mr-1" />Rejected</Badge>;
       case 'running':
