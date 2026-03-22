@@ -289,9 +289,17 @@ const AdminWithdrawals: React.FC = () => {
             </div>
 
             {actionType === 'approve' && (
+              <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                <p className="text-sm text-muted-foreground">
+                  Balance was already deducted at submission. Approving confirms the payout.
+                </p>
+              </div>
+            )}
+
+            {actionType === 'reject' && (
               <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
                 <p className="text-sm text-muted-foreground">
-                  <AlertTriangle className="w-4 h-4 inline mr-1" /> This will deduct ${selectedTransaction?.amount.toLocaleString()} from the user's real balance.
+                  <AlertTriangle className="w-4 h-4 inline mr-1" /> This will refund ${selectedTransaction?.amount.toLocaleString()} back to the user's balance.
                 </p>
               </div>
             )}
