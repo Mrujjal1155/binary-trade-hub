@@ -2163,7 +2163,7 @@ const AdminPaymentSettings: React.FC = () => {
                         />
                       </div>
 
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-2">
                           <Label>Currency *</Label>
                           <Input
@@ -2177,7 +2177,7 @@ const AdminPaymentSettings: React.FC = () => {
                           <Label>Rate *</Label>
                           <div className="flex items-center">
                             <span className="text-xs text-muted-foreground whitespace-nowrap bg-muted/50 px-2 py-2.5 rounded-l-md border border-r-0 border-border/50">1 USD=</span>
-                            <div className="flex-1 min-w-[88px]">
+                            <div className="flex-1">
                               <Input
                                 type="number"
                                 step="0.01"
@@ -2190,15 +2190,15 @@ const AdminPaymentSettings: React.FC = () => {
                             <span className="text-xs font-medium whitespace-nowrap bg-muted/50 px-2 py-2.5 rounded-r-md border border-l-0 border-border/50">{editingGateway.currency || 'USD'}</span>
                           </div>
                         </div>
-                        <div className="space-y-2">
-                          <Label>Icon/Logo URL</Label>
-                          <Input
-                            value={editingGateway.icon_url}
-                            onChange={(e) => setEditingGateway({ ...editingGateway, icon_url: e.target.value })}
-                            placeholder="https://..."
-                            className="bg-secondary/50 border-border/50"
-                          />
-                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Icon/Logo URL</Label>
+                        <Input
+                          value={editingGateway.icon_url}
+                          onChange={(e) => setEditingGateway({ ...editingGateway, icon_url: e.target.value })}
+                          placeholder="https://..."
+                          className="bg-secondary/50 border-border/50"
+                        />
                       </div>
 
                       <div className="space-y-2">
