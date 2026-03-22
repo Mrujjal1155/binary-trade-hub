@@ -40,7 +40,7 @@ export interface BlinkPayGatewaySettings {
 export function usePaymentGatewaySettings() {
   return useQuery({
     queryKey: ['payment-gateway-settings'],
-    queryFn: async (): Promise<PaymentGatewaySettings> => {
+    queryFn: async (): Promise<PaymentGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -48,6 +48,7 @@ export function usePaymentGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: PaymentGatewaySettings = {
         nowpaybd_enabled: false,
@@ -55,8 +56,6 @@ export function usePaymentGatewaySettings() {
         max_deposit: 10000,
         default_method: 'nowpaybd',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
