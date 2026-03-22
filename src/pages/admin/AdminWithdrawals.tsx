@@ -228,7 +228,6 @@ const AdminWithdrawals: React.FC = () => {
                                   variant="outline"
                                   className="bg-success/10 text-success hover:bg-success/20 border-success/20"
                                   onClick={() => openProcessDialog(withdrawal, 'approve')}
-                                  disabled={!hasSufficientBalance}
                                 >
                                   <CheckCircle className="w-4 h-4" />
                                 </Button>
