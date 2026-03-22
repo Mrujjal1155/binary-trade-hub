@@ -304,8 +304,8 @@ export function useProcessTransaction() {
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       
-      // Update transaction
-      const { error: txError } = await supabase
+      // CRITICAL: Only update if still pending to prevent double-processing
+      const { data: txData, error: txError } = await supabase
         .from('transactions')
         .update({
           status,
@@ -313,9 +313,16 @@ export function useProcessTransaction() {
           processed_by: user?.id,
           processed_at: new Date().toISOString(),
         })
-        .eq('id', transactionId);
+        .eq('id', transactionId)
+        .eq('status', 'pending')
+        .select('id');
 
       if (txError) throw txError;
+      
+      // If no rows were updated, transaction was already processed
+      if (!txData || txData.length === 0) {
+        throw new Error('Transaction already processed');
+      }
 
       // Handle wallet balance updates
       // Withdrawal: balance already deducted at submission time
