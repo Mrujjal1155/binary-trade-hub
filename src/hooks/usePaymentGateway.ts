@@ -68,7 +68,7 @@ export function usePaymentGatewaySettings() {
 export function useNagadGatewaySettings() {
   return useQuery({
     queryKey: ['nagad-gateway-settings'],
-    queryFn: async (): Promise<NagadGatewaySettings> => {
+    queryFn: async (): Promise<NagadGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -76,6 +76,7 @@ export function useNagadGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: NagadGatewaySettings = {
         enabled: false,
@@ -86,8 +87,6 @@ export function useNagadGatewaySettings() {
         redirect_url: '',
         nagad_public_key: '',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
