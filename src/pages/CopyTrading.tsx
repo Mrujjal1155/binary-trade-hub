@@ -436,13 +436,8 @@ const CopyTrading: React.FC = () => {
                     
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-muted-foreground">Expected Profit</span>
-                          <span className="text-[9px] sm:text-[10px] bg-gradient-to-r from-sky-500 to-blue-600 text-white px-1.5 py-0.5 rounded font-semibold tracking-wide shadow-sm">AI Prediction</span>
-                        </div>
-                        <span className="text-success font-semibold">
-                          {inv.plan?.profit_type === 'fixed' ? `+${inv.plan.fixed_profit_percentage}% - +${inv.plan.fixed_profit_percentage + 1}%` : `+${inv.plan?.random_profit_min}% - +${inv.plan?.random_profit_max}%`}
-                        </span>
+                        <span className="text-muted-foreground">Status</span>
+                        <span className="text-success font-semibold">Running</span>
                       </div>
                       <Progress value={Math.min(100, Math.max(0, (new Date().getTime() - new Date(inv.started_at).getTime()) / (new Date(inv.ends_at).getTime() - new Date(inv.started_at).getTime()) * 100))} className="h-2" />
                     </div>
