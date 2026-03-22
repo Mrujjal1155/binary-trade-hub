@@ -112,7 +112,7 @@ const AdminWithdrawals: React.FC = () => {
           <div className="flex items-center gap-3 p-4 rounded-lg bg-warning/10 border border-warning/20">
             <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0" />
             <p className="text-sm text-muted-foreground">
-              Please verify user wallet addresses carefully before approving withdrawals. All approved withdrawals will deduct from user's real balance.
+              Balance is already deducted when user submits withdrawal. Rejecting will refund the amount back.
             </p>
           </div>
 
