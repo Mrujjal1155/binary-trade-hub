@@ -165,7 +165,7 @@ export interface AjkerPayGatewaySettings {
 export function useAjkerPayGatewaySettings() {
   return useQuery({
     queryKey: ['ajkerpay-gateway-settings'],
-    queryFn: async (): Promise<AjkerPayGatewaySettings> => {
+    queryFn: async (): Promise<AjkerPayGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -173,6 +173,7 @@ export function useAjkerPayGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: AjkerPayGatewaySettings = {
         enabled: false,
@@ -181,8 +182,6 @@ export function useAjkerPayGatewaySettings() {
         currency: 'BDT',
         usd_to_bdt_rate: 128,
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
