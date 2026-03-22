@@ -627,14 +627,7 @@ const CopyTrading: React.FC = () => {
 
                       <div className="p-4 space-y-3">
                         <div className="flex items-center justify-between text-sm">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-muted-foreground">Expected Profit</span>
-                            <span className="text-[9px] sm:text-[10px] bg-gradient-to-r from-sky-500 to-blue-600 text-white px-1.5 py-0.5 rounded font-semibold tracking-wide shadow-sm">AI Prediction</span>
-                          </div>
-                          <span className="text-success font-semibold">
-                            {plan.profit_type === 'fixed' ? `${plan.fixed_profit_percentage}% - ${plan.fixed_profit_percentage + 1}%` : `${plan.random_profit_min}% - ${plan.random_profit_max}%`}
-                          </span>
-                        </div>
+                          <span className="text-muted-foreground">Max Duration</span>
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Max Duration</span>
                           <span className="flex items-center gap-1">
