@@ -600,6 +600,7 @@ const AdminPaymentSettings: React.FC = () => {
       id: crypto.randomUUID(),
       name: '',
       currency: 'USD',
+      exchange_rate: 1,
       icon_url: '',
       min_deposit: 10,
       max_deposit: 10000,
