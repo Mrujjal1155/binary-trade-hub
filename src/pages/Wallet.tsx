@@ -1066,7 +1066,13 @@ const WalletPage: React.FC = () => {
                             </div>
                             {/* Amount + Address */}
                             <div className="space-y-1.5 text-center">
-                              <p className="text-xs text-muted-foreground">To complete the payment transfer <span className="font-bold text-foreground">{depositAmount || '0'} USD</span> to address</p>
+                              {gw.exchange_rate && gw.exchange_rate !== 1 ? (
+                                <p className="text-xs text-muted-foreground">
+                                  Transfer <span className="font-bold text-foreground">{((parseFloat(depositAmount || '0') * gw.exchange_rate)).toFixed(2)} {gw.currency}</span> (${depositAmount || '0'} USD) to address
+                                </p>
+                              ) : (
+                                <p className="text-xs text-muted-foreground">To complete the payment transfer <span className="font-bold text-foreground">{depositAmount || '0'} USD</span> to address</p>
+                              )}
                               <p className="text-sm font-mono font-semibold text-foreground break-all">{gw.wallet_address}</p>
                             </div>
                           </div>
@@ -1078,7 +1084,11 @@ const WalletPage: React.FC = () => {
                               size="sm"
                               className="flex-1 rounded-xl"
                               onClick={() => {
-                                navigator.clipboard.writeText(depositAmount || '0');
+                                navigator.clipboard.writeText(
+                                  gw.exchange_rate && gw.exchange_rate !== 1
+                                    ? ((parseFloat(depositAmount || '0') * gw.exchange_rate)).toFixed(2)
+                                    : (depositAmount || '0')
+                                );
                                 toast.success('Amount copied!');
                               }}
                             >
