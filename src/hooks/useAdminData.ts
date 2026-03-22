@@ -316,6 +316,9 @@ export function useProcessTransaction() {
       if (txError) throw txError;
 
       // Handle wallet balance updates
+      // Withdrawal: balance already deducted at submission time
+      // So on approval: do nothing (already deducted)
+      // On rejection: refund the amount back
       if (status === 'approved' && type === 'deposit') {
         // For deposits: add balance on approval
         const { error: walletError } = await supabase.rpc('increment_wallet_balance', {
