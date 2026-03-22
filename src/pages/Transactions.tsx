@@ -125,7 +125,7 @@ const Transactions: React.FC = () => {
         id: `ct-${ci.id}`,
         type: 'copy_trade' as const,
         amount: ci.amount,
-        status: ci.status === 'completed' ? 'approved' : ci.status === 'active' ? 'running' : ci.status,
+        status: ci.status === 'completed' ? 'completed' : ci.status === 'active' ? 'running' : ci.status,
         created_at: ci.created_at,
         label: (ci.copy_trading_plans as any)?.trader_name || 'Copy Trade',
         is_demo: ci.is_demo,
@@ -181,6 +181,8 @@ const Transactions: React.FC = () => {
     switch (status) {
       case 'approved':
         return <Badge className="bg-success/10 text-success border-success/20 text-[10px] px-2 py-0.5"><CheckCircle className="w-3 h-3 mr-1" />Approved</Badge>;
+      case 'completed':
+        return <Badge className="bg-success/10 text-success border-success/20 text-[10px] px-2 py-0.5"><CheckCircle className="w-3 h-3 mr-1" />Complete</Badge>;
       case 'rejected':
         return <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-[10px] px-2 py-0.5"><XCircle className="w-3 h-3 mr-1" />Rejected</Badge>;
       case 'running':
