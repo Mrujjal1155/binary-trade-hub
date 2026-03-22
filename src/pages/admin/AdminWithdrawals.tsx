@@ -112,7 +112,7 @@ const AdminWithdrawals: React.FC = () => {
           <div className="flex items-center gap-3 p-4 rounded-lg bg-warning/10 border border-warning/20">
             <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0" />
             <p className="text-sm text-muted-foreground">
-              Please verify user wallet addresses carefully before approving withdrawals. All approved withdrawals will deduct from user's real balance.
+              Balance is already deducted when user submits withdrawal. Rejecting will refund the amount back.
             </p>
           </div>
 
@@ -180,7 +180,6 @@ const AdminWithdrawals: React.FC = () => {
                   ) : (
                     filteredWithdrawals.map((withdrawal) => {
                       const userBalance = getUserBalance(withdrawal.user_id);
-                      const hasSufficientBalance = userBalance >= withdrawal.amount;
 
                       return (
                         <tr key={withdrawal.id} className="border-b border-border/50 hover:bg-secondary/30">
@@ -201,12 +200,9 @@ const AdminWithdrawals: React.FC = () => {
                             <span className="font-mono font-bold text-destructive">-${withdrawal.amount.toLocaleString()}</span>
                           </td>
                           <td className="p-4">
-                            <span className={`font-mono ${hasSufficientBalance ? 'text-foreground' : 'text-destructive'}`}>
+                            <span className="font-mono text-foreground">
                               ${userBalance.toLocaleString()}
                             </span>
-                            {!hasSufficientBalance && withdrawal.status === 'pending' && (
-                              <p className="text-xs text-destructive">Insufficient</p>
-                            )}
                           </td>
                           <td className="p-4">
                             <Badge variant="secondary">{withdrawal.network || 'N/A'}</Badge>
@@ -232,7 +228,6 @@ const AdminWithdrawals: React.FC = () => {
                                   variant="outline"
                                   className="bg-success/10 text-success hover:bg-success/20 border-success/20"
                                   onClick={() => openProcessDialog(withdrawal, 'approve')}
-                                  disabled={!hasSufficientBalance}
                                 >
                                   <CheckCircle className="w-4 h-4" />
                                 </Button>
@@ -294,9 +289,17 @@ const AdminWithdrawals: React.FC = () => {
             </div>
 
             {actionType === 'approve' && (
+              <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                <p className="text-sm text-muted-foreground">
+                  Balance was already deducted at submission. Approving confirms the payout.
+                </p>
+              </div>
+            )}
+
+            {actionType === 'reject' && (
               <div className="p-3 rounded-lg bg-warning/10 border border-warning/20">
                 <p className="text-sm text-muted-foreground">
-                  <AlertTriangle className="w-4 h-4 inline mr-1" /> This will deduct ${selectedTransaction?.amount.toLocaleString()} from the user's real balance.
+                  <AlertTriangle className="w-4 h-4 inline mr-1" /> This will refund ${selectedTransaction?.amount.toLocaleString()} back to the user's balance.
                 </p>
               </div>
             )}
