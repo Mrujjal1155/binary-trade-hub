@@ -644,7 +644,7 @@ const WalletPage: React.FC = () => {
                 <div>
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">Select Payment Gateway</Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {paymentSettings?.nowpaybd_enabled && (
+                    {paymentSettings && paymentSettings.nowpaybd_enabled && (
                       <button
                         onClick={() => { setDepositMethod('nowpaybd'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
