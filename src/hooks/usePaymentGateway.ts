@@ -40,7 +40,7 @@ export interface BlinkPayGatewaySettings {
 export function usePaymentGatewaySettings() {
   return useQuery({
     queryKey: ['payment-gateway-settings'],
-    queryFn: async (): Promise<PaymentGatewaySettings> => {
+    queryFn: async (): Promise<PaymentGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -48,6 +48,7 @@ export function usePaymentGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: PaymentGatewaySettings = {
         nowpaybd_enabled: false,
@@ -55,8 +56,6 @@ export function usePaymentGatewaySettings() {
         max_deposit: 10000,
         default_method: 'nowpaybd',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
@@ -69,7 +68,7 @@ export function usePaymentGatewaySettings() {
 export function useNagadGatewaySettings() {
   return useQuery({
     queryKey: ['nagad-gateway-settings'],
-    queryFn: async (): Promise<NagadGatewaySettings> => {
+    queryFn: async (): Promise<NagadGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -77,6 +76,7 @@ export function useNagadGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: NagadGatewaySettings = {
         enabled: false,
@@ -87,8 +87,6 @@ export function useNagadGatewaySettings() {
         redirect_url: '',
         nagad_public_key: '',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
@@ -101,7 +99,7 @@ export function useNagadGatewaySettings() {
 export function useNowPaymentsGatewaySettings() {
   return useQuery({
     queryKey: ['nowpayments-gateway-settings'],
-    queryFn: async (): Promise<NowPaymentsGatewaySettings> => {
+    queryFn: async (): Promise<NowPaymentsGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -109,6 +107,7 @@ export function useNowPaymentsGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: NowPaymentsGatewaySettings = {
         enabled: false,
@@ -116,8 +115,6 @@ export function useNowPaymentsGatewaySettings() {
         max_deposit: 10000,
         default_currency: 'btc',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
@@ -130,7 +127,7 @@ export function useNowPaymentsGatewaySettings() {
 export function useBlinkPayGatewaySettings() {
   return useQuery({
     queryKey: ['blinkpay-gateway-settings'],
-    queryFn: async (): Promise<BlinkPayGatewaySettings> => {
+    queryFn: async (): Promise<BlinkPayGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -138,6 +135,7 @@ export function useBlinkPayGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: BlinkPayGatewaySettings = {
         enabled: false,
@@ -146,8 +144,6 @@ export function useBlinkPayGatewaySettings() {
         default_currency: 'USDT',
         default_network: 'tron',
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,
@@ -169,7 +165,7 @@ export interface AjkerPayGatewaySettings {
 export function useAjkerPayGatewaySettings() {
   return useQuery({
     queryKey: ['ajkerpay-gateway-settings'],
-    queryFn: async (): Promise<AjkerPayGatewaySettings> => {
+    queryFn: async (): Promise<AjkerPayGatewaySettings | null> => {
       const { data, error } = await supabase
         .from('platform_settings')
         .select('value')
@@ -177,6 +173,7 @@ export function useAjkerPayGatewaySettings() {
         .maybeSingle();
 
       if (error) throw error;
+      if (!data?.value) return null;
 
       const defaults: AjkerPayGatewaySettings = {
         enabled: false,
@@ -185,8 +182,6 @@ export function useAjkerPayGatewaySettings() {
         currency: 'BDT',
         usd_to_bdt_rate: 128,
       };
-
-      if (!data?.value) return defaults;
 
       return {
         ...defaults,

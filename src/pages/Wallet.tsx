@@ -644,7 +644,7 @@ const WalletPage: React.FC = () => {
                 <div>
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">Select Payment Gateway</Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {paymentSettings?.nowpaybd_enabled && (
+                    {paymentSettings && paymentSettings.nowpaybd_enabled && (
                       <button
                         onClick={() => { setDepositMethod('nowpaybd'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
@@ -671,7 +671,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {nagadSettings?.enabled && (
+                    {nagadSettings && nagadSettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('nagad'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
@@ -698,7 +698,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {nowPaymentsSettings?.enabled && (
+                    {nowPaymentsSettings && nowPaymentsSettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('nowpayments'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
@@ -725,7 +725,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {blinkPaySettings?.enabled && (
+                    {blinkPaySettings && blinkPaySettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('muliwalletpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
@@ -752,7 +752,7 @@ const WalletPage: React.FC = () => {
                         )}
                       </button>
                     )}
-                    {ajkerPaySettings?.enabled && (
+                    {ajkerPaySettings && ajkerPaySettings.enabled && (
                       <button
                         onClick={() => { setDepositMethod('ajkerpay'); setSelectedManualGateway(null); }}
                         className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
