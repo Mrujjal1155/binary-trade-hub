@@ -41,7 +41,7 @@ const MiniPerformanceChart: React.FC<{
       }));
     }
 
-    // Generate realistic looking chart data
+    // Generate unique realistic chart patterns per plan
     let seed = 0;
     for (let k = 0; k < planId.length; k++) {
       seed = ((seed << 5) - seed + planId.charCodeAt(k)) | 0;
@@ -52,39 +52,83 @@ const MiniPerformanceChart: React.FC<{
       return (seed % 10000) / 10000;
     };
 
+    // Pick a chart pattern type based on seed (0-5)
+    const patternType = Math.abs(seed) % 6;
     const points = 60;
     const fallbackData: { day: number; value: number }[] = [];
     let value = 100;
-    let momentum = 0;
-    const drift = roi > 0 ? 0.15 : roi < 0 ? -0.1 : 0;
-    const vol = 0.6 + nextRand() * 0.8;
 
     for (let i = 0; i < points; i++) {
+      const t = i / (points - 1); // 0 to 1
       const r = nextRand();
-      const noise = (r - 0.5) * vol;
-      momentum = momentum * 0.7 + noise * 0.3 + drift * 0.05;
-      // occasional micro-spikes
-      if (nextRand() < 0.08) momentum += (nextRand() - 0.4) * vol * 1.5;
-      value = Math.max(85, value + momentum);
+      const r2 = nextRand();
+
+      switch (patternType) {
+        case 0: {
+          // Steady uptrend with small pullbacks (like image top-left)
+          const trend = t * 25;
+          const noise = (r - 0.5) * 1.5;
+          const pullback = r2 < 0.05 ? -3 : 0;
+          value = 100 + trend + noise + pullback;
+          break;
+        }
+        case 1: {
+          // Staircase pattern - flat periods then jumps (like image bottom-left/center)
+          const steps = Math.floor(t * 5);
+          const stepHeight = 4 + nextRand() * 3;
+          const base = 100 + steps * stepHeight;
+          const micro = (r - 0.5) * 0.8;
+          value = base + micro;
+          break;
+        }
+        case 2: {
+          // V-shape dip then recovery (like image top-center with red dip)
+          const dipCenter = 0.3 + nextRand() * 0.2;
+          const dipDepth = 8 + nextRand() * 6;
+          const dip = Math.exp(-((t - dipCenter) ** 2) / 0.01) * dipDepth;
+          const uptrend = t * 18;
+          value = 100 + uptrend - dip + (r - 0.5) * 1.2;
+          break;
+        }
+        case 3: {
+          // Exponential growth curve (like image bottom-right)
+          const exp = Math.pow(t, 1.8) * 30;
+          const noise = (r - 0.5) * 1.5;
+          value = 100 + exp + noise;
+          break;
+        }
+        case 4: {
+          // Choppy with overall uptrend (like image top with red/green mix)
+          const trend = t * 15;
+          const chop = Math.sin(t * 12 + seed) * 3;
+          const noise = (r - 0.5) * 2.5;
+          const spike = r2 < 0.06 ? (nextRand() > 0.5 ? 4 : -4) : 0;
+          value = 100 + trend + chop + noise + spike;
+          break;
+        }
+        case 5: {
+          // Flat then sudden breakout (like image with flat line then spike)
+          if (t < 0.6) {
+            value = 100 + (r - 0.5) * 1.2;
+          } else {
+            const breakout = ((t - 0.6) / 0.4) * 20;
+            value = 100 + breakout + (r - 0.5) * 1.5;
+          }
+          break;
+        }
+      }
+
       fallbackData.push({ day: i, value: parseFloat(value.toFixed(2)) });
     }
 
-    // Ensure end trend matches ROI
-    const first = fallbackData[0].value;
-    const last = fallbackData[fallbackData.length - 1].value;
-    if (roi > 0 && last < first) {
-      const target = first + Math.abs(roi) * 0.3;
-      const diff = target - last;
-      fallbackData.forEach((d, i) => {
-        d.value = parseFloat((d.value + diff * (i / (points - 1))).toFixed(2));
-      });
-    } else if (roi < 0 && last > first) {
-      const target = first - Math.abs(roi) * 0.2;
-      const diff = target - last;
-      fallbackData.forEach((d, i) => {
-        d.value = parseFloat((d.value + diff * (i / (points - 1))).toFixed(2));
+    // If ROI is negative, invert the chart
+    if (roi < 0) {
+      const mid = fallbackData.reduce((s, d) => s + d.value, 0) / points;
+      fallbackData.forEach(d => {
+        d.value = parseFloat((2 * mid - d.value).toFixed(2));
       });
     }
+
     return fallbackData;
   }, [planId, roi, performanceData]);
 
