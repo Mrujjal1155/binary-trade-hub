@@ -191,9 +191,16 @@ const AdminCopyTrading: React.FC = () => {
     loss_percentage_max: 10,
     risk_level: 'medium' as 'low' | 'medium' | 'high',
     is_active: true,
+    // Admin-controlled display stats
+    pnl_7d: 5.0,
+    roi_percentage: 50.0,
+    mdd_percentage: 10.0,
+    sharpe_ratio: 1.5,
+    aum: 50000,
+    followers_count: 1000,
   });
   
-  // Auto-generated stats
+  // Auto-generated performance chart data only
   const [generatedStats, setGeneratedStats] = useState<GeneratedStats | null>(null);
   const [statsSeed, setStatsSeed] = useState<string>('');
   
@@ -255,6 +262,12 @@ const AdminCopyTrading: React.FC = () => {
       loss_percentage_max: 10,
       risk_level: 'medium',
       is_active: true,
+      pnl_7d: parseFloat((Math.random() * 30 + 1).toFixed(2)),
+      roi_percentage: parseFloat((Math.random() * 400 + 10).toFixed(2)),
+      mdd_percentage: parseFloat((Math.random() * 20 + 1).toFixed(2)),
+      sharpe_ratio: parseFloat((Math.random() * 2 + 0.5).toFixed(2)),
+      aum: Math.floor(Math.random() * 900000 + 10000),
+      followers_count: Math.floor(Math.random() * 50000 + 100),
     });
     setEditingPlan(null);
     setImagePreview(null);
@@ -280,6 +293,12 @@ const AdminCopyTrading: React.FC = () => {
         loss_percentage_max: plan.loss_percentage_max,
         risk_level: plan.risk_level,
         is_active: plan.is_active,
+        pnl_7d: plan.pnl_7d,
+        roi_percentage: plan.roi_percentage,
+        mdd_percentage: plan.mdd_percentage,
+        sharpe_ratio: plan.sharpe_ratio,
+        aum: plan.aum,
+        followers_count: plan.followers_count,
       });
       setImagePreview(plan.profile_image_url || null);
       setStatsSeed(plan.id); // Use plan ID as seed for consistent stats
@@ -356,20 +375,14 @@ const AdminCopyTrading: React.FC = () => {
   };
 
   const handleSubmit = async () => {
-    if (!generatedStats) return;
-    
     // Convert performance data to simple number array for storage
-    const performanceValues = generatedStats.performance_data.map(d => d.value);
+    const performanceValues = generatedStats 
+      ? generatedStats.performance_data.map(d => d.value)
+      : [];
     
-    // Combine admin inputs with generated stats
+    // Use admin-controlled stats from formData
     const planData = {
       ...formData,
-      pnl_7d: generatedStats.pnl_7d,
-      roi_percentage: generatedStats.roi_percentage,
-      mdd_percentage: generatedStats.mdd_percentage,
-      sharpe_ratio: generatedStats.sharpe_ratio,
-      aum: generatedStats.aum,
-      followers_count: generatedStats.followers_count,
       performance_data: performanceValues,
     };
     
@@ -691,119 +704,93 @@ const AdminCopyTrading: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Auto-Generated Statistics Preview */}
+                  {/* Admin-Controlled Display Statistics */}
                   <div className="space-y-4 p-4 border border-border rounded-lg bg-muted/30">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <BarChart3 className="w-4 h-4 text-primary" />
-                        <Label className="text-base font-semibold">Auto-Generated Statistics</Label>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setStatsSeed(Date.now().toString())}
-                        className="gap-1"
-                      >
-                        <RefreshCw className="w-3 h-3" />
-                        Regenerate
-                      </Button>
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-primary" />
+                      <Label className="text-base font-semibold">Display Statistics (User-Visible)</Label>
                     </div>
                     
                     <p className="text-xs text-muted-foreground">
-                      Statistics are calculated based on duration, profit range, and risk level
+                      These values will be shown to users on the plan card. Set them manually.
                     </p>
 
-                    {generatedStats && (
-                      <>
-                        {/* Stats Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">7D PnL</span>
-                            </div>
-                            <p className={`text-lg font-bold ${generatedStats.pnl_7d >= 0 ? 'text-success' : 'text-destructive'}`}>
-                              {generatedStats.pnl_7d >= 0 ? '+' : ''}{generatedStats.pnl_7d}%
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">ROI</span>
-                            </div>
-                            <p className={`text-lg font-bold ${generatedStats.roi_percentage >= 0 ? 'text-success' : 'text-destructive'}`}>
-                              {generatedStats.roi_percentage >= 0 ? '+' : ''}{generatedStats.roi_percentage}%
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <TrendingDown className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">MDD</span>
-                            </div>
-                            <p className="text-lg font-bold text-amber-500">
-                              {generatedStats.mdd_percentage}%
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <Activity className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">Sharpe Ratio</span>
-                            </div>
-                            <p className="text-lg font-bold text-foreground">
-                              {generatedStats.sharpe_ratio}
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">AUM</span>
-                            </div>
-                            <p className="text-lg font-bold text-foreground">
-                              {formatCompactNumber(generatedStats.aum)}
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <Users className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">Followers</span>
-                            </div>
-                            <p className="text-lg font-bold text-foreground">
-                              {generatedStats.followers_count.toLocaleString()}
-                            </p>
-                          </div>
-                        </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div>
+                        <Label className="text-xs">7D PnL (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.pnl_7d}
+                          onChange={e => setFormData({ ...formData, pnl_7d: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">ROI (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.roi_percentage}
+                          onChange={e => setFormData({ ...formData, roi_percentage: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">MDD (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.mdd_percentage}
+                          onChange={e => setFormData({ ...formData, mdd_percentage: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Sharpe Ratio</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.sharpe_ratio}
+                          onChange={e => setFormData({ ...formData, sharpe_ratio: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">AUM ($)</Label>
+                        <Input
+                          type="number"
+                          value={formData.aum}
+                          onChange={e => setFormData({ ...formData, aum: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Followers</Label>
+                        <Input
+                          type="number"
+                          value={formData.followers_count}
+                          onChange={e => setFormData({ ...formData, followers_count: parseInt(e.target.value) || 0 })}
+                        />
+                      </div>
+                    </div>
 
-                        {/* Performance Chart Preview */}
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-medium">30-Day Performance Preview</span>
-                            <div className="flex items-center gap-3 text-xs">
-                              <span className="flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-success"></span>
-                                Profit Days
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-destructive"></span>
-                                Loss Days
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-muted-foreground"></span>
-                                Flat Days
-                              </span>
-                            </div>
-                          </div>
-                          <EnhancedPerformanceChart 
-                            data={generatedStats.performance_data} 
-                            height={140}
-                          />
+                    {/* Performance Chart Preview */}
+                    {generatedStats && (
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium">30-Day Performance Preview</span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setStatsSeed(Date.now().toString())}
+                            className="gap-1"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            Regenerate Chart
+                          </Button>
                         </div>
-                      </>
+                        <EnhancedPerformanceChart 
+                          data={generatedStats.performance_data} 
+                          height={140}
+                        />
+                      </div>
                     )}
                   </div>
                 </div>
