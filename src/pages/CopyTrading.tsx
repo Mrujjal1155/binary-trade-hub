@@ -34,7 +34,6 @@ const MiniPerformanceChart: React.FC<{
   performanceData
 }) => {
   const data = useMemo(() => {
-    // Use stored performance data if available
     if (performanceData && performanceData.length > 0) {
       return performanceData.map((item, index) => ({
         day: typeof item === 'object' && item !== null ? (item.day ?? index) : index,
@@ -42,36 +41,53 @@ const MiniPerformanceChart: React.FC<{
       }));
     }
 
-    // Fallback to generated data for backwards compatibility
+    // Generate realistic looking chart data
     let seed = 0;
     for (let k = 0; k < planId.length; k++) {
       seed = ((seed << 5) - seed + planId.charCodeAt(k)) | 0;
     }
-    seed = Math.abs(seed);
-    const fallbackData = [];
+    seed = Math.abs(seed) || 1;
+    const nextRand = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return (seed % 10000) / 10000;
+    };
+
+    const points = 60;
+    const fallbackData: { day: number; value: number }[] = [];
     let value = 100;
-    let s = seed;
-    for (let i = 0; i < 30; i++) {
-      s = (s * 1103515245 + 12345) & 0x7fffffff;
-      const random = (s % 1000) / 1000;
-      const volatility = 2 + (seed % 5);
-      const change = (random - 0.45) * volatility + (roi > 0 ? 0.3 : -0.3);
-      value = Math.max(50, value + change);
-      fallbackData.push({
-        day: i,
-        value: parseFloat(value.toFixed(2))
-      });
+    let momentum = 0;
+    const drift = roi > 0 ? 0.15 : roi < 0 ? -0.1 : 0;
+    const vol = 0.6 + nextRand() * 0.8;
+
+    for (let i = 0; i < points; i++) {
+      const r = nextRand();
+      const noise = (r - 0.5) * vol;
+      momentum = momentum * 0.7 + noise * 0.3 + drift * 0.05;
+      // occasional micro-spikes
+      if (nextRand() < 0.08) momentum += (nextRand() - 0.4) * vol * 1.5;
+      value = Math.max(85, value + momentum);
+      fallbackData.push({ day: i, value: parseFloat(value.toFixed(2)) });
     }
 
-    // Ensure the trend matches the ROI direction
-    if (roi > 0 && fallbackData[fallbackData.length - 1].value < fallbackData[0].value) {
-      fallbackData.forEach((d, i) => d.value = 100 + i * roi / 30);
-    } else if (roi < 0 && fallbackData[fallbackData.length - 1].value > fallbackData[0].value) {
-      fallbackData.forEach((d, i) => d.value = 100 + i * roi / 30);
+    // Ensure end trend matches ROI
+    const first = fallbackData[0].value;
+    const last = fallbackData[fallbackData.length - 1].value;
+    if (roi > 0 && last < first) {
+      const target = first + Math.abs(roi) * 0.3;
+      const diff = target - last;
+      fallbackData.forEach((d, i) => {
+        d.value = parseFloat((d.value + diff * (i / (points - 1))).toFixed(2));
+      });
+    } else if (roi < 0 && last > first) {
+      const target = first - Math.abs(roi) * 0.2;
+      const diff = target - last;
+      fallbackData.forEach((d, i) => {
+        d.value = parseFloat((d.value + diff * (i / (points - 1))).toFixed(2));
+      });
     }
     return fallbackData;
   }, [planId, roi, performanceData]);
-  // Calculate Y domain to amplify small differences visually
+
   const values = data.map((d) => d.value);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
@@ -79,35 +95,22 @@ const MiniPerformanceChart: React.FC<{
   const padding = range < 1 ? 2 : range * 0.15;
   const yDomain = [minVal - padding, maxVal + padding];
 
-  // Split data into above/below baseline for green/red coloring
   const baseline = data[0]?.value || 100;
-  const chartData = data.map(d => ({
-    ...d,
-    above: d.value >= baseline ? d.value : baseline,
-    below: d.value < baseline ? d.value : baseline,
-  }));
+  const isPositive = (data[data.length - 1]?.value || 100) >= baseline;
+  const lineColor = isPositive ? '#10b981' : '#ef4444';
 
-  return <div className="h-12 w-full">
+  return <div className="h-14 w-full relative">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{
-        top: 2,
-        right: 0,
-        left: 0,
-        bottom: 0
-      }}>
+        <AreaChart data={data} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
           <defs>
-            <linearGradient id={`green-${planId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity={0.3} />
-              <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
-            </linearGradient>
-            <linearGradient id={`red-${planId}`} x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0%" stopColor="#ef4444" stopOpacity={0.3} />
-              <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
+            <linearGradient id={`grad-${planId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={lineColor} stopOpacity={0.25} />
+              <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
             </linearGradient>
           </defs>
           <YAxis domain={yDomain} hide />
-          <Area type="monotone" dataKey="above" stroke="#10b981" strokeWidth={1.5} fill={`url(#green-${planId})`} dot={false} baseLine={baseline} />
-          <Area type="monotone" dataKey="below" stroke="#ef4444" strokeWidth={1.5} fill={`url(#red-${planId})`} dot={false} baseLine={baseline} />
+          <ReferenceLine y={baseline} stroke="#ef4444" strokeWidth={1} strokeOpacity={0.5} />
+          <Area type="monotone" dataKey="value" stroke={lineColor} strokeWidth={1.5} fill={`url(#grad-${planId})`} dot={false} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>;
