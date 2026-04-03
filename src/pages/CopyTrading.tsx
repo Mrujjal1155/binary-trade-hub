@@ -99,17 +99,16 @@ const MiniPerformanceChart: React.FC<{
   const isPositive = (data[data.length - 1]?.value || 100) >= baseline;
   const lineColor = isPositive ? '#10b981' : '#ef4444';
 
-  return <div className="h-14 w-full relative">
+  return <div className="h-full w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
           <defs>
             <linearGradient id={`grad-${planId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={lineColor} stopOpacity={0.25} />
+              <stop offset="0%" stopColor={lineColor} stopOpacity={0.15} />
               <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
             </linearGradient>
           </defs>
           <YAxis domain={yDomain} hide />
-          <ReferenceLine y={baseline} stroke="#ef4444" strokeWidth={1} strokeOpacity={0.5} />
           <Area type="monotone" dataKey="value" stroke={lineColor} strokeWidth={1.5} fill={`url(#grad-${planId})`} dot={false} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
