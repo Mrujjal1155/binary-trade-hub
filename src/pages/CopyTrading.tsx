@@ -27,7 +27,7 @@ import CopyTradeDetailsDialog from '@/components/copytrading/CopyTradeDetailsDia
 const MiniPerformanceChart: React.FC<{
   planId: string;
   roi: number;
-  performanceData?: number[];
+  performanceData?: any[];
 }> = ({
   planId,
   roi,
@@ -36,9 +36,9 @@ const MiniPerformanceChart: React.FC<{
   const data = useMemo(() => {
     // Use stored performance data if available
     if (performanceData && performanceData.length > 0) {
-      return performanceData.map((value, index) => ({
-        day: index,
-        value
+      return performanceData.map((item, index) => ({
+        day: typeof item === 'object' && item !== null ? (item.day ?? index) : index,
+        value: typeof item === 'object' && item !== null ? (item.value ?? item) : (typeof item === 'number' ? item : 100),
       }));
     }
 
