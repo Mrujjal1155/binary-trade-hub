@@ -620,7 +620,7 @@ const CopyTrading: React.FC = () => {
                           Mock
                         </Button>
                         <Button className="flex-1 h-10 text-sm font-bold bg-amber-500 hover:bg-amber-600 text-black" onClick={() => { setIsDemo(false); handleCopy(plan); }}>
-                          🔒 Copy
+                          Copy
                         </Button>
                       </div>
                     </CardContent>
