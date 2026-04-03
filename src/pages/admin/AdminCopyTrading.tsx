@@ -31,43 +31,38 @@ import {
   type GeneratedStats 
 } from '@/utils/copyTradingStatsGenerator';
 
-// Enhanced Performance Chart Component with day types
+// Enhanced Performance Chart Component with green/red split at baseline 100
 const EnhancedPerformanceChart: React.FC<{ 
   data: { day: number; value: number; type: string }[];
   height?: number;
 }> = ({ data, height = 120 }) => {
-  const lastValue = data[data.length - 1]?.value || 100;
-  const isPositive = lastValue >= 100;
   const minValue = Math.min(...data.map(d => d.value));
   const maxValue = Math.max(...data.map(d => d.value));
+
+  // Split data into above/below 100 for green/red coloring
+  const chartData = data.map(d => ({
+    ...d,
+    above: d.value >= 100 ? d.value : 100,
+    below: d.value < 100 ? d.value : 100,
+  }));
   
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
+        <AreaChart data={chartData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
           <defs>
-            <linearGradient id="enhanced-gradient" x1="0" y1="0" x2="0" y2="1">
-              <stop 
-                offset="0%" 
-                stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} 
-                stopOpacity={0.4} 
-              />
-              <stop 
-                offset="100%" 
-                stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} 
-                stopOpacity={0.05} 
-              />
+            <linearGradient id="green-gradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#10b981" stopOpacity={0.4} />
+              <stop offset="100%" stopColor="#10b981" stopOpacity={0.05} />
+            </linearGradient>
+            <linearGradient id="red-gradient" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="#ef4444" stopOpacity={0.4} />
+              <stop offset="100%" stopColor="#ef4444" stopOpacity={0.05} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
-          <XAxis 
-            dataKey="day" 
-            hide 
-          />
-          <YAxis 
-            domain={[minValue - 5, maxValue + 5]} 
-            hide 
-          />
+          <XAxis dataKey="day" hide />
+          <YAxis domain={[minValue - 5, maxValue + 5]} hide />
           <ReferenceLine y={100} stroke="hsl(var(--muted-foreground))" strokeDasharray="3 3" opacity={0.5} />
           <Tooltip 
             content={({ active, payload }) => {
@@ -76,7 +71,7 @@ const EnhancedPerformanceChart: React.FC<{
                 return (
                   <div className="bg-popover border border-border rounded px-2 py-1 text-xs shadow-lg">
                     <p className="font-medium">Day {point.day + 1}</p>
-                    <p className={point.value >= 100 ? 'text-success' : 'text-destructive'}>
+                    <p className={point.value >= 100 ? 'text-emerald-400' : 'text-red-400'}>
                       {point.value.toFixed(2)}% ({point.type})
                     </p>
                   </div>
@@ -87,11 +82,21 @@ const EnhancedPerformanceChart: React.FC<{
           />
           <Area
             type="monotone"
-            dataKey="value"
-            stroke={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'}
+            dataKey="above"
+            stroke="#10b981"
             strokeWidth={2}
-            fill="url(#enhanced-gradient)"
+            fill="url(#green-gradient)"
             dot={false}
+            baseLine={100}
+          />
+          <Area
+            type="monotone"
+            dataKey="below"
+            stroke="#ef4444"
+            strokeWidth={2}
+            fill="url(#red-gradient)"
+            dot={false}
+            baseLine={100}
           />
         </AreaChart>
       </ResponsiveContainer>
