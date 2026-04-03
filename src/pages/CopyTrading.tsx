@@ -3,7 +3,7 @@ import PageSEO from '@/components/PageSEO';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ArrowLeft, Globe, Zap, Wallet, Trophy, Info, ArrowUp } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
+import BalanceSwitcher from '@/components/BalanceSwitcher';
 
 import AppSidebar from '@/components/dashboard/AppSidebar';
 import { Button } from '@/components/ui/button';
