@@ -704,93 +704,71 @@ const AdminCopyTrading: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Auto-Generated Statistics Preview */}
+                  {/* Admin-Controlled Display Statistics */}
                   <div className="space-y-4 p-4 border border-border rounded-lg bg-muted/30">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <BarChart3 className="w-4 h-4 text-primary" />
-                        <Label className="text-base font-semibold">Auto-Generated Statistics</Label>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setStatsSeed(Date.now().toString())}
-                        className="gap-1"
-                      >
-                        <RefreshCw className="w-3 h-3" />
-                        Regenerate
-                      </Button>
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-primary" />
+                      <Label className="text-base font-semibold">Display Statistics (User-Visible)</Label>
                     </div>
                     
                     <p className="text-xs text-muted-foreground">
-                      Statistics are calculated based on duration, profit range, and risk level
+                      These values will be shown to users on the plan card. Set them manually.
                     </p>
 
-                    {generatedStats && (
-                      <>
-                        {/* Stats Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">7D PnL</span>
-                            </div>
-                            <p className={`text-lg font-bold ${generatedStats.pnl_7d >= 0 ? 'text-success' : 'text-destructive'}`}>
-                              {generatedStats.pnl_7d >= 0 ? '+' : ''}{generatedStats.pnl_7d}%
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">ROI</span>
-                            </div>
-                            <p className={`text-lg font-bold ${generatedStats.roi_percentage >= 0 ? 'text-success' : 'text-destructive'}`}>
-                              {generatedStats.roi_percentage >= 0 ? '+' : ''}{generatedStats.roi_percentage}%
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <TrendingDown className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">MDD</span>
-                            </div>
-                            <p className="text-lg font-bold text-amber-500">
-                              {generatedStats.mdd_percentage}%
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <Activity className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">Sharpe Ratio</span>
-                            </div>
-                            <p className="text-lg font-bold text-foreground">
-                              {generatedStats.sharpe_ratio}
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">AUM</span>
-                            </div>
-                            <p className="text-lg font-bold text-foreground">
-                              {formatCompactNumber(generatedStats.aum)}
-                            </p>
-                          </div>
-                          
-                          <div className="p-3 bg-background rounded-lg border border-border">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <Users className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">Followers</span>
-                            </div>
-                            <p className="text-lg font-bold text-foreground">
-                              {generatedStats.followers_count.toLocaleString()}
-                            </p>
-                          </div>
-                        </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div>
+                        <Label className="text-xs">7D PnL (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.pnl_7d}
+                          onChange={e => setFormData({ ...formData, pnl_7d: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">ROI (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.roi_percentage}
+                          onChange={e => setFormData({ ...formData, roi_percentage: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">MDD (%)</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.mdd_percentage}
+                          onChange={e => setFormData({ ...formData, mdd_percentage: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Sharpe Ratio</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.sharpe_ratio}
+                          onChange={e => setFormData({ ...formData, sharpe_ratio: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">AUM ($)</Label>
+                        <Input
+                          type="number"
+                          value={formData.aum}
+                          onChange={e => setFormData({ ...formData, aum: parseFloat(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Followers</Label>
+                        <Input
+                          type="number"
+                          value={formData.followers_count}
+                          onChange={e => setFormData({ ...formData, followers_count: parseInt(e.target.value) || 0 })}
+                        />
+                      </div>
+                    </div>
 
                         {/* Performance Chart Preview */}
                         <div className="mt-4">
