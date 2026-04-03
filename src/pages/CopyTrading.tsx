@@ -64,7 +64,6 @@ const MiniPerformanceChart: React.FC<{
     }
     return fallbackData;
   }, [planId, roi, performanceData]);
-  const isPositive = roi >= 0;
   // Calculate Y domain to amplify small differences visually
   const values = data.map((d) => d.value);
   const minVal = Math.min(...values);
@@ -73,22 +72,35 @@ const MiniPerformanceChart: React.FC<{
   const padding = range < 1 ? 2 : range * 0.15;
   const yDomain = [minVal - padding, maxVal + padding];
 
+  // Split data into above/below baseline for green/red coloring
+  const baseline = data[0]?.value || 100;
+  const chartData = data.map(d => ({
+    ...d,
+    above: d.value >= baseline ? d.value : baseline,
+    below: d.value < baseline ? d.value : baseline,
+  }));
+
   return <div className="h-12 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{
+        <AreaChart data={chartData} margin={{
         top: 2,
         right: 0,
         left: 0,
         bottom: 0
       }}>
           <defs>
-            <linearGradient id={`gradient-${planId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} stopOpacity={0.3} />
-              <stop offset="100%" stopColor={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} stopOpacity={0} />
+            <linearGradient id={`green-${planId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#10b981" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id={`red-${planId}`} x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stopColor="#ef4444" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
             </linearGradient>
           </defs>
           <YAxis domain={yDomain} hide />
-          <Area type="monotone" dataKey="value" stroke={isPositive ? 'hsl(var(--success))' : 'hsl(var(--destructive))'} strokeWidth={1.5} fill={`url(#gradient-${planId})`} dot={false} />
+          <Area type="monotone" dataKey="above" stroke="#10b981" strokeWidth={1.5} fill={`url(#green-${planId})`} dot={false} baseLine={baseline} />
+          <Area type="monotone" dataKey="below" stroke="#ef4444" strokeWidth={1.5} fill={`url(#red-${planId})`} dot={false} baseLine={baseline} />
         </AreaChart>
       </ResponsiveContainer>
     </div>;
