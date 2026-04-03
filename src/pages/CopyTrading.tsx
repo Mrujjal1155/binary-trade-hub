@@ -43,12 +43,19 @@ const MiniPerformanceChart: React.FC<{
     }
 
     // Fallback to generated data for backwards compatibility
-    const seed = planId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    let seed = 0;
+    for (let k = 0; k < planId.length; k++) {
+      seed = ((seed << 5) - seed + planId.charCodeAt(k)) | 0;
+    }
+    seed = Math.abs(seed);
     const fallbackData = [];
     let value = 100;
+    let s = seed;
     for (let i = 0; i < 30; i++) {
-      const random = Math.sin(seed * (i + 1)) * 0.5 + 0.5;
-      const change = (random - 0.45) * 5 + (roi > 0 ? 0.3 : -0.3);
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      const random = (s % 1000) / 1000;
+      const volatility = 2 + (seed % 5);
+      const change = (random - 0.45) * volatility + (roi > 0 ? 0.3 : -0.3);
       value = Math.max(50, value + change);
       fallbackData.push({
         day: i,
