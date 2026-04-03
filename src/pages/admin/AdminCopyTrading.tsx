@@ -293,6 +293,12 @@ const AdminCopyTrading: React.FC = () => {
         loss_percentage_max: plan.loss_percentage_max,
         risk_level: plan.risk_level,
         is_active: plan.is_active,
+        pnl_7d: plan.pnl_7d,
+        roi_percentage: plan.roi_percentage,
+        mdd_percentage: plan.mdd_percentage,
+        sharpe_ratio: plan.sharpe_ratio,
+        aum: plan.aum,
+        followers_count: plan.followers_count,
       });
       setImagePreview(plan.profile_image_url || null);
       setStatsSeed(plan.id); // Use plan ID as seed for consistent stats
