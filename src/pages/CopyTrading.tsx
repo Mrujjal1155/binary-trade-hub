@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts';
+import { AreaChart, Area, ResponsiveContainer, YAxis, ReferenceLine } from 'recharts';
 import { Users, TrendingUp, Clock, Shield, AlertTriangle, ChevronRight, DollarSign, Timer, CheckCircle2 } from 'lucide-react';
 import { useCopyTrading, CopyTradingPlan, CopyInvestment } from '@/hooks/useCopyTrading';
 import { useTrading } from '@/contexts/TradingContext';
