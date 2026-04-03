@@ -554,77 +554,74 @@ const CopyTrading: React.FC = () => {
             </TabsList>
 
             <TabsContent value="traders" className="space-y-4">
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {plans.filter((p) => p.is_active).map((plan) => <Card key={plan.id} className="overflow-hidden hover:border-primary/50 transition-colors">
                     <CardContent className="p-0">
-                      <div className="p-4 border-b border-border">
+                      {/* Header: Avatar + Name + Followers */}
+                      <div className="p-4 pb-2">
                         <div className="flex items-center gap-3">
-                          <div className="relative">
-                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-xl font-bold overflow-hidden">
+                          <div className="relative flex-shrink-0">
+                            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-lg font-bold overflow-hidden">
                               {plan.profile_image_url ? <img src={plan.profile_image_url} className="w-full h-full object-cover" alt={plan.trader_name} /> : plan.trader_name.charAt(0)}
                             </div>
-                            <span className="absolute -bottom-1 -right-1">
+                            <span className="absolute -bottom-0.5 -right-0.5">
                               {getCountryFlag(plan.country_code)}
                             </span>
                           </div>
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <h3 className="font-semibold">{plan.trader_name}</h3>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold text-sm truncate">{plan.trader_name}</h3>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                <Users className="w-3 h-3" />
+                                {plan.followers_count.toLocaleString()}
+                              </span>
                               {getRiskIcon(plan.risk_level)}
-                            </div>
-                            <p className="text-sm text-muted-foreground">ID: {plan.trader_id}</p>
-                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                              <Users className="w-3 h-3" />
-                              {plan.followers_count.toLocaleString()} followers
                             </div>
                           </div>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-0 border-b border-border">
-                        <div className="p-3 text-center border-r border-border">
-                          <p className="text-xs text-muted-foreground">7D PnL</p>
-                          <p className={`font-semibold ${plan.pnl_7d >= 0 ? 'text-success' : 'text-destructive'}`}>
-                            {plan.pnl_7d >= 0 ? '+' : ''}{plan.pnl_7d}%
-                          </p>
-                        </div>
-                        <div className="p-3 text-center border-r border-border">
-                          <p className="text-xs text-muted-foreground">ROI</p>
-                          <p className={`font-semibold ${plan.roi_percentage >= 0 ? 'text-success' : 'text-destructive'}`}>
-                            {plan.roi_percentage >= 0 ? '+' : ''}{plan.roi_percentage}%
-                          </p>
-                        </div>
-                        <div className="p-3 text-center">
-                          <p className="text-xs text-muted-foreground">MDD</p>
-                          <p className="font-semibold text-warning">
-                            {plan.mdd_percentage}%
-                          </p>
+                      {/* PNL Value + Chart inline */}
+                      <div className="px-4 pb-1">
+                        <p className="text-xs text-muted-foreground mb-1">30 Days PNL (USD)</p>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-xl font-bold tabular-nums ${plan.pnl_7d >= 0 ? 'text-success' : 'text-destructive'}`}>
+                              {plan.aum ? plan.aum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+                            </p>
+                            <p className={`text-xs mt-0.5 ${plan.roi_percentage >= 0 ? 'text-success' : 'text-destructive'}`}>
+                              ROI {plan.roi_percentage}%
+                            </p>
+                          </div>
+                          <div className="w-28 h-14 flex-shrink-0">
+                            <MiniPerformanceChart planId={plan.id} roi={plan.roi_percentage} performanceData={plan.performance_data} />
+                          </div>
                         </div>
                       </div>
 
-                      <div className="px-4 py-2 border-b border-border">
-                        <p className="text-xs text-muted-foreground mb-1">30D Performance</p>
-                        <MiniPerformanceChart planId={plan.id} roi={plan.roi_percentage} performanceData={plan.performance_data} />
-                      </div>
-
-                      <div className="p-4 space-y-3">
+                      {/* Stats rows */}
+                      <div className="px-4 py-3 space-y-2">
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Max Duration</span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {formatDuration(plan.duration_seconds)}
-                          </span>
+                          <span className="text-muted-foreground">AUM</span>
+                          <span className="font-medium tabular-nums">{(plan.aum || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                         </div>
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Entry Amount</span>
-                          <span>${plan.min_investment} - ${plan.max_investment}</span>
+                          <span className="text-muted-foreground">30 Days MDD</span>
+                          <span className="font-medium tabular-nums">{plan.mdd_percentage}%</span>
+                        </div>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">Days Leading Trading</span>
+                          <span className="font-medium tabular-nums">{Math.floor(plan.duration_seconds / 86400)}</span>
                         </div>
                       </div>
 
-                      <div className="p-4 pt-0">
-                        <Button className="w-full" onClick={() => handleCopy(plan)}>
-                          Copy Trader
-                          <ChevronRight className="w-4 h-4 ml-1" />
+                      {/* Action Buttons */}
+                      <div className="p-4 pt-2 flex gap-2">
+                        <Button variant="outline" className="flex-1 h-10 text-sm font-bold" onClick={() => { setIsDemo(true); handleCopy(plan); }}>
+                          Mock
+                        </Button>
+                        <Button className="flex-1 h-10 text-sm font-bold bg-amber-500 hover:bg-amber-600 text-black" onClick={() => { setIsDemo(false); handleCopy(plan); }}>
+                          🔒 Copy
                         </Button>
                       </div>
                     </CardContent>
