@@ -512,28 +512,7 @@ const CopyTrading: React.FC = () => {
                 <Zap className="w-4 h-4" />
                 Signals
               </button>
-              <div className="inline-flex items-center bg-secondary/50 rounded-lg p-0.5 gap-0.5">
-              <button
-                onClick={() => setIsDemo(false)}
-                className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
-                !isDemo ?
-                'bg-success text-success-foreground shadow-sm' :
-                'text-muted-foreground hover:text-foreground'}`
-                }>
-                
-                Real: ${(wallet?.real_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </button>
-              <button
-                onClick={() => setIsDemo(true)}
-                className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
-                isDemo ?
-                'bg-primary text-primary-foreground shadow-sm' :
-                'text-muted-foreground hover:text-foreground'}`
-                }>
-                
-                Demo: ${(wallet?.demo_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </button>
-              </div>
+              <BalanceSwitcher />
             </div>
           </div>
 
