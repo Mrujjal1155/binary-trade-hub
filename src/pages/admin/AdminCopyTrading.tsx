@@ -770,31 +770,27 @@ const AdminCopyTrading: React.FC = () => {
                       </div>
                     </div>
 
-                        {/* Performance Chart Preview */}
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-medium">30-Day Performance Preview</span>
-                            <div className="flex items-center gap-3 text-xs">
-                              <span className="flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-success"></span>
-                                Profit Days
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-destructive"></span>
-                                Loss Days
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full bg-muted-foreground"></span>
-                                Flat Days
-                              </span>
-                            </div>
-                          </div>
-                          <EnhancedPerformanceChart 
-                            data={generatedStats.performance_data} 
-                            height={140}
-                          />
+                    {/* Performance Chart Preview */}
+                    {generatedStats && (
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium">30-Day Performance Preview</span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setStatsSeed(Date.now().toString())}
+                            className="gap-1"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            Regenerate Chart
+                          </Button>
                         </div>
-                      </>
+                        <EnhancedPerformanceChart 
+                          data={generatedStats.performance_data} 
+                          height={140}
+                        />
+                      </div>
                     )}
                   </div>
                 </div>
