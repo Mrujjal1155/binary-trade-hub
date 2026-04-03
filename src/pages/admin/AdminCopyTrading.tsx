@@ -191,9 +191,16 @@ const AdminCopyTrading: React.FC = () => {
     loss_percentage_max: 10,
     risk_level: 'medium' as 'low' | 'medium' | 'high',
     is_active: true,
+    // Admin-controlled display stats
+    pnl_7d: 5.0,
+    roi_percentage: 50.0,
+    mdd_percentage: 10.0,
+    sharpe_ratio: 1.5,
+    aum: 50000,
+    followers_count: 1000,
   });
   
-  // Auto-generated stats
+  // Auto-generated performance chart data only
   const [generatedStats, setGeneratedStats] = useState<GeneratedStats | null>(null);
   const [statsSeed, setStatsSeed] = useState<string>('');
   
