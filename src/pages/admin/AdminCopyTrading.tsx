@@ -262,6 +262,12 @@ const AdminCopyTrading: React.FC = () => {
       loss_percentage_max: 10,
       risk_level: 'medium',
       is_active: true,
+      pnl_7d: parseFloat((Math.random() * 30 + 1).toFixed(2)),
+      roi_percentage: parseFloat((Math.random() * 400 + 10).toFixed(2)),
+      mdd_percentage: parseFloat((Math.random() * 20 + 1).toFixed(2)),
+      sharpe_ratio: parseFloat((Math.random() * 2 + 0.5).toFixed(2)),
+      aum: Math.floor(Math.random() * 900000 + 10000),
+      followers_count: Math.floor(Math.random() * 50000 + 100),
     });
     setEditingPlan(null);
     setImagePreview(null);
