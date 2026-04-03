@@ -368,10 +368,6 @@ const CopyTrading: React.FC = () => {
                           <span className="text-muted-foreground">Entry Amount</span>
                           <span className="font-semibold">${plan.min_investment} - ${plan.max_investment}</span>
                         </div>
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">Entry Amount</span>
-                          <span className="font-semibold">${plan.min_investment} - ${plan.max_investment}</span>
-                        </div>
                         <Button className="w-full h-10 text-sm mt-2" onClick={() => handleCopy(plan)}>
                           Copy Trader
                           <ChevronRight className="w-4 h-4 ml-1" />
