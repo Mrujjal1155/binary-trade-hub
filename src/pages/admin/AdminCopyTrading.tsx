@@ -375,20 +375,14 @@ const AdminCopyTrading: React.FC = () => {
   };
 
   const handleSubmit = async () => {
-    if (!generatedStats) return;
-    
     // Convert performance data to simple number array for storage
-    const performanceValues = generatedStats.performance_data.map(d => d.value);
+    const performanceValues = generatedStats 
+      ? generatedStats.performance_data.map(d => d.value)
+      : [];
     
-    // Combine admin inputs with generated stats
+    // Use admin-controlled stats from formData
     const planData = {
       ...formData,
-      pnl_7d: generatedStats.pnl_7d,
-      roi_percentage: generatedStats.roi_percentage,
-      mdd_percentage: generatedStats.mdd_percentage,
-      sharpe_ratio: generatedStats.sharpe_ratio,
-      aum: generatedStats.aum,
-      followers_count: generatedStats.followers_count,
       performance_data: performanceValues,
     };
     
