@@ -42,6 +42,7 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
 
     let cancelled = false;
     (async () => {
+      let completed = false;
       try {
         setError(null);
         setAuthStatus("checking");
@@ -90,6 +91,7 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
 
         await supabase.auth.getSession();
         if (cancelled) return;
+        completed = true;
         setAuthStatus("ready");
         navigate("/trading", { replace: true });
       } catch (e) {
@@ -98,8 +100,8 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
           triedInitDataRef.current = null;
         }
       } finally {
-        if (!cancelled && !error) {
-          setAuthStatus((current) => (current === "signing-in" || current === "checking" ? "ready" : current));
+        if (!cancelled && completed) {
+          setAuthStatus("ready");
         }
       }
     })();
@@ -107,7 +109,7 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
     return () => {
       cancelled = true;
     };
-  }, [ready, isTelegram, initData, navigate, location.pathname, error]);
+  }, [ready, isTelegram, initData, navigate, location.pathname]);
 
   // Wire Telegram BackButton to router back navigation.
   useEffect(() => {
