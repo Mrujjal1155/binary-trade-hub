@@ -43,11 +43,20 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
 
         setSigningIn(true);
 
-        const { data, error: fnErr } = await supabase.functions.invoke("telegram-auth", {
-          body: { initData },
-        });
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 8000);
+        const authResponse = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth`, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ initData }),
+          signal: controller.signal,
+        }).finally(() => window.clearTimeout(timeout));
+
+        const data = await authResponse.json().catch(() => null);
+        if (!authResponse.ok) {
+          throw new Error(data?.error || "Telegram sign-in failed");
+        }
         if (cancelled) return;
-        if (fnErr) throw fnErr;
         if (data?.access_token && data?.refresh_token) {
           const { error: sessionErr } = await supabase.auth.setSession({
             access_token: data.access_token,
