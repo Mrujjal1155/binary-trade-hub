@@ -119,8 +119,8 @@ function App() {
               <BrowserRouter>
               <BrandingWrapper>
                   <ImpersonationBanner />
-                  <Suspense fallback={<PageLoader />}>
-                    <TelegramAuthGate>
+                  <TelegramAuthGate>
+                    <Suspense fallback={<PageLoader />}>
                     <BlockedAccountGuard>
                     <Routes>
 
@@ -203,8 +203,8 @@ function App() {
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                     </BlockedAccountGuard>
-                    </TelegramAuthGate>
-                  </Suspense>
+                    </Suspense>
+                  </TelegramAuthGate>
 
                 </BrandingWrapper>
               </BrowserRouter>

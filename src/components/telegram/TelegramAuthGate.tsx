@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTelegram } from "@/hooks/useTelegram";
 
 /**
@@ -8,12 +9,13 @@ import { useTelegram } from "@/hooks/useTelegram";
  * session and route the user straight into the trading screen.
  */
 export default function TelegramAuthGate({ children }: { children: React.ReactNode }) {
-  const { tg, isTelegram, initData, themeParams } = useTelegram();
+  const { tg, ready, isTelegram, initData, themeParams } = useTelegram();
+  const { isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
-  const [signingIn, setSigningIn] = useState(false);
-  const triedRef = useRef(false);
+  const [authStatus, setAuthStatus] = useState<"idle" | "checking" | "signing-in" | "ready">("idle");
+  const triedInitDataRef = useRef<string | null>(null);
 
   // Apply Telegram theme colors to CSS variables so the UI matches the client.
   useEffect(() => {
@@ -26,25 +28,37 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
   }, [isTelegram, themeParams]);
 
   useEffect(() => {
-    if (!isTelegram || triedRef.current) return;
-    triedRef.current = true;
+    if (!ready) return;
+    if (!isTelegram) {
+      setAuthStatus("ready");
+      return;
+    }
+    if (!initData) {
+      setError("Telegram launch data is missing");
+      return;
+    }
+    if (triedInitDataRef.current === initData) return;
+    triedInitDataRef.current = initData;
 
     let cancelled = false;
     (async () => {
       try {
+        setError(null);
+        setAuthStatus("checking");
         const { data: existing } = await supabase.auth.getSession();
         if (existing.session) {
           // Already signed in — just route to trading on first load.
           if (location.pathname === "/" || location.pathname === "/login") {
             navigate("/trading", { replace: true });
           }
+          setAuthStatus("ready");
           return;
         }
 
-        setSigningIn(true);
+        setAuthStatus("signing-in");
 
         const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), 8000);
+        const timeout = window.setTimeout(() => controller.abort(), 6000);
         const authResponse = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth`, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
@@ -58,11 +72,12 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
         }
         if (cancelled) return;
         if (data?.access_token && data?.refresh_token) {
-          const { error: sessionErr } = await supabase.auth.setSession({
+          const { data: sessionData, error: sessionErr } = await supabase.auth.setSession({
             access_token: data.access_token,
             refresh_token: data.refresh_token,
           });
           if (sessionErr) throw sessionErr;
+          if (!sessionData.session) throw new Error("Telegram session was not created");
         } else {
           if (!data?.token_hash || !data?.email) throw new Error("Invalid auth response");
 
@@ -73,20 +88,26 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
           if (verifyErr) throw verifyErr;
         }
 
+        await supabase.auth.getSession();
+        if (cancelled) return;
+        setAuthStatus("ready");
         navigate("/trading", { replace: true });
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "Telegram sign-in failed");
+          triedInitDataRef.current = null;
         }
       } finally {
-        if (!cancelled) setSigningIn(false);
+        if (!cancelled && !error) {
+          setAuthStatus((current) => (current === "signing-in" || current === "checking" ? "ready" : current));
+        }
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [isTelegram, initData, navigate, location.pathname]);
+  }, [ready, isTelegram, initData, navigate, location.pathname, error]);
 
   // Wire Telegram BackButton to router back navigation.
   useEffect(() => {
@@ -103,7 +124,13 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
     };
   }, [tg, location.pathname, navigate]);
 
-  if (isTelegram && signingIn) {
+  const shouldHoldTelegramScreen = isTelegram && !error && (
+    authStatus !== "ready" ||
+    isLoading ||
+    !isAuthenticated
+  );
+
+  if (shouldHoldTelegramScreen) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
         <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin" />
