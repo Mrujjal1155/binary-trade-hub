@@ -608,8 +608,10 @@ async function fetchBinanceKlines(binanceSymbol: string, interval: string, limit
   ];
   let lastErr = '';
   for (const url of endpoints) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2500);
     try {
-      const resp = await fetch(url);
+      const resp = await fetch(url, { signal: controller.signal });
       if (resp.status === 451 || resp.status === 403) { lastErr = `Geo-restricted (${resp.status})`; continue; }
       if (!resp.ok) { const text = await resp.text(); lastErr = `${resp.status}: ${text}`; continue; }
       const data = await resp.json();
@@ -619,6 +621,7 @@ async function fetchBinanceKlines(binanceSymbol: string, interval: string, limit
         closed: Boolean(kline[6] < Date.now()),
       }));
     } catch (e) { lastErr = String(e); continue; }
+    finally { clearTimeout(timeout); }
   }
   throw new Error(`All Binance endpoints failed: ${lastErr}`);
 }
@@ -719,6 +722,19 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: 'symbol is required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    if (mode === 'quick-history') {
+      const candles = await readCandles(symbol!, tfStr, limit, beforeT > 0 ? beforeT : undefined);
+      return new Response(JSON.stringify({
+        serverTime,
+        symbol,
+        timeframe: timeframeSec,
+        marketType,
+        candles,
+        count: candles.length,
+        status: 'quick-history',
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'max-age=2' } });
     }
 
     // ============ MODE: backfill ============

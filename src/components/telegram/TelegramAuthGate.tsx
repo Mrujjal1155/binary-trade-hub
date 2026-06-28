@@ -32,8 +32,6 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
     let cancelled = false;
     (async () => {
       try {
-        setSigningIn(true);
-
         const { data: existing } = await supabase.auth.getSession();
         if (existing.session) {
           // Already signed in — just route to trading on first load.
@@ -43,18 +41,28 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
           return;
         }
 
+        setSigningIn(true);
+
         const { data, error: fnErr } = await supabase.functions.invoke("telegram-auth", {
           body: { initData },
         });
         if (cancelled) return;
         if (fnErr) throw fnErr;
-        if (!data?.token_hash || !data?.email) throw new Error("Invalid auth response");
+        if (data?.access_token && data?.refresh_token) {
+          const { error: sessionErr } = await supabase.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+          });
+          if (sessionErr) throw sessionErr;
+        } else {
+          if (!data?.token_hash || !data?.email) throw new Error("Invalid auth response");
 
-        const { error: verifyErr } = await supabase.auth.verifyOtp({
-          type: "magiclink",
-          token_hash: data.token_hash,
-        });
-        if (verifyErr) throw verifyErr;
+          const { error: verifyErr } = await supabase.auth.verifyOtp({
+            type: "magiclink",
+            token_hash: data.token_hash,
+          });
+          if (verifyErr) throw verifyErr;
+        }
 
         navigate("/trading", { replace: true });
       } catch (e) {

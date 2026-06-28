@@ -49,6 +49,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const isTelegramMiniApp = typeof window !== 'undefined' && !!window.Telegram?.WebApp?.initData;
 
   // Fetch user profile
   const fetchProfile = async (userId: string) => {
@@ -91,20 +92,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Check if user is admin
   const checkAdminRole = async (userId: string) => {
     try {
-      console.log('Checking admin role for user:', userId);
       const { data, error } = await supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', userId)
         .eq('role', 'admin')
         .maybeSingle();
-
-      console.log('Admin role check result:', { data, error });
       
       if (error) throw error;
-      const isAdminUser = !!data;
-      console.log('Setting isAdmin to:', isAdminUser);
-      setIsAdmin(isAdminUser);
+      setIsAdmin(!!data);
     } catch (error) {
       console.error('Error checking admin role:', error);
       setIsAdmin(false);
@@ -148,11 +144,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setUser(session?.user ?? null);
       
       if (session?.user) {
-        Promise.all([
+        const profileLoad = Promise.all([
           fetchProfile(session.user.id),
           fetchWallet(session.user.id),
           checkAdminRole(session.user.id),
-        ]).finally(() => setIsLoading(false));
+        ]);
+
+        if (isTelegramMiniApp) {
+          setIsLoading(false);
+          profileLoad.catch((error) => console.error('Error loading account data:', error));
+        } else {
+          profileLoad.finally(() => setIsLoading(false));
+        }
       } else {
         setIsLoading(false);
       }

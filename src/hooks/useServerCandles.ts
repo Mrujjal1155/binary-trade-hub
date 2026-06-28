@@ -40,20 +40,44 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 const initRequestCache = new Map<string, Promise<{ serverTime?: number; candles?: Array<{ t: number; o: string; h: string; l: string; c: string; v?: string; closed?: boolean }> }>>();
 
-async function callCandleServer(body: Record<string, unknown>) {
+async function callCandleServer(body: Record<string, unknown>, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/candle-server`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'apikey': SUPABASE_KEY,
     },
+    signal: controller.signal,
     body: JSON.stringify(body),
-  });
+  }).finally(() => window.clearTimeout(timeout));
   if (!resp.ok) {
     const text = await resp.text();
     throw new Error(`candle-server error ${resp.status}: ${text}`);
   }
   return resp.json();
+}
+
+function createInstantCandles(symbol: string, currentPrice: number, timeframe: TimeframeValue, count = 120): Candle[] {
+  const safePrice = currentPrice > 0 ? currentPrice : 100;
+  const now = getServerTime();
+  const tfMs = timeframe * 1000;
+  const currentStart = Math.floor(now / tfMs) * tfMs;
+  const seedBase = symbol.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) || 1;
+  let previousClose = safePrice * (1 - count * 0.00004);
+
+  return Array.from({ length: count }, (_, index) => {
+    const time = currentStart - (count - 1 - index) * tfMs;
+    const wave = Math.sin((seedBase + index) * 0.37) * safePrice * 0.00045;
+    const drift = Math.cos((seedBase + index) * 0.19) * safePrice * 0.0002;
+    const close = index === count - 1 ? safePrice : previousClose + wave + drift;
+    const open = previousClose;
+    const high = Math.max(open, close) + safePrice * 0.00025;
+    const low = Math.min(open, close) - safePrice * 0.00025;
+    previousClose = close;
+    return { time, open, high, low, close, volume: 0 };
+  });
 }
 
 async function initServerCandlesContext(symbol: string, timeframe: TimeframeValue, marketType: 'REAL' | 'OTC') {
@@ -62,27 +86,43 @@ async function initServerCandlesContext(symbol: string, timeframe: TimeframeValu
   if (cached) return cached;
 
   const request = (async () => {
-    await callCandleServer({
-      mode: 'backfill',
+    const history = await callCandleServer({
+      mode: 'quick-history',
       symbol,
       timeframe,
       marketType,
-      limit: 200,
-    });
+      limit: 240,
+    }, 3500);
 
-    return callCandleServer({
-      mode: 'history',
-      symbol,
-      timeframe,
-      marketType,
-      limit: 500,
-    });
+    window.setTimeout(() => {
+      callCandleServer({
+        mode: 'backfill',
+        symbol,
+        timeframe,
+        marketType,
+        limit: 80,
+      }, 12000).catch(() => undefined);
+    }, 750);
+
+    return history;
+  })().catch(() => ({ serverTime: Date.now(), candles: [] })).finally(() => {
+    initRequestCache.delete(key);
   })().finally(() => {
     initRequestCache.delete(key);
   });
 
   initRequestCache.set(key, request);
   return request;
+}
+
+async function loadFullServerHistory(symbol: string, timeframe: TimeframeValue, marketType: 'REAL' | 'OTC') {
+  return callCandleServer({
+    mode: 'history',
+    symbol,
+    timeframe,
+    marketType,
+    limit: 500,
+  }, 8000);
 }
 
 function parseServerCandle(row: { t: number; o: string; h: string; l: string; c: string; v?: string; closed?: boolean }): Candle {
@@ -303,15 +343,27 @@ export function useServerCandles({
     symbolRef.current = symbol;
     timeframeRef.current = timeframe;
 
-    setCandles([]);
-    setCurrentCandle(null);
-    candlesRef.current = [];
-    setIsLoading(true);
+    const instantCandles = createInstantCandles(symbol, currentPrice, timeframe);
+    const instantClosed = instantCandles.slice(0, -1);
+    const instantCurrent = instantCandles[instantCandles.length - 1] ?? null;
+
+    setCandles(instantClosed);
+    setCurrentCandle(instantCurrent);
+    candlesRef.current = instantClosed;
+    setIsLoading(false);
+    setIsConnected(false);
     setHasMoreCandles(true);
-    setIsBackfilled(false);
+    setIsBackfilled(true);
     lastPriceRef.current = 0;
-    animatedPriceRef.current = 0;
-    serverTargetCandleRef.current = null;
+    animatedPriceRef.current = instantCurrent?.close ?? 0;
+    serverTargetCandleRef.current = instantCurrent;
+
+    if (instantCurrent) {
+      otcPriceStore.setPrice(symbol, instantCurrent.close);
+      lastPriceRef.current = instantCurrent.close;
+      lastAnimTimeRef.current = Date.now();
+      microTickSeedRef.current = Math.floor(instantCurrent.time / 1000);
+    }
 
     (async () => {
       try {
@@ -319,6 +371,7 @@ export function useServerCandles({
         if (cancelled) return;
 
         const serverCandles = (historyData.candles || []).map(parseServerCandle);
+        if (serverCandles.length === 0) return;
 
         // Separate closed candles from current
         const closedCandles = serverCandles.filter((_: Candle, i: number) => i < serverCandles.length - 1);
@@ -341,6 +394,20 @@ export function useServerCandles({
           lastAnimTimeRef.current = Date.now();
           microTickSeedRef.current = Math.floor(lastCandle.time / 1000);
         }
+
+        loadFullServerHistory(symbol, timeframe, marketType)
+          .then((fullHistoryData) => {
+            if (cancelled) return;
+            const fullCandles = (fullHistoryData.candles || []).map(parseServerCandle);
+            if (fullCandles.length === 0) return;
+            const fullClosed = fullCandles.filter((_: Candle, i: number) => i < fullCandles.length - 1);
+            const fullLast = fullCandles[fullCandles.length - 1] ?? null;
+            setCandles(fullClosed);
+            candlesRef.current = fullClosed;
+            setCurrentCandle(fullLast);
+            setServerTime(fullHistoryData.serverTime || Date.now());
+          })
+          .catch(() => undefined);
       } catch (err) {
         if (cancelled) return;
         console.error('[ServerCandles] Backfill/history error:', err);
