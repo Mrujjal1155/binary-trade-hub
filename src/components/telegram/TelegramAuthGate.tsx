@@ -8,6 +8,35 @@ import { useTelegram } from "@/hooks/useTelegram";
  * When the app is opened inside Telegram, exchange tg.initData for a Supabase
  * session and route the user straight into the trading screen.
  */
+
+// Module-level dedupe: ensure the Telegram auth request runs only once per
+// initData, even across StrictMode double-mounts or re-renders.
+const telegramAuthInflight = new Map<string, Promise<{ access_token?: string; refresh_token?: string; token_hash?: string; email?: string }>>();
+
+function requestTelegramAuth(initData: string) {
+  const existing = telegramAuthInflight.get(initData);
+  if (existing) return existing;
+  const promise = (async () => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth`, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ initData }),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Telegram sign-in failed");
+      return data;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  })();
+  telegramAuthInflight.set(initData, promise);
+  promise.catch(() => telegramAuthInflight.delete(initData));
+  return promise;
+}
 export default function TelegramAuthGate({ children }: { children: React.ReactNode }) {
   const { tg, ready, isTelegram, initData, themeParams } = useTelegram();
   const { isAuthenticated, isLoading } = useAuth();
@@ -63,19 +92,7 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
 
         setAuthStatus("signing-in");
 
-        const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), 6000);
-        const authResponse = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth`, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ initData }),
-          signal: controller.signal,
-        }).finally(() => window.clearTimeout(timeout));
-
-        const data = await authResponse.json().catch(() => null);
-        if (!authResponse.ok) {
-          throw new Error(data?.error || "Telegram sign-in failed");
-        }
+        const data = await requestTelegramAuth(initData);
         if (cancelled) return;
         if (data?.access_token && data?.refresh_token) {
           const { data: sessionData, error: sessionErr } = await supabase.auth.setSession({
