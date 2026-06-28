@@ -32,8 +32,6 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
     let cancelled = false;
     (async () => {
       try {
-        setSigningIn(true);
-
         const { data: existing } = await supabase.auth.getSession();
         if (existing.session) {
           // Already signed in — just route to trading on first load.
@@ -43,18 +41,37 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
           return;
         }
 
-        const { data, error: fnErr } = await supabase.functions.invoke("telegram-auth", {
-          body: { initData },
-        });
-        if (cancelled) return;
-        if (fnErr) throw fnErr;
-        if (!data?.token_hash || !data?.email) throw new Error("Invalid auth response");
+        setSigningIn(true);
 
-        const { error: verifyErr } = await supabase.auth.verifyOtp({
-          type: "magiclink",
-          token_hash: data.token_hash,
-        });
-        if (verifyErr) throw verifyErr;
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 8000);
+        const authResponse = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth`, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ initData }),
+          signal: controller.signal,
+        }).finally(() => window.clearTimeout(timeout));
+
+        const data = await authResponse.json().catch(() => null);
+        if (!authResponse.ok) {
+          throw new Error(data?.error || "Telegram sign-in failed");
+        }
+        if (cancelled) return;
+        if (data?.access_token && data?.refresh_token) {
+          const { error: sessionErr } = await supabase.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+          });
+          if (sessionErr) throw sessionErr;
+        } else {
+          if (!data?.token_hash || !data?.email) throw new Error("Invalid auth response");
+
+          const { error: verifyErr } = await supabase.auth.verifyOtp({
+            type: "magiclink",
+            token_hash: data.token_hash,
+          });
+          if (verifyErr) throw verifyErr;
+        }
 
         navigate("/trading", { replace: true });
       } catch (e) {

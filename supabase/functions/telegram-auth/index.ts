@@ -152,16 +152,6 @@ Deno.serve(async (req) => {
         photo_url: tgUser.photo_url ?? null,
         is_premium: tgUser.is_premium ?? false,
       });
-    } else {
-      // Refresh latest telegram fields
-      await admin.from("telegram_users").update({
-        username: tgUser.username ?? null,
-        first_name: tgUser.first_name ?? null,
-        last_name: tgUser.last_name ?? null,
-        language_code: tgUser.language_code ?? null,
-        photo_url: tgUser.photo_url ?? null,
-        is_premium: tgUser.is_premium ?? false,
-      }).eq("telegram_id", tgUser.id);
     }
 
     // Mint a one-time magiclink token the client can exchange for a session.
@@ -171,6 +161,21 @@ Deno.serve(async (req) => {
     });
     if (linkErr || !linkData?.properties?.hashed_token) {
       return json({ error: linkErr?.message ?? "Failed to mint session" }, 500);
+    }
+
+    const { data: sessionData, error: sessionErr } = await admin.auth.verifyOtp({
+      type: "magiclink",
+      token_hash: linkData.properties.hashed_token,
+    });
+
+    if (!sessionErr && sessionData.session?.access_token && sessionData.session?.refresh_token) {
+      return json({
+        email,
+        access_token: sessionData.session.access_token,
+        refresh_token: sessionData.session.refresh_token,
+        expires_at: sessionData.session.expires_at,
+        telegram_user: tgUser,
+      });
     }
 
     return json({
