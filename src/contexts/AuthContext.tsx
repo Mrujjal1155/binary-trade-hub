@@ -212,12 +212,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = async () => {
     await supabase.auth.signOut();
+    try { localStorage.removeItem('tg_auth_initdata_fp'); } catch { /* ignore */ }
     setUser(null);
     setSession(null);
     setProfile(null);
     setWallet(null);
     setIsAdmin(false);
   };
+
 
   const refreshWallet = async () => {
     if (user) {
