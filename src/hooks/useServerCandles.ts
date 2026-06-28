@@ -107,8 +107,6 @@ async function initServerCandlesContext(symbol: string, timeframe: TimeframeValu
     return history;
   })().catch(() => ({ serverTime: Date.now(), candles: [] })).finally(() => {
     initRequestCache.delete(key);
-  })().finally(() => {
-    initRequestCache.delete(key);
   });
 
   initRequestCache.set(key, request);
