@@ -152,16 +152,6 @@ Deno.serve(async (req) => {
         photo_url: tgUser.photo_url ?? null,
         is_premium: tgUser.is_premium ?? false,
       });
-    } else {
-      // Refresh latest telegram fields
-      await admin.from("telegram_users").update({
-        username: tgUser.username ?? null,
-        first_name: tgUser.first_name ?? null,
-        last_name: tgUser.last_name ?? null,
-        language_code: tgUser.language_code ?? null,
-        photo_url: tgUser.photo_url ?? null,
-        is_premium: tgUser.is_premium ?? false,
-      }).eq("telegram_id", tgUser.id);
     }
 
     // Mint a one-time magiclink token the client can exchange for a session.
