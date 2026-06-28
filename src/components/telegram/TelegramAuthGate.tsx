@@ -13,25 +13,53 @@ import { useTelegram } from "@/hooks/useTelegram";
 // initData, even across StrictMode double-mounts or re-renders.
 const telegramAuthInflight = new Map<string, Promise<{ access_token?: string; refresh_token?: string; token_hash?: string; email?: string }>>();
 
+const MAX_AUTH_RETRIES = 3;
+const INITIAL_BACKOFF_MS = 800;
+// 4xx responses (except 408/429) are not retried — they indicate bad initData.
+const isRetriableStatus = (status: number) => status === 408 || status === 429 || status >= 500;
+
+async function fetchTelegramAuthOnce(initData: string) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth`, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ initData }),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const err = new Error(data?.error || `Telegram sign-in failed (${res.status})`) as Error & { status?: number; retriable?: boolean };
+      err.status = res.status;
+      err.retriable = isRetriableStatus(res.status);
+      throw err;
+    }
+    return data;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 function requestTelegramAuth(initData: string) {
   const existing = telegramAuthInflight.get(initData);
   if (existing) return existing;
   const promise = (async () => {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 6000);
-    try {
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-auth`, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify({ initData }),
-        signal: controller.signal,
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.error || "Telegram sign-in failed");
-      return data;
-    } finally {
-      window.clearTimeout(timeout);
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < MAX_AUTH_RETRIES; attempt++) {
+      try {
+        return await fetchTelegramAuthOnce(initData);
+      } catch (e) {
+        lastErr = e;
+        const err = e as { name?: string; retriable?: boolean; status?: number };
+        const isNetwork = err?.name === "AbortError" || err?.name === "TypeError";
+        const retriable = isNetwork || err?.retriable === true;
+        if (!retriable || attempt === MAX_AUTH_RETRIES - 1) break;
+        const delay = INITIAL_BACKOFF_MS * 2 ** attempt;
+        await new Promise((r) => setTimeout(r, delay));
+      }
     }
+    throw lastErr instanceof Error ? lastErr : new Error("Telegram sign-in failed");
   })();
   telegramAuthInflight.set(initData, promise);
   promise.catch(() => telegramAuthInflight.delete(initData));
