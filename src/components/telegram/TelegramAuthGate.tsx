@@ -18,6 +18,29 @@ const INITIAL_BACKOFF_MS = 800;
 // 4xx responses (except 408/429) are not retried — they indicate bad initData.
 const isRetriableStatus = (status: number) => status === 408 || status === 429 || status >= 500;
 
+// Persist a fingerprint of the last successfully-authenticated initData so a
+// page refresh / re-open inside Telegram skips the edge-function round-trip
+// when the existing Supabase session is still valid.
+const TG_AUTH_CACHE_KEY = "tg_auth_initdata_fp";
+async function fingerprintInitData(initData: string): Promise<string> {
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(initData));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return initData;
+  }
+}
+function readCachedFp(): string | null {
+  try { return localStorage.getItem(TG_AUTH_CACHE_KEY); } catch { return null; }
+}
+function writeCachedFp(fp: string) {
+  try { localStorage.setItem(TG_AUTH_CACHE_KEY, fp); } catch { /* ignore */ }
+}
+function clearCachedFp() {
+  try { localStorage.removeItem(TG_AUTH_CACHE_KEY); } catch { /* ignore */ }
+}
+
+
 async function fetchTelegramAuthOnce(initData: string) {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 6000);
