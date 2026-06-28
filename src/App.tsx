@@ -13,6 +13,8 @@ import { TradingProvider } from "@/contexts/TradingContext";
 import { ThemeProvider } from "next-themes";
 import { useBranding } from "@/hooks/useBranding";
 import BlockedAccountGuard from "@/components/BlockedAccountGuard";
+import TelegramAuthGate from "@/components/telegram/TelegramAuthGate";
+
 
 // Critical path - load eagerly
 import Index from "./pages/Index";
@@ -118,8 +120,10 @@ function App() {
               <BrandingWrapper>
                   <ImpersonationBanner />
                   <Suspense fallback={<PageLoader />}>
+                    <TelegramAuthGate>
                     <BlockedAccountGuard>
                     <Routes>
+
                       {/* Public Routes */}
                       <Route path="/" element={<Index />} />
                       <Route path="/login" element={<Login />} />
@@ -199,7 +203,9 @@ function App() {
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                     </BlockedAccountGuard>
+                    </TelegramAuthGate>
                   </Suspense>
+
                 </BrandingWrapper>
               </BrowserRouter>
             </TooltipProvider>
