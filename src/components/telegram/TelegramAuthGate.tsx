@@ -131,15 +131,23 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
       try {
         setError(null);
         setAuthStatus("checking");
+        const currentFp = await fingerprintInitData(initData);
+        const cachedFp = readCachedFp();
         const { data: existing } = await supabase.auth.getSession();
         if (existing.session) {
-          // Already signed in — just route to trading on first load.
+          // Already signed in — refresh skips edge-function call entirely.
+          if (cachedFp !== currentFp) writeCachedFp(currentFp);
           if (location.pathname === "/" || location.pathname === "/login") {
             navigate("/trading", { replace: true });
           }
+          completed = true;
           setAuthStatus("ready");
           return;
         }
+
+        // No session but cache says we authenticated this initData before —
+        // stale cache, clear it before re-running sign-in.
+        if (cachedFp === currentFp) clearCachedFp();
 
         setAuthStatus("signing-in");
 
@@ -164,9 +172,11 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
 
         await supabase.auth.getSession();
         if (cancelled) return;
+        writeCachedFp(currentFp);
         completed = true;
         setAuthStatus("ready");
         navigate("/trading", { replace: true });
+
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "Telegram sign-in failed");
