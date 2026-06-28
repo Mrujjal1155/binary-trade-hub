@@ -8,9 +8,9 @@ const corsHeaders = {
 };
 
 const APP_URL = "https://binarytrade26.lovable.app";
-const COMMUNITY_URL = "https://t.me/BitoriaOption"; // change to actual group later
-const CHANNEL_URL = "https://t.me/BitoriaOption";   // change to actual channel later
-const SUPPORT_URL = "https://t.me/BitoriaSupport";  // change to actual support later
+const COMMUNITY_URL = "https://t.me/Binoexchangeannouncements";
+const CHANNEL_URL = "https://t.me/Binoexchangeannouncements";
+const SUPPORT_URL = "https://t.me/Binoexchangeannouncements";
 
 const WELCOME = (name: string) =>
   `👋 Welcome ${name ? name : "Trader"} to <b>Bitoria Option</b>!\n\n` +
