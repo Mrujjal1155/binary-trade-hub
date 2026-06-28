@@ -17,6 +17,11 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
   const [authStatus, setAuthStatus] = useState<"idle" | "checking" | "signing-in" | "ready">("idle");
   const triedInitDataRef = useRef<string | null>(null);
 
+  const isPotentialTelegramLaunch = typeof window !== "undefined" && (
+    window.location.hash.includes("tgWebAppData") ||
+    window.location.search.includes("tgWebAppData")
+  );
+
   // Apply Telegram theme colors to CSS variables so the UI matches the client.
   useEffect(() => {
     if (!isTelegram || !themeParams) return;
@@ -126,10 +131,9 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
     };
   }, [tg, location.pathname, navigate]);
 
-  const shouldHoldTelegramScreen = isTelegram && !error && (
-    authStatus !== "ready" ||
-    isLoading ||
-    !isAuthenticated
+  const shouldHoldTelegramScreen = !error && (
+    (!ready && isPotentialTelegramLaunch) ||
+    (isTelegram && (authStatus !== "ready" || isLoading || !isAuthenticated))
   );
 
   if (shouldHoldTelegramScreen) {
