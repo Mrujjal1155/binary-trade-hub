@@ -173,6 +173,21 @@ Deno.serve(async (req) => {
       return json({ error: linkErr?.message ?? "Failed to mint session" }, 500);
     }
 
+    const { data: sessionData, error: sessionErr } = await admin.auth.verifyOtp({
+      type: "magiclink",
+      token_hash: linkData.properties.hashed_token,
+    });
+
+    if (!sessionErr && sessionData.session?.access_token && sessionData.session?.refresh_token) {
+      return json({
+        email,
+        access_token: sessionData.session.access_token,
+        refresh_token: sessionData.session.refresh_token,
+        expires_at: sessionData.session.expires_at,
+        telegram_user: tgUser,
+      });
+    }
+
     return json({
       email,
       token_hash: linkData.properties.hashed_token,
