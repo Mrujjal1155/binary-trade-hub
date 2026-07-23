@@ -107,8 +107,8 @@
     --secondary: 220 20% 14%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 220 20% 18%;
-    --muted-foreground: 215 20% 55%;
+    --muted: 220 20% 14%;
+    --muted-foreground: 218 15% 65%;
 
     --accent: 199 89% 48%;
     --accent-foreground: 220 25% 6%;
@@ -122,9 +122,10 @@
     --warning: 38 92% 50%;
     --warning-foreground: 220 25% 6%;
 
-    --border: 220 20% 18%;
+    --border: 220 20% 16%;
     --input: 220 20% 14%;
     --ring: 199 89% 48%;
+
 
     --sidebar-background: 220 25% 7%;
     --sidebar-foreground: 210 40% 98%;
