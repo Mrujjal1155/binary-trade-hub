@@ -1475,24 +1475,21 @@ const WalletPage: React.FC = () => {
           {/* Transaction Details Dialog */}
           {selectedTx && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4" onClick={() => setSelectedTx(null)}>
-              <div className="w-full max-w-md rounded-2xl border border-border/15 bg-card/95 backdrop-blur-xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="w-full max-w-md rounded-lg border border-border/40 bg-card p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                      selectedTx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center border ${
+                      selectedTx.type === 'deposit' ? 'bg-success/10 border-success/25' : 'bg-destructive/10 border-destructive/25'
                     }`}>
                       {selectedTx.type === 'deposit'
-                        ? <ArrowDownLeft className="w-5 h-5 text-emerald-400" />
-                        : <ArrowUpRight className="w-5 h-5 text-red-400" />
+                        ? <ArrowDownLeft className="w-5 h-5 text-success" />
+                        : <ArrowUpRight className="w-5 h-5 text-destructive" />
                       }
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-foreground capitalize">{selectedTx.type}</h3>
-                      <div className="flex items-center gap-1.5">
-                        {getStatusIcon(selectedTx.status)}
-                        <span className="text-xs capitalize text-muted-foreground">{selectedTx.status}</span>
-                      </div>
+                      <h3 className="text-base font-bold text-foreground capitalize tracking-tight">{selectedTx.type}</h3>
+                      <div className="mt-1">{getStatusBadge(selectedTx.status)}</div>
                     </div>
                   </div>
                   <button onClick={() => setSelectedTx(null)} className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors">
