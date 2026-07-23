@@ -353,10 +353,9 @@ export function useUpdateTournament() {
   
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Omit<Tournament, 'participant_count'>> & { id: string }) => {
-      const { participant_count: _, ...dbUpdates } = updates;
       const { data, error } = await supabase
         .from('tournaments')
-        .update(dbUpdates)
+        .update(updates)
         .eq('id', id)
         .select()
         .single();
