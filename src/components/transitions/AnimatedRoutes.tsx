@@ -47,13 +47,11 @@ export default function AnimatedRoutes({
         exit="exit"
         variants={variants}
         transition={{ duration: reduced ? 0 : duration, ease }}
-        style={{
-          willChange: "transform, opacity",
-          transformOrigin: "center center",
-          backfaceVisibility: "hidden",
-          // Perspective enables the "flip" 3D transform without clipping.
-          perspective: 1200,
-        }}
+        // NOTE: intentionally no `perspective` / `will-change` here — those
+        // create a containing block for `position: fixed` descendants, which
+        // would break the mobile bottom nav and other fixed overlays.
+        // framer-motion applies `will-change` internally only during the
+        // active animation, which does not persistently trap fixed children.
       >
         {children}
       </motion.div>

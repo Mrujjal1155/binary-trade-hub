@@ -36,11 +36,6 @@ export default function PageTransition({
       exit="exit"
       variants={variants}
       transition={{ duration: reduced ? 0 : duration, ease }}
-      style={{
-        willChange: "transform, opacity",
-        transformOrigin: "center center",
-        backfaceVisibility: "hidden",
-      }}
     >
       {children}
     </motion.div>
