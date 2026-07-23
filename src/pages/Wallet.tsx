@@ -462,9 +462,21 @@ const WalletPage: React.FC = () => {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'approved': return <CheckCircle className="w-4 h-4 text-success" />;
-      case 'rejected': return <XCircle className="w-4 h-4 text-destructive" />;
-      default: return <Clock className="w-4 h-4 text-warning" />;
+      case 'approved': return <CheckCircle className="w-3.5 h-3.5" />;
+      case 'rejected': return <XCircle className="w-3.5 h-3.5" />;
+      default: return <Clock className="w-3.5 h-3.5" />;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const base = "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider border";
+    switch (status) {
+      case 'approved':
+        return <span className={`${base} bg-success/10 border-success/25 text-success`}>{getStatusIcon(status)}Completed</span>;
+      case 'rejected':
+        return <span className={`${base} bg-destructive/10 border-destructive/25 text-destructive`}>{getStatusIcon(status)}Rejected</span>;
+      default:
+        return <span className={`${base} bg-warning/10 border-warning/25 text-warning`}>{getStatusIcon(status)}Pending</span>;
     }
   };
 
@@ -599,41 +611,48 @@ const WalletPage: React.FC = () => {
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-3 lg:p-6 space-y-3 lg:space-y-5 max-w-[1400px] mx-auto">
           {/* Page Header */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-              <h1 className="text-lg lg:text-2xl font-bold text-foreground flex items-center gap-2"><Wallet className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Wallet</h1>
-              <p className="text-xs lg:text-sm text-muted-foreground/60 mt-0.5">Manage your deposits and withdrawals</p>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <Wallet className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-base lg:text-xl font-bold text-foreground tracking-tight">Wallet</h1>
+                <p className="text-[11px] lg:text-xs text-muted-foreground/70 uppercase tracking-wider font-medium">Deposits · Withdrawals · History</p>
+              </div>
+            </div>
+            <div className="hidden lg:flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+              Live
             </div>
           </div>
 
           {/* Balance Cards */}
           <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
-            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/8 to-transparent pointer-events-none" />
+            <div className="relative overflow-hidden rounded-lg border border-primary/20 bg-card p-4 lg:p-5 hover:border-primary/40 transition-colors">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/8 via-transparent to-transparent pointer-events-none" />
               <div className="relative">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/10 flex items-center justify-center">
-                    <Wallet className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <span className="text-[11px] text-muted-foreground/60 font-medium">Real Balance</span>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] text-muted-foreground/70 font-semibold uppercase tracking-wider">Real Balance</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary uppercase tracking-wider">USD</span>
                 </div>
-                <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
-                  ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
+                <p className="text-2xl lg:text-3xl font-bold font-mono text-foreground tabular-nums leading-none">
+                  ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
                 </p>
+                <p className="text-[10px] text-muted-foreground/60 mt-2 uppercase tracking-wider">Tradable · Withdrawable</p>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-2xl border border-blue-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/8 to-transparent pointer-events-none" />
+            <div className="relative overflow-hidden rounded-lg border border-border/30 bg-card p-4 lg:p-5 hover:border-border/50 transition-colors">
+              <div className="absolute inset-0 bg-gradient-to-br from-muted/20 via-transparent to-transparent pointer-events-none" />
               <div className="relative">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/10 flex items-center justify-center">
-                    <Wallet className="w-4 h-4 text-blue-400" />
-                  </div>
-                  <span className="text-[11px] text-muted-foreground/60 font-medium">Demo Balance</span>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] text-muted-foreground/70 font-semibold uppercase tracking-wider">Demo Balance</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-muted/40 text-muted-foreground uppercase tracking-wider">Practice</span>
                 </div>
-                <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
-                  ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
+                <p className="text-2xl lg:text-3xl font-bold font-mono text-muted-foreground tabular-nums leading-none">
+                  ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
                 </p>
+                <p className="text-[10px] text-muted-foreground/60 mt-2 uppercase tracking-wider">Risk-free Trading</p>
               </div>
             </div>
           </div>
@@ -1387,50 +1406,68 @@ const WalletPage: React.FC = () => {
           </div>
 
           {/* Transaction History */}
-          <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
-            <h3 className="text-sm lg:text-base font-semibold mb-4 text-foreground">Transaction History</h3>
-            
+          <div className="rounded-lg border border-border/30 bg-card overflow-hidden">
+            <div className="flex items-center justify-between px-4 lg:px-5 py-3 border-b border-border/30 bg-muted/10">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-foreground tracking-tight">Transaction History</h3>
+                {transactions.length > 0 && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted/40 text-muted-foreground">{transactions.length}</span>
+                )}
+              </div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">Recent Activity</span>
+            </div>
+
             {loadingTx ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
             ) : transactions.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground/60">
-                <p className="text-sm">No transactions yet</p>
+              <div className="text-center py-12 px-4">
+                <div className="w-12 h-12 rounded-lg bg-muted/20 border border-border/30 flex items-center justify-center mx-auto mb-3">
+                  <Clock className="w-5 h-5 text-muted-foreground/60" />
+                </div>
+                <p className="text-sm font-medium text-foreground">No transactions yet</p>
+                <p className="text-xs text-muted-foreground/60 mt-1">Your deposits and withdrawals will appear here</p>
               </div>
             ) : (
-              <div className="space-y-2">
-                {transactions.map((tx) => (
-                  <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 rounded-xl bg-background/30 border border-border/10 hover:bg-muted/15 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                        tx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
-                      }`}>
-                        {tx.type === 'deposit' 
-                          ? <ArrowDownLeft className="w-5 h-5 text-emerald-400" />
-                          : <ArrowUpRight className="w-5 h-5 text-red-400" />
-                        }
+              <div className="divide-y divide-border/20">
+                {transactions.map((tx) => {
+                  const isDeposit = tx.type === 'deposit';
+                  return (
+                    <button
+                      key={tx.id}
+                      onClick={() => setSelectedTx(tx)}
+                      className="w-full flex items-center justify-between px-4 lg:px-5 py-3 hover:bg-muted/15 transition-colors text-left group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
+                          isDeposit ? 'bg-success/10 border-success/25' : 'bg-destructive/10 border-destructive/25'
+                        }`}>
+                          {isDeposit
+                            ? <ArrowDownLeft className="w-4 h-4 text-success" />
+                            : <ArrowUpRight className="w-4 h-4 text-destructive" />}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-sm text-foreground capitalize">{tx.type}</p>
+                            <span className="text-[10px] font-mono text-muted-foreground/70 uppercase">{getPaymentMethodLabel(tx.payment_method)}</span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground/70 font-mono mt-0.5">
+                            {new Date(tx.created_at).toLocaleString('en-US', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium text-sm text-foreground capitalize">{tx.type}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(tx.created_at).toLocaleDateString()} • {getPaymentMethodLabel(tx.payment_method)}
+                      <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
+                        <p className={`font-bold font-mono text-sm tabular-nums ${
+                          isDeposit ? 'text-success' : 'text-destructive'
+                        }`}>
+                          {isDeposit ? '+' : '−'}${tx.amount.toFixed(2)}
                         </p>
+                        {getStatusBadge(tx.status)}
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <p className={`font-bold font-mono text-sm ${
-                        tx.type === 'deposit' ? 'text-emerald-400' : 'text-foreground'
-                      }`}>
-                        {tx.type === 'deposit' ? '+' : '-'}${tx.amount.toFixed(2)}
-                      </p>
-                      <div className="flex items-center gap-1 justify-end">
-                        {getStatusIcon(tx.status)}
-                        <span className="text-xs capitalize text-muted-foreground">{tx.status}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1438,24 +1475,21 @@ const WalletPage: React.FC = () => {
           {/* Transaction Details Dialog */}
           {selectedTx && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4" onClick={() => setSelectedTx(null)}>
-              <div className="w-full max-w-md rounded-2xl border border-border/15 bg-card/95 backdrop-blur-xl p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="w-full max-w-md rounded-lg border border-border/40 bg-card p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                      selectedTx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center border ${
+                      selectedTx.type === 'deposit' ? 'bg-success/10 border-success/25' : 'bg-destructive/10 border-destructive/25'
                     }`}>
                       {selectedTx.type === 'deposit'
-                        ? <ArrowDownLeft className="w-5 h-5 text-emerald-400" />
-                        : <ArrowUpRight className="w-5 h-5 text-red-400" />
+                        ? <ArrowDownLeft className="w-5 h-5 text-success" />
+                        : <ArrowUpRight className="w-5 h-5 text-destructive" />
                       }
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-foreground capitalize">{selectedTx.type}</h3>
-                      <div className="flex items-center gap-1.5">
-                        {getStatusIcon(selectedTx.status)}
-                        <span className="text-xs capitalize text-muted-foreground">{selectedTx.status}</span>
-                      </div>
+                      <h3 className="text-base font-bold text-foreground capitalize tracking-tight">{selectedTx.type}</h3>
+                      <div className="mt-1">{getStatusBadge(selectedTx.status)}</div>
                     </div>
                   </div>
                   <button onClick={() => setSelectedTx(null)} className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors">
@@ -1464,11 +1498,12 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 {/* Amount */}
-                <div className="text-center py-3 rounded-xl bg-muted/20 border border-border/30">
-                  <p className={`text-2xl font-bold font-mono ${
-                    selectedTx.type === 'deposit' ? 'text-emerald-400' : 'text-foreground'
+                <div className="text-center py-4 rounded-lg bg-muted/15 border border-border/30">
+                  <p className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold mb-1">Amount</p>
+                  <p className={`text-2xl font-bold font-mono tabular-nums ${
+                    selectedTx.type === 'deposit' ? 'text-success' : 'text-destructive'
                   }`}>
-                    {selectedTx.type === 'deposit' ? '+' : '-'}${selectedTx.amount.toFixed(2)}
+                    {selectedTx.type === 'deposit' ? '+' : '−'}${selectedTx.amount.toFixed(2)}
                   </p>
                 </div>
 
