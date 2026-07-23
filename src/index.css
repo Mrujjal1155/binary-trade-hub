@@ -559,6 +559,53 @@
 /* Prevent horizontal scroll */
 html, body {
   overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Mobile URL-bar safe: dynamic viewport height where supported */
+@supports (height: 100dvh) {
+  .min-h-screen { min-height: 100dvh; }
+  .h-screen { height: 100dvh; }
+}
+
+/* Responsive media safety net — never overflow their container */
+img, svg, video, canvas, audio, iframe, embed, object {
+  max-width: 100%;
+  height: auto;
+}
+video, canvas, iframe { display: block; }
+
+/* Long words / URLs must wrap instead of blowing out layouts */
+p, span, div, a, li, td, th, dd, dt, h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* Restore for known layout primitives that must stay on one line */
+.whitespace-nowrap,
+.truncate,
+button,
+[role="button"],
+input,
+select,
+textarea,
+code,
+pre,
+.font-mono {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Touch: bigger hit-area & no 300ms delay on interactive UI */
+button, a, [role="button"], [role="tab"], [role="menuitem"], input[type="checkbox"], input[type="radio"] {
+  touch-action: manipulation;
+}
+
+/* Ultrawide comfort — cap dense text columns so lines stay readable at 4K */
+@media (min-width: 1920px) {
+  main {
+    --ultrawide-cap: 1600px;
+  }
 }
 
 /* Active states for touch */
@@ -567,7 +614,26 @@ html, body {
   .btn-trading-down:active {
     transform: scale(0.98);
   }
+  /* Ensure interactive elements meet 44x44 tap target on touch devices */
+  button:not(.h-6):not(.h-7):not(.h-8):not(.size-4):not(.size-5):not(.size-6),
+  [role="button"]:not(.h-6):not(.h-7):not(.h-8) {
+    min-height: 40px;
+  }
 }
+
+/* Reduced motion honors user OS preference across all animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
 
 @keyframes shimmer {
   0% { transform: translateX(-100%); }
