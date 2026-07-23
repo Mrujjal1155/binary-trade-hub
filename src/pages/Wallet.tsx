@@ -1498,11 +1498,12 @@ const WalletPage: React.FC = () => {
                 </div>
 
                 {/* Amount */}
-                <div className="text-center py-3 rounded-xl bg-muted/20 border border-border/30">
-                  <p className={`text-2xl font-bold font-mono ${
-                    selectedTx.type === 'deposit' ? 'text-emerald-400' : 'text-foreground'
+                <div className="text-center py-4 rounded-lg bg-muted/15 border border-border/30">
+                  <p className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold mb-1">Amount</p>
+                  <p className={`text-2xl font-bold font-mono tabular-nums ${
+                    selectedTx.type === 'deposit' ? 'text-success' : 'text-destructive'
                   }`}>
-                    {selectedTx.type === 'deposit' ? '+' : '-'}${selectedTx.amount.toFixed(2)}
+                    {selectedTx.type === 'deposit' ? '+' : '−'}${selectedTx.amount.toFixed(2)}
                   </p>
                 </div>
 
