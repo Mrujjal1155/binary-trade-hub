@@ -54,8 +54,8 @@ const Trading: React.FC = () => {
       />
 
       {isDesktopLayout ? (
-        <div className={`flex h-screen transition-all duration-300 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
-          <div className="flex-1 min-w-0 flex flex-col">
+        <div className={`flex h-screen transition-all duration-300 gap-px bg-border/20 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
+          <div className="flex-1 min-w-0 flex flex-col bg-background">
             <TradingTopBar />
             <div className="flex-1 min-h-0 relative">
               {selectedMarket && (
@@ -67,7 +67,7 @@ const Trading: React.FC = () => {
             </div>
           </div>
 
-          <div className="w-56 xl:w-64 flex-shrink-0">
+          <div className="w-64 xl:w-72 2xl:w-80 flex-shrink-0 bg-background">
             <DesktopTradingPanel />
           </div>
         </div>
