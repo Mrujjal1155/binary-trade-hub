@@ -462,9 +462,21 @@ const WalletPage: React.FC = () => {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'approved': return <CheckCircle className="w-4 h-4 text-success" />;
-      case 'rejected': return <XCircle className="w-4 h-4 text-destructive" />;
-      default: return <Clock className="w-4 h-4 text-warning" />;
+      case 'approved': return <CheckCircle className="w-3.5 h-3.5" />;
+      case 'rejected': return <XCircle className="w-3.5 h-3.5" />;
+      default: return <Clock className="w-3.5 h-3.5" />;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const base = "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider border";
+    switch (status) {
+      case 'approved':
+        return <span className={`${base} bg-success/10 border-success/25 text-success`}>{getStatusIcon(status)}Completed</span>;
+      case 'rejected':
+        return <span className={`${base} bg-destructive/10 border-destructive/25 text-destructive`}>{getStatusIcon(status)}Rejected</span>;
+      default:
+        return <span className={`${base} bg-warning/10 border-warning/25 text-warning`}>{getStatusIcon(status)}Pending</span>;
     }
   };
 
