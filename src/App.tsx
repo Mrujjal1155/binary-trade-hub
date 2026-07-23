@@ -84,13 +84,19 @@ const CopySignals = lazy(() => import("./pages/CopySignals"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 30, // 30 seconds - fresh data
-      gcTime: 1000 * 60 * 5, // 5 minutes cache
-      refetchOnWindowFocus: true, // Refetch on tab focus for fresh data
-      retry: 2,
+      staleTime: 1000 * 60, // 1 minute - fewer refetches, still fresh
+      gcTime: 1000 * 60 * 10, // 10 minutes cache retention
+      refetchOnWindowFocus: false, // avoid noisy refetches; real-time paths use their own polling
+      refetchOnReconnect: true,
+      retry: 1,
+      networkMode: "offlineFirst",
+    },
+    mutations: {
+      retry: 0,
     },
   },
 });
+
 
 // Loading fallback
 const PageLoader = () => (

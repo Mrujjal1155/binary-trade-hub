@@ -21,17 +21,24 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     cssCodeSplit: true,
+    reportCompressedSize: false,
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-ui': ['@radix-ui/react-dialog', '@radix-ui/react-popover', '@radix-ui/react-select', '@radix-ui/react-tabs', '@radix-ui/react-tooltip'],
+          'vendor-ui': ['@radix-ui/react-dialog', '@radix-ui/react-popover', '@radix-ui/react-select', '@radix-ui/react-tabs', '@radix-ui/react-tooltip', '@radix-ui/react-dropdown-menu', '@radix-ui/react-slot'],
           'vendor-query': ['@tanstack/react-query'],
           'vendor-charts': ['recharts'],
+          'vendor-lwcharts': ['lightweight-charts'],
+          'vendor-supabase': ['@supabase/supabase-js'],
+          'vendor-dates': ['date-fns'],
+          'vendor-icons': ['lucide-react'],
         },
       },
     },
     target: 'es2020',
     minify: 'esbuild',
   },
+
 }));
