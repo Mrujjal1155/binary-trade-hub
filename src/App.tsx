@@ -14,6 +14,7 @@ import { ThemeProvider } from "next-themes";
 import { useBranding } from "@/hooks/useBranding";
 import BlockedAccountGuard from "@/components/BlockedAccountGuard";
 import TelegramAuthGate from "@/components/telegram/TelegramAuthGate";
+import { AnimatedRoutes } from "@/components/transitions";
 
 
 // Critical path - load eagerly
@@ -128,6 +129,7 @@ function App() {
                   <TelegramAuthGate>
                     <Suspense fallback={<PageLoader />}>
                     <BlockedAccountGuard>
+                    <AnimatedRoutes>
                     <Routes>
 
                       {/* Public Routes */}
@@ -208,6 +210,7 @@ function App() {
                       {/* Catch-all */}
                       <Route path="*" element={<NotFound />} />
                     </Routes>
+                    </AnimatedRoutes>
                     </BlockedAccountGuard>
                     </Suspense>
                   </TelegramAuthGate>
