@@ -611,41 +611,48 @@ const WalletPage: React.FC = () => {
       <div className={`transition-all duration-300 pt-16 pb-20 lg:pb-0 lg:pt-0 ${sidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'}`}>
         <main className="p-3 lg:p-6 space-y-3 lg:space-y-5 max-w-[1400px] mx-auto">
           {/* Page Header */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-              <h1 className="text-lg lg:text-2xl font-bold text-foreground flex items-center gap-2"><Wallet className="w-5 h-5 lg:w-6 lg:h-6 text-primary" /> Wallet</h1>
-              <p className="text-xs lg:text-sm text-muted-foreground/60 mt-0.5">Manage your deposits and withdrawals</p>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <Wallet className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-base lg:text-xl font-bold text-foreground tracking-tight">Wallet</h1>
+                <p className="text-[11px] lg:text-xs text-muted-foreground/70 uppercase tracking-wider font-medium">Deposits · Withdrawals · History</p>
+              </div>
+            </div>
+            <div className="hidden lg:flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
+              Live
             </div>
           </div>
 
           {/* Balance Cards */}
           <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
-            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/8 to-transparent pointer-events-none" />
+            <div className="relative overflow-hidden rounded-lg border border-primary/20 bg-card p-4 lg:p-5 hover:border-primary/40 transition-colors">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/8 via-transparent to-transparent pointer-events-none" />
               <div className="relative">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/10 flex items-center justify-center">
-                    <Wallet className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <span className="text-[11px] text-muted-foreground/60 font-medium">Real Balance</span>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] text-muted-foreground/70 font-semibold uppercase tracking-wider">Real Balance</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary uppercase tracking-wider">USD</span>
                 </div>
-                <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
-                  ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
+                <p className="text-2xl lg:text-3xl font-bold font-mono text-foreground tabular-nums leading-none">
+                  ${wallet?.real_balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
                 </p>
+                <p className="text-[10px] text-muted-foreground/60 mt-2 uppercase tracking-wider">Tradable · Withdrawable</p>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-2xl border border-blue-500/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/8 to-transparent pointer-events-none" />
+            <div className="relative overflow-hidden rounded-lg border border-border/30 bg-card p-4 lg:p-5 hover:border-border/50 transition-colors">
+              <div className="absolute inset-0 bg-gradient-to-br from-muted/20 via-transparent to-transparent pointer-events-none" />
               <div className="relative">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/10 flex items-center justify-center">
-                    <Wallet className="w-4 h-4 text-blue-400" />
-                  </div>
-                  <span className="text-[11px] text-muted-foreground/60 font-medium">Demo Balance</span>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] text-muted-foreground/70 font-semibold uppercase tracking-wider">Demo Balance</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-muted/40 text-muted-foreground uppercase tracking-wider">Practice</span>
                 </div>
-                <p className="text-xl lg:text-3xl font-bold font-mono text-foreground">
-                  ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}
+                <p className="text-2xl lg:text-3xl font-bold font-mono text-muted-foreground tabular-nums leading-none">
+                  ${wallet?.demo_balance?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
                 </p>
+                <p className="text-[10px] text-muted-foreground/60 mt-2 uppercase tracking-wider">Risk-free Trading</p>
               </div>
             </div>
           </div>
