@@ -1,1 +1,76 @@
 project_id = "peerkupcxevdahigtavl"
+
+[functions.ajkerpay-create-payment]
+verify_jwt = false
+
+[functions.ajkerpay-verify-payment]
+verify_jwt = false
+
+[functions.nowpaybd-create-payment]
+verify_jwt = false
+
+[functions.nowpaybd-verify-payment]
+verify_jwt = false
+
+[functions.nagad-create-payment]
+verify_jwt = false
+
+[functions.nagad-verify-payment]
+verify_jwt = false
+
+[functions.nowpayments-create-invoice]
+verify_jwt = false
+
+[functions.nowpayments-ipn-callback]
+verify_jwt = false
+
+[functions.muliwalletpay-create-payment]
+verify_jwt = false
+
+[functions.muliwalletpay-webhook]
+verify_jwt = false
+
+[functions.blinkpay-verify-payment]
+verify_jwt = false
+
+[functions.get-signed-url]
+verify_jwt = false
+
+[functions.process-copy-investments]
+verify_jwt = false
+
+[functions.close-expired-trades]
+verify_jwt = false
+
+[functions.close-tournament-trades]
+verify_jwt = false
+
+[functions.place-trade]
+verify_jwt = false
+
+[functions.cleanup-rate-limits]
+verify_jwt = false
+
+[functions.admin-impersonate]
+verify_jwt = false
+
+[functions.send-email]
+verify_jwt = false
+
+[functions.send-notification-email]
+verify_jwt = false
+
+[functions.binance-proxy]
+verify_jwt = false
+
+[functions.otc-price-engine]
+verify_jwt = false
+
+[functions.candle-server]
+verify_jwt = false
+
+[functions.fetch-market-news]
+verify_jwt = false
+
+[functions.fetch-news-article]
+verify_jwt = false
