@@ -1406,50 +1406,68 @@ const WalletPage: React.FC = () => {
           </div>
 
           {/* Transaction History */}
-          <div className="rounded-2xl border border-border/15 bg-card/40 backdrop-blur-sm p-4 lg:p-6">
-            <h3 className="text-sm lg:text-base font-semibold mb-4 text-foreground">Transaction History</h3>
-            
+          <div className="rounded-lg border border-border/30 bg-card overflow-hidden">
+            <div className="flex items-center justify-between px-4 lg:px-5 py-3 border-b border-border/30 bg-muted/10">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-foreground tracking-tight">Transaction History</h3>
+                {transactions.length > 0 && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted/40 text-muted-foreground">{transactions.length}</span>
+                )}
+              </div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">Recent Activity</span>
+            </div>
+
             {loadingTx ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-5 h-5 text-primary animate-spin" />
               </div>
             ) : transactions.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground/60">
-                <p className="text-sm">No transactions yet</p>
+              <div className="text-center py-12 px-4">
+                <div className="w-12 h-12 rounded-lg bg-muted/20 border border-border/30 flex items-center justify-center mx-auto mb-3">
+                  <Clock className="w-5 h-5 text-muted-foreground/60" />
+                </div>
+                <p className="text-sm font-medium text-foreground">No transactions yet</p>
+                <p className="text-xs text-muted-foreground/60 mt-1">Your deposits and withdrawals will appear here</p>
               </div>
             ) : (
-              <div className="space-y-2">
-                {transactions.map((tx) => (
-                  <div key={tx.id} onClick={() => setSelectedTx(tx)} className="flex items-center justify-between p-3 rounded-xl bg-background/30 border border-border/10 hover:bg-muted/15 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                        tx.type === 'deposit' ? 'bg-emerald-500/15' : 'bg-red-500/15'
-                      }`}>
-                        {tx.type === 'deposit' 
-                          ? <ArrowDownLeft className="w-5 h-5 text-emerald-400" />
-                          : <ArrowUpRight className="w-5 h-5 text-red-400" />
-                        }
+              <div className="divide-y divide-border/20">
+                {transactions.map((tx) => {
+                  const isDeposit = tx.type === 'deposit';
+                  return (
+                    <button
+                      key={tx.id}
+                      onClick={() => setSelectedTx(tx)}
+                      className="w-full flex items-center justify-between px-4 lg:px-5 py-3 hover:bg-muted/15 transition-colors text-left group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
+                          isDeposit ? 'bg-success/10 border-success/25' : 'bg-destructive/10 border-destructive/25'
+                        }`}>
+                          {isDeposit
+                            ? <ArrowDownLeft className="w-4 h-4 text-success" />
+                            : <ArrowUpRight className="w-4 h-4 text-destructive" />}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-sm text-foreground capitalize">{tx.type}</p>
+                            <span className="text-[10px] font-mono text-muted-foreground/70 uppercase">{getPaymentMethodLabel(tx.payment_method)}</span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground/70 font-mono mt-0.5">
+                            {new Date(tx.created_at).toLocaleString('en-US', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium text-sm text-foreground capitalize">{tx.type}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(tx.created_at).toLocaleDateString()} • {getPaymentMethodLabel(tx.payment_method)}
+                      <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
+                        <p className={`font-bold font-mono text-sm tabular-nums ${
+                          isDeposit ? 'text-success' : 'text-destructive'
+                        }`}>
+                          {isDeposit ? '+' : '−'}${tx.amount.toFixed(2)}
                         </p>
+                        {getStatusBadge(tx.status)}
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <p className={`font-bold font-mono text-sm ${
-                        tx.type === 'deposit' ? 'text-emerald-400' : 'text-foreground'
-                      }`}>
-                        {tx.type === 'deposit' ? '+' : '-'}${tx.amount.toFixed(2)}
-                      </p>
-                      <div className="flex items-center gap-1 justify-end">
-                        {getStatusIcon(tx.status)}
-                        <span className="text-xs capitalize text-muted-foreground">{tx.status}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
