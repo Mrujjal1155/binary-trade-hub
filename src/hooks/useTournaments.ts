@@ -352,10 +352,11 @@ export function useUpdateTournament() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<Tournament> & { id: string }) => {
+    mutationFn: async ({ id, ...updates }: Partial<Omit<Tournament, 'participant_count'>> & { id: string }) => {
+      const { participant_count: _, ...dbUpdates } = updates;
       const { data, error } = await supabase
         .from('tournaments')
-        .update(updates)
+        .update(dbUpdates)
         .eq('id', id)
         .select()
         .single();
