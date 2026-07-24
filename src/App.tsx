@@ -86,15 +86,17 @@ const AdminEmailSettings = lazy(() => loadRouteModule("/admin/email-settings"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60, // 1 minute - fewer refetches, still fresh
-      gcTime: 1000 * 60 * 10, // 10 minutes cache retention
-      refetchOnWindowFocus: false, // avoid noisy refetches; real-time paths use their own polling
-      refetchOnReconnect: true,
+      staleTime: 1000 * 60 * 2, // 2 minutes — fewer refetches, still fresh
+      gcTime: 1000 * 60 * 15, // 15 minutes cache retention
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
+      refetchOnReconnect: "always",
       retry: 1,
       networkMode: "offlineFirst",
     },
     mutations: {
       retry: 0,
+      networkMode: "offlineFirst",
     },
   },
 });
@@ -175,11 +177,11 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
       void preloadSameOriginLink(anchor.href);
     };
 
+    // Skip mouseover — it fires per-hover and is redundant with pointerdown/touchstart/focusin.
     const passiveCapture = { capture: true, passive: true };
     document.addEventListener("click", handleLinkClick, true);
     document.addEventListener("pointerdown", handleLinkIntent, passiveCapture);
     document.addEventListener("touchstart", handleLinkIntent, passiveCapture);
-    document.addEventListener("mouseover", handleLinkIntent, passiveCapture);
     document.addEventListener("focusin", handleLinkIntent, true);
 
     return () => {
@@ -187,7 +189,6 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
       document.removeEventListener("click", handleLinkClick, true);
       document.removeEventListener("pointerdown", handleLinkIntent, passiveCapture);
       document.removeEventListener("touchstart", handleLinkIntent, passiveCapture);
-      document.removeEventListener("mouseover", handleLinkIntent, passiveCapture);
       document.removeEventListener("focusin", handleLinkIntent, true);
     };
   }, [navigate]);
