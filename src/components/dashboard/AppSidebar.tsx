@@ -14,16 +14,28 @@ import MobileHeader from './MobileHeader';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { preloadRoute } from '@/lib/routePreloader';
 
+const PersistentSidebarContext = React.createContext(false);
+
+export const PersistentSidebarProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <PersistentSidebarContext.Provider value={true}>{children}</PersistentSidebarContext.Provider>
+);
+
 interface AppSidebarProps {
   collapsed: boolean;
   onToggle: () => void;
+  persistent?: boolean;
 }
 
-const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
+const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle, persistent = false }) => {
+  const isInsidePersistentShell = React.useContext(PersistentSidebarContext);
   const location = useLocation();
   const { profile, user, logout } = useAuth();
   const { data: features } = useFeatureToggles();
   const { branding } = useBranding();
+
+  if (isInsidePersistentShell && !persistent) {
+    return null;
+  }
 
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'User';
   const isBlocked = profile?.is_blocked;

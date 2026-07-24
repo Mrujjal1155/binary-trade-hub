@@ -508,6 +508,16 @@
   }
 }
 
+/* Persistent user shell keeps the sidebar mounted during desktop route changes.
+   Older page layouts still include their own sidebar offset classes; neutralize
+   only those nested offsets so the global shell owns desktop spacing. */
+@media (min-width: 1024px) {
+  .persistent-user-shell .lg\:ml-16,
+  .persistent-user-shell .lg\:ml-64 {
+    margin-left: 0 !important;
+  }
+}
+
 /* Safe area for mobile devices */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0);
