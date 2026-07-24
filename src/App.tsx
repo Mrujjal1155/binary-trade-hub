@@ -117,6 +117,28 @@ const PageLoader = () => {
 // Wrapper component to apply branding
 function BrandingWrapper({ children }: { children: React.ReactNode }) {
   useBranding();
+  // Preload common lazy routes on idle so navigation is instant (no skeleton flash)
+  React.useEffect(() => {
+    const idle = (cb: () => void) =>
+      (window as any).requestIdleCallback
+        ? (window as any).requestIdleCallback(cb, { timeout: 2000 })
+        : setTimeout(cb, 1200);
+    idle(() => {
+      import("./pages/Dashboard");
+      import("./pages/Trading");
+      import("./pages/Wallet");
+      import("./pages/Market");
+      import("./pages/Trades");
+      import("./pages/Transactions");
+      import("./pages/Profile");
+      import("./pages/Settings");
+      import("./pages/CopyTrading");
+      import("./pages/Referral");
+      import("./pages/Top");
+      import("./pages/Signals");
+      import("./pages/Security");
+    });
+  }, []);
   return <>{children}</>;
 }
 
