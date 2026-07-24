@@ -60,15 +60,14 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-0 bg-card/95 backdrop-blur-2xl border-r border-border/10">
               <div className="flex items-center justify-between px-4 h-16 border-b border-border/10">
-                <Link to="/" className="flex items-center gap-2.5 no-underline" onClick={() => setMobileOpen(false)}>
+                <Link to="/" className="flex items-center no-underline" onClick={() => setMobileOpen(false)}>
                   {branding.logoUrl ? (
-                    <img src={branding.logoUrl} alt={branding.siteName} className="w-9 h-9 rounded-xl object-contain" />
+                    <img src={branding.logoUrl} alt={branding.siteName} className="h-10 w-auto object-contain" />
                   ) : (
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/10">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/10">
                       <TrendingUp className="w-5 h-5 text-primary-foreground" />
                     </div>
                   )}
-                  <span className="font-bold text-foreground text-lg tracking-tight">{branding.siteName}</span>
                 </Link>
                 <button
                   onClick={() => setMobileOpen(false)}
@@ -86,15 +85,14 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ sidebarContent }) => {
           {isSubPage ? (
             <h1 className="text-base font-bold text-foreground">{subPageTitle}</h1>
           ) : (
-            <Link to="/" className="flex items-center gap-2 no-underline">
+            <Link to="/" className="flex items-center no-underline">
               {branding.logoUrl ? (
-                <img src={branding.logoUrl} alt={branding.siteName} className="w-7 h-7 rounded-lg object-contain" />
+                <img src={branding.logoUrl} alt={branding.siteName} className="h-9 w-auto object-contain" />
               ) : (
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-md shadow-primary/15">
-                  <TrendingUp className="w-3.5 h-3.5 text-primary-foreground" />
+                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-md shadow-primary/15">
+                  <TrendingUp className="w-4 h-4 text-primary-foreground" />
                 </div>
               )}
-              <span className="font-bold text-foreground text-sm tracking-tight">{branding.siteName?.split(' ')[0] || 'Bitoria'}</span>
             </Link>
           )}
         </div>

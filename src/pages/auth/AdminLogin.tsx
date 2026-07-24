@@ -62,18 +62,15 @@ const AdminLogin: React.FC = () => {
 
       <div className="w-full max-w-md relative z-10">
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2 mb-8">
+        <div className="flex flex-col items-center justify-center gap-3 mb-8">
           {branding.logoUrl ? (
-            <img src={branding.logoUrl} alt={branding.siteName} className="w-12 h-12 rounded-xl object-contain" />
+            <img src={branding.logoUrl} alt={branding.siteName} className="h-16 w-auto object-contain" />
           ) : (
-            <div className="w-12 h-12 rounded-xl bg-destructive/20 flex items-center justify-center">
-              <User className="w-7 h-7 text-destructive" />
+            <div className="w-16 h-16 rounded-xl bg-destructive/20 flex items-center justify-center">
+              <User className="w-8 h-8 text-destructive" />
             </div>
           )}
-          <div>
-            <span className="text-2xl font-bold text-foreground block">Admin Panel</span>
-            <span className="text-sm text-muted-foreground">{branding.siteName}</span>
-          </div>
+          <span className="text-2xl font-bold text-foreground">Admin Panel</span>
         </div>
 
         {/* Form Card */}

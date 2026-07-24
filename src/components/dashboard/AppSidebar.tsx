@@ -91,18 +91,13 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
   );
 
   const Logo: React.FC<{ compact?: boolean }> = ({ compact }) => (
-    <Link to="/" className="flex items-center gap-2 no-underline min-w-0">
+    <Link to="/" className="flex items-center no-underline min-w-0">
       {branding.logoUrl ? (
-        <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 rounded-md object-contain flex-shrink-0" />
+        <img src={branding.logoUrl} alt={branding.siteName} className={`${compact ? 'h-8' : 'h-10'} w-auto object-contain flex-shrink-0`} />
       ) : (
-        <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center flex-shrink-0 shadow-sm shadow-primary/30">
+        <div className={`${compact ? 'w-8 h-8' : 'w-10 h-10'} rounded-md bg-primary flex items-center justify-center flex-shrink-0 shadow-sm shadow-primary/30`}>
           <TrendingUp className="w-4 h-4 text-primary-foreground" strokeWidth={2.5} />
         </div>
-      )}
-      {!compact && (
-        <span className="font-bold text-foreground text-[15px] tracking-tight truncate">
-          {branding.siteName}
-        </span>
       )}
     </Link>
   );

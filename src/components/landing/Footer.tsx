@@ -14,15 +14,14 @@ const Footer: React.FC = () => {
         <div className="grid md:grid-cols-4 gap-8 mb-8">
           {/* Brand */}
           <div className="md:col-span-1">
-            <Link to="/" className="flex items-center gap-2 mb-4">
+            <Link to="/" className="flex items-center mb-4">
               {branding.logoUrl ? (
-                <img src={branding.logoUrl} alt={branding.siteName} className="w-10 h-10 rounded-xl object-contain" />
+                <img src={branding.logoUrl} alt={branding.siteName} className="h-12 w-auto object-contain" />
               ) : (
-                <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
                   <TrendingUp className="w-6 h-6 text-primary" />
                 </div>
               )}
-              <span className="text-xl font-bold text-foreground">{branding.siteName}</span>
             </Link>
             <p className="text-sm text-muted-foreground">
               {branding.siteDescription}
