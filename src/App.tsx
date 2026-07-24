@@ -102,15 +102,23 @@ const queryClient = new QueryClient({
 });
 
 
-// Loading fallback — YouTube-style skeleton, route-aware
+// Loading fallback — route-aware skeleton matching each page layout
 const PageLoader = () => {
   const { pathname } = useLocation();
-  const variant = pathname.startsWith("/admin")
-    ? "admin"
-    : pathname.startsWith("/trading") || pathname.startsWith("/tournament")
-    ? "trading"
-    : pathname.startsWith("/wallet") || pathname.startsWith("/transactions")
-    ? "wallet"
+  const p = pathname;
+  const variant: React.ComponentProps<typeof PageSkeleton>["variant"] =
+    p.startsWith("/admin") ? "admin"
+    : p === "/" ? "landing"
+    : p === "/login" || p === "/signup" || p === "/forgot-password" || p === "/reset-password" ? "auth"
+    : p.startsWith("/trading") || p.startsWith("/demo") || (p.startsWith("/tournament/") && p.endsWith("/trade")) ? "trading"
+    : p.startsWith("/wallet") || p.startsWith("/transactions") ? "wallet"
+    : p.startsWith("/dashboard") ? "dashboard"
+    : p.startsWith("/market") ? "market"
+    : p.startsWith("/trades") || p.startsWith("/history") || p.startsWith("/analytics") ? "trades"
+    : p.startsWith("/signals") ? "signals"
+    : p.startsWith("/copy-trading") || p.startsWith("/copy-signals") ? "copy"
+    : p.startsWith("/tournaments") || p.startsWith("/tournament") ? "tournaments"
+    : p.startsWith("/profile") || p.startsWith("/settings") || p.startsWith("/security") || p.startsWith("/kyc") || p.startsWith("/referral") || p.startsWith("/support") ? "profile"
     : "default";
   return <PageSkeleton variant={variant} />;
 };
