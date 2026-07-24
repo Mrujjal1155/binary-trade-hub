@@ -118,6 +118,8 @@ const adminPriorityRoutes: RouteKey[] = [
 ];
 
 const loadedRoutes = new Map<RouteKey, Promise<PageModule>>();
+let preloadSequenceId = 0;
+let preloadTimeout: number | undefined;
 
 function normalizePath(path: string) {
   const cleanPath = path.split(/[?#]/)[0] || "/";
@@ -158,22 +160,61 @@ export function preloadRoute(path: string) {
   return loadRouteModule(route);
 }
 
-function preloadBatch(routes: RouteKey[], batchSize: number, delay: number) {
-  let index = 0;
-  const run = () => {
-    const batch = routes.slice(index, index + batchSize);
-    batch.forEach((route) => {
-      void loadRouteModule(route);
-    });
-    index += batchSize;
-    if (index < routes.length) window.setTimeout(run, delay);
-  };
-  run();
+function runWhenIdle(callback: () => void, timeout = 900) {
+  if (typeof window === "undefined") return undefined;
+
+  if ("requestIdleCallback" in window) {
+    const idleHandle = window.requestIdleCallback(callback, { timeout });
+    return () => window.cancelIdleCallback(idleHandle);
+  }
+
+  const timeoutHandle = window.setTimeout(callback, timeout);
+  return () => window.clearTimeout(timeoutHandle);
 }
 
-export function preloadInteractiveRoutes() {
-  preloadBatch(userPriorityRoutes, 6, 20);
-  window.setTimeout(() => preloadBatch(adminPriorityRoutes, 5, 35), 250);
+function scheduleSequentialPreload(routes: RouteKey[], delay: number) {
+  if (typeof window === "undefined") return () => undefined;
+
+  preloadSequenceId += 1;
+  const sequenceId = preloadSequenceId;
+  const queue = routes.filter((route, index, list) => (
+    list.indexOf(route) === index && !loadedRoutes.has(route)
+  ));
+
+  const runNext = () => {
+    if (sequenceId !== preloadSequenceId) return;
+    const route = queue.shift();
+    if (!route) return;
+
+    void loadRouteModule(route);
+
+    if (queue.length > 0) {
+      preloadTimeout = window.setTimeout(() => {
+        runWhenIdle(runNext, 700);
+      }, delay);
+    }
+  };
+
+  const cancelIdle = runWhenIdle(runNext, 700);
+
+  return () => {
+    if (preloadTimeout) window.clearTimeout(preloadTimeout);
+    cancelIdle?.();
+  };
+}
+
+export function preloadInteractiveRoutes(currentPath = window.location.pathname) {
+  const currentRoute = resolveRouteKey(currentPath);
+  const isAdminPath = normalizePath(currentPath).startsWith("/admin");
+  const priorityRoutes = isAdminPath ? adminPriorityRoutes : userPriorityRoutes;
+  const secondaryRoutes = isAdminPath ? userPriorityRoutes : adminPriorityRoutes;
+
+  const orderedRoutes = [
+    ...priorityRoutes.filter((route) => route !== currentRoute),
+    ...secondaryRoutes.filter((route) => route !== currentRoute),
+  ];
+
+  return scheduleSequentialPreload(orderedRoutes, isAdminPath ? 320 : 240);
 }
 
 export function preloadSameOriginLink(href: string) {
