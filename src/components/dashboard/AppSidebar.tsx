@@ -12,6 +12,7 @@ import { useBranding } from '@/hooks/useBranding';
 import MobileBottomNav from './MobileBottomNav';
 import MobileHeader from './MobileHeader';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { preloadRoute } from '@/lib/routePreloader';
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -48,6 +49,9 @@ const AppSidebar: React.FC<AppSidebarProps> = ({ collapsed, onToggle }) => {
     const link = (
       <Link
         to={item.path}
+        onPointerDown={() => preloadRoute(item.path)}
+        onMouseEnter={() => preloadRoute(item.path)}
+        onFocus={() => preloadRoute(item.path)}
         className={`relative w-full flex items-center gap-3 h-9 px-3 rounded-md transition-colors no-underline group ${
           isActive
             ? 'bg-primary/10 text-primary'

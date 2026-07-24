@@ -42,6 +42,7 @@ import {
 import { useAdminTransactions } from '@/hooks/useAdminData';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { preloadRoute } from '@/lib/routePreloader';
 
 interface AdminSidebarProps {
   collapsed: boolean;
@@ -161,6 +162,9 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ collapsed, onToggle }) => {
             <Link
               key={item.path}
               to={item.path}
+              onPointerDown={() => preloadRoute(item.path)}
+              onMouseEnter={() => preloadRoute(item.path)}
+              onFocus={() => preloadRoute(item.path)}
               className={`admin-nav-item touch-target ${isActive ? 'active' : ''}`}
             >
               <item.icon className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-admin-primary' : ''}`} />
