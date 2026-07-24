@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Home, TrendingUp, Wallet, User, MoreHorizontal, MessageCircle, LogOut } from 'lucide-react';
 import MoreMenuDrawer from '@/components/trading/MoreMenuDrawer';
 import { useAuth } from '@/contexts/AuthContext';
+import { preloadRoute } from '@/lib/routePreloader';
 
 const allNavItems = [
   { icon: Home, label: 'Home', path: '/dashboard', allowBlocked: false },
@@ -50,6 +51,8 @@ const MobileBottomNav: React.FC = () => {
               <Link
                 key={item.label}
                 to={item.path}
+                onPointerDown={() => preloadRoute(item.path)}
+                onTouchStart={() => preloadRoute(item.path)}
                 onClick={(e) => e.stopPropagation()}
                 className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl min-w-[56px] no-underline active:scale-95 transition-all relative ${
                   isActive ? 'text-primary' : 'text-foreground/50'

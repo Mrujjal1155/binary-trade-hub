@@ -17,71 +17,72 @@ import { useBranding } from "@/hooks/useBranding";
 import BlockedAccountGuard from "@/components/BlockedAccountGuard";
 import TelegramAuthGate from "@/components/telegram/TelegramAuthGate";
 import { AnimatedRoutes } from "@/components/transitions";
+import { loadRouteModule, preloadInteractiveRoutes, preloadSameOriginLink } from "@/lib/routePreloader";
 
 
 // Critical path - load eagerly
 import Index from "./pages/Index";
 
 // Lazy load all other pages
-const Login = lazy(() => import("./pages/auth/Login"));
-const Signup = lazy(() => import("./pages/auth/Signup"));
-const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
-const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
-const AdminLogin = lazy(() => import("./pages/auth/AdminLogin"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const Trading = lazy(() => import("./pages/Trading"));
-const WalletPage = lazy(() => import("./pages/Wallet"));
-const Market = lazy(() => import("./pages/Market"));
-const Analytics = lazy(() => import("./pages/Analytics"));
-const Top = lazy(() => import("./pages/Top"));
-const Signals = lazy(() => import("./pages/Signals"));
-const Transactions = lazy(() => import("./pages/Transactions"));
-const Trades = lazy(() => import("./pages/Trades"));
-const Settings = lazy(() => import("./pages/Settings"));
-const Security = lazy(() => import("./pages/Security"));
-const Profile = lazy(() => import("./pages/Profile"));
-const SupportTickets = lazy(() => import("./pages/SupportTickets"));
-const KYCSubmission = lazy(() => import("./pages/KYCSubmission"));
-const Referral = lazy(() => import("./pages/Referral"));
-const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
-const PaymentCancel = lazy(() => import("./pages/PaymentCancel"));
-const CryptoPaymentStatus = lazy(() => import("./pages/CryptoPaymentStatus"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const CopyTrading = lazy(() => import("./pages/CopyTrading"));
-const Tournaments = lazy(() => import("./pages/Tournaments"));
-const TournamentDetail = lazy(() => import("./pages/TournamentDetail"));
-const TournamentTrading = lazy(() => import("./pages/TournamentTrading"));
-const About = lazy(() => import("./pages/About"));
-const Contact = lazy(() => import("./pages/Contact"));
-const Blog = lazy(() => import("./pages/Blog"));
-const BlogArticle = lazy(() => import("./pages/BlogArticle"));
-const NewsArticle = lazy(() => import("./pages/NewsArticle"));
-const Terms = lazy(() => import("./pages/Terms"));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const Login = lazy(() => loadRouteModule("/login"));
+const Signup = lazy(() => loadRouteModule("/signup"));
+const ForgotPassword = lazy(() => loadRouteModule("/forgot-password"));
+const ResetPassword = lazy(() => loadRouteModule("/reset-password"));
+const AdminLogin = lazy(() => loadRouteModule("/admin/login"));
+const Dashboard = lazy(() => loadRouteModule("/dashboard"));
+const Trading = lazy(() => loadRouteModule("/trading"));
+const WalletPage = lazy(() => loadRouteModule("/wallet"));
+const Market = lazy(() => loadRouteModule("/market"));
+const Analytics = lazy(() => loadRouteModule("/analytics"));
+const Top = lazy(() => loadRouteModule("/top"));
+const Signals = lazy(() => loadRouteModule("/signals"));
+const Transactions = lazy(() => loadRouteModule("/transactions"));
+const Trades = lazy(() => loadRouteModule("/trades"));
+const Settings = lazy(() => loadRouteModule("/settings"));
+const Security = lazy(() => loadRouteModule("/security"));
+const Profile = lazy(() => loadRouteModule("/profile"));
+const SupportTickets = lazy(() => loadRouteModule("/support"));
+const KYCSubmission = lazy(() => loadRouteModule("/kyc"));
+const Referral = lazy(() => loadRouteModule("/referral"));
+const PaymentSuccess = lazy(() => loadRouteModule("/payment/success"));
+const PaymentCancel = lazy(() => loadRouteModule("/payment/cancel"));
+const CryptoPaymentStatus = lazy(() => loadRouteModule("/crypto-status"));
+const NotFound = lazy(() => loadRouteModule("/not-found"));
+const CopyTrading = lazy(() => loadRouteModule("/copy-trading"));
+const Tournaments = lazy(() => loadRouteModule("/tournaments"));
+const TournamentDetail = lazy(() => loadRouteModule("/tournament-detail"));
+const TournamentTrading = lazy(() => loadRouteModule("/tournament-trading"));
+const About = lazy(() => loadRouteModule("/about"));
+const Contact = lazy(() => loadRouteModule("/contact"));
+const Blog = lazy(() => loadRouteModule("/blog"));
+const BlogArticle = lazy(() => loadRouteModule("/blog-article"));
+const NewsArticle = lazy(() => loadRouteModule("/news-article"));
+const Terms = lazy(() => loadRouteModule("/terms"));
+const PrivacyPolicy = lazy(() => loadRouteModule("/privacy"));
 
 // Admin pages - lazy loaded
-const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
-const AdminMarkets = lazy(() => import("./pages/admin/AdminMarkets"));
-const AdminTrades = lazy(() => import("./pages/admin/AdminTrades"));
-const AdminDeposits = lazy(() => import("./pages/admin/AdminDeposits"));
-const AdminWithdrawals = lazy(() => import("./pages/admin/AdminWithdrawals"));
-const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
-const AdminFeatures = lazy(() => import("./pages/admin/AdminFeatures"));
-const AdminSignals = lazy(() => import("./pages/admin/AdminSignals"));
-const AdminLeaderboard = lazy(() => import("./pages/admin/AdminLeaderboard"));
-const AdminPaymentSettings = lazy(() => import("./pages/admin/AdminPaymentSettings"));
-const AdminSupportTickets = lazy(() => import("./pages/admin/AdminSupportTickets"));
-const AdminKYC = lazy(() => import("./pages/admin/AdminKYC"));
-const AdminNotifications = lazy(() => import("./pages/admin/AdminNotifications"));
-const AdminReferral = lazy(() => import("./pages/admin/AdminReferral"));
-const AdminCopyTrading = lazy(() => import("./pages/admin/AdminCopyTrading"));
-const AdminCopySignals = lazy(() => import("./pages/admin/AdminCopySignals"));
-const AdminOTCSettings = lazy(() => import("./pages/admin/AdminOTCSettings"));
-const AdminTestimonials = lazy(() => import("./pages/admin/AdminTestimonials"));
-const AdminTournaments = lazy(() => import("./pages/admin/AdminTournaments"));
-const AdminEmailSettings = lazy(() => import("./pages/admin/AdminEmailSettings"));
-const CopySignals = lazy(() => import("./pages/CopySignals"));
+const AdminDashboard = lazy(() => loadRouteModule("/admin"));
+const AdminUsers = lazy(() => loadRouteModule("/admin/users"));
+const AdminMarkets = lazy(() => loadRouteModule("/admin/markets"));
+const AdminTrades = lazy(() => loadRouteModule("/admin/trades"));
+const AdminDeposits = lazy(() => loadRouteModule("/admin/deposits"));
+const AdminWithdrawals = lazy(() => loadRouteModule("/admin/withdrawals"));
+const AdminSettings = lazy(() => loadRouteModule("/admin/settings"));
+const AdminFeatures = lazy(() => loadRouteModule("/admin/features"));
+const AdminSignals = lazy(() => loadRouteModule("/admin/signals"));
+const AdminLeaderboard = lazy(() => loadRouteModule("/admin/leaderboard"));
+const AdminPaymentSettings = lazy(() => loadRouteModule("/admin/payment-settings"));
+const AdminSupportTickets = lazy(() => loadRouteModule("/admin/support"));
+const AdminKYC = lazy(() => loadRouteModule("/admin/kyc"));
+const AdminNotifications = lazy(() => loadRouteModule("/admin/notifications"));
+const AdminReferral = lazy(() => loadRouteModule("/admin/referral"));
+const AdminCopyTrading = lazy(() => loadRouteModule("/admin/copy-trading"));
+const AdminCopySignals = lazy(() => loadRouteModule("/admin/copy-signals"));
+const AdminOTCSettings = lazy(() => loadRouteModule("/admin/otc"));
+const AdminTestimonials = lazy(() => loadRouteModule("/admin/testimonials"));
+const AdminTournaments = lazy(() => loadRouteModule("/admin/tournaments"));
+const AdminEmailSettings = lazy(() => loadRouteModule("/admin/email-settings"));
+const CopySignals = lazy(() => loadRouteModule("/copy-signals"));
 
 
 const queryClient = new QueryClient({
@@ -117,28 +118,32 @@ const PageLoader = () => {
 // Wrapper component to apply branding
 function BrandingWrapper({ children }: { children: React.ReactNode }) {
   useBranding();
-  // Preload common lazy routes on idle so navigation is instant (no skeleton flash)
+
   React.useEffect(() => {
-    const idle = (cb: () => void) =>
-      (window as any).requestIdleCallback
-        ? (window as any).requestIdleCallback(cb, { timeout: 2000 })
-        : setTimeout(cb, 1200);
-    idle(() => {
-      import("./pages/Dashboard");
-      import("./pages/Trading");
-      import("./pages/Wallet");
-      import("./pages/Market");
-      import("./pages/Trades");
-      import("./pages/Transactions");
-      import("./pages/Profile");
-      import("./pages/Settings");
-      import("./pages/CopyTrading");
-      import("./pages/Referral");
-      import("./pages/Top");
-      import("./pages/Signals");
-      import("./pages/Security");
-    });
+    window.setTimeout(preloadInteractiveRoutes, 0);
+
+    const handleLinkIntent = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      void preloadSameOriginLink(anchor.href);
+    };
+
+    const passiveCapture = { capture: true, passive: true };
+    document.addEventListener("pointerdown", handleLinkIntent, passiveCapture);
+    document.addEventListener("touchstart", handleLinkIntent, passiveCapture);
+    document.addEventListener("mouseover", handleLinkIntent, passiveCapture);
+    document.addEventListener("focusin", handleLinkIntent, true);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleLinkIntent, passiveCapture);
+      document.removeEventListener("touchstart", handleLinkIntent, passiveCapture);
+      document.removeEventListener("mouseover", handleLinkIntent, passiveCapture);
+      document.removeEventListener("focusin", handleLinkIntent, true);
+    };
   }, []);
+
   return <>{children}</>;
 }
 

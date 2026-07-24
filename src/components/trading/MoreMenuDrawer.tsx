@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X, TrendingUp, BarChart2, Crown, Zap, Wallet, ArrowDownCircle, ArrowUpCircle, History, Settings, LogOut } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
+import { preloadRoute } from '@/lib/routePreloader';
 
 interface MoreMenuDrawerProps {
   open: boolean;
@@ -15,6 +16,7 @@ const MoreMenuDrawer: React.FC<MoreMenuDrawerProps> = ({ open, onClose }) => {
   const isBlocked = profile?.is_blocked;
 
   const handleNavigate = (path: string) => {
+    preloadRoute(path);
     navigate(path);
     onClose();
   };
@@ -64,6 +66,7 @@ const MoreMenuDrawer: React.FC<MoreMenuDrawerProps> = ({ open, onClose }) => {
                 {menuItems.map((item) => (
                   <button
                     key={item.label}
+                    onPointerDown={() => preloadRoute(item.path)}
                     onClick={() => handleNavigate(item.path)}
                     className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl hover:bg-secondary/50 transition-colors"
                   >
@@ -96,6 +99,7 @@ const MoreMenuDrawer: React.FC<MoreMenuDrawerProps> = ({ open, onClose }) => {
                 .map((item) => (
                 <button
                   key={item.label}
+                  onPointerDown={() => preloadRoute(item.path)}
                   onClick={() => handleNavigate(item.path)}
                   className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-secondary/50 transition-colors"
                 >
@@ -113,6 +117,7 @@ const MoreMenuDrawer: React.FC<MoreMenuDrawerProps> = ({ open, onClose }) => {
             {!isBlocked && (
               <button
                 onClick={() => handleNavigate('/settings')}
+                onPointerDown={() => preloadRoute('/settings')}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors"
               >
                 <Settings className="w-5 h-5 text-muted-foreground" />
