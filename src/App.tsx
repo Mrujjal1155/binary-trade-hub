@@ -1,5 +1,7 @@
 import React, { Suspense, lazy } from "react";
+import { useLocation } from "react-router-dom";
 import VercelTools from "@/components/VercelTools";
+import PageSkeleton from "@/components/PageSkeleton";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
