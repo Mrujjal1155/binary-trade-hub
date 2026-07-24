@@ -65,14 +65,15 @@ const TradingBottomNav: React.FC = () => {
 
             // Highlighted item (Copy Trading)
             if (item.isHighlighted && item.path) {
+              const itemPath = item.path;
               return (
                 <Link
                   key={item.label}
-                  to={item.path}
-                  onPointerDown={() => preloadRoute(item.path)}
-                  onTouchStart={() => preloadRoute(item.path)}
-                  onMouseEnter={() => preloadRoute(item.path)}
-                  onFocus={() => preloadRoute(item.path)}
+                  to={itemPath}
+                  onPointerDown={() => preloadRoute(itemPath)}
+                  onTouchStart={() => preloadRoute(itemPath)}
+                  onMouseEnter={() => preloadRoute(itemPath)}
+                  onFocus={() => preloadRoute(itemPath)}
                   className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl no-underline"
                 >
                   <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/15 to-amber-500/15 blur-sm pointer-events-none" />
