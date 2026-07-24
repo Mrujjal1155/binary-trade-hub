@@ -13,15 +13,28 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { DemoModeProvider } from "@/contexts/DemoModeContext";
 import { TradingProvider } from "@/contexts/TradingContext";
 import { ThemeProvider } from "next-themes";
+import { useAuth } from "@/contexts/AuthContext";
 import { useBranding } from "@/hooks/useBranding";
 import BlockedAccountGuard from "@/components/BlockedAccountGuard";
 import TelegramAuthGate from "@/components/telegram/TelegramAuthGate";
 import { AnimatedRoutes } from "@/components/transitions";
+import AppSidebar, { PersistentSidebarProvider } from "@/components/dashboard/AppSidebar";
 import { getLoadedRouteModule, loadRouteModule, preloadInteractiveRoutes, preloadSameOriginLink, type RouteKey } from "@/lib/routePreloader";
 
 
 // Critical path - load eagerly
 import Index from "./pages/Index";
+import DashboardPage from "./pages/Dashboard";
+import TradingPage from "./pages/Trading";
+import WalletPageComponent from "./pages/Wallet";
+import MarketPage from "./pages/Market";
+import TransactionsPage from "./pages/Transactions";
+import TradesPage from "./pages/Trades";
+import SettingsPage from "./pages/Settings";
+import ProfilePage from "./pages/Profile";
+import ReferralPage from "./pages/Referral";
+import CopyTradingPage from "./pages/CopyTrading";
+import TournamentsPage from "./pages/Tournaments";
 
 function createRouteComponent(route: RouteKey) {
   const RouteComponent: React.FC = () => {
@@ -45,28 +58,29 @@ const Signup = createRouteComponent("/signup");
 const ForgotPassword = createRouteComponent("/forgot-password");
 const ResetPassword = createRouteComponent("/reset-password");
 const AdminLogin = createRouteComponent("/admin/login");
-const Dashboard = createRouteComponent("/dashboard");
-const Trading = createRouteComponent("/trading");
-const WalletPage = createRouteComponent("/wallet");
-const Market = createRouteComponent("/market");
+// Desktop sidebar destinations are loaded eagerly so sidebar clicks never suspend the whole UI.
+const Dashboard = DashboardPage;
+const Trading = TradingPage;
+const WalletPage = WalletPageComponent;
+const Market = MarketPage;
 const Analytics = createRouteComponent("/analytics");
 const Top = createRouteComponent("/top");
 const Signals = createRouteComponent("/signals");
-const Transactions = createRouteComponent("/transactions");
-const Trades = createRouteComponent("/trades");
-const Settings = createRouteComponent("/settings");
+const Transactions = TransactionsPage;
+const Trades = TradesPage;
+const Settings = SettingsPage;
 const Security = createRouteComponent("/security");
-const Profile = createRouteComponent("/profile");
+const Profile = ProfilePage;
 const SupportTickets = createRouteComponent("/support");
 const KYCSubmission = createRouteComponent("/kyc");
-const Referral = createRouteComponent("/referral");
+const Referral = ReferralPage;
 const PaymentSuccess = createRouteComponent("/payment/success");
 const PaymentCancel = createRouteComponent("/payment/cancel");
 const CryptoPaymentStatus = createRouteComponent("/crypto-status");
 const NotFound = createRouteComponent("/not-found");
-const CopyTrading = createRouteComponent("/copy-trading");
+const CopyTrading = CopyTradingPage;
 const CopySignals = createRouteComponent("/copy-signals");
-const Tournaments = createRouteComponent("/tournaments");
+const Tournaments = TournamentsPage;
 const TournamentDetail = createRouteComponent("/tournament-detail");
 const TournamentTrading = createRouteComponent("/tournament-trading");
 const About = createRouteComponent("/about");
@@ -173,6 +187,81 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+const userShellPrefixes = [
+  "/dashboard",
+  "/trading",
+  "/wallet",
+  "/market",
+  "/analytics",
+  "/top",
+  "/leaderboard",
+  "/signals",
+  "/transactions",
+  "/trades",
+  "/history",
+  "/profile",
+  "/settings",
+  "/security",
+  "/support",
+  "/support-tickets",
+  "/kyc",
+  "/referral",
+  "/help",
+  "/copy-trading",
+  "/copy-signals",
+  "/tournaments",
+  "/tournament",
+  "/crypto-status",
+  "/crypto-payment-status",
+];
+
+function UserAppShell({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const { isAuthenticated, isAdmin } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(() => {
+    try {
+      return localStorage.getItem("bitoria_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem("bitoria_sidebar_collapsed", String(sidebarCollapsed));
+    } catch {
+      // Ignore storage failures in private webviews.
+    }
+  }, [sidebarCollapsed]);
+
+  const shouldUseShell =
+    isAuthenticated &&
+    !isAdmin &&
+    !pathname.startsWith("/admin") &&
+    userShellPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+  if (!shouldUseShell) {
+    return <>{children}</>;
+  }
+
+  return (
+    <PersistentSidebarProvider>
+      <AppSidebar
+        persistent
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed((current) => !current)}
+      />
+      <main
+        className={`persistent-user-shell min-h-screen transition-[margin-left] duration-200 ${
+          sidebarCollapsed ? "lg:ml-14" : "lg:ml-60"
+        }`}
+      >
+        {children}
+      </main>
+    </PersistentSidebarProvider>
+  );
+}
+
 function App() {
   return (
     <HelmetProvider>
@@ -188,8 +277,9 @@ function App() {
               <BrandingWrapper>
                   <ImpersonationBanner />
                   <TelegramAuthGate>
-                    <Suspense fallback={<PageLoader />}>
                     <BlockedAccountGuard>
+                    <UserAppShell>
+                    <Suspense fallback={<PageLoader />}>
                     <AnimatedRoutes>
                     <Routes>
 
@@ -272,8 +362,9 @@ function App() {
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                     </AnimatedRoutes>
-                    </BlockedAccountGuard>
                     </Suspense>
+                    </UserAppShell>
+                    </BlockedAccountGuard>
                   </TelegramAuthGate>
 
                 </BrandingWrapper>
