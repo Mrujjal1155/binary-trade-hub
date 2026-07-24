@@ -16,15 +16,14 @@ const Navbar: React.FC = React.memo(() => {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-14 lg:h-16">
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center">
             {branding.logoUrl ? (
-              <img src={branding.logoUrl} alt={branding.siteName} className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl object-contain" loading="eager" fetchPriority="high" />
+              <img src={branding.logoUrl} alt={branding.siteName} className="h-10 lg:h-12 w-auto object-contain" loading="eager" fetchPriority="high" />
             ) : (
-              <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 lg:w-6 lg:h-6 text-primary" />
+              <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 lg:w-7 lg:h-7 text-primary" />
               </div>
             )}
-            <span className="text-lg lg:text-xl font-bold text-foreground">{branding.siteName}</span>
           </Link>
 
           {/* Desktop Menu */}

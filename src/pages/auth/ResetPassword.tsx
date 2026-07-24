@@ -65,15 +65,14 @@ const ResetPassword: React.FC = () => {
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent" />
 
       <div className="w-full max-w-md relative z-10">
-        <Link to="/" className="flex items-center justify-center gap-2 mb-8">
+        <Link to="/" className="flex items-center justify-center mb-8">
           {branding.logoUrl ? (
-            <img src={branding.logoUrl} alt={branding.siteName} className="w-12 h-12 rounded-xl object-contain" />
+            <img src={branding.logoUrl} alt={branding.siteName} className="h-16 w-auto object-contain" />
           ) : (
-            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
-              <TrendingUp className="w-7 h-7 text-primary" />
+            <div className="w-16 h-16 rounded-xl bg-primary/20 flex items-center justify-center">
+              <TrendingUp className="w-8 h-8 text-primary" />
             </div>
           )}
-          <span className="text-2xl font-bold text-foreground">{branding.siteName}</span>
         </Link>
 
         <div className="glass-card p-8">
