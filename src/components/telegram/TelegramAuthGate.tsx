@@ -22,6 +22,19 @@ const isRetriableStatus = (status: number) => status === 408 || status === 429 |
 // page refresh / re-open inside Telegram skips the edge-function round-trip
 // when the existing Supabase session is still valid.
 const TG_AUTH_CACHE_KEY = "tg_auth_initdata_fp";
+function supportsTelegramVersion(current: string | undefined, minimum: string) {
+  if (!current) return false;
+  const currentParts = current.split(".").map((part) => Number(part) || 0);
+  const minimumParts = minimum.split(".").map((part) => Number(part) || 0);
+  const length = Math.max(currentParts.length, minimumParts.length);
+  for (let index = 0; index < length; index += 1) {
+    const currentValue = currentParts[index] ?? 0;
+    const minimumValue = minimumParts[index] ?? 0;
+    if (currentValue > minimumValue) return true;
+    if (currentValue < minimumValue) return false;
+  }
+  return true;
+}
 async function fingerprintInitData(initData: string): Promise<string> {
   try {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(initData));
@@ -196,13 +209,17 @@ export default function TelegramAuthGate({ children }: { children: React.ReactNo
 
   // Wire Telegram BackButton to router back navigation.
   useEffect(() => {
-    if (!tg) return;
+    if (!tg || !supportsTelegramVersion(tg.version, "6.1")) return;
     const onBack = () => navigate(-1);
     const isHome = location.pathname === "/" || location.pathname === "/trading";
-    if (isHome) tg.BackButton.hide();
+    if (isHome) {
+      try { tg.BackButton.hide(); } catch { /* ignore unsupported clients */ }
+    }
     else {
-      tg.BackButton.show();
-      tg.BackButton.onClick(onBack);
+      try {
+        tg.BackButton.show();
+        tg.BackButton.onClick(onBack);
+      } catch { /* ignore unsupported clients */ }
     }
     return () => {
       try { tg.BackButton.offClick(onBack); } catch { /* ignore */ }
