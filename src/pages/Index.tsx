@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
 import PageSEO from '@/components/PageSEO';
+import PageSkeleton from '@/components/PageSkeleton';
 
 // Lazy load below-the-fold sections individually
 const FeaturesSection = lazy(() => import('@/components/landing/FeaturesSection'));
@@ -12,11 +13,7 @@ const FAQSection = lazy(() => import('@/components/landing/FAQSection'));
 const CTASection = lazy(() => import('@/components/landing/CTASection'));
 const Footer = lazy(() => import('@/components/landing/Footer'));
 
-const SectionFallback = () => (
-  <div className="py-24 flex items-center justify-center">
-    <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-  </div>
-);
+const SectionFallback = () => <PageSkeleton variant="section" />;
 
 const Index: React.FC = () => {
   return (

@@ -101,12 +101,18 @@ const queryClient = new QueryClient({
 });
 
 
-// Loading fallback
-const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-background">
-    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-  </div>
-);
+// Loading fallback — YouTube-style skeleton, route-aware
+const PageLoader = () => {
+  const { pathname } = useLocation();
+  const variant = pathname.startsWith("/admin")
+    ? "admin"
+    : pathname.startsWith("/trading") || pathname.startsWith("/tournament")
+    ? "trading"
+    : pathname.startsWith("/wallet") || pathname.startsWith("/transactions")
+    ? "wallet"
+    : "default";
+  return <PageSkeleton variant={variant} />;
+};
 
 // Wrapper component to apply branding
 function BrandingWrapper({ children }: { children: React.ReactNode }) {
