@@ -168,8 +168,8 @@ function runWhenIdle(callback: () => void, timeout = 900) {
     return () => window.cancelIdleCallback(idleHandle);
   }
 
-  const timeoutHandle = window.setTimeout(callback, timeout);
-  return () => window.clearTimeout(timeoutHandle);
+  const timeoutHandle = globalThis.setTimeout(callback, timeout);
+  return () => globalThis.clearTimeout(timeoutHandle);
 }
 
 function scheduleSequentialPreload(routes: RouteKey[], delay: number) {
@@ -203,9 +203,10 @@ function scheduleSequentialPreload(routes: RouteKey[], delay: number) {
   };
 }
 
-export function preloadInteractiveRoutes(currentPath = window.location.pathname) {
-  const currentRoute = resolveRouteKey(currentPath);
-  const isAdminPath = normalizePath(currentPath).startsWith("/admin");
+export function preloadInteractiveRoutes(currentPath?: string) {
+  const pathname = currentPath ?? (typeof window !== "undefined" ? window.location.pathname : "/");
+  const currentRoute = resolveRouteKey(pathname);
+  const isAdminPath = normalizePath(pathname).startsWith("/admin");
   const priorityRoutes = isAdminPath ? adminPriorityRoutes : userPriorityRoutes;
   const secondaryRoutes = isAdminPath ? userPriorityRoutes : adminPriorityRoutes;
 

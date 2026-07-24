@@ -22,34 +22,56 @@ import { loadRouteModule, preloadInteractiveRoutes, preloadSameOriginLink } from
 
 // Critical path - load eagerly
 import Index from "./pages/Index";
+import Dashboard from "./pages/Dashboard";
+import Trading from "./pages/Trading";
+import WalletPage from "./pages/Wallet";
+import Market from "./pages/Market";
+import Top from "./pages/Top";
+import Signals from "./pages/Signals";
+import Transactions from "./pages/Transactions";
+import Trades from "./pages/Trades";
+import Settings from "./pages/Settings";
+import Security from "./pages/Security";
+import Profile from "./pages/Profile";
+import SupportTickets from "./pages/SupportTickets";
+import KYCSubmission from "./pages/KYCSubmission";
+import Referral from "./pages/Referral";
+import CopyTrading from "./pages/CopyTrading";
+import CopySignals from "./pages/CopySignals";
+import Tournaments from "./pages/Tournaments";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminMarkets from "./pages/admin/AdminMarkets";
+import AdminTrades from "./pages/admin/AdminTrades";
+import AdminDeposits from "./pages/admin/AdminDeposits";
+import AdminWithdrawals from "./pages/admin/AdminWithdrawals";
+import AdminSettings from "./pages/admin/AdminSettings";
+import AdminFeatures from "./pages/admin/AdminFeatures";
+import AdminSignals from "./pages/admin/AdminSignals";
+import AdminLeaderboard from "./pages/admin/AdminLeaderboard";
+import AdminPaymentSettings from "./pages/admin/AdminPaymentSettings";
+import AdminSupportTickets from "./pages/admin/AdminSupportTickets";
+import AdminKYC from "./pages/admin/AdminKYC";
+import AdminNotifications from "./pages/admin/AdminNotifications";
+import AdminReferral from "./pages/admin/AdminReferral";
+import AdminCopyTrading from "./pages/admin/AdminCopyTrading";
+import AdminCopySignals from "./pages/admin/AdminCopySignals";
+import AdminOTCSettings from "./pages/admin/AdminOTCSettings";
+import AdminTestimonials from "./pages/admin/AdminTestimonials";
+import AdminTournaments from "./pages/admin/AdminTournaments";
+import AdminEmailSettings from "./pages/admin/AdminEmailSettings";
 
-// Lazy load all other pages
+// Lazy load public and rarely visited deep pages only; app/admin navigation stays eager for instant clicks.
 const Login = lazy(() => loadRouteModule("/login"));
 const Signup = lazy(() => loadRouteModule("/signup"));
 const ForgotPassword = lazy(() => loadRouteModule("/forgot-password"));
 const ResetPassword = lazy(() => loadRouteModule("/reset-password"));
 const AdminLogin = lazy(() => loadRouteModule("/admin/login"));
-const Dashboard = lazy(() => loadRouteModule("/dashboard"));
-const Trading = lazy(() => loadRouteModule("/trading"));
-const WalletPage = lazy(() => loadRouteModule("/wallet"));
-const Market = lazy(() => loadRouteModule("/market"));
 const Analytics = lazy(() => loadRouteModule("/analytics"));
-const Top = lazy(() => loadRouteModule("/top"));
-const Signals = lazy(() => loadRouteModule("/signals"));
-const Transactions = lazy(() => loadRouteModule("/transactions"));
-const Trades = lazy(() => loadRouteModule("/trades"));
-const Settings = lazy(() => loadRouteModule("/settings"));
-const Security = lazy(() => loadRouteModule("/security"));
-const Profile = lazy(() => loadRouteModule("/profile"));
-const SupportTickets = lazy(() => loadRouteModule("/support"));
-const KYCSubmission = lazy(() => loadRouteModule("/kyc"));
-const Referral = lazy(() => loadRouteModule("/referral"));
 const PaymentSuccess = lazy(() => loadRouteModule("/payment/success"));
 const PaymentCancel = lazy(() => loadRouteModule("/payment/cancel"));
 const CryptoPaymentStatus = lazy(() => loadRouteModule("/crypto-status"));
 const NotFound = lazy(() => loadRouteModule("/not-found"));
-const CopyTrading = lazy(() => loadRouteModule("/copy-trading"));
-const Tournaments = lazy(() => loadRouteModule("/tournaments"));
 const TournamentDetail = lazy(() => loadRouteModule("/tournament-detail"));
 const TournamentTrading = lazy(() => loadRouteModule("/tournament-trading"));
 const About = lazy(() => loadRouteModule("/about"));
@@ -59,30 +81,6 @@ const BlogArticle = lazy(() => loadRouteModule("/blog-article"));
 const NewsArticle = lazy(() => loadRouteModule("/news-article"));
 const Terms = lazy(() => loadRouteModule("/terms"));
 const PrivacyPolicy = lazy(() => loadRouteModule("/privacy"));
-
-// Admin pages - lazy loaded
-const AdminDashboard = lazy(() => loadRouteModule("/admin"));
-const AdminUsers = lazy(() => loadRouteModule("/admin/users"));
-const AdminMarkets = lazy(() => loadRouteModule("/admin/markets"));
-const AdminTrades = lazy(() => loadRouteModule("/admin/trades"));
-const AdminDeposits = lazy(() => loadRouteModule("/admin/deposits"));
-const AdminWithdrawals = lazy(() => loadRouteModule("/admin/withdrawals"));
-const AdminSettings = lazy(() => loadRouteModule("/admin/settings"));
-const AdminFeatures = lazy(() => loadRouteModule("/admin/features"));
-const AdminSignals = lazy(() => loadRouteModule("/admin/signals"));
-const AdminLeaderboard = lazy(() => loadRouteModule("/admin/leaderboard"));
-const AdminPaymentSettings = lazy(() => loadRouteModule("/admin/payment-settings"));
-const AdminSupportTickets = lazy(() => loadRouteModule("/admin/support"));
-const AdminKYC = lazy(() => loadRouteModule("/admin/kyc"));
-const AdminNotifications = lazy(() => loadRouteModule("/admin/notifications"));
-const AdminReferral = lazy(() => loadRouteModule("/admin/referral"));
-const AdminCopyTrading = lazy(() => loadRouteModule("/admin/copy-trading"));
-const AdminCopySignals = lazy(() => loadRouteModule("/admin/copy-signals"));
-const AdminOTCSettings = lazy(() => loadRouteModule("/admin/otc"));
-const AdminTestimonials = lazy(() => loadRouteModule("/admin/testimonials"));
-const AdminTournaments = lazy(() => loadRouteModule("/admin/tournaments"));
-const AdminEmailSettings = lazy(() => loadRouteModule("/admin/email-settings"));
-const CopySignals = lazy(() => loadRouteModule("/copy-signals"));
 
 
 const queryClient = new QueryClient({
@@ -125,11 +123,14 @@ const PageLoader = () => {
 
 // Wrapper component to apply branding
 function BrandingWrapper({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
   useBranding();
 
   React.useEffect(() => {
-    window.setTimeout(preloadInteractiveRoutes, 0);
+    return preloadInteractiveRoutes(pathname);
+  }, [pathname]);
 
+  React.useEffect(() => {
     const handleLinkIntent = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;

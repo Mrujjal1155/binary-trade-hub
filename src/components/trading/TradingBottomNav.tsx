@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Home, MessageCircleQuestion, User, MoreHorizontal, Users, Wallet, LogOut } from 'lucide-react';
 import MoreMenuDrawer from './MoreMenuDrawer';
 import { useAuth } from '@/contexts/AuthContext';
+import { preloadRoute } from '@/lib/routePreloader';
 
 interface NavItemConfig {
   icon: React.ReactNode;
@@ -68,6 +69,10 @@ const TradingBottomNav: React.FC = () => {
                 <Link
                   key={item.label}
                   to={item.path}
+                  onPointerDown={() => preloadRoute(item.path)}
+                  onTouchStart={() => preloadRoute(item.path)}
+                  onMouseEnter={() => preloadRoute(item.path)}
+                  onFocus={() => preloadRoute(item.path)}
                   className="relative flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 px-2 lg:px-3 py-1 rounded-xl no-underline"
                 >
                   <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-orange-500/15 to-amber-500/15 blur-sm pointer-events-none" />
@@ -119,6 +124,10 @@ const TradingBottomNav: React.FC = () => {
               <Link
                 key={item.label}
                 to={item.path || '/'}
+                onPointerDown={() => preloadRoute(item.path || '/')}
+                onTouchStart={() => preloadRoute(item.path || '/')}
+                onMouseEnter={() => preloadRoute(item.path || '/')}
+                onFocus={() => preloadRoute(item.path || '/')}
                 className={`relative flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 px-3 lg:px-4 py-1.5 rounded-xl min-w-[50px] lg:min-w-0 no-underline ${
                   isActive
                     ? 'text-primary lg:bg-primary/10'
