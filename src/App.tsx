@@ -15,7 +15,6 @@ import { useBranding } from "@/hooks/useBranding";
 import BlockedAccountGuard from "@/components/BlockedAccountGuard";
 import TelegramAuthGate from "@/components/telegram/TelegramAuthGate";
 import { AnimatedRoutes } from "@/components/transitions";
-import TopProgressBar from "@/components/TopProgressBar";
 
 
 // Critical path - load eagerly
@@ -126,7 +125,6 @@ function App() {
               <Sonner />
               <BrowserRouter>
               <BrandingWrapper>
-                  <TopProgressBar />
                   <ImpersonationBanner />
                   <TelegramAuthGate>
                     <Suspense fallback={<PageLoader />}>
