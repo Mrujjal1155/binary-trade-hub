@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import VercelTools from "@/components/VercelTools";
 import PageSkeleton from "@/components/PageSkeleton";
 import { HelmetProvider } from "react-helmet-async";
@@ -124,6 +124,9 @@ const PageLoader = () => {
 // Wrapper component to apply branding
 function BrandingWrapper({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [routeLoading, setRouteLoading] = React.useState(false);
+  const loadingTimer = React.useRef<number>();
   useBranding();
 
   React.useEffect(() => {
@@ -131,6 +134,39 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   React.useEffect(() => {
+    const finishRouteLoad = () => {
+      if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
+      loadingTimer.current = window.setTimeout(() => setRouteLoading(false), 80);
+    };
+
+    const handleLinkClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      if (anchor.target && anchor.target !== "_self") return;
+      if (anchor.hasAttribute("download")) return;
+
+      const url = new URL(anchor.href, window.location.origin);
+      if (url.origin !== window.location.origin) return;
+
+      const routeModule = preloadSameOriginLink(anchor.href);
+      if (!routeModule) return;
+
+      event.preventDefault();
+      if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
+      setRouteLoading(true);
+
+      void routeModule
+        .catch(() => undefined)
+        .finally(() => {
+          navigate(`${url.pathname}${url.search}${url.hash}`);
+          finishRouteLoad();
+        });
+    };
+
     const handleLinkIntent = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -140,20 +176,32 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
     };
 
     const passiveCapture = { capture: true, passive: true };
+    document.addEventListener("click", handleLinkClick, true);
     document.addEventListener("pointerdown", handleLinkIntent, passiveCapture);
     document.addEventListener("touchstart", handleLinkIntent, passiveCapture);
     document.addEventListener("mouseover", handleLinkIntent, passiveCapture);
     document.addEventListener("focusin", handleLinkIntent, true);
 
     return () => {
+      if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
+      document.removeEventListener("click", handleLinkClick, true);
       document.removeEventListener("pointerdown", handleLinkIntent, passiveCapture);
       document.removeEventListener("touchstart", handleLinkIntent, passiveCapture);
       document.removeEventListener("mouseover", handleLinkIntent, passiveCapture);
       document.removeEventListener("focusin", handleLinkIntent, true);
     };
-  }, []);
+  }, [navigate]);
 
-  return <>{children}</>;
+  return (
+    <>
+      {routeLoading && (
+        <div className="fixed inset-x-0 top-0 z-[10000] h-0.5 bg-primary/20">
+          <div className="h-full w-2/5 animate-route-progress bg-primary shadow-[0_0_14px_hsl(var(--primary)/0.55)]" />
+        </div>
+      )}
+      {children}
+    </>
+  );
 }
 
 function App() {
