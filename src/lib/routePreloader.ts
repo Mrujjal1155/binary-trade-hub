@@ -1,4 +1,6 @@
-type PageModule = { default: React.ComponentType<unknown> };
+import type { ComponentType } from "react";
+
+type PageModule = { default: ComponentType<unknown> };
 
 const routeLoaders = {
   "/login": () => import("@/pages/auth/Login"),
