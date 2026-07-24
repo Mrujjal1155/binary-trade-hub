@@ -207,15 +207,12 @@ export function preloadInteractiveRoutes(currentPath?: string) {
   const pathname = currentPath ?? (typeof window !== "undefined" ? window.location.pathname : "/");
   const currentRoute = resolveRouteKey(pathname);
   const isAdminPath = normalizePath(pathname).startsWith("/admin");
+  // Only preload routes the user is likely to visit next — never cross-context.
   const priorityRoutes = isAdminPath ? adminPriorityRoutes : userPriorityRoutes;
-  const secondaryRoutes = isAdminPath ? userPriorityRoutes : adminPriorityRoutes;
 
-  const orderedRoutes = [
-    ...priorityRoutes.filter((route) => route !== currentRoute),
-    ...secondaryRoutes.filter((route) => route !== currentRoute),
-  ];
+  const orderedRoutes = priorityRoutes.filter((route) => route !== currentRoute);
 
-  return scheduleSequentialPreload(orderedRoutes, isAdminPath ? 320 : 240);
+  return scheduleSequentialPreload(orderedRoutes, isAdminPath ? 400 : 320);
 }
 
 export function preloadSameOriginLink(href: string) {
