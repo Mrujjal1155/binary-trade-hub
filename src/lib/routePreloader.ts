@@ -63,7 +63,7 @@ const routeLoaders = {
   "/admin/email-settings": () => import("@/pages/admin/AdminEmailSettings"),
 } as const;
 
-type RouteKey = keyof typeof routeLoaders;
+export type RouteKey = keyof typeof routeLoaders;
 
 const routeAliases: Record<string, RouteKey> = {
   "/history": "/trades",
@@ -118,6 +118,7 @@ const adminPriorityRoutes: RouteKey[] = [
 ];
 
 const loadedRoutes = new Map<RouteKey, Promise<PageModule>>();
+const resolvedRoutes = new Map<RouteKey, PageModule>();
 let preloadSequenceId = 0;
 let preloadTimeout: number | undefined;
 
@@ -141,17 +142,36 @@ function resolveRouteKey(path: string): RouteKey | undefined {
 }
 
 export function loadRouteModule(route: RouteKey) {
+  const resolved = resolvedRoutes.get(route);
+  if (resolved) return Promise.resolve(resolved);
+
   const existing = loadedRoutes.get(route);
   if (existing) return existing;
 
   const loader = routeLoaders[route];
-  const promise = loader().catch((error) => {
-    loadedRoutes.delete(route);
-    throw error;
-  }) as Promise<PageModule>;
+  const promise = loader()
+    .then((module) => {
+      const pageModule = module as PageModule;
+      resolvedRoutes.set(route, pageModule);
+      return pageModule;
+    })
+    .catch((error) => {
+      loadedRoutes.delete(route);
+      resolvedRoutes.delete(route);
+      throw error;
+    });
 
   loadedRoutes.set(route, promise);
   return promise;
+}
+
+export function getLoadedRouteModule(route: RouteKey) {
+  return resolvedRoutes.get(route);
+}
+
+export function isRouteModuleLoaded(path: string) {
+  const route = resolveRouteKey(path);
+  return route ? resolvedRoutes.has(route) : false;
 }
 
 export function preloadRoute(path: string) {

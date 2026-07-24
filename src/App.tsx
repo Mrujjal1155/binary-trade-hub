@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import VercelTools from "@/components/VercelTools";
 import PageSkeleton from "@/components/PageSkeleton";
@@ -17,70 +17,86 @@ import { useBranding } from "@/hooks/useBranding";
 import BlockedAccountGuard from "@/components/BlockedAccountGuard";
 import TelegramAuthGate from "@/components/telegram/TelegramAuthGate";
 import { AnimatedRoutes } from "@/components/transitions";
-import { loadRouteModule, preloadInteractiveRoutes, preloadSameOriginLink } from "@/lib/routePreloader";
+import { getLoadedRouteModule, isRouteModuleLoaded, loadRouteModule, preloadInteractiveRoutes, preloadSameOriginLink, type RouteKey } from "@/lib/routePreloader";
 
 
 // Critical path - load eagerly
 import Index from "./pages/Index";
 
-// Lazy load pages; navigation preloads/waits safely so the current page doesn't blink while chunks load.
-const Login = lazy(() => loadRouteModule("/login"));
-const Signup = lazy(() => loadRouteModule("/signup"));
-const ForgotPassword = lazy(() => loadRouteModule("/forgot-password"));
-const ResetPassword = lazy(() => loadRouteModule("/reset-password"));
-const AdminLogin = lazy(() => loadRouteModule("/admin/login"));
-const Dashboard = lazy(() => loadRouteModule("/dashboard"));
-const Trading = lazy(() => loadRouteModule("/trading"));
-const WalletPage = lazy(() => loadRouteModule("/wallet"));
-const Market = lazy(() => loadRouteModule("/market"));
-const Analytics = lazy(() => loadRouteModule("/analytics"));
-const Top = lazy(() => loadRouteModule("/top"));
-const Signals = lazy(() => loadRouteModule("/signals"));
-const Transactions = lazy(() => loadRouteModule("/transactions"));
-const Trades = lazy(() => loadRouteModule("/trades"));
-const Settings = lazy(() => loadRouteModule("/settings"));
-const Security = lazy(() => loadRouteModule("/security"));
-const Profile = lazy(() => loadRouteModule("/profile"));
-const SupportTickets = lazy(() => loadRouteModule("/support"));
-const KYCSubmission = lazy(() => loadRouteModule("/kyc"));
-const Referral = lazy(() => loadRouteModule("/referral"));
-const PaymentSuccess = lazy(() => loadRouteModule("/payment/success"));
-const PaymentCancel = lazy(() => loadRouteModule("/payment/cancel"));
-const CryptoPaymentStatus = lazy(() => loadRouteModule("/crypto-status"));
-const NotFound = lazy(() => loadRouteModule("/not-found"));
-const CopyTrading = lazy(() => loadRouteModule("/copy-trading"));
-const CopySignals = lazy(() => loadRouteModule("/copy-signals"));
-const Tournaments = lazy(() => loadRouteModule("/tournaments"));
-const TournamentDetail = lazy(() => loadRouteModule("/tournament-detail"));
-const TournamentTrading = lazy(() => loadRouteModule("/tournament-trading"));
-const About = lazy(() => loadRouteModule("/about"));
-const Contact = lazy(() => loadRouteModule("/contact"));
-const Blog = lazy(() => loadRouteModule("/blog"));
-const BlogArticle = lazy(() => loadRouteModule("/blog-article"));
-const NewsArticle = lazy(() => loadRouteModule("/news-article"));
-const Terms = lazy(() => loadRouteModule("/terms"));
-const PrivacyPolicy = lazy(() => loadRouteModule("/privacy"));
-const AdminDashboard = lazy(() => loadRouteModule("/admin"));
-const AdminUsers = lazy(() => loadRouteModule("/admin/users"));
-const AdminMarkets = lazy(() => loadRouteModule("/admin/markets"));
-const AdminTrades = lazy(() => loadRouteModule("/admin/trades"));
-const AdminDeposits = lazy(() => loadRouteModule("/admin/deposits"));
-const AdminWithdrawals = lazy(() => loadRouteModule("/admin/withdrawals"));
-const AdminSettings = lazy(() => loadRouteModule("/admin/settings"));
-const AdminFeatures = lazy(() => loadRouteModule("/admin/features"));
-const AdminSignals = lazy(() => loadRouteModule("/admin/signals"));
-const AdminLeaderboard = lazy(() => loadRouteModule("/admin/leaderboard"));
-const AdminPaymentSettings = lazy(() => loadRouteModule("/admin/payment-settings"));
-const AdminSupportTickets = lazy(() => loadRouteModule("/admin/support"));
-const AdminKYC = lazy(() => loadRouteModule("/admin/kyc"));
-const AdminNotifications = lazy(() => loadRouteModule("/admin/notifications"));
-const AdminReferral = lazy(() => loadRouteModule("/admin/referral"));
-const AdminCopyTrading = lazy(() => loadRouteModule("/admin/copy-trading"));
-const AdminCopySignals = lazy(() => loadRouteModule("/admin/copy-signals"));
-const AdminOTCSettings = lazy(() => loadRouteModule("/admin/otc"));
-const AdminTestimonials = lazy(() => loadRouteModule("/admin/testimonials"));
-const AdminTournaments = lazy(() => loadRouteModule("/admin/tournaments"));
-const AdminEmailSettings = lazy(() => loadRouteModule("/admin/email-settings"));
+function createRouteComponent(route: RouteKey) {
+  const RouteComponent: React.FC = () => {
+    const loadedModule = getLoadedRouteModule(route);
+
+    if (loadedModule) {
+      const Page = loadedModule.default;
+      return <Page />;
+    }
+
+    throw loadRouteModule(route);
+  };
+
+  RouteComponent.displayName = `RouteComponent(${route})`;
+  return RouteComponent;
+}
+
+// Route chunks are still split, but preloaded chunks render synchronously to avoid Suspense blink on navigation.
+const Login = createRouteComponent("/login");
+const Signup = createRouteComponent("/signup");
+const ForgotPassword = createRouteComponent("/forgot-password");
+const ResetPassword = createRouteComponent("/reset-password");
+const AdminLogin = createRouteComponent("/admin/login");
+const Dashboard = createRouteComponent("/dashboard");
+const Trading = createRouteComponent("/trading");
+const WalletPage = createRouteComponent("/wallet");
+const Market = createRouteComponent("/market");
+const Analytics = createRouteComponent("/analytics");
+const Top = createRouteComponent("/top");
+const Signals = createRouteComponent("/signals");
+const Transactions = createRouteComponent("/transactions");
+const Trades = createRouteComponent("/trades");
+const Settings = createRouteComponent("/settings");
+const Security = createRouteComponent("/security");
+const Profile = createRouteComponent("/profile");
+const SupportTickets = createRouteComponent("/support");
+const KYCSubmission = createRouteComponent("/kyc");
+const Referral = createRouteComponent("/referral");
+const PaymentSuccess = createRouteComponent("/payment/success");
+const PaymentCancel = createRouteComponent("/payment/cancel");
+const CryptoPaymentStatus = createRouteComponent("/crypto-status");
+const NotFound = createRouteComponent("/not-found");
+const CopyTrading = createRouteComponent("/copy-trading");
+const CopySignals = createRouteComponent("/copy-signals");
+const Tournaments = createRouteComponent("/tournaments");
+const TournamentDetail = createRouteComponent("/tournament-detail");
+const TournamentTrading = createRouteComponent("/tournament-trading");
+const About = createRouteComponent("/about");
+const Contact = createRouteComponent("/contact");
+const Blog = createRouteComponent("/blog");
+const BlogArticle = createRouteComponent("/blog-article");
+const NewsArticle = createRouteComponent("/news-article");
+const Terms = createRouteComponent("/terms");
+const PrivacyPolicy = createRouteComponent("/privacy");
+const AdminDashboard = createRouteComponent("/admin");
+const AdminUsers = createRouteComponent("/admin/users");
+const AdminMarkets = createRouteComponent("/admin/markets");
+const AdminTrades = createRouteComponent("/admin/trades");
+const AdminDeposits = createRouteComponent("/admin/deposits");
+const AdminWithdrawals = createRouteComponent("/admin/withdrawals");
+const AdminSettings = createRouteComponent("/admin/settings");
+const AdminFeatures = createRouteComponent("/admin/features");
+const AdminSignals = createRouteComponent("/admin/signals");
+const AdminLeaderboard = createRouteComponent("/admin/leaderboard");
+const AdminPaymentSettings = createRouteComponent("/admin/payment-settings");
+const AdminSupportTickets = createRouteComponent("/admin/support");
+const AdminKYC = createRouteComponent("/admin/kyc");
+const AdminNotifications = createRouteComponent("/admin/notifications");
+const AdminReferral = createRouteComponent("/admin/referral");
+const AdminCopyTrading = createRouteComponent("/admin/copy-trading");
+const AdminCopySignals = createRouteComponent("/admin/copy-signals");
+const AdminOTCSettings = createRouteComponent("/admin/otc");
+const AdminTestimonials = createRouteComponent("/admin/testimonials");
+const AdminTournaments = createRouteComponent("/admin/tournaments");
+const AdminEmailSettings = createRouteComponent("/admin/email-settings");
 
 
 const queryClient = new QueryClient({
@@ -154,17 +170,30 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
       const url = new URL(anchor.href, window.location.origin);
       if (url.origin !== window.location.origin) return;
 
+      const nextPath = `${url.pathname}${url.search}${url.hash}`;
+      const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextPath === currentPath) {
+        event.preventDefault();
+        return;
+      }
+
       const routeModule = preloadSameOriginLink(anchor.href);
       if (!routeModule) return;
 
       event.preventDefault();
+
+      if (isRouteModuleLoaded(url.pathname)) {
+        navigate(nextPath);
+        return;
+      }
+
       if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
       setRouteLoading(true);
 
       void routeModule
         .catch(() => undefined)
         .finally(() => {
-          navigate(`${url.pathname}${url.search}${url.hash}`);
+          navigate(nextPath);
           finishRouteLoad();
         });
     };
