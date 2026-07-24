@@ -145,6 +145,7 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const [routeLoading, setRouteLoading] = React.useState(false);
   const loadingTimer = React.useRef<number>();
+  const navigationTimer = React.useRef<number>();
   useBranding();
 
   React.useEffect(() => {
@@ -190,11 +191,25 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
       if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
       setRouteLoading(true);
 
+      let didNavigate = false;
+      const navigateNow = () => {
+        if (didNavigate) return;
+        didNavigate = true;
+        if (navigationTimer.current) window.clearTimeout(navigationTimer.current);
+        navigate(nextPath);
+      };
+
+      // Never block sidebar/page navigation for a slow chunk. If the module is ready quickly,
+      // render it synchronously; otherwise navigate almost immediately so the click responds.
+      navigationTimer.current = window.setTimeout(navigateNow, 90);
+
       void routeModule
         .catch(() => undefined)
+        .then(() => {
+          navigateNow();
+        })
         .finally(() => {
-          navigate(nextPath);
-          finishRouteLoad();
+          window.setTimeout(finishRouteLoad, 120);
         });
     };
 
@@ -215,6 +230,7 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
 
     return () => {
       if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
+      if (navigationTimer.current) window.clearTimeout(navigationTimer.current);
       document.removeEventListener("click", handleLinkClick, true);
       document.removeEventListener("pointerdown", handleLinkIntent, passiveCapture);
       document.removeEventListener("touchstart", handleLinkIntent, passiveCapture);
