@@ -1,5 +1,5 @@
 import React, { Suspense } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import VercelTools from "@/components/VercelTools";
 import PageSkeleton from "@/components/PageSkeleton";
 import { HelmetProvider } from "react-helmet-async";
@@ -17,7 +17,7 @@ import { useBranding } from "@/hooks/useBranding";
 import BlockedAccountGuard from "@/components/BlockedAccountGuard";
 import TelegramAuthGate from "@/components/telegram/TelegramAuthGate";
 import { AnimatedRoutes } from "@/components/transitions";
-import { getLoadedRouteModule, isRouteModuleLoaded, loadRouteModule, preloadInteractiveRoutes, preloadSameOriginLink, type RouteKey } from "@/lib/routePreloader";
+import { getLoadedRouteModule, loadRouteModule, preloadInteractiveRoutes, preloadSameOriginLink, type RouteKey } from "@/lib/routePreloader";
 
 
 // Critical path - load eagerly
@@ -142,11 +142,6 @@ const PageLoader = () => {
 // Wrapper component to apply branding
 function BrandingWrapper({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const [routeLoading, setRouteLoading] = React.useState(false);
-  const loadingTimer = React.useRef<number>();
-  const navigationTimer = React.useRef<number>();
-  const navigationSequence = React.useRef(0);
   useBranding();
 
   React.useEffect(() => {
@@ -154,69 +149,6 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   React.useEffect(() => {
-    const finishRouteLoad = () => {
-      if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
-      loadingTimer.current = window.setTimeout(() => setRouteLoading(false), 80);
-    };
-
-    const handleLinkClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const anchor = target.closest("a[href]");
-      if (!(anchor instanceof HTMLAnchorElement)) return;
-      if (anchor.target && anchor.target !== "_self") return;
-      if (anchor.hasAttribute("download")) return;
-
-      const url = new URL(anchor.href, window.location.origin);
-      if (url.origin !== window.location.origin) return;
-
-      const nextPath = `${url.pathname}${url.search}${url.hash}`;
-      const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      if (nextPath === currentPath) {
-        event.preventDefault();
-        return;
-      }
-
-      const routeModule = preloadSameOriginLink(anchor.href);
-      if (!routeModule) return;
-
-      event.preventDefault();
-
-      if (isRouteModuleLoaded(url.pathname)) {
-        navigate(nextPath);
-        return;
-      }
-
-      if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
-      setRouteLoading(true);
-
-      let didNavigate = false;
-      const sequenceId = navigationSequence.current + 1;
-      navigationSequence.current = sequenceId;
-      const navigateNow = () => {
-        if (sequenceId !== navigationSequence.current) return;
-        if (didNavigate) return;
-        didNavigate = true;
-        if (navigationTimer.current) window.clearTimeout(navigationTimer.current);
-        navigate(nextPath);
-      };
-
-      // Never block sidebar/page navigation for a slow chunk. If the module is ready quickly,
-      // render it synchronously; otherwise navigate almost immediately so the click responds.
-      navigationTimer.current = window.setTimeout(navigateNow, 90);
-
-      void routeModule
-        .catch(() => undefined)
-        .then(() => {
-          navigateNow();
-        })
-        .finally(() => {
-          window.setTimeout(finishRouteLoad, 120);
-        });
-    };
-
     const handleLinkIntent = (event: Event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -225,34 +157,20 @@ function BrandingWrapper({ children }: { children: React.ReactNode }) {
       void preloadSameOriginLink(anchor.href);
     };
 
-    // Skip mouseover — it fires per-hover and is redundant with pointerdown/touchstart/focusin.
+    // Only preload on intent. Do not intercept clicks — React Router Link must navigate immediately.
     const passiveCapture = { capture: true, passive: true };
-    document.addEventListener("click", handleLinkClick, true);
     document.addEventListener("pointerdown", handleLinkIntent, passiveCapture);
     document.addEventListener("touchstart", handleLinkIntent, passiveCapture);
     document.addEventListener("focusin", handleLinkIntent, true);
 
     return () => {
-      navigationSequence.current += 1;
-      if (loadingTimer.current) window.clearTimeout(loadingTimer.current);
-      if (navigationTimer.current) window.clearTimeout(navigationTimer.current);
-      document.removeEventListener("click", handleLinkClick, true);
       document.removeEventListener("pointerdown", handleLinkIntent, passiveCapture);
       document.removeEventListener("touchstart", handleLinkIntent, passiveCapture);
       document.removeEventListener("focusin", handleLinkIntent, true);
     };
-  }, [navigate]);
+  }, []);
 
-  return (
-    <>
-      {routeLoading && (
-        <div className="fixed inset-x-0 top-0 z-[10000] h-0.5 bg-primary/20">
-          <div className="h-full w-2/5 animate-route-progress bg-primary shadow-[0_0_14px_hsl(var(--primary)/0.55)]" />
-        </div>
-      )}
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }
 
 function App() {
