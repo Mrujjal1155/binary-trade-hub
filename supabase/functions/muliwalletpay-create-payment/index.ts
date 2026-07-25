@@ -10,7 +10,7 @@ import {
 } from "../_shared/rateLimit.ts";
 
 // BlinkPay API base URL (from official docs: blinkpay.cc/docs)
-const BLINKPAY_BASE_URL = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
+const BLINKPAY_BASE_URL = 'https://ljdsfsfwwqadyhdxfhvm.supabase.co/functions/v1'
 
 interface PaymentRequest {
   amount: number
