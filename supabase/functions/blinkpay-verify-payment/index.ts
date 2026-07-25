@@ -11,7 +11,7 @@ const corsHeaders = {
 // Statuses: "pending" | "paid" | "expired"
 // This is a PUBLIC endpoint — no API Secret required.
 
-const BLINKPAY_BASE_URL = 'https://adwtrqqrlniidweympiz.supabase.co/functions/v1'
+const BLINKPAY_BASE_URL = 'https://ljdsfsfwwqadyhdxfhvm.supabase.co/functions/v1'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
